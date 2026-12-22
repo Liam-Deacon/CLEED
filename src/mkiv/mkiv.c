@@ -14,9 +14,6 @@
 #include "tiffio.h"
 #include "mkiv.h"
 
-#ifdef _USE_OPENMP
-#include <omp.h>           /* for parallel processing */
-#endif 
 
 #ifndef  VPRINT
 #define  VPRINT            if ( verb & VERBOSE ) printf
@@ -496,9 +493,6 @@ char *argv[];
     /* i_e_step = (int)e_step; */
     
     numb_2 = nstart;
-#ifdef _USE_OPENMP
-    /* #pragma omp parallel for */
-#endif
     for ( numb = nstart; 
         ((numb<=nstop)&&(e_step>0)) || ((numb>=nstop)&&(e_step<0)); 
         numb+=e_step)  /* note the dodgy cast from float to int */ 
