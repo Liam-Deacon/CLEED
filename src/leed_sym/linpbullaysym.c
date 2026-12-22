@@ -17,12 +17,61 @@ Changes:
 #include <stdio.h>
 #include <strings.h>
 #include <stdlib.h>
+#include <string.h>
 #include "leed.h"
 #include "leed_def.h"
 
 #ifndef MIN_DIST             /* should be defined in "leed_def.h" */
 #define MIN_DIST 2.0
 #endif
+
+#define LAT_TOLERANCE 0.001          /* in units of the lattice vectors */
+
+static int is_lattice_vector(real x, real y, const real *lat)
+/************************************************************************
+ lat: a or b of leed_cryst_t, i.e. vectors (lat[1],lat[3]) and (lat[2],lat[4])
+*************************************************************************/
+{
+real det, n1, n2;
+
+ det = lat[1]*lat[4] - lat[3]*lat[2];
+ n1 = (x*lat[4] - y*lat[2]) / det;
+ n2 = (y*lat[1] - x*lat[3]) / det;
+
+ return( (R_fabs(n1 - R_nint(n1)) < LAT_TOLERANCE) &&
+         (R_fabs(n2 - R_nint(n2)) < LAT_TOLERANCE) );
+}
+
+static int stacking_has_symmetry(const leed_cryst_t *par, real x, real y)
+/************************************************************************
+ Beams related by a rotation or reflection S have the same phase factor
+ for the shift (x,y) from one bulk unit cell to the next one if
+ S(x,y) - (x,y) is a vector of the superstructure lattice.
+
+ RETURN VALUE: 1 if this is true for all symmetry operations, 0 otherwise.
+*************************************************************************/
+{
+int i;
+real c, s;
+
+ for(i = 1; i < par->n_rot; i ++)
+ {
+   c = R_cos(i * 2.*PI / par->n_rot);
+   s = R_sin(i * 2.*PI / par->n_rot);
+   if( ! is_lattice_vector(c*x - s*y - x, s*x + c*y - y, par->b) ) return(0);
+ }
+
+ for(i = 0; i < par->n_mir; i ++)
+ {
+   c = R_cos(2.*par->alpha[i]);
+   s = R_sin(2.*par->alpha[i]);
+   if( ! is_lattice_vector(c*x + s*y - x, s*x - c*y - y, par->b) ) return(0);
+ }
+
+ return(1);
+}
+
+/*======================================================================*/
 
 int leed_leed_inp_bul_layer_sym(leed_cryst_t *par, 
                   leed_atom_t * atom_list, real *a3)
@@ -64,8 +113,10 @@ int leed_leed_inp_bul_layer_sym(leed_cryst_t *par,
  
 *************************************************************************/
 {
-int i,j; 
+leed_atom_t *atoms_new = NULL;
+int i,j;
 int i_c,i_d;
+real a3_x, a3_y;
 int n_rot,n_mir;
 int n_atoms, i_atoms;
 int i_layer;
@@ -216,6 +267,14 @@ real vaux[4];
 *************************************************************************/
 
 
+/*
+  The origin (rot. axis) of the next unit cell is shifted by the parallel
+  component of a3. Lattice vectors of the (1x1) cell make no difference.
+*/
+ a3_x = a3[1];
+ a3_y = a3[2];
+ if( is_lattice_vector(a3_x, a3_y, par->a) ) a3_x = a3_y = 0.;
+
  if(no_of_atoms[i_layer] > 1)
  {
 /******************************************************************************
@@ -229,8 +288,8 @@ real vaux[4];
    *(shift + 2*i_layer + 1) = 0;
 
 
-   *(vec+4*i_layer + 1) = 0.;
-   *(vec+4*i_layer + 2) = 0.;
+   *(vec+4*i_layer + 1) = a3_x;
+   *(vec+4*i_layer + 2) = a3_y;
    *(vec+4*i_layer + 3) = a3[3] - atom_list[n_atoms-1].pos[3] - vaux[3] + orig;
 
  }
@@ -245,8 +304,8 @@ real vaux[4];
    *(shift + 2*i_layer + 0) = -atom_list[n_atoms -1].pos[1];
    *(shift + 2*i_layer + 1) = -atom_list[n_atoms -1].pos[2];
 
-   *(vec+4*i_layer + 1) = 0.;
-   *(vec+4*i_layer + 2) = 0.;
+   *(vec+4*i_layer + 1) = a3_x;
+   *(vec+4*i_layer + 2) = a3_y;
    *(vec+4*i_layer + 3) = a3[3] - vaux[3] - atom_list[n_atoms-1].pos[3] + orig;
  }
 
@@ -276,15 +335,25 @@ real vaux[4];
 /************************************************************************
  If the inter layer distance is too short and the bulk layers can be split
  into layers for layer doubling, merge the last layer with the first one:
-  - count number of atoms in incomplete first layer, reallocate
-    the equivalent storage space in atom_list.
+  - count number of atoms in incomplete first layer, copy atom_list
+    to a larger list.
   - copy the atoms of the first layer into the last layer;
   - set up the new inter layer vector.
 *************************************************************************/
 
      for (j=0; atom_list[j].layer == 0; j++);
-       atom_list = ( leed_atom_t *) realloc( 
-                 atom_list, (n_atoms+j+2) * sizeof(leed_atom_t) );
+
+/* the caller keeps (and frees) the original list */
+     atoms_new = (leed_atom_t *)malloc( (n_atoms+j+2) * sizeof(leed_atom_t) );
+     if(atoms_new == NULL)
+     {
+#ifdef ERROR
+       fprintf(STDERR," *** error (leed_inp_bul_layer): allocation error\n");
+#endif
+       exit(1);
+     }
+     memcpy(atoms_new, atom_list, n_atoms * sizeof(leed_atom_t));
+     atom_list = atoms_new;
 
    /*******************************************************
     Reset atom_list:
@@ -292,10 +361,14 @@ real vaux[4];
      - choose the coordinates relative to the origin in
        the last layer 
    *******************************************************/ 
+    /* vector from the first atom in the last layer (origin of the z
+       coordinates in this layer) to the first atom translated by a3 */
+     *(vec + 4*i_layer + 3) += atom_list[n_atoms-1].pos[3];
+
      for (j=0 ; atom_list[j].layer == 0; j++)
      {
+       atom_list[n_atoms + j] = atom_list[j];
        atom_list[n_atoms + j].layer = i_layer;
-       atom_list[n_atoms + j].type = atom_list[j].type;
 
        for(i_c=1; i_c<=3; i_c++)
        {
@@ -306,13 +379,10 @@ real vaux[4];
      } /* for j */
 
     /*********************************************************************
-      The inter layer vector now points from the z coordinate of the frist
-      atom in the last layer (vaux) to the z coordinate of the first atom
-      in the first layer translated by a3.
-      So you have to add the inter layer vector of the first layer.
+      The next unit cell starts with its second layer. The distance is
+      therefore the same as between the first and the second layer.
     **********************************************************************/
-
-     *(vec + 4*i_layer + 3) += *(vec + 3); /** atom_list[n_atoms -1].pos[3] **/
+     *(vec + 4*i_layer + 3) = *(vec + 3);
 
     /*********************************************
       Reset registry-shift:
@@ -499,6 +569,21 @@ real vaux[4];
  if(n_mir > 0)
     n_mir = leed_check_mirror_sym(par);
 
+ if( ! stacking_has_symmetry(par, a3_x, a3_y) )
+ {
+#ifdef ERROR
+   fprintf(STDERR,
+   "*** error (leed_leed_inp_bul_layer_sym): a3 = (%.4f, %.4f, %.4f) does not have\n"
+   "    the symmetry given by sr/sm. Use a unit cell with a3 perpendicular to the\n"
+   "    surface or a lower symmetry.\n", a3[1]*BOHR, a3[2]*BOHR, a3[3]*BOHR);
+#endif
+#ifdef EXIT_ON_ERROR
+   exit(1);
+#else
+   return(-1);
+#endif
+ }
+
 /**************************************************************************
   and now,
   the useful control of all variables.
@@ -541,6 +626,7 @@ for(i_c = 0 ; i_c < i_layer ; i_c++)
 
  free(shift);
  free(vec);
+ free(atoms_new);
  free(no_of_atoms);
 
 
