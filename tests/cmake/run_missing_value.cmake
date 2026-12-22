@@ -5,7 +5,7 @@ execute_process(COMMAND "${PROGRAM}" ${FLAG}
 if(MESSAGE_ON_STDOUT)
     string(APPEND err "${out}")
 endif()
-if(NOT code MATCHES "^[0-9]+$" OR code EQUAL 0 OR NOT err MATCHES "error"
+if(NOT code MATCHES "^-?[0-9]+$" OR code EQUAL 0 OR NOT err MATCHES "error"
    OR err MATCHES "AddressSanitizer")
     message(FATAL_ERROR "${PROGRAM} ${FLAG}: result '${code}': ${err}")
 endif()
