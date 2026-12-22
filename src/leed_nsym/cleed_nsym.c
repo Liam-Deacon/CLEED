@@ -22,6 +22,7 @@ LD/02.04.14 - added '--help', '-h' & '-V' options for usage and info,
 
 #include "gh_stddef.h"
 #include "leed.h"
+#include "leed_args.h"
 #include "leed_ver.h"   /* version information */
 #include "proghelp.h"
 
@@ -160,22 +161,19 @@ FILE *res_stream;
 /* Read parameter input file */
       if(strncmp(argv[i_arg], "-b", 2) == 0)
       {
-        i_arg++;
-        strncpy(bul_file, argv[i_arg], STRSZ);
+        leed_arg_value(bul_file, STRSZ, argc, argv, &i_arg, "CLEED_NSYM");
       } /* -b */
 
 /* Read parameter input file */
       if(strncmp(argv[i_arg], "-i", 2) == 0)
       {
-        i_arg++;
-        strncpy(par_file, argv[i_arg], STRSZ);
+        leed_arg_value(par_file, STRSZ, argc, argv, &i_arg, "CLEED_NSYM");
       } /* -i */
 
 /* Read and open results file */
       if(strncmp(argv[i_arg], "-o", 2) == 0)
       {
-        i_arg++;
-        strncpy(res_file, argv[i_arg], STRSZ);
+        leed_arg_value(res_file, STRSZ, argc, argv, &i_arg, "CLEED_NSYM");
         if ((res_stream = fopen(res_file,"w")) == NULL)
         {
 #ifdef ERROR
@@ -274,6 +272,14 @@ FILE *res_stream;
 /*********************************************************************
  Energy Loop
 *********************************************************************/
+
+  if(over->nlayers < 1)
+  {
+#ifdef ERROR
+    fprintf(STDERR, "*** error (%s): no overlayer atoms in input\n", "CLEED_NSYM");
+#endif
+    exit(1);
+  }
 
 #ifdef _USE_OPENMP
   

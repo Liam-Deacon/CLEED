@@ -431,7 +431,7 @@ real vaux[4];
 /* for bulk layers 1x1 periodicity is assumed */
      par->layers[j].rel_area = 1.;
 
-   for(i_c = 1; i_c <= 4; i_c ++)
+   for(i_c = 1; i_c <= 3; i_c ++)
      par->layers[j].vec_from_last[i_c] =  - vec[4 * i + i_c];
 
 /************************************************************************
@@ -447,7 +447,7 @@ real vaux[4];
    }
    else
    {
-     for(i_c = 1; i_c <= 4; i_c ++)
+     for(i_c = 1; i_c <= 3; i_c ++)
        par->layers[j].vec_to_next[i_c] =  - vec[4*(i-1) + i_c];
    }
   
