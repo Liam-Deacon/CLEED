@@ -152,7 +152,9 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
    /* exclude comments and blank lines */
    if ((line_buffer[0] != '#') && !rf_blank(line_buffer))
    {
-     if (len >= STRSZ)             /* bgets has cut off the end of the line */
+     /* has bgets cut off the end of the line? */
+     i = offs + (long)cleed_strnlen(line_buffer, STRSZ);
+     if ((ctr_buffer[i] != '\n') && (ctr_buffer[i] != '\r') && (ctr_buffer[i] != '\0'))
      {
        #ifdef ERROR
        fprintf(STDERR,
