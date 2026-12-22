@@ -167,16 +167,11 @@ leed_beam_t *bm_off;
  k_max = R_sqrt(k_max_2);
  l_max = v_par->l_max;
 
- /** n1 is for allocation **/
  /** n2 is the n_eqb_b value for set 0 **/
  if(n_rot > n_mir)
-    n1 = n2 = n_rot;
+    n2 = n_rot;
  else
- {
-   n1 = n_mir;
-   n2 = 2 * n_mir;
- }
-fprintf(STDCTR,"(leed_beam_gen_sym): n1%d n2%d\n",n1,n2);
+    n2 = 2 * n_mir;
   
  faux_r = k_max + R_hypot(b_par->a_1[1], b_par->a_1[2]) + R_hypot(b_par->a_1[3], b_par->a_1[4]);
  faux_r = b_par->rel_area_sup * b_par->area * faux_r*faux_r / (4.*PI);

@@ -14,13 +14,15 @@
 
 /*********************************************************************
   Copy the value following option argv[*i_arg] to dest and advance
-  *i_arg. Exits with an error message if the value is missing or does
+  *i_arg. Exits with an error message if the value is missing (nothing or
+  another option follows, i.e. "-" and further characters) or does
   not fit into dest (size characters including the terminating '\0').
 *********************************************************************/
 static void leed_arg_value(char *dest, size_t size, int argc, char *argv[],
                            int *i_arg, const char *prog)
 {
- if(*i_arg + 1 >= argc)
+ if( (*i_arg + 1 >= argc) ||
+     ((argv[*i_arg + 1][0] == '-') && (argv[*i_arg + 1][1] != '\0')) )
  {
    fprintf(stderr, "*** error (%s): option \"%s\" needs a value\n",
            prog, argv[*i_arg]);

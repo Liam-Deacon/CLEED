@@ -311,10 +311,10 @@ return value: pointer to the IV curve (struct crelist). The
       for( i_beam = 0; 
           (i_beam < n_beam) &&
           #ifdef REAL_IS_DOUBLE
-          (sscanf(line_buffer+i_str,"%lf", &(beam[i_beam].f_val2) ) != EOF);
+          (sscanf(line_buffer+i_str,"%lf", &(beam[i_beam].f_val2) ) == 1);
           #endif
           #ifdef REAL_IS_FLOAT
-          (sscanf(line_buffer+i_str,"%f", &(beam[i_beam].f_val2) ) != EOF);
+          (sscanf(line_buffer+i_str,"%f", &(beam[i_beam].f_val2) ) == 1);
           #endif
           i_beam++)
       {
@@ -330,6 +330,16 @@ return value: pointer to the IV curve (struct crelist). The
       fprintf(STDCTR, "\n");
       #endif
      
+      if (i_beam < n_beam)
+      {
+        #ifdef ERROR
+        fprintf(STDERR, "*** error (cr_rdcleed): "
+                "only %d of %d intensities found for energy %.2f\n",
+                i_beam, n_beam, list[i_eng].energy);
+        #endif
+        exit(1);
+      }
+
       /* calculate average intensities and check maximum */
       list[i_eng].intens = 0.;
       for(i=0; i < n_beam; i ++)

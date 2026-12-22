@@ -810,7 +810,7 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
  if( !(bulk_par->vi > 1.e-3/HART) )
  {
 #ifdef ERROR
-   fprintf(STDERR, "*** error (leed_inp_read_bul): the optical potential vi must be > 0\n");
+   fprintf(STDERR, "*** error (leed_inp_read_bul): the optical potential vi must be > 0.001 eV\n");
 #endif
 #ifdef EXIT_ON_ERROR
    exit(1);

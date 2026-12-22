@@ -21,6 +21,18 @@ Changes:
 #include <malloc.h>
 
 
+static void check_name(const char *filename, int size)
+/* the name must fit into the command line for uncompress */
+{
+ if( (int)strlen(filename) + 16 > size )
+ {
+#ifdef ERROR
+  printf(" *** error: file name is too long: \"%s\"\n", filename);
+#endif
+  exit(1);
+ }
+}
+
 char *file2buffer (char *filename)
 
 /********************************************************************
@@ -44,14 +56,6 @@ char *file2buffer (char *filename)
 
  uncomp =0;
  len = strlen(filename);
-/* the name must fit into line_buffer with the commands added below */
- if( len + 16 > (int)sizeof(line_buffer) )
- {
-#ifdef ERROR
-  printf(" *** error: file name is too long: \"%s\"\n", filename);
-#endif
-  exit(1);
- }
 /* 
  - open file;
  - try uncompressing, if not successful otherwise
@@ -66,6 +70,7 @@ char *file2buffer (char *filename)
 #endif
 /* try uncompressing */
    printf(" *** trying to uncompress \"%s.Z\"\n", filename);
+   check_name(filename, sizeof(line_buffer));
    sprintf(line_buffer,"uncompress \"%s.Z\"",filename);
    if (system(line_buffer))
    {
@@ -91,6 +96,7 @@ char *file2buffer (char *filename)
  else
  {
 /* uncompressed filename is stored in filename */
+  check_name(filename, sizeof(line_buffer));
   strncpy(line_buffer,filename, len-2);
   line_buffer[len-2] = '\0';
   strcpy(filename,line_buffer);
