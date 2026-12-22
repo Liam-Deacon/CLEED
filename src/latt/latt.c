@@ -23,6 +23,12 @@ Lines beginning with '#' are interpreted as comments.
 #include "miller_index.h"
 
 FILE *ctr_stream;
+
+#ifdef _WIN32
+#define NULL_DEVICE "NUL"
+#else
+#define NULL_DEVICE "/dev/null"
+#endif
 FILE *inf_stream;
 
 int main(int argc, char *argv[])
@@ -79,7 +85,8 @@ int main(int argc, char *argv[])
 
   if (strcmp(lat->input_filename, "stdin") == 0)
   {
-    ctr_stream = NULL;
+    /* no control output when reading from stdin */
+    if ((ctr_stream = fopen(NULL_DEVICE, "w")) == NULL) ctr_stream = stderr;
   } 
 
   if (strlen(lat->output_filename) > 0)
@@ -96,7 +103,12 @@ int main(int argc, char *argv[])
     exit(1);
     }
 
-    sprintf(line_buffer, "%s.inf", lat->output_filename);
+    if (snprintf(line_buffer, STRSZ, "%s.inf", lat->output_filename) >= STRSZ)
+    {
+    fprintf(stderr, "*** error: "
+            "output file name too long %s\n", lat->output_filename);
+    exit(1);
+    }
     if ((inf_stream = fopen(line_buffer, "w")) == NULL)
     {
     fprintf(stderr, "*** error: "
@@ -495,7 +507,6 @@ int main(int argc, char *argv[])
   {
     faux->x = lat->image_len / b2->y;
   }
-  n_max = (int)( rint( 4. * faux->x) );
 
   for(i_pass = 0; i_pass < 2; i_pass ++)
   {
