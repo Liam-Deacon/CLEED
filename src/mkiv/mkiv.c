@@ -225,82 +225,83 @@ char *argv[];
     if (argc <= 1) {
         ERR_EXIT(mkiv : wrong arguments - see 'mkiv -h' for usage.);
     }
-    for (i=1; i<=argc; i++)
+    for (i=1; i<argc; i++)
     {
-        while (*++*argv != '\0' || i < argc)
-        {
-            if (ARG_IS("-h") || ARG_IS("--help")) {
-                mkiv_usage(stdout);
-                exit(0);
-            }
-            else if (ARG_IS("-i") || ARG_IS("--input")) {
-                if (i+1 < argc) {
-                    strcpy(dummy, argv[i+1]);
-                    if (file_exists(dummy)) {
-                        fprintf(stderr, 
-                                "***warning: '%s' is a filename not a prefix\n",
-                                dummy);
-                        fprintf(stderr, "\tattempting to find files...");
-                        dummy = remove_ext(argv[i+1], '.', '/');
-                        
-                    }
-
-                    /* populate file names */
-                    strcpy(fname_mkiv_inp, dummy); 
-                    strcpy(fname_mkiv_pos, dummy);
-                    strcpy(fname_mkiv_var, dummy);
-                    strcat(fname_mkiv_inp, ".inp");
-                    strcat(fname_mkiv_pos, ".pos");
-                    strcat(fname_mkiv_var, ".var");
-
-                    /* check files exist */
-                    sprintf(dummy, "'%s' does not exist!\n", fname_mkiv_inp);
-                    if (!file_exists(fname_mkiv_inp))
-                        ERR_EXIT(dummy);
-                    sprintf(dummy, "'%s' does not exist!\n", fname_mkiv_pos);
-                    if (!file_exists(fname_mkiv_pos))
-                        ERR_EXIT(dummy);
-                    sprintf(dummy, "'%s' does not exist!\n", fname_mkiv_var);
-                    if (!file_exists(fname_mkiv_var))
-                        ERR_EXIT(dummy);
-                            
-                }
-            }
-            else if (ARG_IS("-s") || ARG_IS("--save-images")) {
-                /* save processed images ('ima.byte' */
-                save_intermediates = 1;
-            }
-            else if (ARG_IS("-m") || ARG_IS("--mask")) {
-                STRCPY_ARG(maskname);
-            }
-            else if (ARG_IS("-M") || ARG_IS("--make-mask")) {
-                make_mask = 1;
-            }
-            else if (ARG_IS("-o") || ARG_IS("--output")) {
-                STRCPY_ARG(fname_mkiv_dat);
-            }
-            else if (ARG_IS("-p") || ARG_IS("--param")) {
-                STRCPY_ARG(fname_mkiv_par);
-            }
-            else if (ARG_IS("-P") || ARG_IS("--pos")) {
-                STRCPY_ARG(fname_mkiv_pos);
-            }
-            else if (ARG_IS("-V") || ARG_IS("--version")) {
-                mkiv_info();
-                exit(0);
-            }
-            else if (ARG_IS("-v") || ARG_IS("--verbose")) verb |= VERBOSE;
-            else if (ARG_IS("-V") || ARG_IS("--version")) verb |= QUICK;
-            else if (ARG_IS("-b") || ARG_IS("--current")) {
-                if ( --argc && isdigit(**++argv) ) 
-                    mod_cur = atoi(*argv);
-                else 
-                    ERR_EXIT(mkiv : wrong arguments for beam current.)
-            }
-            else if (ARG_IS("-q") || ARG_IS("--quiet") || ARG_IS("--quick"))
-                verb |= QUICK;
-            else ERR_EXIT(mkiv : wrong arguments - see 'mkiv -h' for usage.);
+        if (ARG_IS("-h") || ARG_IS("--help")) {
+            mkiv_usage(stdout);
+            exit(0);
         }
+        else if (ARG_IS("-i") || ARG_IS("--input")) {
+            if (i+1 < argc) {
+                /* leave room for the extensions added below */
+                if (strlen(argv[i+1]) + 8 > FILENAME_MAX)
+                    ERR_EXIT(mkiv : prefix of input files is too long.);
+                strcpy(dummy, argv[i+1]);
+                if (file_exists(dummy)) {
+                    fprintf(stderr,
+                            "***warning: '%s' is a filename not a prefix\n",
+                            dummy);
+                    fprintf(stderr, "\tattempting to find files...");
+                    dummy = remove_ext(argv[i+1], '.', '/');
+
+                }
+
+                /* populate file names */
+                strcpy(fname_mkiv_inp, dummy);
+                strcpy(fname_mkiv_pos, dummy);
+                strcpy(fname_mkiv_var, dummy);
+                strcat(fname_mkiv_inp, ".inp");
+                strcat(fname_mkiv_pos, ".pos");
+                strcat(fname_mkiv_var, ".var");
+
+                /* check files exist */
+                if (!file_exists(fname_mkiv_inp))
+                    ERR_EXIT_X('%s' does not exist!, fname_mkiv_inp);
+                if (!file_exists(fname_mkiv_pos))
+                    ERR_EXIT_X('%s' does not exist!, fname_mkiv_pos);
+                if (!file_exists(fname_mkiv_var))
+                    ERR_EXIT_X('%s' does not exist!, fname_mkiv_var);
+                i++;
+            }
+            else {
+                fprintf(stderr, "***error (mkiv_main): no argument to %s\n", argv[i]);
+                exit(-1);
+            }
+        }
+        else if (ARG_IS("-s") || ARG_IS("--save-images")) {
+            /* save processed images ('ima.byte' */
+            save_intermediates = 1;
+        }
+        else if (ARG_IS("-m") || ARG_IS("--mask")) {
+            STRCPY_ARG(maskname, STRSZ);
+        }
+        else if (ARG_IS("-M") || ARG_IS("--make-mask")) {
+            make_mask = 1;
+        }
+        else if (ARG_IS("-o") || ARG_IS("--output")) {
+            STRCPY_ARG(fname_mkiv_dat, FILENAME_MAX);
+        }
+        else if (ARG_IS("-p") || ARG_IS("--param")) {
+            STRCPY_ARG(fname_mkiv_par, FILENAME_MAX);
+        }
+        else if (ARG_IS("-P") || ARG_IS("--pos")) {
+            STRCPY_ARG(fname_mkiv_pos, FILENAME_MAX);
+        }
+        else if (ARG_IS("-V") || ARG_IS("--version")) {
+            mkiv_info();
+            exit(0);
+        }
+        else if (ARG_IS("-v") || ARG_IS("--verbose")) verb |= VERBOSE;
+        else if (ARG_IS("-V") || ARG_IS("--version")) verb |= QUICK;
+        else if (ARG_IS("-b") || ARG_IS("--current")) {
+            if ( i+1 < argc && isdigit((unsigned char)*argv[i+1]) )
+                mod_cur = atoi(argv[++i]);
+            else
+                ERR_EXIT(mkiv : wrong arguments for beam current.)
+        }
+        else if (ARG_IS("-q") || ARG_IS("--quiet") || ARG_IS("--quick"))
+            verb |= QUICK;
+        else ERR_EXIT(mkiv : wrong arguments - see 'mkiv -h' for usage.);
     }
 
 /* Some necessary inputs and inversion of superlattice matrix */
