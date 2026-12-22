@@ -21,70 +21,20 @@ Changes:
 int trim_data(double *x, double *fx, int n_x, 
 	  double *lbound, double *ubound, int n_r)
 {
-  int ix, ir, it, n_t;
-  int write_x;
-  int N;
-  double *trim_x, *trim_fx;
-  
-  n_t = n_x;
+  int ix, ir, n_t;
 
-  /* first pass to get number of values after trimming */
-  #ifdef _USE_OPENMP
-  #pragma omp parallel for
-  #endif
-  for (ix=0; ix<n_x; ix++)
+  for (ix=0, n_t=0; ix<n_x; ix++)
   {
-    write_x = 0;
     for (ir=0; ir<n_r; ir++)
-      if ((x[ix]>=lbound[ir]) && (x[ix]<=ubound[ir])) write_x = 1;
-	if (!write_x) n_t -= 1; 
-  }  
-  
-  /* stop if no trimming required */
-  if(n_x == n_t) return n_x;
-  
-  /* allocate new matrices */
-  trim_x  = (double *) malloc (n_t * sizeof(double) );
-  trim_fx = (double *) malloc (n_t * sizeof(double) );
-  
-  /* second pass to add values to trimmed matrices */
-  it = 0;
-  #ifdef _OMP_H_DEF
-  #pragma omp parallel for
-  #endif
-  for (ix=0; ix<n_x; ix++)
-  {
-    write_x = 0;
-    for (ir=0; ir<n_r; ir++)
-      if ((x[ix]>=lbound[ir]) && (x[ix]<=ubound[ir])) write_x = 1;
-	if (write_x) 
-	{
-      /* add new entry into trimmed data */
-	  trim_x[it] = x[ix];
-	  trim_fx[it] = fx[ix];
-	  it++;  
-	}
+      if ((x[ix]>=lbound[ir]) && (x[ix]<=ubound[ir])) break;
+
+    if (ir < n_r)    /* inside at least one range */
+    {
+      x[n_t]  = x[ix];
+      fx[n_t] = fx[ix];
+      n_t++;
+    }
   }
-  
-  /* reallocate space for trimmed data
-	 using factors of STRSZ to reduce memory fragmentation */
-  if(n_t>STRSZ)
-    N=(n_t-(n_t%STRSZ))*2; /* N=2^i blocks, where i is an integer */
-  else  
-    N=STRSZ; 
-	
-  if(n_t>=N-1) 
-  {
-    fprintf(stderr, "error: trimmed data (%i) > %i!\n", n_t, N);
-	exit(5);
-  }
-  
-  x  = (double *) realloc(trim_x, (N * sizeof(double)));
-  fx = (double *) realloc(trim_fx,(N * sizeof(double)));
-  
-  /* clean up */
-  free(trim_x);
-  free(trim_fx);
-  
+
   return n_t;
 }
