@@ -18,12 +18,40 @@
 *********************************************************************/
 
 #include <malloc.h>
+#include <limits.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "leed.h"
 
+
+int leed_energy_count(const leed_energy_t *eng)
+
+/************************************************************************
+
+ Number of energies eng->ini, eng->ini + eng->stp, ... up to and including
+ eng->fin (within E_TOLERANCE).
+
+ RETURN VALUE:
+
+  number of energies; 0 if eng->fin cannot be reached from eng->ini.
+
+*************************************************************************/
+{
+real range;
+
+ range = eng->fin - eng->ini + E_TOLERANCE;
+
+ if(range < 0.) return(0);
+ if(eng->stp <= 0.) return( (range <= 2.*E_TOLERANCE) ? 1 : 0 );
+
+ range = floor(range / eng->stp) + 1.;
+ return( (range < INT_MAX) ? (int)range : INT_MAX );
+} /* end of function leed_energy_count */
+
+/*======================================================================*/
 
 int leed_output_beam_list(leed_beam_t ** p_beams_out, 
                leed_beam_t *beams_all, 
@@ -96,7 +124,6 @@ int n_beams, n_eng;
 int i_bm_all, i_bm_out;
 
 real k_max;
-real faux;
 
 leed_beam_t *beams_out;
 
@@ -173,16 +200,13 @@ leed_beam_t *beams_out;
   "#bi" beam indices: 
         number (starting from zero), 1st index, 2nd index, beam set.
 
-  - Count energy points (Running through the same loop0 as the main
-    program does avoids inconsistencies due to rounding errors)
+  - The number of energy points comes from leed_energy_count, which also
+    controls the energy loops of the main programs.
   - 
 ************************************************************************/
 
 /* energies */
- for(faux = eng->ini, n_eng = 0; 
-     faux <= eng->fin; 
-     faux += eng->stp, n_eng++)
- { ; }
+ n_eng = leed_energy_count(eng);
 
  fprintf(outfile, "#en %d %f %f %f\n", 
                    n_eng,

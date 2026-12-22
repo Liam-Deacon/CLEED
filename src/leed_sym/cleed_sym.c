@@ -71,6 +71,7 @@ int i_set, n_set, offset;
 int i_layer;
 
 real energy;
+int i_eng, n_eng;
 real vec[4];
 
 char linebuffer[STRSZ];
@@ -344,7 +345,18 @@ FILE *res_stream;
    exit(1);
  }
 
-  for( energy = eng->ini; energy <= eng->fin + E_TOLERANCE; energy += eng->stp)
+ n_eng = leed_energy_count(eng);
+ if(n_eng < 1)
+ {
+#ifdef ERROR
+   fprintf(STDERR,
+   "*** error (%s): no energies between ei = %.1f and ef = %.1f with es = %.1f\n",
+   LEED_NAME, eng->ini*HART, eng->fin*HART, eng->stp*HART);
+#endif
+   exit(1);
+ }
+
+  for( i_eng = 0, energy = eng->ini; i_eng < n_eng; i_eng ++, energy += eng->stp)
   {
     leed_par_update(v_par, phs_shifts, energy);
     n_beams_now = leed_beam_get_selection(&beams_now, beams_all, v_par, bulk->dmin);
