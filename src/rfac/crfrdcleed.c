@@ -124,7 +124,14 @@ return value: pointer to the IV curve (struct crelist). The
     /* Read number of beams and allocate memory for list beam */
     if(strncmp(line_buffer+1, "bn", 2) == 0)
     {
-      sscanf(line_buffer+3, "%d", &n_beam);
+      if( (sscanf(line_buffer+3, "%d", &n_beam) != 1) || (n_beam < 1) )
+      {
+        #ifdef ERROR
+        fprintf(STDERR, "*** error (cr_rdcleed): invalid number of beams\n");
+        #endif
+        exit(1);
+      }
+      free(beam);
       beam = (struct rfspot *) malloc( (n_beam+1)*sizeof(struct rfspot)*13);
      
       if( beam == NULL )
@@ -149,8 +156,9 @@ return value: pointer to the IV curve (struct crelist). The
         exit(1);
       }
 
+      i_beam = -1;
       sscanf(line_buffer+3, "%d", &i_beam);
-      if(i_beam < n_beam)
+      if((i_beam >= 0) && (i_beam < n_beam))
       {
         #ifdef REAL_IS_DOUBLE
         sscanf(line_buffer+3, "%d %lf %lf",
@@ -202,7 +210,7 @@ return value: pointer to the IV curve (struct crelist). The
  - Allocate memory for list
 ********************************************************************/
 
-  if(i_read != n_beam)
+  if((i_read != n_beam) || (beam == NULL))
   {
     #ifdef ERROR
     fprintf(STDERR,
@@ -247,12 +255,19 @@ return value: pointer to the IV curve (struct crelist). The
   Allocate enough memory for line_buffer
 */
   free(line_buffer);
-  buffer_len = n_beam * LENGTH_OF_NUMBER;
-  line_buffer = (char *)malloc(buffer_len * sizeof(char)*13);
+  buffer_len = STRSZ + n_beam * LENGTH_OF_NUMBER;    /* energy and intensities */
+  line_buffer = (char *)malloc(buffer_len * sizeof(char));
+  if (line_buffer == NULL)
+  {
+    #ifdef ERROR
+    fprintf(STDERR, "*** error (cr_rdcleed): allocation error (line_buffer)\n");
+    #endif
+    exit(1);
+  }
 
   #ifdef CONTROL
   fprintf(STDCTR, "(cr_rdcleed): start reading intensities.\n");
-  fprintf(STDCTR, "(cr_rdcleed): %d bytes for line_buffer.\n", n_beam * 15);
+  fprintf(STDCTR, "(cr_rdcleed): %ld bytes for line_buffer.\n", buffer_len);
   #endif
 
   /* preset some values */
@@ -268,7 +283,7 @@ return value: pointer to the IV curve (struct crelist). The
       (i_eng < n_eng);  
       offs += (long)len)
   {
-    if(line_buffer[0] != '#')      /* no comment */
+    if((line_buffer[0] != '#') && !rf_blank(line_buffer))      /* no comment */
     {
       #ifdef CONTROL
       fprintf(STDCTR, "(cr_rdcleed): i_eng = %d ", i_eng);
@@ -287,14 +302,14 @@ return value: pointer to the IV curve (struct crelist). The
       
       /* go to end of line ? */
       while(line_buffer[i_str] == ' ') i_str++;
-      while(line_buffer[i_str] != ' ') i_str++;
+      while(line_buffer[i_str] != ' ' && line_buffer[i_str] != '\0') i_str++;
       
       #ifdef CONTROL_X
       fprintf(STDCTR, "e: %f i:", list[i_eng].energy);
       #endif
   
       for( i_beam = 0; 
-          (i_beam <= n_beam) && 
+          (i_beam < n_beam) &&
           #ifdef REAL_IS_DOUBLE
           (sscanf(line_buffer+i_str,"%lf", &(beam[i_beam].f_val2) ) != EOF);
           #endif
@@ -304,7 +319,7 @@ return value: pointer to the IV curve (struct crelist). The
           i_beam++)
       {
         while(line_buffer[i_str] == ' ') i_str++;
-        while(line_buffer[i_str] != ' ') i_str++;
+        while(line_buffer[i_str] != ' ' && line_buffer[i_str] != '\0') i_str++;
       
         #ifdef CONTROL_X
         fprintf(STDCTR, "%f ", beam[i_beam].f_val2);
@@ -367,6 +382,15 @@ return value: pointer to the IV curve (struct crelist). The
     }  /* if *linebuffer != '#' */
     
   }  /* for i_eng */
+
+  if( i_eng < 2 )
+  {
+    #ifdef ERROR
+    fprintf(STDERR, "*** error (cr_rdcleed): "
+            "%d non-zero theoretical intensities for \"%s\"\n", i_eng, index_list);
+    #endif
+    exit(1);
+  }
 
   #ifdef CONTROL
   fprintf(STDCTR,"(cr_rdcleed): 1st/last eng(%d): %.1f/%.1f ",

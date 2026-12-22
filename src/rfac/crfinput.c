@@ -113,7 +113,23 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
 #ifdef CONTROL_X
  fprintf(STDCTR,"(cr_input): n_cur = %d\n", n_cur);
 #endif
- cur_list = (struct crivcur *) calloc(n_cur, sizeof(struct crivcur));
+ if (n_cur < 1)
+ {
+#ifdef ERROR
+   fprintf(STDERR,"*** error (cr_input): no IV curves in \"%s\"\n", ctr_file);
+#endif
+   exit(1);
+ }
+
+ /* one more element for the termination */
+ cur_list = (struct crivcur *) calloc(n_cur + 1, sizeof(struct crivcur));
+ if (cur_list == NULL)
+ {
+#ifdef ERROR
+   fprintf(STDERR,"*** error (cr_input): allocation error (cur_list)\n");
+#endif
+   exit(1);
+ }
 
 /*********************************************************************
  Scan through control file.
@@ -133,7 +149,8 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
    cur_list[i_cur].group_id = DEFAULT_GROUP_ID;
    cur_list[i_cur].weight = 1.;
 
-   if (line_buffer[0] != '#')         /* exclude comments */
+   /* exclude comments and blank lines */
+   if ((line_buffer[0] != '#') && !rf_blank(line_buffer))
    {
      for (i=0; i < (long)cleed_strnlen(line_buffer, STRSZ); i++)
      {
@@ -234,6 +251,14 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
       cur_list[i_cur].eng_0, cur_list[i_cur].group_id,
       cur_list[i_cur].weight);
 #endif
+     if ((cur_list[i_cur].exp_list == NULL) || (cur_list[i_cur].the_list == NULL))
+     {
+#ifdef ERROR
+       fprintf(STDERR,"*** error (cr_input): \"ef=\" or \"ti=\" missing in \"%s\"\n",
+               line_buffer);
+#endif
+       exit(1);
+     }
      i_cur ++;
      cur_list[i_cur].exp_list = NULL;
      cur_list[i_cur].the_list = NULL;
@@ -245,7 +270,7 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
  }  /* while: scan through control file */
 
 
- cur_list[i_cur -1].group_id = I_END_OF_LIST;
+ cur_list[i_cur].group_id = I_END_OF_LIST;
 
 /*
  free previously allocated memory.

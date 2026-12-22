@@ -69,11 +69,11 @@ real scale;
   {
    i++;
    sscanf(command_line+i, REAL_FORM, &test1);
-   while (command_line[i] != ',') i++;
-   i++;
+   while ( (command_line[i] != ',') && (command_line[i] != '\0') ) i++;
+   if (command_line[i] != '\0') i++;
    sscanf(command_line+i, REAL_FORM, &test2);
-   while (command_line[i] != ')') i++;
-   i++;
+   while ( (command_line[i] != ')') && (command_line[i] != '\0') ) i++;
+   if (command_line[i] != '\0') i++;
   }
 
   while ( (command_line[i] != '+') && (command_line[i] != '-') &&
@@ -91,7 +91,8 @@ real scale;
    }
    else sscanf(command_line+i, REAL_FORM, &scale);
    /* scip over possible signs of scaling factor */
-   while ( (command_line[i] < '0') || (command_line[i] > '9') ) i++;
+   while ( (command_line[i] != '\0') &&
+           ((command_line[i] < '0') || (command_line[i] > '9')) ) i++;
   }
 
 /* 

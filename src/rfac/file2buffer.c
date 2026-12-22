@@ -44,17 +44,24 @@ char *file2buffer (char *filename)
 
  uncomp =0;
  len = strlen(filename);
+/* the name must fit into line_buffer with the commands added below */
+ if( len + 16 > (int)sizeof(line_buffer) )
+ {
+#ifdef ERROR
+  printf(" *** error: file name is too long: \"%s\"\n", filename);
+#endif
+  exit(1);
+ }
 /* 
  - open file;
  - try uncompressing, if not successful otherwise
 */
- if( strcmp((filename+len-2),".Z") != 0 )
+ if( len < 2 || strcmp((filename+len-2),".Z") != 0 )
  {
   if ((in_stream = fopen(filename, "r") ) == NULL)
   {
 #ifdef ERROR
    printf(" *** could not open \"%s\"\n", filename);
-   fclose(in_stream);
 /*   exit(1); */
 #endif
 /* try uncompressing */
@@ -64,7 +71,6 @@ char *file2buffer (char *filename)
    {
 #ifdef ERROR
     printf(" *** error: uncompressing was also unsuccessful!\n");
-    fclose(in_stream);
     exit(1);
 #endif
    } /* if system.. */
@@ -74,7 +80,6 @@ char *file2buffer (char *filename)
     {
 #ifdef ERROR
      printf(" *** error: could not open \"%s\"\n", filename);
-     fclose(in_stream);
      exit(1);
 #endif
     }
@@ -106,7 +111,6 @@ char *file2buffer (char *filename)
    {
 #ifdef ERROR
     printf(" *** error: could not open \"%s\"\n",line_buffer);
-    fclose(in_stream);
     exit(1);
 #endif
    }
