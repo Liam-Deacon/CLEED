@@ -216,18 +216,10 @@ SET (SYMOBJ
 )
 
 # Specify list of sources for each target
-IF (WITH_OPENCL STREQUAL "ON")
-    SET (OPENCL_SRCS 
-        ${cleed_nsym_SOURCE_DIR}/err_code.c
-    )
-ELSE()
-    SET (OPENCL_SRCS "")
-ENDIF (WITH_OPENCL STREQUAL "ON")
 
 SET (leedlib_SRCS
     ${LEEDOBJ}
     ${SYMOBJ}
-    ${OPENCL_SRCS}
 )
 
 SET (cleed_nsym_SRCS cleed_nsym.c)
@@ -300,12 +292,6 @@ ELSE()
     TARGET_LINK_LIBRARIES (cleed_nsym leed m)
     TARGET_LINK_LIBRARIES (cleed leed m)
 ENDIF()
-IF (WITH_OPENCL STREQUAL "ON")
-    TARGET_LINK_LIBRARIES(leed ${OPENCL_LIBRARIES})
-    TARGET_LINK_LIBRARIES(leedStatic ${OPENCL_LIBRARIES})
-    TARGET_LINK_LIBRARIES (cleed_nsym ${OPENCL_LIBRARIES})
-    TARGET_LINK_LIBRARIES (cleed ${OPENCL_LIBRARIES})
-ENDIF (WITH_OPENCL STREQUAL "ON")    
 
 
 IF (WIN32)
