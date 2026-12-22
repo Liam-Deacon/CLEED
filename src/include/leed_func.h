@@ -102,6 +102,7 @@ int pc_mk_ms(mat * , mat *, mat *, mat *, mat *, mat *, int );
 *********************************************************************/
 int leed_out_head(FILE *);
 int leed_out_head_2(const char *, const char *, FILE *);
+int leed_energy_count(const leed_energy_t *);
 int leed_output_beam_list(leed_beam_t **, leed_beam_t *, leed_energy_t *, FILE *);
 int leed_output_int(mat , leed_beam_t *, leed_beam_t *, leed_var_t *, FILE * );
 int leed_output_iint_sym(mat , leed_beam_t *, leed_beam_t *, leed_var_t *, FILE * );

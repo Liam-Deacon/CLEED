@@ -11,6 +11,8 @@ Changes:
 GH/05.10.00 - early return option (-e).
 LD/27.03.14 - added OMP parallel for loop for energy and inverted
               (use '-D_USE_OPENMP' & '-fopenmp' flags when compiling)
+              (removed again: the inverted loop returned no intensities for
+              increasing energies and shared its matrices between threads)
 LD/02.04.14 - added '--help', '-h' & '-V' options for usage and info,
               respectively (added functions usage() & info() )
 
@@ -25,10 +27,6 @@ LD/02.04.14 - added '--help', '-h' & '-V' options for usage and info,
 #include "leed_args.h"
 #include "leed_ver.h"   /* version information */
 #include "proghelp.h"
-
-#ifdef _USE_OPENMP
-#include <omp.h>        /* compile with '-fopenmp' */
-#endif
 
 #define CONTROL_FLOW
 
@@ -79,6 +77,7 @@ int i_set, n_set, offset;
 int i_layer;
 
 real energy;
+int i_eng, n_eng;
 real vec[4];
 
 char linebuffer[STRSZ];
@@ -281,36 +280,21 @@ FILE *res_stream;
     exit(1);
   }
 
-#ifdef _USE_OPENMP
-  
-  /* OpenMP loop index must be a signed integral type on MSVC. */
-  const real energy_start = eng->ini;
-  const real energy_stop = eng->fin + E_TOLERANCE;
-  const real energy_step = eng->stp;
-
-  int n_steps = 0;
-  if (energy_step < 0)
+  n_eng = leed_energy_count(eng);
+  if(n_eng < 1)
   {
-    const real delta = energy_start - energy_stop;
-    if (delta > 0)
-    {
-      const real steps_real = ceil(delta / (-energy_step));
-      if (steps_real < 2147483647.0)
-      {
-        n_steps = (int)steps_real;
-      }
-	  }
-	}
-
-	int step_index;
-	  #pragma omp parallel for
-	  for (step_index = 0; step_index < n_steps; step_index++)
-	  {
-	    energy = energy_start + (real)step_index * energy_step;
-#else
-  for( energy = eng->ini; energy > eng->fin + E_TOLERANCE; energy += eng->stp)
-  {
+#ifdef ERROR
+    fprintf(STDERR,
+    "*** error (%s): no energies between ei = %.1f and ef = %.1f with es = %.1f\n",
+    "CLEED_NSYM", eng->ini*HART, eng->fin*HART, eng->stp*HART);
 #endif
+    exit(1);
+  }
+
+/* The matrices below are reused from one energy to the next, therefore
+   this loop cannot be parallelised as it stands. */
+  for( i_eng = 0, energy = eng->ini; i_eng < n_eng; i_eng ++, energy += eng->stp)
+  {
 
     leed_par_update_nd(v_par, phs_shifts, energy);
     n_beams_now = leed_beam_get_selection(&beams_now, beams_all, v_par, bulk->dmin);
