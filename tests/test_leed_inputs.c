@@ -97,6 +97,54 @@ static int test_short_phase_line(void)
     return 0;
 }
 
+static int test_phase_rows(void)
+{
+    char commas[] = "0.1000, 0.2000,-3.0D-01\n";
+    char stars[] = " 0.1000 ****** 0.3000\n";
+    char empty[] = "\n";
+    real p[3];
+
+    CLEED_TEST_ASSERT(leed_read_phase_row(commas, 3, p) == 0);
+    CLEED_TEST_ASSERT_NEAR(p[0], 0.1, 1e-12);
+    CLEED_TEST_ASSERT_NEAR(p[1], 0.2, 1e-12);
+    CLEED_TEST_ASSERT_NEAR(p[2], -0.3, 1e-12);
+
+    CLEED_TEST_ASSERT(leed_read_phase_row(stars, 3, p) == 1);
+    CLEED_TEST_ASSERT_NEAR(p[0], 0.1, 1e-12);
+    CLEED_TEST_ASSERT(p[1] == 0.0);
+    CLEED_TEST_ASSERT_NEAR(p[2], 0.3, 1e-12);
+
+    CLEED_TEST_ASSERT(leed_read_phase_row(empty, 3, p) == 3);
+    return 0;
+}
+
+/* 1 Rydberg = 0.5 Hartree; blank lines are skipped, an empty row ends the table */
+static int test_rydberg(void)
+{
+    static const char *path = "cleed_test_ry.phs";
+    static char cwd[] = "CLEED_PHASE=.";
+    char name[STRSZ];
+    real dr[4] = {0.0, 0.0, 0.0, 0.0};
+    leed_phs_t *phs;
+    int i;
+
+    CLEED_TEST_ASSERT(cleed_test_write_text_file(path,
+        "3 1 Ry\n2.0\n0.1 0.2\n\n4.0\n0.3 0.4\n4.0\n\n") == 0);
+    CLEED_TEST_ASSERT(putenv(cwd) == 0);
+    for (i = 0; i < 2; i++) {
+        phs = NULL;
+        strcpy(name, "cleed_test_ry");
+        if (i == 0) leed_leed_inp_phase(name, dr, &phs);
+        else leed_leed_inp_phase_nd(name, dr, 0, &phs);
+        CLEED_TEST_ASSERT(phs->neng == 2);
+        CLEED_TEST_ASSERT_NEAR(phs->eng_min, 1.0, 1e-12);
+        CLEED_TEST_ASSERT_NEAR(phs->eng_max, 2.0, 1e-12);
+        CLEED_TEST_ASSERT_NEAR(phs->pshift[3], 0.4, 1e-12);
+    }
+    cleed_test_remove_file(path);
+    return 0;
+}
+
 /* a table with one energy is used as it is for higher energies */
 static int test_one_energy(void)
 {
@@ -164,6 +212,8 @@ int main(void)
     if (test_scalar_inverse() != 0) return 1;
     if (test_comments() != 0) return 1;
     if (test_short_phase_line() != 0) return 1;
+    if (test_phase_rows() != 0) return 1;
+    if (test_rydberg() != 0) return 1;
     if (test_one_energy() != 0) return 1;
     if (test_energy_count() != 0) return 1;
     return 0;

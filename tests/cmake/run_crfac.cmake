@@ -47,3 +47,30 @@ if(one STREQUAL two)
     message(FATAL_ERROR "The last curve was ignored: ${one} / ${two}")
 endif()
 message(STATUS "one curve: ${one}, two curves: ${two}")
+
+# expect_error(<message> <control file content> <result file content>)
+function(expect_error message content result)
+    file(WRITE "${dir}/e.ctr" "${content}")
+    file(WRITE "${dir}/e.res" "${result}")
+    execute_process(COMMAND "${PROGRAM}" -c e.ctr -t e.res -r r2 -s 0,0,1
+        WORKING_DIRECTORY "${dir}"
+        RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
+    if(NOT code EQUAL 1 OR NOT err MATCHES "${message}")
+        message(FATAL_ERROR "expected \"${message}\" (${code}): ${out} ${err}")
+    endif()
+endfunction()
+
+# the last row has one of two intensities
+string(REGEX REPLACE " [^ \n]+\n$" "" short "${res}")
+expect_error("only 1 of 2 intensities" "${curve_1}" "${short}")
+# 255 characters fit into the line buffer, 256 do not
+string(REGEX REPLACE "\n$" "" curve_1_open "${curve_1}")
+string(LENGTH "${curve_1_open}" length)
+math(EXPR fill "255 - ${length} - 1")
+string(REPEAT "x" ${fill} fill)
+r_factor(long "${curve_1_open}:${fill}\n")
+if(NOT long STREQUAL one)
+    message(FATAL_ERROR "line with 255 characters: ${long} instead of ${one}")
+endif()
+expect_error("line is too long" "${curve_1_open}:${fill}x\n" "${res}")
+expect_error("line is too long" "${curve_1_open}:${fill}x" "${res}")

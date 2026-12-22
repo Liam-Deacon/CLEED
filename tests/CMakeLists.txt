@@ -314,6 +314,16 @@ add_leed_example(Si111_Er_r1 ${models}/sier/Si111_Er.inp ${models}/sier/Si111_Er
 add_leed_example(Si111_merged ${models}/sier/Si111_Er.inp
     ${PROJECT_SOURCE_DIR}/tests/fixtures/Si111_merged.bul)
 
+add_test(
+    NAME leed.bulk_stacking
+    COMMAND ${CMAKE_COMMAND}
+        -DSYM=$<TARGET_FILE:cleed_sym>
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DCOMPARE=$<TARGET_FILE:leed_compare>
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_bulk_stacking.cmake
+)
+
 # An option without its value must give an error message, not a crash.
 # (PASS_REGULAR_EXPRESSION alone would ignore the exit status.)
 foreach(option
@@ -340,6 +350,14 @@ add_test(
         "-DFLAG=-c;missing.ctr"
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_missing_value.cmake
 )
+foreach(program cleed_sym cleed_nsym)
+    add_test(
+        NAME args.${program}-option-as-value
+        COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:${program}>
+            "-DFLAG=-b;-i;x.inp"
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_missing_value.cmake
+    )
+endforeach()
 add_test(
     NAME args.crfac-missing-file
     COMMAND ${CMAKE_COMMAND}
