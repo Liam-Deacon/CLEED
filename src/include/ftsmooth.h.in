@@ -63,9 +63,6 @@ extern "C" {
 #include <float.h>
 #include <ctype.h>
 
-#if defined(_USE_OPENMP) && !defined(DEBUG)
-#include <omp.h>            /* add openMP support if desired */
-#endif
 
 #define STRSZ 128
 #define PI 3.141592653589793
