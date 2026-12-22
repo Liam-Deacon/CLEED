@@ -25,6 +25,7 @@ Changes:
 
 *********************************************************************/
 
+#include <limits.h>
 #include <math.h>
 #include <malloc.h>
 #include <stdio.h>
@@ -81,7 +82,8 @@ char *line;
 leed_phs_t *phs_shifts;
 
 int i;
-int i_str, i_eng;
+int i_eng;
+char *str, *next;
 int n_missing;                /* No. of phase shifts missing in the file */
 
 int neng, lmax, nl;          /* neng = No. of energies to be read
@@ -210,7 +212,8 @@ real eng_scale;
    exit(1);
  }
  else if( (sscanf(linebuffer, "%d %d %s", &neng, &lmax, eng_type) < 2) ||
-          (neng < 1) || (lmax < 0) )
+          (neng < 1) || (lmax < 0) || (lmax == INT_MAX) ||
+          (neng > INT_MAX / (lmax + 1)) )
  {
 #ifdef ERROR
    fprintf(STDERR,
@@ -250,16 +253,22 @@ real eng_scale;
 /******************************************************************** 
   Read energies and phase shifts. 
   Find max and min energy
-  NB: The search for blank or '-' after reading each number is needed
-  because of the FORTRAN format used for the VHT input files which does
-  not have any blank character between negative numbers.
+  NB: strtod is used because the FORTRAN format of the VHT input files
+  does not have any blank character between negative numbers.
 ********************************************************************/
 
  phs_shifts->lmax = lmax;
  nl = lmax + 1;
 
- phs_shifts->energy = (real *)malloc( neng * sizeof(real) ); 
- phs_shifts->pshift = (real *)malloc( neng * nl * sizeof(real) ); 
+ phs_shifts->energy = (real *)malloc( (size_t)neng * sizeof(real) );
+ phs_shifts->pshift = (real *)malloc( (size_t)neng * nl * sizeof(real) );
+ if( (phs_shifts->energy == NULL) || (phs_shifts->pshift == NULL) )
+ {
+#ifdef ERROR
+   fprintf(STDERR," *** error (leed_leed_inp_phase): allocation error\n");
+#endif
+   exit(1);
+ }
  
  
  n_missing = 0;
@@ -267,12 +276,8 @@ real eng_scale;
      (i_eng < neng) && (fgets(linebuffer, STRSZ, inp_stream) != NULL); 
       i_eng ++)
  {
-#ifdef REAL_IS_DOUBLE
-   sscanf(linebuffer, "%le", phs_shifts->energy+i_eng);
-#endif
-#ifdef REAL_IS_FLOAT
-   sscanf(linebuffer, "%e", phs_shifts->energy+i_eng);
-#endif
+   phs_shifts->energy[i_eng] = (real)strtod(linebuffer, &next);
+   if(next == linebuffer) break;                     /* not a number */
    phs_shifts->energy[i_eng] *= eng_scale;
    
    if (i_eng == 0) 
@@ -282,21 +287,10 @@ real eng_scale;
    
    if( fgets(linebuffer, STRSZ, inp_stream) != NULL)
    {
-     for( i_str = 0, i = 0; i<nl; i++)
+     for( str = linebuffer, i = 0; i<nl; i++, str = next)
      {
-#ifdef REAL_IS_DOUBLE
-       if( sscanf(linebuffer + i_str, "%le", phs_shifts->pshift+i_eng*nl+i) != 1)
-#endif
-#ifdef REAL_IS_FLOAT
-       if( sscanf(linebuffer + i_str, "%e", phs_shifts->pshift+i_eng*nl+i) != 1)
-#endif
-       {
-         phs_shifts->pshift[i_eng*nl+i] = 0.;
-         n_missing ++;
-       }
-       while((linebuffer[i_str] == ' ') || (linebuffer[i_str] == '-')) i_str ++;
-       while((linebuffer[i_str] != ' ') && (linebuffer[i_str] != '-') &&
-             (linebuffer[i_str] != '\0')) i_str ++;
+       phs_shifts->pshift[i_eng*nl+i] = (real)strtod(str, &next);
+       if(next == str) n_missing ++;                 /* strtod returned 0 */
      }
    }
    else
