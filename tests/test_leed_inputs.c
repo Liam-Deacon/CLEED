@@ -79,7 +79,7 @@ static int test_short_phase_line(void)
     int i;
 
     CLEED_TEST_ASSERT(cleed_test_write_text_file(path,
-        "# comment\n2 3\n1.0\n 0.1000-0.2000-0.3000 0.4000\n"
+        "# comment\n2 3\n1.0\n 0.1000-0.2000-3.0E-01 4.0E-01\n"
         "2.0\n 0.5000 0.6000\n") == 0);
     CLEED_TEST_ASSERT(putenv(cwd) == 0);
     strcpy(name, "cleed_test_short");

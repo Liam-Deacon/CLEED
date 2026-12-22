@@ -285,27 +285,41 @@ add_test(
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_ftsmooth.cmake
 )
 
-foreach(example rubenz/r7hcp nicu/Ni111_Cu nio/Ni111_2x2O)
-    get_filename_component(name ${example} NAME)
+add_executable(leed_compare leed_compare.c)
+if(UNIX)
+    target_link_libraries(leed_compare m)
+endif()
+
+set(models ${PROJECT_SOURCE_DIR}/examples/models)
+function(add_leed_example name input bulk)
     add_test(
         NAME leed.example_${name}
         COMMAND ${CMAKE_COMMAND}
             -DSYM=$<TARGET_FILE:cleed_sym>
             -DNSYM=$<TARGET_FILE:cleed_nsym>
-            -DINPUT=${PROJECT_SOURCE_DIR}/examples/models/${example}.inp
-            -DBULK=${PROJECT_SOURCE_DIR}/examples/models/${example}.bul
+            -DCOMPARE=$<TARGET_FILE:leed_compare>
+            -DINPUT=${input}
+            -DBULK=${bulk}
             -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
             -DNAME=${name}
             -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_leed_example.cmake
     )
-endforeach()
+endfunction()
+add_leed_example(r7hcp ${models}/rubenz/r7hcp.inp ${models}/rubenz/r7hcp.bul)
+add_leed_example(Ni111_Cu ${models}/nicu/Ni111_Cu.inp ${models}/nicu/Ni111_Cu.bul)
+add_leed_example(Ni111_2x2O ${models}/nio/Ni111_2x2O.inp ${models}/nio/Ni111_2x2O.bul)
+# bulk repeat vector with a component parallel to the surface
+add_leed_example(Si111_Er_r1 ${models}/sier/Si111_Er.inp ${models}/sier/Si111_Er_r1.bul)
+# layer across the boundary of the bulk unit cell
+add_leed_example(Si111_merged ${models}/sier/Si111_Er.inp
+    ${PROJECT_SOURCE_DIR}/tests/fixtures/Si111_merged.bul)
 
 # An option without its value must give an error message, not a crash.
 # (PASS_REGULAR_EXPRESSION alone would ignore the exit status.)
 foreach(option
     cleed_sym:-b cleed_sym:-i cleed_sym:-o cleed_sym:-r cleed_sym:-w
     cleed_nsym:-b cleed_nsym:-i cleed_nsym:-o
-    latt:-a latt:-b latt:-c latt:-d latt:-k latt:-l latt:-n latt:-s latt:-t
+    latt:-a latt:-b latt:-c latt:-d latt:-k latt:-l latt:-n latt:-o latt:-s latt:-t
     mkiv:-i mkiv:-o ftsmooth:-c ftsmooth:-i ftsmooth:-o ftsmooth:-r)
     string(REPLACE ":" ";" pair "${option}")
     list(GET pair 0 program)

@@ -2,7 +2,7 @@
 # return one complete row of finite numbers per energy, and the beams listed
 # by both programs must have the same intensities.
 #
-# Variables: SYM, NSYM (programs), INPUT, BULK, PHASE (directory), NAME
+# Variables: SYM, NSYM, COMPARE (programs), INPUT, BULK, PHASE (directory), NAME
 cmake_minimum_required(VERSION 3.16)
 
 set(dir "${CMAKE_CURRENT_BINARY_DIR}/leed_example_${NAME}")
@@ -47,3 +47,12 @@ foreach(mode SYM NSYM)
         endif()
     endforeach()
 endforeach()
+
+execute_process(
+    COMMAND "${COMPARE}" SYM.res NSYM.res 2e-4
+    WORKING_DIRECTORY "${dir}"
+    RESULT_VARIABLE code
+    ERROR_VARIABLE err)
+if(NOT code EQUAL 0)
+    message(FATAL_ERROR "cleed_sym and cleed_nsym differ: ${err}")
+endif()
