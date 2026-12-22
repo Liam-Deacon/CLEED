@@ -76,11 +76,13 @@ FILE *inp_stream;
 char filename[STRSZ];
 char linebuffer[STRSZ];
 char eng_type[STRSZ];
+char *line;
 
 leed_phs_t *phs_shifts;
 
 int i;
 int i_str, i_eng;
+int n_missing;                /* No. of phase shifts missing in the file */
 
 int neng, lmax, nl;          /* neng = No. of energies to be read
                                 lmax = max. quantum number;
@@ -108,10 +110,22 @@ real eng_scale;
 #endif
      exit(1);
    }
-   sprintf(filename, "%s/%s.phs",getenv("CLEED_PHASE"),phaseinp);
+   i = snprintf(filename, STRSZ, "%s/%s.phs",getenv("CLEED_PHASE"),phaseinp);
  }
  else
-   sprintf(filename, "%s",phaseinp);
+   i = snprintf(filename, STRSZ, "%s", phaseinp);
+
+ if( (i < 0) || (i >= STRSZ) )
+ {
+#ifdef ERROR
+   fprintf(STDERR,
+   " *** error (leed_leed_inp_phase): name of phase shift file is too long: \"%s\"\n",
+   phaseinp);
+#endif
+   exit(1);
+ }
+
+ if(*p_phs_shifts == NULL) i_phase = 0;     /* start of a new list */
 
  if(i_phase > 0)
  {
@@ -181,9 +195,12 @@ real eng_scale;
 ********************************************************************/
 
 /* read comment lines */
- while( *fgets(linebuffer, STRSZ, inp_stream) == '#');
+ while( ((line = fgets(linebuffer, STRSZ, inp_stream)) != NULL) &&
+        (*line == '#') );
 
- if ( linebuffer == NULL)     /* EOF found */
+ *eng_type = '\0';            /* units are optional */
+
+ if ( line == NULL)           /* EOF found */
  {
 #ifdef ERROR
    fprintf(STDERR,
@@ -192,7 +209,8 @@ real eng_scale;
 #endif
    exit(1);
  }
- else if( sscanf(linebuffer, "%d %d %s", &neng, &lmax, eng_type) < 2)
+ else if( (sscanf(linebuffer, "%d %d %s", &neng, &lmax, eng_type) < 2) ||
+          (neng < 1) || (lmax < 0) )
  {
 #ifdef ERROR
    fprintf(STDERR,
@@ -244,6 +262,7 @@ real eng_scale;
  phs_shifts->pshift = (real *)malloc( neng * nl * sizeof(real) ); 
  
  
+ n_missing = 0;
  for( i_eng = 0; 
      (i_eng < neng) && (fgets(linebuffer, STRSZ, inp_stream) != NULL); 
       i_eng ++)
@@ -257,7 +276,7 @@ real eng_scale;
    phs_shifts->energy[i_eng] *= eng_scale;
    
    if (i_eng == 0) 
-     phs_shifts->eng_min = phs_shifts->energy[i_eng];
+     phs_shifts->eng_min = phs_shifts->eng_max = phs_shifts->energy[i_eng];
    else
      phs_shifts->eng_max = phs_shifts->energy[i_eng];
    
@@ -266,24 +285,50 @@ real eng_scale;
      for( i_str = 0, i = 0; i<nl; i++)
      {
 #ifdef REAL_IS_DOUBLE
-       sscanf(linebuffer + i_str, "%le", phs_shifts->pshift+i_eng*nl+i);
+       if( sscanf(linebuffer + i_str, "%le", phs_shifts->pshift+i_eng*nl+i) != 1)
 #endif
 #ifdef REAL_IS_FLOAT
-       sscanf(linebuffer + i_str, "%e", phs_shifts->pshift+i_eng*nl+i);
+       if( sscanf(linebuffer + i_str, "%e", phs_shifts->pshift+i_eng*nl+i) != 1)
 #endif
+       {
+         phs_shifts->pshift[i_eng*nl+i] = 0.;
+         n_missing ++;
+       }
        while((linebuffer[i_str] == ' ') || (linebuffer[i_str] == '-')) i_str ++;
-       while((linebuffer[i_str] != ' ') && (linebuffer[i_str] != '-')) i_str ++;
+       while((linebuffer[i_str] != ' ') && (linebuffer[i_str] != '-') &&
+             (linebuffer[i_str] != '\0')) i_str ++;
      }
    }
    else
    {
      phs_shifts->energy[i_eng] = 0.;
-     phs_shifts->eng_max = phs_shifts->energy[i_eng-1];
+     if(i_eng > 0) phs_shifts->eng_max = phs_shifts->energy[i_eng-1];
      break;
    }
  }
  
  phs_shifts->neng = i_eng;
+ fclose(inp_stream);
+
+ if(i_eng == 0)
+ {
+#ifdef ERROR
+   fprintf(STDERR,
+   " *** error (leed_leed_inp_phase): no phase shifts found in file \"%s\"\n",
+   filename);
+#endif
+   exit(1);
+ }
+
+#ifdef WARNING
+ if(n_missing > 0)
+ {
+   fprintf(STDWAR,
+   " *** warning (leed_leed_inp_phase): %d phase shifts missing in file \"%s\"\n",
+   n_missing, filename);
+   fprintf(STDWAR,"     (lmax = %d): set to 0.\n", lmax);
+ }
+#endif
 
 #ifdef CONTROL
  fprintf(STDCTR,"(leed_leed_inp_phase): Number of energies = %d, lmax = %d\n",
@@ -314,7 +359,7 @@ real eng_scale;
    " *** warning (leed_leed_inp_phase): EOF found before reading all phase shifts:\n");
    fprintf(STDWAR,
    "     expected energies: %3d, found: %3d, file: %s\n", 
-   neng, i_eng+1, filename);
+   neng, phs_shifts->neng, filename);
  }
 #endif
 
