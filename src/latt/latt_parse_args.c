@@ -217,7 +217,11 @@ void latt_parse_args(int argc, char *argv[], lattice_t *latt)
       if (ARG_ISH("-o", 2) || ARG_IS("--output"))
       {
         i_arg++;
-        if (i_arg >= argc) break;
+        if (i_arg >= argc)
+        {
+          fprintf(stderr, "***error (latt): option \"-o\" needs a value\n");
+          exit(-1);
+        }
         if (latt->output_filename == NULL)
         {
           latt->output_filename = (char*) malloc(sizeof(char) * PATH_MAX);

@@ -152,6 +152,15 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
    /* exclude comments and blank lines */
    if ((line_buffer[0] != '#') && !rf_blank(line_buffer))
    {
+     if (len >= STRSZ)             /* bgets has cut off the end of the line */
+     {
+       #ifdef ERROR
+       fprintf(STDERR,
+         "*** error (cr_input): control file line is too long (max. %d): %s\n",
+         STRSZ-1, line_buffer);
+       #endif
+       exit(1);
+     }
      for (i=0; i < (long)cleed_strnlen(line_buffer, STRSZ); i++)
      {
 

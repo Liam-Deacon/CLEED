@@ -292,7 +292,6 @@ char *argv[];
             exit(0);
         }
         else if (ARG_IS("-v") || ARG_IS("--verbose")) verb |= VERBOSE;
-        else if (ARG_IS("-V") || ARG_IS("--version")) verb |= QUICK;
         else if (ARG_IS("-b") || ARG_IS("--current")) {
             if ( i+1 < argc && isdigit((unsigned char)*argv[i+1]) )
                 mod_cur = atoi(argv[++i]);

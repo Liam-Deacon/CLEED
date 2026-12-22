@@ -154,6 +154,7 @@ int parse_args(int argc, char *argv[],
 		     if ((isalpha(argv[i_arg][1])) || (argv[i_arg][1] == '-'))
 			 {
 			    *offset_flag = OFFSET_Y_TO_ZERO;
+				i_arg --;               /* this is the next option */
 				break;
 			 }			 
 	     default:
