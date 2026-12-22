@@ -116,7 +116,8 @@ int leed_leed_inp_bul_layer_sym(leed_cryst_t *par,
 leed_atom_t *atoms_new = NULL;
 int i,j;
 int i_c,i_d;
-real a3_x, a3_y;
+int n_shift;
+real a3_x = 0., a3_y = 0.;
 int n_rot,n_mir;
 int n_atoms, i_atoms;
 int i_layer;
@@ -269,11 +270,18 @@ real vaux[4];
 
 /*
   The origin (rot. axis) of the next unit cell is shifted by the parallel
-  component of a3. Lattice vectors of the (1x1) cell make no difference.
+  component of a3. Lattice vectors of the (1x1) cell make no difference to
+  the bulk, therefore use a shift which has the symmetry of the
+  superstructure if there is one (this is tested below).
 */
- a3_x = a3[1];
- a3_y = a3[2];
- if( is_lattice_vector(a3_x, a3_y, par->a) ) a3_x = a3_y = 0.;
+ n_shift = R_nint(par->rel_area_sup);
+ for(i = 0; i < n_shift * n_shift; i ++)
+ {
+   a3_x = a3[1] + (i % n_shift) * a1x + (i / n_shift) * a2x;
+   a3_y = a3[2] + (i % n_shift) * a1y + (i / n_shift) * a2y;
+   if( stacking_has_symmetry(par, a3_x, a3_y) ) break;
+ }
+ if(i == n_shift * n_shift) { a3_x = a3[1]; a3_y = a3[2]; }
 
  if(no_of_atoms[i_layer] > 1)
  {
@@ -573,9 +581,10 @@ real vaux[4];
  {
 #ifdef ERROR
    fprintf(STDERR,
-   "*** error (leed_leed_inp_bul_layer_sym): a3 = (%.4f, %.4f, %.4f) does not have\n"
-   "    the symmetry given by sr/sm. Use a unit cell with a3 perpendicular to the\n"
-   "    surface or a lower symmetry.\n", a3[1]*BOHR, a3[2]*BOHR, a3[3]*BOHR);
+   "*** error (leed_leed_inp_bul_layer_sym): the shift between bulk unit cells,\n"
+   "    a3 = (%.4f, %.4f, %.4f), does not have the symmetry of the superstructure\n"
+   "    given by sr/sm. Use a unit cell with a3 perpendicular to the surface or a\n"
+   "    lower symmetry.\n", a3[1]*BOHR, a3[2]*BOHR, a3[3]*BOHR);
 #endif
 #ifdef EXIT_ON_ERROR
    exit(1);

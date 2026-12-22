@@ -754,8 +754,9 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
 #endif
  }
 
-/* check the direction of a3 */
- if( a3[3] > 0.0 ) a3[3] = - a3[3]; 
+/* check the direction of a3 (-a3 is also a lattice vector) */
+ if( a3[3] > 0.0 )
+   for(i_c = 1; i_c <= 3; i_c ++) a3[i_c] = - a3[i_c];
 
 /* 
    Check the angle between a1 and a2 (1: must be >= pi/2, i.e. a1*a2 < 0).
