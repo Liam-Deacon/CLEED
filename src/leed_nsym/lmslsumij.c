@@ -297,7 +297,7 @@ Llm_m = *p_Llm_m;
                faux_r, faux_i, n1_min, n1_max);
 #endif
 
-   for ( p0_x = - (n1_max-0)*a1_x, p0_y = - (n1_max-0)*a1_y, 
+   for ( p0_x = n1_min*a1_x, p0_y = n1_min*a1_y,
          n1 = n1_min; n1 <= n1_max; n1 ++,
          p0_x += a1_x, p0_y += a1_y)
    {
