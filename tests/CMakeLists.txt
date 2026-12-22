@@ -249,3 +249,88 @@ add_test(
 set_tests_properties(mkiv.version PROPERTIES
     PASS_REGULAR_EXPRESSION "version"
 )
+
+add_executable(test_leed_inputs
+    test_leed_inputs.c
+    $<TARGET_OBJECTS:cleed_test_support>
+)
+target_include_directories(test_leed_inputs PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+if (WIN32)
+    target_link_libraries(test_leed_inputs PRIVATE leedStatic m)
+else()
+    target_link_libraries(test_leed_inputs PRIVATE leed m)
+endif()
+add_test(NAME leed.inputs COMMAND test_leed_inputs)
+
+add_executable(test_leed_lattice_sum
+    test_leed_lattice_sum.c
+    $<TARGET_OBJECTS:cleed_test_support>
+)
+target_include_directories(test_leed_lattice_sum PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+if (WIN32)
+    target_link_libraries(test_leed_lattice_sum PRIVATE leedStatic m)
+else()
+    target_link_libraries(test_leed_lattice_sum PRIVATE leed m)
+endif()
+add_test(NAME leed.lattice_sum COMMAND test_leed_lattice_sum)
+
+add_test(
+    NAME crfac.curves
+    COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:crfac>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_crfac.cmake
+)
+add_test(
+    NAME ftsmooth.data
+    COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:ftsmooth>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_ftsmooth.cmake
+)
+
+foreach(example rubenz/r7hcp nicu/Ni111_Cu nio/Ni111_2x2O)
+    get_filename_component(name ${example} NAME)
+    add_test(
+        NAME leed.example_${name}
+        COMMAND ${CMAKE_COMMAND}
+            -DSYM=$<TARGET_FILE:cleed_sym>
+            -DNSYM=$<TARGET_FILE:cleed_nsym>
+            -DINPUT=${PROJECT_SOURCE_DIR}/examples/models/${example}.inp
+            -DBULK=${PROJECT_SOURCE_DIR}/examples/models/${example}.bul
+            -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+            -DNAME=${name}
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_leed_example.cmake
+    )
+endforeach()
+
+# An option without its value must give an error message, not a crash.
+# (PASS_REGULAR_EXPRESSION alone would ignore the exit status.)
+foreach(option
+    cleed_sym:-b cleed_sym:-i cleed_sym:-o cleed_sym:-r cleed_sym:-w
+    cleed_nsym:-b cleed_nsym:-i cleed_nsym:-o
+    latt:-a latt:-b latt:-c latt:-d latt:-k latt:-l latt:-n latt:-s latt:-t
+    mkiv:-i mkiv:-o ftsmooth:-c ftsmooth:-i ftsmooth:-o ftsmooth:-r)
+    string(REPLACE ":" ";" pair "${option}")
+    list(GET pair 0 program)
+    list(GET pair 1 flag)
+    add_test(
+        NAME args.${program}${flag}
+        COMMAND ${CMAKE_COMMAND}
+            -DPROGRAM=$<TARGET_FILE:${program}>
+            -DFLAG=${flag}
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_missing_value.cmake
+    )
+endforeach()
+
+add_test(
+    NAME args.crfac-no-theory
+    COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:crfac>
+        "-DFLAG=-c;missing.ctr"
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_missing_value.cmake
+)
+add_test(
+    NAME args.crfac-missing-file
+    COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:crfac>
+        "-DFLAG=-c;missing.ctr;-t;missing.res"
+        -DMESSAGE_ON_STDOUT=1
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_missing_value.cmake
+)
