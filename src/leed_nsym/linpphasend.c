@@ -69,6 +69,44 @@ RETURN VALUE:
 
 /********************************************************************/
 
+int leed_read_phase_row(char *line, int nl, real *pshift)
+
+/************************************************************************
+
+ Read nl phase shifts from line (which is modified).
+
+ The numbers may follow each other without a blank ("0.1000-0.2000",
+ FORTRAN format of the VHT input files) and have exponents with E or D.
+ Missing or unreadable values are set to 0.
+
+ RETURN VALUE:
+
+  number of missing or unreadable values
+
+*************************************************************************/
+{
+int i, n_missing;
+char *str, *next;
+
+ for(str = line; *str != '\0'; str ++)
+   if( (*str == 'D') || (*str == 'd') ) *str = 'E';
+
+ for(str = line, n_missing = 0, i = 0; i < nl; i ++, str = next)
+ {
+   pshift[i] = (real)strtod(str, &next);
+   if(next == str)
+   {
+     n_missing ++;
+     next += strspn(next, " \t-");
+   }
+   next += strcspn(next, " \t\r\n-");             /* e.g. a comma */
+ }
+
+ return(n_missing);
+} /* end of function leed_read_phase_row */
+
+/*======================================================================*/
+
 int leed_leed_inp_phase_nd( char * phaseinp, real * dr, int t_type, 
                  leed_phs_t **p_phs_shifts )
 
@@ -106,7 +144,7 @@ leed_phs_t *phs_shifts;
 
 int i;
 int i_eng;
-char *str, *next;
+char *str;
 int n_missing;                /* No. of phase shifts missing in the file */
 
 int neng, lmax, nl;          /* neng = No. of energies to be read
@@ -262,7 +300,7 @@ real eng_scale;
  }
  else if( !strncmp(eng_type,"Ry",2) || !strncmp(eng_type,"RY",2) )
  {
-   eng_scale = 2.;
+   eng_scale = 0.5;
 #ifdef CONTROL
    fprintf(STDCTR,"(leed_leed_inp_phase): Energy input in Rydberg (13.59 eV)\n");
 #endif
@@ -279,8 +317,6 @@ real eng_scale;
 /******************************************************************** 
   Read energies and phase shifts. 
   Find max and min energy
-  NB: strtod is used because the FORTRAN format of the VHT input files
-  does not have any blank character between negative numbers.
 ********************************************************************/
 
  phs_shifts->lmax = lmax;
@@ -298,33 +334,32 @@ real eng_scale;
  
  
  n_missing = 0;
- for( i_eng = 0; 
-     (i_eng < neng) && (fgets(linebuffer, STRSZ, inp_stream) != NULL); 
-      i_eng ++)
+ for( i_eng = 0; i_eng < neng; i_eng ++)
  {
-   phs_shifts->energy[i_eng] = (real)strtod(linebuffer, &next);
-   if(next == linebuffer) break;                     /* not a number */
+   do                                                  /* skip blank lines */
+     str = fgets(linebuffer, STRSZ, inp_stream);
+   while( (str != NULL) && (linebuffer[strspn(linebuffer, " \t\r\n")] == '\0') );
+   if(str == NULL) break;
+
+   phs_shifts->energy[i_eng] = (real)strtod(linebuffer, &str);
+   if(str == linebuffer)
+   {
+#ifdef ERROR
+     fprintf(STDERR,
+     " *** error (leed_leed_inp_phase): energy No. %d expected in file \"%s\":\n     %s",
+     i_eng + 1, filename, linebuffer);
+#endif
+     exit(1);
+   }
    phs_shifts->energy[i_eng] *= eng_scale;
-   
-   if (i_eng == 0) 
-     phs_shifts->eng_min = phs_shifts->eng_max = phs_shifts->energy[i_eng];
-   else
-     phs_shifts->eng_max = phs_shifts->energy[i_eng];
-   
-   if( fgets(linebuffer, STRSZ, inp_stream) != NULL)
-   {
-     for( str = linebuffer, i = 0; i<nl; i++, str = next)
-     {
-       phs_shifts->pshift[i_eng*nl+i] = (real)strtod(str, &next);
-       if(next == str) n_missing ++;                 /* strtod returned 0 */
-     }
-   }
-   else
-   {
-     phs_shifts->energy[i_eng] = 0.;
-     if(i_eng > 0) phs_shifts->eng_max = phs_shifts->energy[i_eng-1];
-     break;
-   }
+
+   if( fgets(linebuffer, STRSZ, inp_stream) == NULL) break;
+   i = leed_read_phase_row(linebuffer, nl, phs_shifts->pshift + i_eng*nl);
+   if(i == nl) break;                            /* no phase shifts at all */
+   n_missing += i;
+
+   if (i_eng == 0) phs_shifts->eng_min = phs_shifts->energy[i_eng];
+   phs_shifts->eng_max = phs_shifts->energy[i_eng];
  }
  
  phs_shifts->neng = i_eng;
@@ -376,7 +411,7 @@ real eng_scale;
  if(phs_shifts->neng != neng)
  {
    fprintf(STDWAR,
-   " *** warning (leed_leed_inp_phase): EOF found before reading all phase shifts:\n");
+   " *** warning (leed_leed_inp_phase): table ends before all phase shifts were read:\n");
    fprintf(STDWAR,
    "     expected energies: %3d, found: %3d, file: %s\n", 
    neng, phs_shifts->neng, filename);
