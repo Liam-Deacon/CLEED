@@ -93,7 +93,11 @@ real * r_sqmul( real *, real *, real *, int);
 
 /* End of the program after an error within the energy loop: waits until the
    results of all lower energies are written (file lenergies.c). */
-void leed_exit(int status);
+#ifdef _MSC_VER
+__declspec(noreturn) void leed_exit(int status);
+#else
+void leed_exit(int status) __attribute__((noreturn));
+#endif
 
 #endif /* MAT_FUNC_H */
 
