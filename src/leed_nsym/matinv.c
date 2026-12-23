@@ -116,7 +116,7 @@ mat Alu;
        matfree(A_1);
        matfree(Alu);
 #ifdef EXIT_ON_ERROR
-       exit(1);      /* the callers use the result without a check */
+       leed_exit(1);      /* the callers use the result without a check */
 #else
        return(NULL);
 #endif
@@ -135,7 +135,7 @@ mat Alu;
 #endif
        matfree(Alu);
 #ifdef EXIT_ON_ERROR
-       exit(1);      /* the callers use the result without a check */
+       leed_exit(1);      /* the callers use the result without a check */
 #else
        return(NULL);
 #endif
@@ -159,7 +159,7 @@ mat Alu;
        matfree(A_1);
        matfree(Alu);
 #ifdef EXIT_ON_ERROR
-       exit(1);      /* the callers use the result without a check */
+       leed_exit(1);      /* the callers use the result without a check */
 #else
        return(NULL);
 #endif
@@ -179,7 +179,7 @@ mat Alu;
 #endif
        matfree(Alu);
 #ifdef EXIT_ON_ERROR
-       exit(1);      /* the callers use the result without a check */
+       leed_exit(1);      /* the callers use the result without a check */
 #else
        return(NULL);
 #endif
