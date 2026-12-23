@@ -18,6 +18,9 @@ Changes:
 #include <string.h>
 #include "mat.h"
 #include "matrows.h"
+#ifdef USE_BLAS
+#include "matblas.h"
+#endif
 
 
 mat matmul( mat Mr, mat M1, mat M2 )
@@ -153,6 +156,15 @@ Maux = NULL;
 
 #ifdef CONTROL
      fprintf(STDCTR,"(matmul): M1 and M2 are complex \n");
+#endif
+
+#ifdef USE_BLAS
+     if( (rows >= MAT_BLAS_MIN) && (len >= MAT_BLAS_MIN) && (cols >= MAT_BLAS_MIN) )
+     {
+       mat_blas_product(Maux->rel + 1, Maux->iel + 1, M1->rel + 1, M1->iel + 1,
+                        M2->rel + 1, M2->iel + 1, rows, len, cols);
+       break;
+     }
 #endif
 
      for(pos = 1; pos <= (size_t)rows*cols; pos ++) Maux->rel[pos] = Maux->iel[pos] = 0.;

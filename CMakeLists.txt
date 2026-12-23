@@ -109,6 +109,7 @@ OPTION(WITH_QT "Set to ON to build Qt app frontends" OFF)
 OPTION(INSTALL_DOC "Set to OFF to skip build/install Documentation" ON)
 OPTION(PACK_SOURCE "Set to OFF to pack without source code" ON)
 OPTION(WITH_GSL "Set to OFF to build without GNU Scientific Library integration" ON)
+OPTION(WITH_BLAS "Set to ON to use a BLAS library (Accelerate, OpenBLAS) for products of large matrices" OFF)
 OPTION(BUILD_PATT "Build patt (pattern visualisation) - experimental" OFF)
 OPTION(BUILD_SET_ENV "Build set_env embedded-Python executable (legacy)" OFF)
 
@@ -468,6 +469,35 @@ else (Fortran_COMPILER_NAME MATCHES "gfortran*")
   set (CMAKE_Fortran_FLAGS_DEBUG   "-O0 -g")
 endif (Fortran_COMPILER_NAME MATCHES "gfortran*")
 
+# BLAS library for products of large matrices
+IF (WITH_BLAS)
+    IF (DEFINED BLA_SIZEOF_INTEGER AND NOT BLA_SIZEOF_INTEGER EQUAL 4)
+        MESSAGE(FATAL_ERROR "WITH_BLAS: CLEED needs a BLAS library with integers of 4 bytes")
+    ENDIF ()
+    SET(BLA_SIZEOF_INTEGER 4)
+    FIND_PACKAGE(BLAS REQUIRED)
+    # A library with integers of 8 bytes would read a negative number instead of 2,
+    # and return 0. When cross compiling, set CLEED_CAN_USE_BLAS_EXITCODE=0 if the
+    # library has integers of 4 bytes.
+    INCLUDE(CheckCSourceRuns)
+    SET(CMAKE_REQUIRED_LIBRARIES ${BLAS_LIBRARIES})
+    UNSET(CLEED_CAN_USE_BLAS CACHE)                # the library may have changed
+    CHECK_C_SOURCE_RUNS("
+        double ddot_(const int *, const double *, const int *, const double *, const int *);
+        int main(void) {
+            const int n[2] = {2, -1}, step[2] = {1, 0};
+            const double a[2] = {1., 2.}, b[2] = {3., 4.};
+            double sum = ddot_(n, a, step, b, step);
+            return !(sum > 10.9 && sum < 11.1);
+        }" CLEED_CAN_USE_BLAS)
+    UNSET(CMAKE_REQUIRED_LIBRARIES)
+    # (CMake leaves a text here if it could not run the program.)
+    IF (NOT "${CLEED_CAN_USE_BLAS}" STREQUAL "1")
+        MESSAGE(FATAL_ERROR "WITH_BLAS: CLEED cannot use ${BLAS_LIBRARIES}. "
+            "It needs a library with integers of 4 bytes.")
+    ENDIF ()
+ENDIF ()
+
 # check for OpenMP usability
 IF (USE_OPENMP STREQUAL "ON")
     FIND_PACKAGE(OpenMP)
@@ -569,6 +599,7 @@ MESSAGE( STATUS "COMPILE_DEFINITIONS = ${DEFINES}" )
 MESSAGE( STATUS "INSTALL_DOC = ${INSTALL_DOC}" )
 MESSAGE( STATUS "WITH_PHASESHIFTS = ${WITH_PHASESHIFTS}" )
 MESSAGE( STATUS "WITH_QT = ${WITH_QT}")
+MESSAGE( STATUS "WITH_BLAS = ${WITH_BLAS}" )
 MESSAGE( STATUS "USE_OPENMP = ${USE_OPENMP}" )
 IF (PYTHONLIBS_FOUND)
     MESSAGE( STATUS "PYTHON_INCLUDE_DIRS = ${PYTHON_INCLUDE_DIRS}")
