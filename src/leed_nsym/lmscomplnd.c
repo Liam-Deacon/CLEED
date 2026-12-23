@@ -365,6 +365,10 @@ fprintf(STDERR," *** error (leed_ms_compl_nd): invalid input matrix (4th argumen
        iaux = (atoms+i_atoms)->type;
        (atoms+i_atoms)->type = (atoms+j_atoms)->type;
        (atoms+j_atoms)->type = iaux;
+
+       iaux = (atoms+i_atoms)->t_type;
+       (atoms+i_atoms)->t_type = (atoms+j_atoms)->t_type;
+       (atoms+j_atoms)->t_type = iaux;
   
        for(iaux = 1; iaux <= 3; iaux ++)
        {

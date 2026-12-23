@@ -268,6 +268,10 @@ Check matrix dimensions of Tlm_in and compatibilities with l_max.
    }  /* m1 */
  }  /* l1 */
 
+/* The rows of Gii belong to the incoming waves, those of Tlm to the outgoing. For
+   diagonal matrices leed_ms_tmat_ii and mattrans give the same result. */
+ Gii = mattrans(Gii, Gii);
+
 #ifdef CONTROL
  fprintf(STDCTR,"\n(leed_ms_tmat_nd_ii): -Gii: \n");
 /* matshowabs(Gii); */

@@ -113,7 +113,9 @@ static int check(const char *what, int kind, const double u[3])
                 expected = 2. * pi * I / (area * v[i][2]) * f / k * cexp(exponent);
                 found = m->rel[p] + I * m->iel[p];
                 if (side < 2 && i == j) found -= 1.;                /* not scattered */
-                error = fmax(error, cabs(found / expected - 1.));
+                if (!(cabs(found / expected - 1.) <= error))       /* also not a number */
+                    error = cabs(found / expected - 1.);
+                if (error != error) break;
             }
     printf("%-24s %g %g %g: largest relative error %.1e\n", what, u[0], u[1], u[2], error);
     matfree(t_0); matfree(t); matfree(Tpp); matfree(Tmm); matfree(Rpm); matfree(Rmp);

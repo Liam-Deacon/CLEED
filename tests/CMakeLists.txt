@@ -463,6 +463,13 @@ add_test(
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_bulk_cells.cmake
 )
 
+# Radial displacement of copper at 293 K from the integral of the Debye model; at
+# 1000 K it is nearly 3 * sqrt(T / (m kB)) * hbar / T_D = 0.2417.
+add_test(NAME debye.default COMMAND debye -D 343 -M 63.546)
+set_tests_properties(debye.default PROPERTIES PASS_REGULAR_EXPRESSION "^0[.]1332")
+add_test(NAME debye.temperature COMMAND debye -T 1000 -D 343 -M 63.546)
+set_tests_properties(debye.temperature PROPERTIES PASS_REGULAR_EXPRESSION "^0[.]2420")
+
 # An option without its value must give an error message, not a crash.
 # (PASS_REGULAR_EXPRESSION alone would ignore the exit status.)
 foreach(option

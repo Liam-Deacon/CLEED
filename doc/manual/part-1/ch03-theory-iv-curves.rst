@@ -116,7 +116,7 @@ to the Debye temperature :math:`\Theta_D` and sample temperature :math:`T` by:
    \tag{3.7}
 
 CLEED supports input of thermal vibrations via Debye temperatures or direct
-specification of RMS displacements (see ``dr1``, ``dr3``, ``dtm`` keywords in
+specification of RMS displacements (see ``dr1``, ``dr3``, ``dmt`` keywords in
 :doc:`ch08-input-files`).
 
 3.7 Convergence Considerations
