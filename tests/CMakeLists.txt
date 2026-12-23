@@ -298,6 +298,15 @@ else()
 endif()
 add_test(NAME leed.lattice_sum COMMAND test_leed_lattice_sum)
 
+add_executable(test_rfac_lorentz
+    test_rfac_lorentz.c
+    ${PROJECT_SOURCE_DIR}/src/rfac/crflorentz.c
+    ${PROJECT_SOURCE_DIR}/src/rfac/crfsort.c
+)
+target_include_directories(test_rfac_lorentz PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+target_link_libraries(test_rfac_lorentz PRIVATE m)
+add_test(NAME crfac.lorentz COMMAND test_rfac_lorentz)
+
 add_test(
     NAME crfac.curves
     COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:crfac>
