@@ -123,8 +123,7 @@ INPOBJSYM = linpbullaysym.o \
             linprdbulsym.o  \
             linprdovlsym.o  \
           # linpphase.o     \
-            lwritepar.o     \
-            lreadpar.o
+            lbulkmat.o
 
 # output for LEED programs
 OUTOBJ =  loutbmlist.o \

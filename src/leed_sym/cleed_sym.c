@@ -128,10 +128,9 @@ FILE *res_stream;
     -i <par_file> - (mandatory input file) overlayer parameters of all 
                     parameters (if bul_file does not exist).
     -o <res_file> - (output file) IV output.
-    -r <pro_name> - (input file) to read parameters and scattering
-                    matrices from.
-    -w <pro_name> - (output file) top write parameters and scattering
-                    matrices to.
+    -r <pro_name> - (input file) read the bulk reflection matrices saved
+                    with -w. All other parameters must be given as usual.
+    -w <pro_name> - (output file) save the bulk reflection matrices.
 *********************************************************************/
 
  for (i_arg = 1; i_arg < argc; i_arg++)
@@ -196,7 +195,7 @@ FILE *res_stream;
    {
     ctr_flag = FLAG_READ;
     leed_arg_value(pro_name, STRSZ, argc, argv, &i_arg, LEED_NAME);
-    if ((pro_stream = fopen(pro_name,"r")) == NULL)
+    if ((pro_stream = fopen(pro_name,"rb")) == NULL)
     {
 #ifdef ERROR
      fprintf(STDERR,
@@ -212,7 +211,7 @@ FILE *res_stream;
    {
     ctr_flag = FLAG_WRITE;
     leed_arg_value(pro_name, STRSZ, argc, argv, &i_arg, LEED_NAME);
-    if ((pro_stream = fopen(pro_name,"w")) == NULL)
+    if ((pro_stream = fopen(pro_name,"wb")) == NULL)
     {
 #ifdef ERROR
      fprintf(STDERR,
@@ -269,53 +268,10 @@ FILE *res_stream;
   Read input parameters
 *********************************************************************/
 
- switch(ctr_flag)
- {
-
-   case(FLAG_NONE):
-   {
-     leed_inp_read_bul_sym(&bulk, &phs_shifts, bul_file);
-     leed_inp_leed_read_par(&v_par, &eng, bulk, bul_file);
-     leed_read_overlayer_sym(&over, &phs_shifts, bulk, par_file);
-     n_set = leed_beam_gen_sym(&beams_all, bulk, over, v_par, eng->fin);
-     break; 
-   }
-
-   case(FLAG_WRITE):
-   {
-     leed_inp_read_bul_sym(&bulk, &phs_shifts, bul_file);
-     leed_inp_leed_read_par(&v_par, &eng, bulk, bul_file);
-     leed_read_overlayer_sym(&over, &phs_shifts, bulk, par_file);
-     n_set = leed_beam_gen_sym(&beams_all, bulk, over, v_par, eng->fin);
-
-#ifdef CONTROL_IO
-      fprintf(STDCTR, "(%s): Write parameters to file \"%s\"\n", LEED_NAME, pro_name);
-#endif
-     leed_write_par(bulk, phs_shifts, v_par, eng, beams_all, pro_stream);
-     fflush(pro_stream);
-     break;
-   }
-
-   case(FLAG_READ):
-   {
-#ifdef CONTROL_IO
-      fprintf(STDCTR, "(%s): Read parameters from file \"%s\"\n", LEED_NAME, pro_name);
-#endif
-     leed_read_par(&bulk, &phs_shifts, &v_par, &eng, &beams_all, pro_stream);
-     leed_read_overlayer_sym(&over, &phs_shifts, bulk, par_file);
-
-     break;
-   }
-
-   default:
-   {
-#ifdef ERROR
-     fprintf(STDERR,
-     "*** error (%s): unsupported ctr_flag\n", LEED_NAME);
-#endif
-     exit(1);
-   }
- }  /* switch */
+ leed_inp_read_bul_sym(&bulk, &phs_shifts, bul_file);
+ leed_inp_leed_read_par(&v_par, &eng, bulk, bul_file);
+ leed_read_overlayer_sym(&over, &phs_shifts, bulk, par_file);
+ n_set = leed_beam_gen_sym(&beams_all, bulk, over, v_par, eng->fin);
    
 /**** leed_inp_show_beam_op(bulk, over, phs_shifts);***/
  leed_out_head_2 (LEED_VERSION, LEED_NAME, res_stream);
@@ -377,7 +333,8 @@ FILE *res_stream;
 
 /****   Read matrix R_bulk. *****/
 
-      R_bulk = matread(R_bulk, pro_stream);
+      R_bulk = leed_bulk_read(R_bulk, pro_stream, bulk, v_par, beams_now);
+      if(R_bulk == NULL) exit(1);
 #ifdef CONTROL_IO
       fprintf(STDCTR, "(%s): Read bulk matrix from file \"%s\"\n", 
               LEED_NAME, pro_name);
@@ -525,8 +482,7 @@ FILE *res_stream;
       
       if( ctr_flag == FLAG_WRITE) 
       {
-        matwrite(R_bulk, pro_stream);
-        fflush(pro_stream);
+        if(leed_bulk_write(pro_stream, R_bulk, bulk, v_par, beams_now) != 1) exit(1);
 #ifdef CONTROL_IO
         fprintf(STDCTR, "(%s): Write bulk matrix to file \"%s\"\n", 
                 LEED_NAME, pro_name);
