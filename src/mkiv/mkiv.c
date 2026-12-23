@@ -139,6 +139,7 @@ char *argv[];
                                    /* of the reflexes and horizontal axis  */
     float int_norm[E_MAX],         /* beam current                         */
           use_cur;                 /* beam current currently used          */
+    float cur_arg = 0.;            /* beam current from the command line   */
     int mod_cur;                   /* 0: use stored beam current 
                                       1: smooth stored beam current 
                                      -1: use mod_cur as beam current       */
@@ -174,7 +175,7 @@ char *argv[];
     char *fname_mkiv_pos = (char*)malloc(sizeof(char)*FILENAME_MAX);
     char *fname_beam_raw = (char*)malloc(sizeof(char)*FILENAME_MAX);
     char *fname_beam_smo = (char*)malloc(sizeof(char)*FILENAME_MAX);
-    char *dummy = (char*)malloc(sizeof(char)*FILENAME_MAX); 
+    char *dummy = (char*)calloc(FILENAME_MAX, sizeof(char));
     
 /* open statements */
     FILE *cur_stream, *smcur_stream, *iv_stream;
@@ -291,7 +292,7 @@ char *argv[];
         else if (ARG_IS("-v") || ARG_IS("--verbose")) verb |= VERBOSE;
         else if (ARG_IS("-b") || ARG_IS("--current")) {
             if ( i+1 < argc && isdigit((unsigned char)*argv[i+1]) )
-                mod_cur = atoi(argv[++i]);
+                cur_arg = (float)atof(argv[++i]);
             else
                 ERR_EXIT(mkiv : wrong arguments for beam current.)
         }
@@ -519,6 +520,7 @@ char *argv[];
         use_cur = int_norm[numb];
         if (mod_cur<0) use_cur = b_smooth(int_norm, numb, nstart, e_step, 10);
         if (mod_cur>0) use_cur = (float)mod_cur;
+        if (cur_arg>0.) use_cur = cur_arg;
 
         printf("\n\n");
         QQ printf("#####################################################\n");

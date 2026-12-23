@@ -72,6 +72,8 @@ int ref_inp(int *naux, struct spot *aux, int verb)
             scanf("%f%f",&(aux[i].xx),&(aux[i].yy) );
             fprintf(in_out, "%f %f\n",aux[i].xx,aux[i].yy );
         }
+        /* the energy is read from the next line */
+        while ((i = getchar()) != EOF && i != '\n') ;
     }
     fclose(in_out);
     
