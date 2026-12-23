@@ -453,6 +453,16 @@ add_test(
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_bulk_stacking.cmake
 )
 
+add_test(
+    NAME leed.bulk_cells
+    COMMAND ${CMAKE_COMMAND}
+        -DSYM=$<TARGET_FILE:cleed_sym>
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DCOMPARE=$<TARGET_FILE:leed_compare>
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_bulk_cells.cmake
+)
+
 # An option without its value must give an error message, not a crash.
 # (PASS_REGULAR_EXPRESSION alone would ignore the exit status.)
 foreach(option
