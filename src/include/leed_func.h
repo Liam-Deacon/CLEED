@@ -67,7 +67,8 @@ int leed_check_mirror_sym(leed_cryst_t *);
 int leed_beam_rotation_matrix_free(real ** );
     /* Find the beams to be included (lbmgen.c) */
 int leed_beam_gen(leed_beam_t **, leed_cryst_t *,
-             leed_var_t *, real);
+                leed_var_t *, const leed_energy_t *);
+int leed_beam_set_range(const leed_cryst_t *);
     /* Find the beams to be included (lbmgenrot.c) */
 int leed_beam_gen_sym(leed_beam_t **, leed_cryst_t *, leed_cryst_t *,
              leed_var_t *, real);
@@ -103,8 +104,9 @@ int pc_mk_ms(mat * , mat *, mat *, mat *, mat *, mat *, int );
 int leed_out_head(FILE *);
 int leed_out_head_2(const char *, const char *, FILE *);
 int leed_energy_count(const leed_energy_t *);
+real leed_energy_last(const leed_energy_t *);
 int leed_read_phase_row(char *, int, real *);
-int leed_output_beam_list(leed_beam_t **, leed_beam_t *, leed_energy_t *, FILE *);
+int leed_output_beam_list(leed_beam_t **, leed_beam_t *, leed_energy_t *, leed_var_t *, FILE *);
 int leed_output_int(mat , leed_beam_t *, leed_beam_t *, leed_var_t *, FILE * );
 int leed_output_iint_sym(mat , leed_beam_t *, leed_beam_t *, leed_var_t *, FILE * );
 

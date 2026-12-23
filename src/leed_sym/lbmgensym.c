@@ -238,11 +238,15 @@ leed_beam_t *bm_off;
                     (bm_off+0)->k_r[1], (bm_off+0)->k_r[2]);
 #endif
 
- for(n1 = -n_set, i_set = 1; n1 <= n_set;                     n1++)
- for(n2 = -n_set;           (n2 <= n_set) && (i_set < n_set); n2++)
+ i_beams = leed_beam_set_range(b_par);
+ for(n1 = -i_beams, i_set = 1; n1 <= i_beams;                     n1++)
+ for(n2 = -i_beams;           (n2 <= i_beams) && (i_set < n_set); n2++)
  {
    k_x = n1*m11 + n2*m21;
    k_y = n1*m12 + n2*m22;
+/* 0 can be a small negative number */
+   if( (k_x < 0.) && (k_x > -K_TOLERANCE) ) k_x = 0.;
+   if( (k_y < 0.) && (k_y > -K_TOLERANCE) ) k_y = 0.;
    if( (k_x >= 0.) && (k_x + K_TOLERANCE < 1.) && 
        (k_y >= 0.) && (k_y + K_TOLERANCE < 1.) &&
        (R_hypot(k_x, k_y) > K_TOLERANCE)          )
@@ -267,14 +271,14 @@ leed_beam_t *bm_off;
    }
  } /* for n1,n2 */
  
-#ifdef WARNING
  if( i_set != n_set)
  {
-   fprintf(STDWAR,"* warning (leed_beam_gen_sym): wrong number of beam sets found.\n");
-   fprintf(STDWAR,"                    found: %d, should be: %d\n",
+#ifdef ERROR
+   fprintf(STDERR," *** error (leed_beam_gen_sym): %d beam sets found instead of %d, check superstructure\n",
            i_set, n_set);
- }
 #endif
+   exit(1);
+ }
 
 /**********************************************************************
   Find the beam sets which are equivalent through symmetry.

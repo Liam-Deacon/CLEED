@@ -28,8 +28,26 @@ WB/27.02.98 - change eng_max to eng_max - vr when calculating k_max
 #define K_TOLERANCE 0.0001                        /* tolerance of k_par */
 #endif
 
+int leed_beam_set_range(const leed_cryst_t *c_par)
+
+/************************************************************************
+
+ Range of the indices n1, n2 of the superstructure beams
+   (n1*m*_11 + n2*m*_21, n1*m*_12 + n2*m*_22),
+ in which all beam sets have a beam with both indices between 0 and 1.
+ n1 and n2 are products of these indices with the rows of m_super.
+
+*************************************************************************/
+{
+const real *m = c_par->m_super;
+
+ return( (int) R_nint(R_fabs(m[1]) + R_fabs(m[2]) + R_fabs(m[3]) + R_fabs(m[4])) + 1 );
+} /* end of function leed_beam_set_range */
+
+/*======================================================================*/
+
 int leed_beam_gen(leed_beam_t ** p_beams, leed_cryst_t *c_par, 
-           leed_var_t *v_par, real eng_max)
+           leed_var_t *v_par, const leed_energy_t *eng)
 
 /************************************************************************
 
@@ -49,10 +67,18 @@ int leed_beam_gen(leed_beam_t ** p_beams, leed_cryst_t *c_par,
                 real epsilon - parameter determining the cutoff radius for 
                 k_par. (maximum amplitude which can propagate between two 
                 layers).
-  real eng_max - maximum energy in the energy loop (in Hartree).
+  leed_energy_t *eng - energies of the energy loop (in Hartree).
 
  DESIGN:
  
+  At the energy E, leed_beam_get_selection uses the beams with 
+    |k_in(E) + g|^2 <= (log(epsilon)/dmin)^2 + 2*(E - vr) 
+  At oblique incidence, k_in(E) also increases. Therefore a beam can be used at a
+  low and not at the last energy. The difference of both sides is a concave function
+  of sqrt(E). So each beam used at any energy is also used at the last one or would
+  be used at E = 0, where |g|^2 <= (log(epsilon)/dmin)^2 - 2*vr.
+  The list also contains the beams with |g|^2 <= 2*E (see leed_output_beam_list).
+
   The order of the output list is: 
     - increasing modulus of momentum transfer k_par (lowest k_par first)
     - increasing 1st index (lowest 1st index first for the same k_par)
@@ -79,6 +105,7 @@ real k_max, k_max_2;
 real a1, a2;
 
 real k_in[3];
+real eng_max, g_max_2;
 real k_r, k_i;
 
 real g1_x, g1_y, g2_x, g2_y;
@@ -90,7 +117,7 @@ leed_beam_t *bm_off;
 
 /**********************************************************************
   Allocate storage space
-  - Set eng_max to vacuum energy - optical potential
+  - Set eng_max to the highest energy - optical potential
   - Determine k_max (square of max k_par) from epsilon and dmin.
   - Determine the max. number of beams within this radius (iaux)
     and allocate memory for the beam list. (The formula given in
@@ -98,10 +125,12 @@ leed_beam_t *bm_off;
     unit cell which lies inside a circle of radius k_max + |g1| + |g2|.)
 **********************************************************************/
 
- eng_max -= v_par->vr;
+ eng_max = leed_energy_last(eng) - v_par->vr;
  faux_r = R_log(v_par->epsilon) / c_par->dmin;
  k_max_2 = faux_r*faux_r + 2*eng_max;
- k_max = R_sqrt(k_max_2);
+ g_max_2 = faux_r*faux_r - 2*v_par->vr;
+ if(g_max_2 < 2*leed_energy_last(eng)) g_max_2 = 2*leed_energy_last(eng);
+ k_max = R_sqrt((g_max_2 > k_max_2) ? g_max_2 : k_max_2);
 
  faux_r = k_max + R_hypot(c_par->a_1[1], c_par->a_1[2]) + R_hypot(c_par->a_1[3], c_par->a_1[4]);
  faux_r = c_par->rel_area_sup * c_par->area * faux_r*faux_r / (4.*PI);
@@ -113,7 +142,7 @@ leed_beam_t *bm_off;
 #endif
    exit(1);
  }
- iaux =  3 + (int) faux_r;
+ iaux =  3 + 2 * (int) faux_r;      /* for k_max_2 and g_max_2 */
 
  if (*p_beams == NULL)
   *p_beams = (leed_beam_t *)calloc(iaux, sizeof(leed_beam_t));
@@ -155,8 +184,9 @@ leed_beam_t *bm_off;
  g1_x = c_par->a_1[1]; g1_y = c_par->a_1[2];
  g2_x = c_par->a_1[3]; g2_y = c_par->a_1[4];
 
- faux_r = R_sin(v_par->theta) * R_sqrt(2*eng_max);
- k_in[0] = faux_r;
+/* k_in depends on the energy in vacuum, as in leed_par_update */
+ faux_r = R_sin(v_par->theta) * R_sqrt(2*leed_energy_last(eng));
+ k_in[0] = R_fabs(faux_r);
  k_in[1] = faux_r * R_cos(v_par->phi);
  k_in[2] = faux_r * R_sin(v_par->phi);
 
@@ -188,11 +218,15 @@ leed_beam_t *bm_off;
              (bm_off)->k_r[1], (bm_off)->k_r[2]);
 #endif
 
- for(n1 = -n_set, i_set = 1; n1 <= n_set;                     n1++)
- for(n2 = -n_set;           (n2 <= n_set) && (i_set < n_set); n2++)
+ iaux = leed_beam_set_range(c_par);
+ for(n1 = -iaux, i_set = 1; n1 <= iaux;                     n1++)
+ for(n2 = -iaux;           (n2 <= iaux) && (i_set < n_set); n2++)
  {
    k_x = n1*m11 + n2*m21;
    k_y = n1*m12 + n2*m22;
+/* 0 can be a small negative number */
+   if( (k_x < 0.) && (k_x > -K_TOLERANCE) ) k_x = 0.;
+   if( (k_y < 0.) && (k_y > -K_TOLERANCE) ) k_y = 0.;
    if( (k_x >= 0.) && (k_x + K_TOLERANCE < 1.) && 
        (k_y >= 0.) && (k_y + K_TOLERANCE < 1.) &&
        (R_hypot(k_x, k_y) > K_TOLERANCE)          )
@@ -206,14 +240,14 @@ leed_beam_t *bm_off;
    }
  } /* for n1,n2 */
  
-#ifdef WARNING
  if( i_set != n_set)
  {
-   fprintf(STDWAR,"* warning (leed_beam_gen): wrong number of beam sets found.\n");
-   fprintf(STDWAR,"                    found: %d, should be: %d\n",
+#ifdef ERROR
+   fprintf(STDERR," *** error (leed_beam_gen): %d beam sets found instead of %d, check superstructure\n",
            i_set, n_set);
- }
 #endif
+   exit(1);
+ }
 
 /*********************************************************
   Find the beams within the radius defined by k_max
@@ -226,17 +260,15 @@ leed_beam_t *bm_off;
 /* a2 = length of g2 */
  a2 = R_hypot(g2_x, g2_y);
 
-/* a2 * cos(a1,a2) */
- faux_r = R_fabs((g1_x*g2_x + g1_y*g2_y)/a1);
-/* a2 * sin(a1,a2) */
- faux_i = R_fabs((g1_x*g2_y - g1_y*g2_x)/a1);
+/* area of the reciprocal unit cell */
+ faux_i = R_fabs(g1_x*g2_y - g1_y*g2_x);
 
 /*
-  n2_max = k_max / (sin(a1,a2) * a2) + k_in/a2
-  n1_max = k_max / a1 + n2_max * (cos(a1,a2) *a2)/a1 + k_in/a1
+  The beams with the index n2 are on a line parallel to g1. The distance between
+  two of these lines is area/a1 (n1: area/a2).
 */
- n2_max = 2 + (int)(k_max/faux_i + k_in[0]/a2);
- n1_max = 2 + (int)( k_max/a1 + n2_max * faux_r/ a1 + k_in[0]/a1);
+ n2_max = 2 + (int)((k_max + k_in[0]) * a1 / faux_i);
+ n1_max = 2 + (int)((k_max + k_in[0]) * a2 / faux_i);
 
 #ifdef CONTROL_X
  fprintf(STDCTR,"(leed_beam_gen): n1_max = %2d, n2_max = %2d\n", n1_max, n2_max);
@@ -262,20 +294,17 @@ leed_beam_t *bm_off;
    for(n1 = -n1_max; n1 <= n1_max; n1 ++)
    for(n2 = -n2_max; n2 <= n2_max; n2 ++)
    {
-     k_x = n1*g1_x + n2*g2_x + k_in[1] + (bm_off+i_set)->k_r[1];
-     k_y = n1*g1_y + n2*g2_y + k_in[2] + (bm_off+i_set)->k_r[2];
+     k_x = n1*g1_x + n2*g2_x + (bm_off+i_set)->k_r[1];
+     k_y = n1*g1_y + n2*g2_y + (bm_off+i_set)->k_r[2];
 
-     faux_r = SQUARE(k_x) + SQUARE(k_y);
-     if(faux_r <= k_max_2)
+     if( (SQUARE(k_x + k_in[1]) + SQUARE(k_y + k_in[2]) <= k_max_2) ||
+         (SQUARE(k_x) + SQUARE(k_y) <= g_max_2) )
      {
 /*
   indices, k_par, k_x/y
 */
        (beams + i_beams)->ind_1 = (real)n1 + (bm_off+i_set)->ind_1;
        (beams + i_beams)->ind_2 = (real)n2 + (bm_off+i_set)->ind_2;
-
-       k_x = n1*g1_x + n2*g2_x + (bm_off+i_set)->k_r[1];
-       k_y = n1*g1_y + n2*g2_y + (bm_off+i_set)->k_r[2];
 
        (beams + i_beams)->k_r[1] = k_x;
        (beams + i_beams)->k_r[2] = k_y;

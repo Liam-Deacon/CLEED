@@ -463,6 +463,14 @@ add_test(
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_bulk_cells.cmake
 )
 
+add_test(
+    NAME leed.beam_list
+    COMMAND ${CMAKE_COMMAND}
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_beam_list.cmake
+)
+
 # Radial displacement of copper at 293 K from the integral of the Debye model; at
 # 1000 K it is nearly 3 * sqrt(T / (m kB)) * hbar / T_D = 0.2417.
 add_test(NAME debye.default COMMAND debye -D 343 -M 63.546)
