@@ -2,8 +2,9 @@
  * leed_compare FILE1 FILE2 TOLERANCE
  *
  * Compare the intensities in two result files of cleed_sym or cleed_nsym.
- * Every beam of FILE1 must be in FILE2 (cleed_sym lists one of the
- * equivalent beams only) and agree within TOLERANCE * strongest beam.
+ * Every beam of FILE1 must be in FILE2 and agree within TOLERANCE * strongest
+ * beam. FILE1 may list only one of several equivalent beams (cleed_sym),
+ * therefore every intensity of FILE2 must occur in FILE1.
  */
 #include <math.h>
 #include <stdio.h>
@@ -17,6 +18,7 @@
 struct result {
     int n_beams, n_energies;
     double index[MAX_BEAMS][2];
+    double energy[MAX_ENERGIES];
     double intensity[MAX_ENERGIES][MAX_BEAMS];
 };
 
@@ -41,7 +43,7 @@ static void read_result(const char *path, struct result *r)
             r->n_beams++;
         } else if (line[0] != '#' && line[strspn(line, " \r\n")] != '\0') {
             if (r->n_energies == MAX_ENERGIES) { fprintf(stderr, "too many energies\n"); exit(1); }
-            strtod(line, &p);                       /* energy */
+            r->energy[r->n_energies] = strtod(line, &p);
             for (i = 0; i < r->n_beams; i++, p = end) {
                 r->intensity[r->n_energies][i] = strtod(p, &end);
                 if (end == p) { fprintf(stderr, "%s: incomplete row\n", path); exit(1); }
@@ -68,6 +70,10 @@ int main(int argc, char *argv[])
         return 1;
     }
     for (e = 0; e < a->n_energies; e++) {
+        if (fabs(a->energy[e] - b->energy[e]) > 1e-3) {
+            fprintf(stderr, "energies %g and %g\n", a->energy[e], b->energy[e]);
+            return 1;
+        }
         for (peak = 0.0, j = 0; j < b->n_beams; j++) peak = fmax(peak, b->intensity[e][j]);
         for (i = 0; i < a->n_beams; i++) {
             for (j = 0; j < b->n_beams; j++)
@@ -84,6 +90,15 @@ int main(int argc, char *argv[])
                 return 1;
             }
             max_diff = fmax(max_diff, diff);
+        }
+        for (j = 0; j < b->n_beams; j++) {
+            for (diff = 1.0, i = 0; i < a->n_beams; i++)
+                diff = fmin(diff, fabs(a->intensity[e][i] - b->intensity[e][j]) / peak);
+            if (!(diff <= tolerance)) {
+                fprintf(stderr, "no beam equivalent to (%g,%g), energy %d\n",
+                        b->index[j][0], b->index[j][1], e);
+                return 1;
+            }
         }
     }
     printf("%d beams, largest difference %.1e\n", a->n_beams, max_diff);

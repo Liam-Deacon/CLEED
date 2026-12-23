@@ -169,6 +169,32 @@ static int test_one_energy(void)
     return 0;
 }
 
+/* the first energy of the table must not use the values before it */
+static int test_first_energy(void)
+{
+    static const char *path = "cleed_test_first.phs";
+    char name[STRSZ];
+    real dr[4] = {0.0, 0.0, 0.0, 0.0};
+    leed_phs_t *phs;
+    mat *tl;
+    int i;
+
+    CLEED_TEST_ASSERT(cleed_test_write_text_file(path,
+        "2 1\n1.0\n 0.3000 0.2000\n2.0\n 0.5000 0.4000\n") == 0);
+    for (i = 0; i < 2; i++) {
+        phs = NULL;
+        leed_update_phase(0);
+        strcpy(name, "cleed_test_first");
+        if (i == 0) leed_leed_inp_phase(name, dr, &phs);
+        else leed_leed_inp_phase_nd(name, dr, T_DIAG, &phs);
+        tl = (i == 0) ? leed_par_mktl(NULL, phs, 1, 1.0) : leed_par_mktl_nd(NULL, phs, 1, 1.0);
+        CLEED_TEST_ASSERT_NEAR(tl[0]->iel[1], sin(0.3) * sin(0.3), 1e-7);
+        CLEED_TEST_ASSERT_NEAR(tl[0]->iel[2], sin(0.2) * sin(0.2), 1e-7);
+    }
+    cleed_test_remove_file(path);
+    return 0;
+}
+
 static int count(real ini, real fin, real stp)
 {
     leed_energy_t eng;
@@ -215,6 +241,7 @@ int main(void)
     if (test_phase_rows() != 0) return 1;
     if (test_rydberg() != 0) return 1;
     if (test_one_energy() != 0) return 1;
+    if (test_first_energy() != 0) return 1;
     if (test_energy_count() != 0) return 1;
     return 0;
 }
