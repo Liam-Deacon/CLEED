@@ -60,7 +60,15 @@ check(OK upwards "0. -2.2126649 3.1291807" "${1x1}" "${rot3}" "${fcc}")
 check(OK longer "1.9162240 -1.1063325 -3.1291807" "${1x1}" "${rot3}" "${fcc}")
 # only some of the equivalent shifts have the symmetry of the superstructure
 check(OK 2x2 "${fcc}" "${2x2}" "${rot3}" "${fcc}")
+# r3xr3 on fcc(111) has threefold symmetry, but the shift of the primitive cell
+# does not transform into itself with the r3xr3 cell. cleed_sym cannot use this
+# description. It must refuse it, and calculate the same crystal with three
+# layers and a3 perpendicular to the surface.
 check(ERROR r3xr3 "${fcc}" "${r3}" "${rot3}" "")
+set(layers "pb: Si 0. 2.2126649 -3.1291807 dr3 0.05 0.05 0.05\n"
+           "pb: Si 0. -2.2126649 -6.2583614 dr3 0.05 0.05 0.05\n")
+string(CONCAT layers ${layers})
+check(OK r3xr3_layers "0. 0. -9.3875421" "${r3}" "${rot3}${layers}" "${fcc}")
 # bridge site: neither the rotation nor the mirror plane
 set(bridge "0.9581120 -1.6594987 -3.1291807")
 check(ERROR bridge_rotation "${bridge}" "${1x1}" "${rot3}" "")
