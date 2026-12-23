@@ -62,8 +62,9 @@ int ref_inp(int *naux, struct spot *aux, int verb)
         if (*naux > REF_MAX) ERR_EXIT(mkiv.pos: too many reference spots)
         QQ printf("\t%3d reflexes:\n",*naux);
         for (i=0; i<*naux; i++) {
-            fscanf(in_out, "%f %f\n",&(aux[i].lind1),&(aux[i].lind2) );
-            fscanf(in_out, "%f %f\n",&(aux[i].xx),&(aux[i].yy) );
+            if (fscanf(in_out, "%f %f\n",&(aux[i].lind1),&(aux[i].lind2) ) != 2 ||
+                fscanf(in_out, "%f %f\n",&(aux[i].xx),&(aux[i].yy) ) != 2)
+                ERR_EXIT(mkiv.pos: reference spots are missing)
             QQ printf("\t(%4.2f,%4.2f) at\t(%3.0f,%3.0f)\n",
                      aux[i].lind1,aux[i].lind2, aux[i].xx,aux[i].yy );
         }
@@ -76,10 +77,12 @@ int ref_inp(int *naux, struct spot *aux, int verb)
         fprintf(in_out, "%d\n", *naux);
         for (i=0; i<*naux; i++) {
             fprintf(stdout," Enter indices for one reflex:\n");
-            fscanf(stdin,"%f%f",&(aux[i].lind1),&(aux[i].lind2) );
+            if (fscanf(stdin,"%f%f",&(aux[i].lind1),&(aux[i].lind2) ) != 2)
+                ERR_EXIT(mkiv : indices of a reference spot expected)
             fprintf(in_out, "%f %f\n",aux[i].lind1,aux[i].lind2 );
             fprintf(stdout," Enter horizontal and vertical comp. of reflex position;\n");
-            scanf("%f%f",&(aux[i].xx),&(aux[i].yy) );
+            if (scanf("%f%f",&(aux[i].xx),&(aux[i].yy) ) != 2)
+                ERR_EXIT(mkiv : position of a reference spot expected)
             fprintf(in_out, "%f %f\n",aux[i].xx,aux[i].yy );
         }
     }
