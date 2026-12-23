@@ -8,6 +8,7 @@
 #include "mkiv.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <math.h>
 
 char line_buffer[STRSZ];
@@ -41,7 +42,14 @@ int ref_inp(int *naux, struct spot *aux, int verb)
     fprintf(stdout,"Enter number of spots for determination of basis (max. 5):\n");
     fprintf(stdout,"\t<num>:\tinput through terminal\n");
     fprintf(stdout,"\tr:\tformer input will be read \n\t\tfrom file 'mkiv.pos'\n");
-    fgets(line_buffer, STRSZ, stdin);
+    /* skip empty lines, such as the end of the last line of a former input */
+    do {
+        if (fgets(line_buffer, STRSZ, stdin) == NULL) {
+            if (!(verb&QUICK)) ERR_EXIT(mkiv : number of reference spots expected)
+            *line_buffer = '\0';
+        }
+    } while ( !(verb&QUICK) && line_buffer[strspn(line_buffer, " \t\r\n")] == '\0' );
+    *naux = 0;
 
     if ( verb&QUICK || ( !(verb&QUICK) && *line_buffer=='r' ) ) {
         if ((in_out = fopen("mkiv.pos","r")) == NULL) {
@@ -51,6 +59,7 @@ int ref_inp(int *naux, struct spot *aux, int verb)
             fprintf(stdout, "Reading reference spot positions from 'mkiv.pos' \n");
 
         fscanf(in_out, "%d\n", naux);
+        if (*naux > REF_MAX) ERR_EXIT(mkiv.pos: too many reference spots)
         QQ printf("\t%3d reflexes:\n",*naux);
         for (i=0; i<*naux; i++) {
             fscanf(in_out, "%f %f\n",&(aux[i].lind1),&(aux[i].lind2) );
@@ -61,6 +70,7 @@ int ref_inp(int *naux, struct spot *aux, int verb)
     }
     else {
         sscanf(line_buffer,"%d", naux);
+        if (*naux > REF_MAX) ERR_EXIT(mkiv : too many reference spots)
         if ((in_out = fopen("mkiv.pos","w")) == NULL)
             ERR_EXIT("mkiv.pos: fopen for writing failed!");
         fprintf(in_out, "%d\n", *naux);
@@ -72,8 +82,6 @@ int ref_inp(int *naux, struct spot *aux, int verb)
             scanf("%f%f",&(aux[i].xx),&(aux[i].yy) );
             fprintf(in_out, "%f %f\n",aux[i].xx,aux[i].yy );
         }
-        /* the energy is read from the next line */
-        while ((i = getchar()) != EOF && i != '\n') ;
     }
     fclose(in_out);
     

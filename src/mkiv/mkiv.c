@@ -98,8 +98,6 @@ char *argv[];
     int n_show_2;                  /* show image after each n_show_2 images*/
     int repetitions;		       /* number of repetitions of frame       */
 
-    char *linebuffer;
-
     char *fname2;
     char fname[STRSZ],             /* filename of first leed image         */
          maskname[STRSZ];
@@ -121,7 +119,7 @@ char *argv[];
     struct spot *mem4spots();      /* subroutine allocating memory 4 spots */
     float inty[I_MAX];             /* intensity values interim storage     */
 
-    int ndesi, nexcl, nref;        /* number of used array-members         */
+    int ndesi = 0, nexcl = 0, nref = 0; /* number of used array-members         */
     struct lindex desi[I_MAX],     /* indices of the desired reflexes      */
                   excl[I_MAX],     /* indices of the excluded reflexes     */
                   ref[I_MAX];      /* indices of the reference reflexes    */
@@ -217,7 +215,6 @@ char *argv[];
     tif_mask  = (tifvalues *)malloc(sizeof(tifvalues));
     tif_image->buf = tif_mask->buf = NULL;
 
-    linebuffer = (char *)malloc(STRSZ);
 
 /* decode arguments */
     if (argc <= 1) {
@@ -396,7 +393,7 @@ char *argv[];
     if (make_mask) mkmask(mat_image, &center, router, rinner, -1, maskname);
 
 /* Allocate memory for the input reference spots for the first frame */
-    spot = (struct spot *)malloc( 100* sizeof(struct spot));
+    spot = (struct spot *)malloc( REF_MAX * sizeof(struct spot));
     if (spot==NULL) ERR_EXIT(mkiv : memory allocation for ref_inp failed)
 
 /* Input of reference spots */
@@ -405,8 +402,9 @@ char *argv[];
 
 /* Input of reference energy */
     fprintf(stdout,"energy of reference image (in eV):\n");
-    linebuffer = fgets(linebuffer, STRSZ, stdin);
-    en_old = en_ref = atof(linebuffer);
+    if (scanf("%f", &en_ref) != 1 || !(en_ref > 0.))
+        ERR_EXIT(mkiv : energy of the reference image expected);
+    en_old = en_ref;
     fprintf(stdout, "energy = %f eV\n", en_ref);
 
 /* Compute basic vectors and origin */
