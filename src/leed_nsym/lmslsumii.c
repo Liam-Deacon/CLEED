@@ -60,7 +60,7 @@ mat leed_ms_lsum_ii ( mat Llm, real k_r, real k_i, real *k_in, real *a,
    Gii for a single periodic plane of scatterers.
 
      Llm =  (-1)^m * 4 PI * Ylm (cos(theta) = 0, phi = 0) * 
-            * sum(R) [ H(1)l(k*|R|) * exp( i(-kin*R + m*phi(R)) ) ]
+            * sum(R) [ H(1)l(k*|R|) * exp( i(kin*R - m*phi(R)) ) ]
 
      k =   k_r (length of the electron wave vector) +
          i*k_i (damping constant, must be > 0.).
@@ -129,7 +129,8 @@ int n2, n2_min, n2_max;
 real f1, f2, f12;              /* factors used in determining n1, n2 */
 real fa, fb, fc;
 
-real r0_x, r0_y, r_x, r_y;     /* lattice vectors */
+real area_2;                   /* square of the area of the unit cell */
+real r_x, r_y;     /* lattice vectors */
 real r_max, r_abs;
 real a1_x, a1_y, a2_x, a2_y;   /* basic lattice vectors */
 
@@ -243,7 +244,8 @@ mat Hl;                        /* Hankel function */
      k_i, epsilon);
 #endif
 
- r_max *= r_max;
+/* points at exactly this radius are included */
+ r_max *= r_max * (1. + 1.e-10);
 
  a1_x = a[1]; a1_y = a[3];
  a2_x = a[2]; a2_y = a[4];
@@ -253,7 +255,9 @@ mat Hl;                        /* Hankel function */
  f12 = a1_x*a2_x + a1_y*a2_y;
 
  fa  = - f12/f2;                        /* prefactor of n1 */
- fb  = (f12*f12 - f1*f2 ) /(f2*f2);     /* prefactor of n1^2 */
+/* f1*f2 - f12*f12 = area^2, which would be inaccurate for oblique basis vectors */
+ area_2 = SQUARE(a1_x*a2_y - a1_y*a2_x);
+ fb  = - area_2 /(f2*f2);               /* prefactor of n1^2 */
  fc =  r_max/ f2;                 /* constant under the root */
 
 #ifdef CONTROL
@@ -287,24 +291,29 @@ mat Hl;                        /* Hankel function */
           m - loop: phi(-r) = phi(r) + PI.
 */
 
-   n1_max = (int) R_sqrt(r_max * f2 / (f1*f2 - f12*f12) );
+   n1_max = (int) R_sqrt(r_max * f2 / area_2);
 
-   for ( n1 = 0, r0_x = 0., r0_y = 0.;
-         n1 <= n1_max;
-         r0_x += a1_x, r0_y += a1_y, n1 ++ )
+   for ( n1 = 0; n1 <= n1_max; n1 ++ )
    {
-     faux_r = R_sqrt( fb*n1*n1 + fc );
+     faux_r = fb*n1*n1 + fc;
+     faux_r = (faux_r > 0.) ? R_sqrt(faux_r) : 0.;
      n2_min = (int) (fa*n1 - faux_r);
      n2_max = (int) (fa*n1 + faux_r);
 
 
-     for ( n2 = n2_min, r_x = r0_x + n2_min*a2_x, r_y = r0_y + n2_min*a2_y;
-           n2 <= n2_max; r_x += a2_x, r_y += a2_y, n2 ++ )
+     for ( n2 = n2_min; n2 <= n2_max; n2 ++ )
      {
      /*
        The origin is not included in the summation.
      */
        if ((n1 == 0) && (n2 == 0)) break;
+
+     /*
+       (int) rounds towards 0, so the first point can be outside of the radius.
+     */
+       r_x = n1*a1_x + n2*a2_x;
+       r_y = n1*a1_y + n2*a2_y;
+       if (r_x*r_x + r_y*r_y > r_max) continue;
 
        r_abs = R_hypot(r_x, r_y);
        Hl = c_hank1 ( Hl, k_r*r_abs, k_i*r_abs, l_max);
@@ -386,23 +395,28 @@ mat Hl;                        /* Hankel function */
 */
  
    Hl = NULL;
-   n1_max = (int) R_sqrt(r_max * f2 / (f1*f2 - f12*f12) );
+   n1_max = (int) R_sqrt(r_max * f2 / area_2);
 
-   for ( n1 = 0, r0_x = 0., r0_y = 0.;
-         n1 <= n1_max;
-         r0_x += a1_x, r0_y += a1_y, n1 ++ )
+   for ( n1 = 0; n1 <= n1_max; n1 ++ )
    {
-     faux_r = R_sqrt( fb*n1*n1 + fc );
+     faux_r = fb*n1*n1 + fc;
+     faux_r = (faux_r > 0.) ? R_sqrt(faux_r) : 0.;
      n2_min = (int) (fa*n1 - faux_r);
      n2_max = (int) (fa*n1 + faux_r);
 
-     for ( n2 = n2_min, r_x = r0_x + n2_min*a2_x, r_y = r0_y + n2_min*a2_y;
-         n2 <= n2_max; r_x += a2_x, r_y += a2_y, n2 ++ )
+     for ( n2 = n2_min; n2 <= n2_max; n2 ++ )
      {
      /*
        The origin is not included in the summation.
      */
        if ((n1 == 0) && (n2 == 0)) break;
+
+     /*
+       (int) rounds towards 0, so the first point can be outside of the radius.
+     */
+       r_x = n1*a1_x + n2*a2_x;
+       r_y = n1*a1_y + n2*a2_y;
+       if (r_x*r_x + r_y*r_y > r_max) continue;
 
        r_abs = R_hypot(r_x, r_y);
        Hl = c_hank1 ( Hl, k_r*r_abs, k_i*r_abs, l_max);
