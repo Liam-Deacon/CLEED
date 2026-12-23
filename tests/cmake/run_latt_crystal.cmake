@@ -4,8 +4,9 @@ set(dir "${CMAKE_CURRENT_BINARY_DIR}/latt_crystal")
 file(REMOVE_RECURSE "${dir}")
 file(MAKE_DIRECTORY "${dir}")
 
-# check(<distance> <number of nearest neighbours> <options>...)
-function(check distance number)
+# check(<distance> <number of nearest neighbours> <a> <lattice points per cube>
+#       <options>...): a = 0 for lattices which are not fcc or bcc
+function(check distance number a centres)
     # h, k, l and the number of layers
     foreach(surface "0 0 1 8" "1 1 0 12" "1 1 1 12" "2 1 0 16" "4 1 1 40" "7 7 2 80")
         separate_arguments(hkl UNIX_COMMAND "${surface}")
@@ -24,8 +25,16 @@ function(check distance number)
             if(NOT code EQUAL 0)
                 message(FATAL_ERROR "latt ${ARGN} (${surface}, --max-cells ${cells}) failed (${code}): ${err}")
             endif()
+            set(cubic "")
+            if(a)
+                set(image 0)
+                if(cells EQUAL 0)
+                    set(image 30)
+                endif()
+                set(cubic ${a} ${centres} ${h} ${k} ${l} ${layers} ${image})
+            endif()
             execute_process(
-                COMMAND "${NEIGHBOURS}" out.xyz ${distance} ${number}
+                COMMAND "${NEIGHBOURS}" out.xyz ${distance} ${number} ${cubic}
                 WORKING_DIRECTORY "${dir}"
                 RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
             if(NOT code EQUAL 0)
@@ -35,13 +44,13 @@ function(check distance number)
     endforeach()
 endfunction()
 
-check(2.4890 12 -t fcc -a 3.52 -n Ni)
-check(2.4855 8 -t bcc -a 2.87 -n Fe)
-check(2.3513 4 -t dia -a 5.43 -n Si)
-check(2.7000 12 -t hcp -a 2.70 -c 4.4091 -n Ru)
+check(2.4890 12 3.52 4 -t fcc -a 3.52 -n Ni)
+check(2.4855 8 2.87 2 -t bcc -a 2.87 -n Fe)
+check(2.3513 4 0 0 -t dia -a 5.43 -n Si)
+check(2.7000 12 0 0 -t hcp -a 2.70 -c 4.4091 -n Ru)
 file(WRITE "${dir}/cscl.latt" "a1: 4.0 0.0 0.0\na2: 0.0 4.0 0.0\na3: 0.0 0.0 4.0\n"
      "pb: Cs 0.0 0.0 0.0\npb: Cl 2.0 2.0 2.0\n")
-check(3.4641 8 --input cscl.latt)
+check(3.4641 8 0 0 --input cscl.latt)
 
 # the second vector of this unit cell is longer than the default limit
 execute_process(
