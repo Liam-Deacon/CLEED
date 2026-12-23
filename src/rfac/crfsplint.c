@@ -29,6 +29,10 @@ real cr_splint(real eng, struct crelist *list, int leng)
   real h = list[hi].energy - list[lo].energy;
   if (IS_EQUAL_REAL(h, 0.0)) return list[lo].intens;
 
+  /* no rounding errors at the measured energies, where the intensity may be 0 */
+  if (R_fabs(eng - list[lo].energy) < E_ROUND) return list[lo].intens;
+  if (R_fabs(eng - list[hi].energy) < E_ROUND) return list[hi].intens;
+
   real a = (list[hi].energy - eng) / h;
   real b = (eng - list[lo].energy) / h;
 

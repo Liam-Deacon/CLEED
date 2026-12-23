@@ -299,6 +299,12 @@ structure containing all program parameters:
               exit(1);
             }
           } /* switch j */
+          if( !(args.s_step > 0.) || !(args.s_fin >= args.s_ini) )
+          {
+            fprintf(stderr, " *** error in argument list: \"%s %s\" is not a range "
+                    "of shifts with a positive step\n", argv[i-1], argv[i]);
+            exit(1);
+          }
         }  /* if i++ < argc */
         else
         {
