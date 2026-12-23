@@ -91,6 +91,10 @@ int  c_lubksb( real *, real *, int *, real *, real *, int);
   /* matrix multiplication for square mat. in file matrm.c */
 real * r_sqmul( real *, real *, real *, int);
 
+/* End of the program after an error within the energy loop: waits until the
+   results of all lower energies are written (file lenergies.c). */
+void leed_exit(int status);
+
 #endif /* MAT_FUNC_H */
 
 #ifdef __cplusplus /* If this is a C++ compiler, use C linkage */

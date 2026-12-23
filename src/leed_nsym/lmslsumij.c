@@ -192,7 +192,7 @@ Llm_m = *p_Llm_m;
 #endif
 
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #else
    return(0);
 #endif

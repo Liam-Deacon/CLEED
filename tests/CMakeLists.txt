@@ -374,6 +374,42 @@ add_leed_example(Si111_Er_r1 ${models}/sier/Si111_Er.inp ${models}/sier/Si111_Er
 add_leed_example(Si111_merged ${models}/sier/Si111_Er.inp
     ${PROJECT_SOURCE_DIR}/tests/fixtures/Si111_merged.bul)
 
+foreach(name nicu/Ni111_Cu nio/Ni111_2x2O)
+    get_filename_component(label ${name} NAME)
+    add_test(
+        NAME leed.threads_${label}
+        COMMAND ${CMAKE_COMMAND}
+            -DSYM=$<TARGET_FILE:cleed_sym>
+            -DNSYM=$<TARGET_FILE:cleed_nsym>
+            -DINPUT=${models}/${name}.inp
+            -DBULK=${models}/${name}.bul
+            -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+            -DNAME=${label}
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_threads.cmake
+    )
+endforeach()
+add_executable(test_leed_energies test_leed_energies.c)
+target_include_directories(test_leed_energies PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+if (WIN32)
+    target_link_libraries(test_leed_energies PRIVATE leedStatic m)
+else()
+    target_link_libraries(test_leed_energies PRIVATE leed m)
+endif()
+add_executable(test_leed_layer_cache test_leed_layer_cache.c)
+target_include_directories(test_leed_layer_cache PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+if (WIN32)
+    target_link_libraries(test_leed_layer_cache PRIVATE leedStatic m)
+else()
+    target_link_libraries(test_leed_layer_cache PRIVATE leed m)
+endif()
+add_test(NAME leed.layer_cache COMMAND test_leed_layer_cache)
+add_test(
+    NAME leed.energies
+    COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:test_leed_energies>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_energies.cmake
+)
+
 add_test(
     NAME leed.bulk_stacking
     COMMAND ${CMAKE_COMMAND}

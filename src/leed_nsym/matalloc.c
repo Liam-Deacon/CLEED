@@ -63,7 +63,7 @@ real *ptr, *ptr_end;
    fprintf(STDERR," *** error (matalloc): Invalid pointer \n");
 #endif
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #else
    return(NULL);
 #endif
@@ -75,7 +75,7 @@ real *ptr, *ptr_end;
    fprintf(STDERR," *** error (matalloc): Invalid number of cols/rows \n");
 #endif
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #else
    return(NULL);
 #endif
@@ -102,7 +102,7 @@ real *ptr, *ptr_end;
    fprintf(STDERR,"and rows are incompatible with diagonal matrix type\n");
 #endif
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #else
    return(NULL);
 #endif
@@ -217,7 +217,7 @@ real *ptr, *ptr_end;
      fprintf(STDERR,"*** error (matalloc) allocation error\n");
 #endif
 #ifdef EXIT_ON_ERROR
-     exit(1);
+     leed_exit(1);
 #else
      return(NULL);
 #endif
@@ -243,7 +243,7 @@ real *ptr, *ptr_end;
       fprintf(STDERR,"*** error (matalloc) allocation error\n");
 #endif
 #ifdef EXIT_ON_ERROR
-      exit(1);
+      leed_exit(1);
 #else
       return(NULL);
 #endif
@@ -258,7 +258,7 @@ real *ptr, *ptr_end;
             " *** error (matalloc) wrong number type: %d\n", num_type);
 #endif
 #ifdef EXIT_ON_ERROR
-     exit(1);
+     leed_exit(1);
 #else
      return(NULL);
 #endif
