@@ -54,3 +54,8 @@ run(small.dat "1.000000e+00;2.000000e+00;3.500000e+00;4.000000e+00;9.000000e+00"
               "6.500000e+00;5.000000e-01;8.500000e+00;-5.000000e-01;4.500000e+00" -y 1.5)
 run(large.dat count:400 "")
 run(large.dat count:400 "" -m s)
+
+# comments longer than the line buffer do not swallow data
+string(REPEAT "x" 127 long)
+file(WRITE "${dir}/comment.dat" "#${long}\n1 10\n#${long}${long}${long}\n2 20\n")
+run(comment.dat "1.000000e+00;2.000000e+00" "1.000000e+01;2.000000e+01")

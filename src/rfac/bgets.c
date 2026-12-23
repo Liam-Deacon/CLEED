@@ -5,7 +5,7 @@
 int bgets(char *buffer, long offset, long max, char *string)
 
 /*
- copy a single line (terminated by '\n' or '\r') from a
+ copy a single line (terminated by '\n', '\r' or '\r\n') from a
  nullterminated buffer into string. Characters that do not fit into
  string are skipped.
 
@@ -31,5 +31,6 @@ int bgets(char *buffer, long offset, long max, char *string)
  string[j] = '\0';
 
  /* stay at the end of buffer if there is no line terminator */
+ if ((buffer[i] == '\r') && (buffer[i+1] == '\n')) i ++;
  return( (int)(i - offset) + ((buffer[i] == '\0') ? 0 : 1) );
 }

@@ -23,6 +23,7 @@ int read_data(FILE *in_stream,
 {
   int i_x;
   int N;     /* array max size */
+  int c, comment;
   double *x, *fx;
 
   N = STRSZ; /* 128 elements is (semi-)sensible amount for LEED-IV datasets */
@@ -34,7 +35,8 @@ int read_data(FILE *in_stream,
   {
   
     /* Lines beginning with '#' are interpreted as comments */
-    if (line_buffer[0] == '#') fprintf(out_stream,"%s", line_buffer);
+    comment = (line_buffer[0] == '#');
+    if (comment) fprintf(out_stream,"%s", line_buffer);
     else if (sscanf(line_buffer,"%le %le", x+i_x, fx+i_x) == 2)
     {
       i_x ++;
@@ -45,6 +47,17 @@ int read_data(FILE *in_stream,
         x =  (double *) realloc(x, N*sizeof(double));
         fx = (double *) realloc(fx, N*sizeof(double));
       }
+    }
+
+    /* rest of a long line: belongs to the comment, otherwise not used */
+    for (c = 0; (line_buffer[c] != '\0') && (line_buffer[c] != '\n'); c ++) ;
+    if (line_buffer[c] == '\0')
+    {
+      do
+      {
+        c = fgetc(in_stream);
+        if (comment) fputc((c == EOF) ? '\n' : c, out_stream);
+      } while ((c != EOF) && (c != '\n'));
     }
   }  /* for */
 
