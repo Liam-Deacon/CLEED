@@ -46,14 +46,14 @@ DESIGN
 
   Use equations (27/28, p.30 VHT) to calculate <r^2>:
 
-    <r^2> = 1/2 * 9*T/(m*k_B*T_D^2)               for large T (> T_D)
-    <r^2> = 1/2 * 9/(m*k_B*T_D) * ( 1/4 + 1.642 * (T/T_D)^2 )
+    <r^2> = 9*T/(m*k_B*T_D^2)               for large T (> T_D)
+    <r^2> = 9/(m*k_B*T_D) * ( 1/4 + 1.642 * (T/T_D)^2 )
                                                   for small T (< T_D)
-    <r^2> = 1/2 * 9/(m*k_B*T_D) * sqrt(1/16 + (T/T_D)^2 )
+    <r^2> = 9/(m*k_B*T_D) * sqrt(1/16 + (T/T_D)^2 )
                                                   for intermediate T
     (PREF_DEBWAL m= 9/(m*k_B) )
-    The factor 1/2 (not in VHT) makes <r^2> the mean square displacement
-    rather than the amplitude.
+    <r^2> = <x^2> + <y^2> + <z^2> is the mean square displacement; there is no
+    other factor (tests/test_debye.c).
 
   FUNCTION CALLS
 
@@ -125,15 +125,15 @@ real faux;                    /* dummy variable */
 
  if( faux < 0.125 )       /* small T < T_D / 8 */
  {
-   dr2 = 0.5 * PREF_DEBWAL / (mass * deb_temp) * (0.25 + 1.642 * faux * faux);
+   dr2 = PREF_DEBWAL / (mass * deb_temp) * (0.25 + 1.642 * faux * faux);
  }
  else if( faux > 8.0 )    /* large T  > T_D * 8 */
  {
-   dr2 = 0.5 * PREF_DEBWAL / (mass * deb_temp) * faux;
+   dr2 = PREF_DEBWAL / (mass * deb_temp) * faux;
  }
  else                     /* intermediate T */
  {
-   dr2 = 0.5 * PREF_DEBWAL / (mass * deb_temp) * R_sqrt(0.0625 + faux*faux);
+   dr2 = PREF_DEBWAL / (mass * deb_temp) * R_sqrt(0.0625 + faux*faux);
  }
 
 #ifdef CONTROL

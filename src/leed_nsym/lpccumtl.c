@@ -306,7 +306,7 @@ mat MzMzTn, MzTnMz, TnMzMz;
 
 /* from here on replace T(n) by T(n+1) */
 
-      pref = - kappa * kappa / i_iter;
+      pref = - kappa * kappa / (2. * i_iter);
       iaux = T_n->cols * T_n->rows;
 
       for(i_el = 1; i_el <= iaux; i_el ++)

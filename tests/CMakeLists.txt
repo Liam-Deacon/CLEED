@@ -423,6 +423,19 @@ if (NOT MSVC)
     target_compile_options(test_leed_matrix PRIVATE -fno-fast-math)
 endif()
 add_test(NAME leed.matrix COMMAND test_leed_matrix)
+if (NOT MSVC)
+    # complex numbers of C99
+    add_executable(test_leed_single_scattering test_leed_single_scattering.c)
+    target_include_directories(test_leed_single_scattering PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+    target_link_libraries(test_leed_single_scattering PRIVATE leedStatic m)
+    add_test(NAME leed.single_scattering COMMAND test_leed_single_scattering)
+endif()
+foreach (program leed_nsym search)
+    add_executable(test_debye_${program} test_debye.c ${CMAKE_SOURCE_DIR}/src/${program}/linpdebtemp.c)
+    target_include_directories(test_debye_${program} PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+    target_link_libraries(test_debye_${program} PRIVATE leedStatic m)
+    add_test(NAME leed.debye_${program} COMMAND test_debye_${program})
+endforeach()
 add_test(
     NAME leed.energies
     COMMAND ${CMAKE_COMMAND}
