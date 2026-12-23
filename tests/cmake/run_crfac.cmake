@@ -48,6 +48,10 @@ if(one STREQUAL two OR one_r STREQUAL two_r)
     message(FATAL_ERROR "The last curve was ignored: ${one} / ${two}")
 endif()
 message(STATUS "one curve: ${one}, two curves: ${two}")
+# curve 1 is the theoretical curve itself: both must be smoothed in the same way
+if(one_r GREATER 0.0001)
+    message(FATAL_ERROR "R factor of identical curves: ${one_r}")
+endif()
 
 # expect_error(<message> <control file content> <result file content>)
 function(expect_error message content result)
@@ -110,3 +114,137 @@ r_same("one of two beams" "${res}" "ef=same.dat:ti=(0.00,0.00)+(9.00,0.00):id=1:
 file(WRITE "${dir}/unix.res" "${res}")
 configure_file("${dir}/unix.res" "${dir}/t.res" NEWLINE_STYLE DOS)
 r_same("CR LF" "" "${curve_1}")
+
+# The measured curve is the theoretical one, moved by a known shift and with
+# other intensities outside the theoretical range (70 to 118 eV). The overlap
+# must move with the shift: the best R factor is 0, and the range is 48 eV.
+# All energies are multiples of the step, no intensity is interpolated.
+foreach(shift -8 -4 4 8)
+    set(theory "#bn 1\n#bi 0 0.0 0.0 0\n#en 13 70 118 4\n")
+    set(measured "")
+    foreach(i RANGE -5 17)
+        math(EXPR e "70 + 4 * ${i}")
+        math(EXPR shifted "${e} + ${shift}")
+        math(EXPR a "100 + (${i} * ${i} * 7) % 90")
+        if(i GREATER -1 AND i LESS 13)
+            string(APPEND theory "${e}.0 ${a}e-5\n")
+        else()
+            math(EXPR a "20 + 300 * (${i} * ${i} % 2)")
+        endif()
+        string(APPEND measured "${shifted} ${a}e-5\n")
+    endforeach()
+    file(WRITE "${dir}/shift.res" "${theory}")
+    file(WRITE "${dir}/shift.dat" "${measured}")
+    file(WRITE "${dir}/shift.ctr" "ef=shift.dat:ti=(0.00,0.00):id=1:wt=1.\n")
+    # -v 0.1: no smoothing, it depends on the intensities outside the range
+    execute_process(COMMAND "${PROGRAM}" -c shift.ctr -t shift.res -r r2 -v 0.1 -s -12,12,4
+        WORKING_DIRECTORY "${dir}" RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
+    if(NOT code EQUAL 0 OR NOT out MATCHES "(^|\n)([0-9.]+) [0-9.]+ ([-0-9.]+) ([0-9.]+)")
+        message(FATAL_ERROR "crfac failed (${code}): ${out} ${err}")
+    endif()
+    if(CMAKE_MATCH_2 GREATER 0.0001 OR NOT CMAKE_MATCH_3 EQUAL shift OR NOT CMAKE_MATCH_4 EQUAL 48)
+        message(FATAL_ERROR "shift ${shift}: R = ${CMAKE_MATCH_2} at ${CMAKE_MATCH_3}, range ${CMAKE_MATCH_4}")
+    endif()
+endforeach()
+
+# expect_r(<name> <options> <theory> <measured> <R factor> <shift> <range>)
+# for lists of energies and intensities. The expected values come from a
+# separate program (smoothing, natural spline, R factor of Pendry).
+function(expect_r name options theory measured r shift range)
+    list(LENGTH theory n)
+    math(EXPR n "${n} / 2")
+    set(rows "")
+    set(ctr "")
+    foreach(kind theory measured)
+        set(text "")
+        set(values "${${kind}}")
+        while(values)
+            list(POP_FRONT values e i)
+            string(APPEND text "${e} ${i}\n")
+        endwhile()
+        set(${kind}_text "${text}")
+    endforeach()
+    file(WRITE "${dir}/r.res" "#bn 1\n#bi 0 0.0 0.0 0\n#en ${n} 0 0 0\n${theory_text}")
+    file(WRITE "${dir}/r.dat" "${measured_text}")
+    file(WRITE "${dir}/r.ctr" "ef=r.dat:ti=(0.00,0.00):id=1:wt=1.\n")
+    execute_process(COMMAND "${PROGRAM}" -c r.ctr -t r.res -r rp ${options}
+        WORKING_DIRECTORY "${dir}" RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
+    if(NOT code EQUAL 0 OR NOT out MATCHES "(^|\n)([0-9.]+) [0-9.]+ ([-0-9.]+) ([0-9.]+)")
+        message(FATAL_ERROR "${name}: crfac failed (${code}): ${out} ${err}")
+    endif()
+    set(result "${CMAKE_MATCH_2} at ${CMAKE_MATCH_3}, range ${CMAKE_MATCH_4}")
+    if(NOT result STREQUAL "${r} at ${shift}, range ${range}")
+        message(FATAL_ERROR "${name}: ${result} instead of ${r} at ${shift}, range ${range}")
+    endif()
+endfunction()
+
+expect_r("different curves" "-v;4;-s;0,0,1" "50;1;51;4;52;2;53;6;54;1"
+    "50;2;51;1;52;3;53;5;54;2" 0.182089 0.00 4.00)
+expect_r("uneven steps" "-v;4;-s;0,0,1" "50;1;51;3;52;9;60;4;61;1"
+    "50;2;53;3;55;7;58;5;62;2" 0.391814 0.00 11.00)
+# the overlap starts between two measured points
+set(curve "50;1;54;4;58;2")
+expect_r("overlap from 51 eV" "-v;4;-s;1,1,1" "${curve}" "${curve}" 0.101613 1.00 7.00)
+expect_r("overlap to 57 eV" "-v;4;-s;-1,-1,1" "${curve}" "${curve}" 0.101613 -1.00 7.00)
+expect_r("overlap from 55 eV" "-v;4;-s;5,5,1" "${curve}" "${curve}" 1.945395 5.00 3.00)
+# no intensity at the end
+set(curve "50;1;54;4;58;3;62;0;66;0")
+expect_r("no intensity" "-v;0.25;-s;0,0,4" "${curve}" "${curve}" 0.000000 0.00 16.00)
+# neither 0.7 nor the energies are exact numbers
+expect_r("shift of 0.7 eV" "-v;4;-s;0,0.7,0.1" "150;1;151;5;152;3;153;6;154;2"
+    "150.7;1;151.7;5;152.7;3;153.7;6;154.7;2" 0.000000 0.70 4.00)
+# the spline has a mean intensity of 0 between 56 and 58 eV
+expect_r("mean intensity 0" "-v;0.25;-s;0,0,2" "50;37;54;3;58;1" "50;1;54;2;58;3" 1.214901 0.00 8.00)
+# The range is not a multiple of the step: the steps are smaller, but equal,
+# because most R factors give each point the same weight.
+expect_r("end of the range" "-v;0.2;-s;0,0,4" "50;1;54;2;57.5;10" "50;1;54;2;57.5;1" 1.381102 0.00 7.50)
+expect_r("end of the range, R1" "-r;r1;-v;0.25;-s;0,0,8" "50;17;58;1;62;5" "50;1;58;2;62;3" 1.428583 0.00 12.00)
+expect_r("end of the range, R2" "-r;r2;-v;0.25;-s;0,0,8" "50;17;58;1;62;5" "50;1;58;2;62;3" 1.514742 0.00 12.00)
+# the spline of this curve is negative between two points
+set(curve "50;1;54;1;64;1;80;1;82;100")
+expect_r("identical curves, R1" "-r;r1;-v;4;-s;-2,2,0.5" "${curve}" "${curve}" 0.000000 0.00 32.00)
+# both curves are constant in the overlap for a shift of 16 eV: only this shift
+# cannot be used
+set(curve "50;1;54;1;58;1;62;5;66;1;70;1;74;1")
+expect_r("one shift without structure" "-v;0.25;-s;0,16,4" "${curve}" "${curve}" 0.000000 0.00 24.00)
+execute_process(COMMAND "${PROGRAM}" -c r.ctr -t r.res -r rp -v 0.25 -s 16,16,4
+    WORKING_DIRECTORY "${dir}" RESULT_VARIABLE code OUTPUT_QUIET ERROR_VARIABLE err)
+if(code EQUAL 0 OR NOT err MATCHES "no curves to compare")
+    message(FATAL_ERROR "no shift with structure: crfac does not fail (${code}): ${err}")
+endif()
+# the intensity is exactly 0 at 62 eV in both curves
+expect_r("0 in the last steps" "-v;0.25;-s;0.2,4.2,4" "50.1;10;54.1;6;58.1;2;62.1;0;66.1;0"
+    "50.3;10;54.3;6;58.3;2;62.3;0;66.3;0" 0.000000 0.20 16.00)
+# a beam without any structure in both curves does not count
+file(WRITE "${dir}/two.res" "#bn 2\n#bi 0 0.0 0.0 0\n#bi 1 1.0 0.0 0\n#en 5 0 0 0
+50 1 3\n51 4 3\n52 2 3\n53 6 3\n54 1 3\n")
+file(WRITE "${dir}/one.dat" "50 2\n51 1\n52 3\n53 5\n54 2\n")
+file(WRITE "${dir}/constant.dat" "50 3\n51 3\n52 3\n53 3\n54 3\n")
+set(one "ef=one.dat:ti=(0.00,0.00):id=1:wt=1.\n")
+set(constant "ef=constant.dat:ti=(1.00,0.00):id=2:wt=1.\n")
+foreach(type rp rs)
+    foreach(curves "${one}" "${one}${constant}")
+        file(WRITE "${dir}/two.ctr" "${curves}")
+        execute_process(COMMAND "${PROGRAM}" -c two.ctr -t two.res -r ${type} -v 4 -s 0,0,1
+            WORKING_DIRECTORY "${dir}" RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
+        if(NOT code EQUAL 0 OR NOT out MATCHES "(^|\n)([0-9.]+) [0-9.]+ [-0-9.]+ 4.00")
+            message(FATAL_ERROR "constant beam, ${type}: exit code ${code} ${out} ${err}")
+        endif()
+        if(curves STREQUAL one)
+            set(expected "${CMAKE_MATCH_2}")
+        elseif(NOT CMAKE_MATCH_2 STREQUAL expected)
+            message(FATAL_ERROR "constant beam, ${type}: ${CMAKE_MATCH_2} instead of ${expected}")
+        endif()
+    endforeach()
+endforeach()
+if(NOT expected MATCHES "^0[.][0-9]*[1-9]")
+    message(FATAL_ERROR "constant beam: ${expected}")
+endif()
+
+foreach(shifts 1,-1,-1 0,1,0 1,0,0.5)
+    execute_process(COMMAND "${PROGRAM}" -c r.ctr -t r.res -s ${shifts}
+        WORKING_DIRECTORY "${dir}" RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
+    if(NOT code EQUAL 1 OR NOT err MATCHES "not a range of shifts")
+        message(FATAL_ERROR "-s ${shifts}: exit code ${code} ${out} ${err}")
+    endif()
+endforeach()
