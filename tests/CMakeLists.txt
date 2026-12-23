@@ -254,6 +254,18 @@ set_tests_properties(mkiv.help PROPERTIES
     PASS_REGULAR_EXPRESSION "Syntax:"
 )
 
+add_executable(leed_image leed_image.c)
+if(NOT MSVC)
+    target_link_libraries(leed_image PRIVATE m)
+endif()
+add_test(
+    NAME mkiv.images
+    COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:mkiv>
+        -DIMAGE=$<TARGET_FILE:leed_image>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_mkiv.cmake
+)
+
 add_test(
     NAME mkiv.version
     COMMAND $<TARGET_FILE:mkiv> -V
