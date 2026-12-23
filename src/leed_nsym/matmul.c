@@ -17,6 +17,7 @@ Changes:
 #include <stdlib.h>
 #include <string.h>
 #include "mat.h"
+#include "matrows.h"
 
 
 mat matmul( mat Mr, mat M1, mat M2 )
@@ -146,35 +147,22 @@ Maux = NULL;
 
      if((M1->num_type ==  NUM_COMPLEX) && (M2->num_type ==  NUM_COMPLEX) )
      {
-     register real rsum, isum;
-     register real *ptri1, *ptri2, *ptr_end;
-     register real *ptrr1, *ptrr2;
-     register real *ptrr, *ptri;
+     int rows = M1->rows, len = M1->cols, cols = M2->cols;
+     int i, k;
+     size_t pos;
 
 #ifdef CONTROL
      fprintf(STDCTR,"(matmul): M1 and M2 are complex \n");
 #endif
 
-     for( ptrr = Maux->rel + 1, ptri = Maux->iel + 1, i_r1 = 1; 
-                    i_r1 <= i_cr1; i_r1 += M1->cols)
-     for( i_c2 = 1; i_c2 <= M2->cols; i_c2 ++, ptrr ++, ptri ++)
-     {
-       rsum = 0;
-       isum = 0;
+     for(pos = 1; pos <= (size_t)rows*cols; pos ++) Maux->rel[pos] = Maux->iel[pos] = 0.;
 
-       for (ptrr1 = M1->rel + i_r1, ptrr2 = M2->rel + i_c2, 
-            ptri1 = M1->iel + i_r1, ptri2 = M2->iel + i_c2, 
-            ptr_end = M1->rel + i_r1 + M1->cols;
-            ptrr1 < ptr_end; 
-            ptrr1 ++, ptrr2 += M2->cols, ptri1 ++, ptri2 += M2->cols)
-       {
-         rsum += (*ptrr1 * *ptrr2) - (*ptri1 * *ptri2);
-         isum += (*ptrr1 * *ptri2) + (*ptri1 * *ptrr2);
-       }
- 
-       *ptrr = rsum;
-       *ptri = isum;
-     } /* for ptrr */
+     for(k = 0; k < len; k += MAT_BLOCK)
+       for(i = 0; i < rows; i ++)
+         mat_add_rows(Maux->rel + 1 + (size_t)i*cols, Maux->iel + 1 + (size_t)i*cols,
+                      M1->rel + 1 + (size_t)i*len + k, M1->iel + 1 + (size_t)i*len + k,
+                      M2->rel + 1 + (size_t)k*cols, M2->iel + 1 + (size_t)k*cols,
+                      MIN(MAT_BLOCK, len - k), cols, cols);
     }  /* both are complex */
 
     /*  

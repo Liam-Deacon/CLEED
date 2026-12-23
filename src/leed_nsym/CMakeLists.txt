@@ -55,6 +55,7 @@ SET (MATOBJ
     ${cleed_nsym_SOURCE_DIR}/matfree.c
     ${cleed_nsym_SOURCE_DIR}/matins.c
     ${cleed_nsym_SOURCE_DIR}/matinv.c
+    ${cleed_nsym_SOURCE_DIR}/matrows.c
     ${cleed_nsym_SOURCE_DIR}/matmul.c
     ${cleed_nsym_SOURCE_DIR}/matnattovht.c
     ${cleed_nsym_SOURCE_DIR}/matread.c
