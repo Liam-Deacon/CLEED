@@ -219,7 +219,7 @@ fprintf(STDERR," *** error (leed_ms_compl_sym): invalid input matrix (4th argume
  if(iaux != 0)
  {
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #else
    return(-1);
 #endif
@@ -383,7 +383,7 @@ fprintf(STDERR," *** error (leed_ms_compl_sym): invalid input matrix (4th argume
    fprintf(STDERR,"*** error (leed_ms_compl): Allocation error for p_Tii\n");
 #endif
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #else
    return(-1);
 #endif

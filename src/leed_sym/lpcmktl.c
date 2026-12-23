@@ -114,7 +114,7 @@ leed_phs_t *ptr;
      fprintf(STDERR,"\t => exit\n");
 #endif
 #ifdef EXIT_ON_ERROR
-     exit(1);
+     leed_exit(1);
 #else
      free(p_tl);
      return(NULL);

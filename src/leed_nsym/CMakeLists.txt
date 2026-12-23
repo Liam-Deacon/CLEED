@@ -172,6 +172,7 @@ SET (CPLOBJ ${cleed_nsym_SOURCE_DIR}/cribasfun.c)
 
 SET (PRGOBJ 
     ${cleed_nsym_SOURCE_DIR}/prgcheck.c 
+    ${cleed_nsym_SOURCE_DIR}/lenergies.c
     ${cleed_nsym_SOURCE_DIR}/lhelp.c
     ${cleed_nsym_SOURCE_DIR}/cleed_mode.c
 )
@@ -233,6 +234,9 @@ SET (cleed_SRCS
 ###############################################################################
 ADD_LIBRARY(leed SHARED ${leedlib_SRCS})
 ADD_LIBRARY(leedStatic STATIC ${leedlib_SRCS})
+FIND_PACKAGE(Threads REQUIRED)
+TARGET_LINK_LIBRARIES(leed Threads::Threads)
+TARGET_LINK_LIBRARIES(leedStatic Threads::Threads)
 
 IF (NOT WIN32)
     SET_TARGET_PROPERTIES(leedStatic PROPERTIES OUTPUT_NAME leed)
