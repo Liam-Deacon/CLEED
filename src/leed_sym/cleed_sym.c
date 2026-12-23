@@ -262,11 +262,11 @@ FILE *res_stream;
  leed_inp_read_bul_sym(&bulk, &phs_shifts, bul_file);
  leed_inp_leed_read_par(&v_par, &eng, bulk, bul_file);
  leed_read_overlayer_sym(&over, &phs_shifts, bulk, par_file);
- n_set = leed_beam_gen_sym(&beams_all, bulk, over, v_par, eng->fin);
+ n_set = leed_beam_gen_sym(&beams_all, bulk, over, v_par, leed_energy_last(eng));
    
 /**** leed_inp_show_beam_op(bulk, over, phs_shifts);***/
  leed_out_head_2 (LEED_VERSION, LEED_NAME, res_stream);
- leed_output_beam_list (&beams_out, beams_all, eng, res_stream);
+ leed_output_beam_list (&beams_out, beams_all, eng, v_par, res_stream);
 
 #ifdef CONTROL
  fprintf(STDCTR, "(%s): E_ini = %.1f, E_fin = %.1f, E_stp %.1f\n", 
