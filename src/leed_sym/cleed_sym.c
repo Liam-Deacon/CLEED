@@ -27,6 +27,7 @@ version 1.1
 
 #include "gh_stddef.h"
 #include "leed.h"
+#include "leed_args.h"
 #include "leed_def.h"
 #include "leed_ver_sym.h" /* defines LEED_VERSION and LEED_NAME */
 #include "proghelp.h"
@@ -70,6 +71,7 @@ int i_set, n_set, offset;
 int i_layer;
 
 real energy;
+int i_eng, n_eng;
 real vec[4];
 
 char linebuffer[STRSZ];
@@ -165,22 +167,19 @@ FILE *res_stream;
 /* Read parameter input file */
    if(strncmp(argv[i_arg], "-b", 2) == 0)
    {
-    i_arg++;
-    strncpy(bul_file, argv[i_arg], STRSZ);
+    leed_arg_value(bul_file, STRSZ, argc, argv, &i_arg, LEED_NAME);
    }
 
 /* Read parameter input file */
    if(strncmp(argv[i_arg], "-i", 2) == 0)
    {
-    i_arg++;
-    strncpy(par_file, argv[i_arg], STRSZ);
+    leed_arg_value(par_file, STRSZ, argc, argv, &i_arg, LEED_NAME);
    }
 
 /* Read and open results file */
    if(strncmp(argv[i_arg], "-o", 2) == 0)
    {
-    i_arg++;
-    strncpy(res_file, argv[i_arg], STRSZ);
+    leed_arg_value(res_file, STRSZ, argc, argv, &i_arg, LEED_NAME);
     if ((res_stream = fopen(res_file,"w")) == NULL)
     {
 #ifdef ERROR
@@ -196,8 +195,7 @@ FILE *res_stream;
    if(strncmp(argv[i_arg], "-r", 2) == 0)
    {
     ctr_flag = FLAG_READ;
-    i_arg++;
-    strncpy(pro_name, argv[i_arg], STRSZ);
+    leed_arg_value(pro_name, STRSZ, argc, argv, &i_arg, LEED_NAME);
     if ((pro_stream = fopen(pro_name,"r")) == NULL)
     {
 #ifdef ERROR
@@ -213,8 +211,7 @@ FILE *res_stream;
    if(strncmp(argv[i_arg], "-w", 2) == 0)
    {
     ctr_flag = FLAG_WRITE;
-    i_arg++;
-    strncpy(pro_name, argv[i_arg], STRSZ);
+    leed_arg_value(pro_name, STRSZ, argc, argv, &i_arg, LEED_NAME);
     if ((pro_stream = fopen(pro_name,"w")) == NULL)
     {
 #ifdef ERROR
@@ -340,7 +337,26 @@ FILE *res_stream;
  Energy Loop
 *********************************************************************/
 
-  for( energy = eng->ini; energy <= eng->fin + E_TOLERANCE; energy += eng->stp)
+ if(over->nlayers < 1)
+ {
+#ifdef ERROR
+   fprintf(STDERR, "*** error (%s): no overlayer atoms in input\n", LEED_NAME);
+#endif
+   exit(1);
+ }
+
+ n_eng = leed_energy_count(eng);
+ if(n_eng < 1)
+ {
+#ifdef ERROR
+   fprintf(STDERR,
+   "*** error (%s): no energies between ei = %.1f and ef = %.1f with es = %.1f\n",
+   LEED_NAME, eng->ini*HART, eng->fin*HART, eng->stp*HART);
+#endif
+   exit(1);
+ }
+
+  for( i_eng = 0, energy = eng->ini; i_eng < n_eng; i_eng ++, energy += eng->stp)
   {
     leed_par_update(v_par, phs_shifts, energy);
     n_beams_now = leed_beam_get_selection(&beams_now, beams_all, v_par, bulk->dmin);

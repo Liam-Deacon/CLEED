@@ -5,34 +5,32 @@
 int bgets(char *buffer, long offset, long max, char *string)
 
 /*
- copy a single line (terminated by '\n' or '\r') from a
- nullterminated buffer into string.
+ copy a single line (terminated by '\n', '\r' or '\r\n') from a
+ nullterminated buffer into string. Characters that do not fit into
+ string are skipped.
 
  input: buffer, string
 	offset starting point in buffer.
-	max    max. length of string.
- return value: length of string (including '\0')
+	max    size of string (including '\0').
+ return value: offset of the next line relative to offset,
+               -1 at the end of buffer.
 */
 
 {
- int j;
- long i;
+ long i, j;
  
- if (buffer[offset] == '\0')
- {
-  string[0] = '\0';
-  return(-1);
- }
+ string[0] = '\0';
+ if (buffer[offset] == '\0') return(-1);
 
- else
+ for (i = offset, j = 0;
+      (buffer[i] != '\n') && (buffer[i] != '\r') && (buffer[i] != '\0');
+      i ++)
  {
-  max += offset;
-  for (j = 0, i=offset; 
-       (buffer[i] != '\n') && (buffer[i] != '\r') && 
-       (buffer[i] != '\0') && (i < max);
-       i ++ , j ++)
-   string[j] = buffer[i];    
-  string[j] = '\0';
-  return(j+1);
+  if (j < max - 1) string[j ++] = buffer[i];
  }
+ string[j] = '\0';
+
+ /* stay at the end of buffer if there is no line terminator */
+ if ((buffer[i] == '\r') && (buffer[i+1] == '\n')) i ++;
+ return( (int)(i - offset) + ((buffer[i] == '\0') ? 0 : 1) );
 }
