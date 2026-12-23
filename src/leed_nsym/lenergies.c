@@ -35,6 +35,9 @@ typedef pthread_cond_t signal_t;
 
 #include "leed.h"
 #include "leed_energies.h"
+#ifdef USE_BLAS
+#include "matblas.h"
+#endif
 
 #define MAX_THREADS 256
 #define STACK_SIZE  (8 * 1024 * 1024)      /* as for the main thread */
@@ -132,6 +135,9 @@ static unsigned __stdcall start(void *run)
 static void *start(void *run)
 #endif
 {
+#ifdef USE_BLAS
+ mat_blas_one_thread();
+#endif
  ((leed_energies_t *)run)->state->loop((leed_energies_t *)run);
  return(0);
 }
@@ -151,6 +157,13 @@ void leed_energies_run(leed_energies_t *run, void (*loop)(leed_energies_t *),
  s.n_eng = n_eng;
  s.res_stream = res_stream;
  run->state = &s;
+
+#ifdef USE_BLAS
+ if( ! mat_blas_one_thread() )
+   fprintf(STDWAR, "* warning (leed_energies_run): cannot set the number of threads of the "
+                   "BLAS library. Use one, for example with OPENBLAS_NUM_THREADS=1, "
+                   "OMP_NUM_THREADS=1 or VECLIB_MAXIMUM_THREADS=1.\n");
+#endif
 
  if(n_threads > n_eng) n_threads = n_eng;
  if(n_threads > MAX_THREADS) n_threads = MAX_THREADS;
