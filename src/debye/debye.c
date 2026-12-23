@@ -34,6 +34,7 @@ static int read_line(char *buffer, size_t buffer_size)
 #define KILOGRAMS_PER_AMU 1.66053886e-27
 #define N_AVOGADRO 6.0221415e23 /* 6^23 atoms per mol */
 #define KILOGRAMS_PER_ATOMIC_MASS 1/(N_AVOGADRO/1000)
+#define N_STEPS 10000             /* for the integral */
 /* strictly "(atomic mass)/(Avogadros number)" gives g, so divide be 1000 to get kg */
 
 void usage(FILE *output, char *prog)
@@ -59,7 +60,7 @@ int main(int argc, char *argv[]) {
   int kilo_flag, verbose_flag;
   int atomic_weight;
   
-  double temp, amu, mass, debye_temp;
+  double temp, amu, mass, debye_temp, step, integral = 0.0;
   long double displacement, rms_displacement, dr1;
 
   char *temp_str, *debye_str, *amu_str, *out_str;
@@ -121,7 +122,7 @@ int main(int argc, char *argv[]) {
     }
   }
   
-  if (debye_temp > 0.0 && (mass > 0.0 || amu > 0.0))
+  if (temp <= 0.0 && debye_temp > 0.0 && (mass > 0.0 || amu > 0.0))
     temp = 293.0;
   
   if (verbose_flag) {
@@ -175,11 +176,18 @@ int main(int argc, char *argv[]) {
 	    debye_temp=atof(debye_str); 
 	  } 
   
-  /* Calculate mean square displacement  of atomic vibrations */
+  /* Calculate mean square displacement of atomic vibrations in the Debye model:
+       <r^2> = <x^2> + <y^2> + <z^2>
+             = 9 hbar^2 / (m kB T_D) * (1/4 + (T/T_D)^2 * Integral x/(exp(x) - 1) dx),
+     x from 0 to T_D/T. This is the radial displacement which dr1 expects. */
+  step = debye_temp/temp/N_STEPS;
+  for (i = 0; i < N_STEPS; i++)
+    integral += step*step*(i + 0.5)/expm1(step*(i + 0.5));
   displacement = (H_BAR/K_BOLTKZMANN)*H_BAR;
   
   /* Note this is done in 2 parts to reduce rounding errors due to sig. figs. */
-  displacement=((3*temp)/(mass*(debye_temp*debye_temp)))*displacement;
+  displacement *= 9.0/(mass*debye_temp)*
+                  (0.25 + temp/debye_temp*(temp/debye_temp)*integral);
   
   /* Calculate final rms displacement */
   rms_displacement = sqrt(displacement);
