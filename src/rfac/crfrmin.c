@@ -72,7 +72,7 @@ static int cr_max_overlap_length(const struct crivcur *iv_cur, int n_list,
 #endif
   }
 
-  return n_leng;
+  return n_leng + 3;        /* both ends of the range, end of the list */
 }
 
 static int cr_build_overlap(real *eng, real *e_int, real *t_int, real shift,
@@ -150,9 +150,17 @@ static void cr_accumulate_shift(const struct crargs *args,
       const real weighted = range * curve->weight;
       real r_single = 0.0;
 
+      cr_compute_rfactor(args, eng, e_int, t_int, &r_single, NULL);
+      if (r_single == F_FAIL) {
+#ifdef WARNING
+        fprintf(STDWAR,
+                "* warning (cr_rmin): IV curve No. %d is not used for shift %.1f eV: no structure\n",
+                i_list, shift);
+#endif
+        continue;
+      }
       *e_range += range;
       *norm += weighted;
-      cr_compute_rfactor(args, eng, e_int, t_int, &r_single, NULL);
       *rfac += weighted * r_single;
     }
 #ifdef WARNING
@@ -176,19 +184,19 @@ static void cr_find_best_shift(const struct crargs *args,
 
   *p_r_min = 100.;
 
-  for(shift = args->s_ini; shift <= args->s_fin; shift += args->s_step)
+  /* number of steps; the last shift is included in spite of rounding errors */
+  int n_shift = 0, n_used = 0;
+  if(args->s_step > 0.)
+    n_shift = (int)floor((args->s_fin - args->s_ini)/args->s_step + 1.e-6);
+
+  for(int i_shift = 0; i_shift <= n_shift; i_shift ++)
   {
+    shift = args->s_ini + i_shift*args->s_step;
     cr_accumulate_shift(args, iv_cur, n_list, shift, eng, e_int, t_int,
                         &shift_rfac, &shift_norm, &shift_range);
 
-    if(IS_EQUAL_REAL(shift_norm, 0.))
-    {
-#ifdef ERROR
-      fprintf(STDERR,
-      "*** error (cr_rmin): no overlap for shift %.1f eV\n", shift);
-#endif
-      exit(1);
-    }
+    if(IS_EQUAL_REAL(shift_norm, 0.)) continue;       /* no curves to compare */
+    n_used ++;
 
     shift_rfac /= shift_norm;
 
@@ -204,6 +212,16 @@ static void cr_find_best_shift(const struct crargs *args,
       *p_e_range = shift_range;
     }
   }  /* for shift ... */
+
+  if(n_used == 0)
+  {
+#ifdef ERROR
+    fprintf(STDERR,
+    "*** error (cr_rmin): no curves to compare for shifts of %.1f to %.1f eV\n",
+    args->s_ini, args->s_fin);
+#endif
+    exit(1);
+  }
 
 #ifdef CONTROL
   fprintf(STDCTR,"(cr_rmin): r_min = %.6f (shift = %4.1f)\n",
