@@ -20,7 +20,7 @@ GH/30.08.97 - type = void
 #define REAL_FORM "%f"
 #endif
 
-void cr_intindl( char *command_line, struct rfspot *beam, int n_beam)
+int cr_intindl( char *command_line, struct rfspot *beam, int n_beam)
 
 /********************************************************************
 
@@ -39,9 +39,12 @@ input: command_line,
 output: beam.f_val1: scaling factor for averging over beams.
 	Can be 0 (ignore) or a number.
 
+return value: number of beams of the command line which are in the list.
+
 ********************************************************************/
 {
 int i,j;
+int n_found = 0;
 
 real test1, test2;
 real scale;
@@ -107,6 +110,7 @@ real scale;
   if (j < n_beam)
   {
    (beam+j)->f_val1 = scale;
+   n_found ++;
 #ifdef PRINT  /* control output, if required */
    printf(">rf_intindl: beam:(%5.2f,%5.2f) scale: %5.2f\n",
 	  (beam+j)->index1, (beam+j)->index2, (beam+j)->f_val1);
@@ -140,5 +144,7 @@ real scale;
 
  }  /* do */
  while(i < (int) strlen(command_line) );
+
+ return(n_found);
 
 }

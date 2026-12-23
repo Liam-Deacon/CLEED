@@ -14,6 +14,40 @@ Changes:
 #include "ftsmooth.h"
 
 
+/* Read a line of any length without its end into buffer (size *size), which
+   is enlarged when necessary. At the end of the file the buffer is released
+   and NULL returned. */
+static char *read_line(FILE *in_stream, char *buffer, size_t *size)
+{
+  size_t n = 0;
+  int c;
+
+  do
+  {
+    if (n + 1 > *size)
+    {
+      *size = 2 * (*size) + STRSZ;
+      buffer = (char *) realloc(buffer, *size);
+      if (buffer == NULL)
+      {
+        fprintf(stderr, "***error (ftsmooth): allocation error\n");
+        exit(1);
+      }
+    }
+    c = fgetc(in_stream);
+    buffer[n] = ((c == EOF) || (c == '\n')) ? '\0' : (char) c;
+    n ++;
+  }
+  while ( (c != EOF) && (c != '\n') );
+
+  if ( (c == EOF) && (n == 1) )
+  {
+    free(buffer);
+    return NULL;
+  }
+  return buffer;
+}
+
 /****************************************************************
 *							READ DATA							*
 *****************************************************************/
@@ -23,7 +57,8 @@ int read_data(FILE *in_stream,
 {
   int i_x;
   int N;     /* array max size */
-  int c, comment;
+  char *line = NULL;
+  size_t size = 0;
   double *x, *fx;
 
   N = STRSZ; /* 128 elements is (semi-)sensible amount for LEED-IV datasets */
@@ -31,13 +66,12 @@ int read_data(FILE *in_stream,
   fx = (double *) malloc(N * sizeof(double));
   
   for (i_x = 0; (x != NULL) && (fx != NULL) &&
-                (fgets(line_buffer, STRSZ, in_stream) != NULL); )
+                ((line = read_line(in_stream, line, &size)) != NULL); )
   {
   
     /* Lines beginning with '#' are interpreted as comments */
-    comment = (line_buffer[0] == '#');
-    if (comment) fprintf(out_stream,"%s", line_buffer);
-    else if (sscanf(line_buffer,"%le %le", x+i_x, fx+i_x) == 2)
+    if (line[0] == '#') fprintf(out_stream,"%s\n", line);
+    else if (sscanf(line,"%le %le", x+i_x, fx+i_x) == 2)
     {
       i_x ++;
       if(i_x >= N)
@@ -47,17 +81,6 @@ int read_data(FILE *in_stream,
         x =  (double *) realloc(x, N*sizeof(double));
         fx = (double *) realloc(fx, N*sizeof(double));
       }
-    }
-
-    /* rest of a long line: belongs to the comment, otherwise not used */
-    for (c = 0; (line_buffer[c] != '\0') && (line_buffer[c] != '\n'); c ++) ;
-    if (line_buffer[c] == '\0')
-    {
-      do
-      {
-        c = fgetc(in_stream);
-        if (comment) fputc((c == EOF) ? '\n' : c, out_stream);
-      } while ((c != EOF) && (c != '\n'));
     }
   }  /* for */
 
