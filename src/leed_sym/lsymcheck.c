@@ -19,6 +19,39 @@ Changes:
 #define EPSILON 0.001
 #endif
 
+/**************************************************************************
+ Does the matrix R (rotation or mirror plane) move every atom of a composite
+ layer to an atom of the same type? a1, a2: lattice vectors.
+**************************************************************************/
+static int layer_is_symmetric(const leed_layer_t *layer, const real *R,
+                              real a1x, real a1y, real a2x, real a2y)
+{
+int i, j;
+real x, y, n1, n2;
+real det = a1x * a2y - a1y * a2x;
+
+ for(i = 0; i < layer->natoms; i ++)
+ {
+   const leed_atom_t *from = layer->atoms + i;
+
+   for(j = 0; j < layer->natoms; j ++)
+   {
+     const leed_atom_t *to = layer->atoms + j;
+
+     x = R[1]*from->pos[1] + R[2]*from->pos[2] - to->pos[1];
+     y = R[3]*from->pos[1] + R[4]*from->pos[2] - to->pos[2];
+     n1 = (x*a2y - y*a2x) / det;
+     n2 = (y*a1x - x*a1y) / det;
+     if( (from->type == to->type) &&
+         (R_fabs(from->pos[3] - to->pos[3]) < GEO_TOLERANCE) &&
+         (R_fabs(n1 - R_nint(n1)) < EPSILON) &&
+         (R_fabs(n2 - R_nint(n2)) < EPSILON) ) break;
+   }
+   if(j == layer->natoms) return(0);
+ }
+ return(1);
+}
+
 
 /*======================================================================*/
 
@@ -26,8 +59,7 @@ int leed_check_rotation_sym(leed_cryst_t *p_cryst)
 
 {
 int i; 
-int i_c,i_d;
-int i_atoms,n_rot,i_rot;
+int n_rot,i_rot;
 int ctrol,nsize;
 
 real a1x,a1y,a2x,a2y;    /* 2-dim lattice shifttors: 1=x, 2=y 0 is not used */
@@ -36,10 +68,8 @@ real det;                /* Determinante */
 real **R_n;              /* Rot.-matrix */
 real *vecrot;            
 real *integ;             /* in case of rot.sym., it must be an integer */
-real *position;          /* intermediate storage for rotated atom positions */
 
 real faux;
-real vaux[2];
              
 
  if(p_cryst->layers[0].bulk_over == OVER)
@@ -174,69 +204,16 @@ n_rot = p_cryst->n_rot;
   therefor rotate all atoms in the layer
   check if you reach this position .......
 ************************************************************************/
-/**************************************
- find the layer with max atoms,
- and allocate storage space
- nsize is the maximum space we need
-**************************************/
-
- nsize = p_cryst->layers[0].natoms;
  for(i = 0 ;i < p_cryst->nlayers ; i++)
- {
-   nsize = MAX(p_cryst->layers[i].natoms, nsize);
- }
- nsize = 3 * nsize + 1;
-
- /***** allocate *****/
- position = (real *) malloc(nsize * sizeof(real));
-
-
- for(i = 0 ;i < p_cryst->nlayers ; i++)
- {
-  if(p_cryst->layers[i].natoms > 1 && ctrol == 0)
-  {
    for(i_rot = 1 ; i_rot < n_rot ; i_rot++)
-   {
-     for(i_atoms = 0 ; i_atoms < p_cryst->layers[i].natoms ; i_atoms++)
-     { 
-     position[3*i_atoms] = p_cryst->layers[i].atoms[i_atoms].pos[1] * R_n[i_rot][1] +
-                           p_cryst->layers[i].atoms[i_atoms].pos[2] * R_n[i_rot][2];
-     position[3*i_atoms+1] = p_cryst->layers[i].atoms[i_atoms].pos[1] * R_n[i_rot][3] +
-                             p_cryst->layers[i].atoms[i_atoms].pos[2] * R_n[i_rot][4];
-     position[3*i_atoms+2] = p_cryst->layers[i].atoms[i_atoms].pos[3];
-     }
-
-   /**** formula for ...  of lattice vec *************************/
-     for(i_c = 0 ; i_c < p_cryst->layers[i].natoms ; i_c++)
+     if( (p_cryst->layers[i].natoms > 1) &&
+         ! layer_is_symmetric(p_cryst->layers + i, R_n[i_rot], a1x, a1y, a2x, a2y) )
      {
-       if(ctrol == 0)
-       {
-         for(i_d = 0 ; i_d < p_cryst->layers[i].natoms ; i_d++)
-         { 
-           if( IS_EQUAL_REAL(position[3*i_c+2], position[3*i_d+2]))
-           {
-           vaux[0] = position[3*i_c] - p_cryst->layers[i].atoms[i_d].pos[1]; 
-           vaux[1] = position[3*i_c+1] - p_cryst->layers[i].atoms[i_d].pos[2];
-           integ[0] = R_fabs((vaux[1] * a1x - vaux[0] * a1y)/det) ;
-           integ[1] = R_fabs((vaux[1] * a2x - vaux[0] * a2y)/(-det));
-
-           vaux[0] = integ[0] - R_nint(integ[0]);
-           vaux[1] = integ[1] - R_nint(integ[1]);
-             if(R_fabs(vaux[0]) > EPSILON || R_fabs(vaux[1]) > EPSILON)
-             {
-             ctrol++ ;
-             }
-           }
-         }/** for i_d **/          
-         if(ctrol < p_cryst->layers[i].natoms)
-                ctrol = 0;
-         else
-           fprintf(STDCTR,"no rot.symmetry for atom%d in layer%d\n",i_c,i);   
-       }/** if ctrol **/
-     }/** for i_c **/
-   }/** for i_rot **/  
-  }
- }/**for i (layer)**/ 
+#ifdef CONTROL
+       fprintf(STDCTR,"(leed_check_rotation_sym): no rot.symmetry for the atoms in layer%d\n",i);
+#endif
+       ctrol = 1;
+     }
 
 /*** free rot.matrix ***/
   leed_beam_rotation_matrix_free(R_n);
@@ -257,7 +234,6 @@ if(p_cryst->n_rot == 1)
 
  free(vecrot);
  free(integ);
- free(position);
 
  return(p_cryst->n_rot);
 
@@ -278,8 +254,7 @@ int leed_check_mirror_sym(leed_cryst_t *p_cryst)
 
 {
 int i;
-int i_c,i_d;
-int i_atoms,n_mir,i_mir;
+int n_mir,i_mir;
 int ctrol,nsize;
 
 real a1x,a1y,a2x,a2y;    /* 2-dim lattice shifttors: 1=x, 2=y 0 is not used */
@@ -289,10 +264,8 @@ real R_m[5];             /* mirror -matrix*/
 real *vecrot;
 real *integ;             /* in case of rot.sym., it must be an integer */
 /*real *vec;                intermediate storage for inter layer vectors */
-real *position;          /* intermediate storage for reflectd atom positions */
 
 real faux;
-real vaux[2];
 
 R_m[1] = R_m[2] = R_m[3] = R_m[4] = 1.0;
 
@@ -415,7 +388,10 @@ ctrol = 0;
      {
      p_cryst->n_mir = 0;
      n_mir = 0;
-     exit(0);
+#ifdef ERROR
+     fprintf(STDERR, "*** error (leed_check_mirror_sym): the lattice does not have mirror plane %d\n", i_mir+1);
+#endif
+     exit(1);
      }
 
    }/* if */
@@ -426,89 +402,28 @@ ctrol = 0;
   therefor reflect all atoms in the layer
   check if you reach this position .......
 ************************************************************************/
-/**************************************
- find the layer with max atoms,
- and allocate storage space
- nsize is the maximum space we need
-**************************************/
-
- nsize = p_cryst->layers[0].natoms;
- for(i = 0 ;i < p_cryst->nlayers ; i++)
- { 
-   nsize = MAX(p_cryst->layers[i].natoms, nsize);
- }
- nsize = 3 * nsize + 1;
-
- /***** allocate *****/
- position = (real *) malloc(nsize * sizeof(real));
-
- for(i = 0 ;i < p_cryst->nlayers ; i++)
+ for(i_mir = 0 ; i_mir < n_mir ; i_mir++)
  {
-  if(p_cryst->layers[i].natoms > 1 && ctrol == 0)
-  {
-   for(i_mir = 0 ; i_mir < n_mir ; i_mir++)
-   {
-     for(i_atoms = 0 ; i_atoms < p_cryst->layers[i].natoms ; i_atoms++)
+   R_m[1] = R_cos(2* p_cryst->alpha[i_mir]);
+   R_m[2] = R_sin(2* p_cryst->alpha[i_mir]);
+   R_m[3] = R_m[2];
+   R_m[4] = - R_m[1];
+
+   for(i = 0 ;i < p_cryst->nlayers ; i++)
+     if( (p_cryst->layers[i].natoms > 1) &&
+         ! layer_is_symmetric(p_cryst->layers + i, R_m, a1x, a1y, a2x, a2y) )
      {
-     position[3*i_atoms] = p_cryst->layers[i].atoms[i_atoms].pos[1] * R_m[1] +
-                           p_cryst->layers[i].atoms[i_atoms].pos[2] * R_m[2];
-     position[3*i_atoms+1] = p_cryst->layers[i].atoms[i_atoms].pos[1] * R_m[3] +
-                             p_cryst->layers[i].atoms[i_atoms].pos[2] * R_m[4];
-     position[3*i_atoms+2] = p_cryst->layers[i].atoms[i_atoms].pos[3];
-     }
-
-   /**** formula for ...  of lattice vec *************************/
-     for(i_c = 0 ; i_c < p_cryst->layers[i].natoms ; i_c++)
-     {
-       if(ctrol == 0)
-       {
-         for(i_d = 0 ; i_d < p_cryst->layers[i].natoms ; i_d++)
-         {
-           if( IS_EQUAL_REAL(position[3*i_c+2], position[3*i_d+2]))
-           {
-           vaux[0] = position[3*i_c] - p_cryst->layers[i].atoms[i_d].pos[1];
-           vaux[1] = position[3*i_c+1] - p_cryst->layers[i].atoms[i_d].pos[2];
-           integ[0] = R_fabs((vaux[1] * a1x - vaux[0] * a1y)/det) ;
-           integ[1] = R_fabs((vaux[1] * a2x - vaux[0] * a2y)/(-det));
-
-           vaux[0] = integ[0] - R_nint(integ[0]);
-           vaux[1] = integ[1] - R_nint(integ[1]);
-             if(R_fabs(vaux[0]) > EPSILON || R_fabs(vaux[1]) > EPSILON)
-             {
-
-             ctrol++ ;
-             }
-           }
-         }/** for i_d **/
-         if(ctrol < p_cryst->layers[i].natoms)
-                ctrol = 0;
-         else
-           fprintf(STDCTR,"(leed_check_mirror_sym)no mirrorsymmetry to mirrorplane%d(alpha %f) for atom%d in layer%d\n",i_mir,p_cryst->alpha[i_mir],i_c,i);
-       }/** if ctrol **/
-     }/** for i_c **/
-   }/** for i_mir **/
-  }
- }/**for i (layer)**/
-
-
-/*** when all o.k. ,reset p_cryst->n_rot ***/
- if(ctrol == 0)
-  p_cryst->n_mir = n_mir;
- else
-  p_cryst->n_mir = 0;
-
-/******WARNING if no rot.symmetry ************/
-if(p_cryst->n_mir == 0)
-  {
-#ifdef WARNING
- fprintf(STDWAR,"(leed_check_mirror_sym):******WARNING NO MIRRORSYMMETRY\n");
- exit(0);
+#ifdef ERROR
+       fprintf(STDERR, "*** error (leed_check_mirror_sym): the atoms in layer %d do not have mirror plane %d\n", i, i_mir+1);
 #endif
-  }
+       exit(1);
+     }
+ }
+
+ p_cryst->n_mir = n_mir;
 
  free(vecrot);
  free(integ);
- free(position);
 
  return(p_cryst->n_mir);
 
