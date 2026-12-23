@@ -109,7 +109,7 @@ Check matrix dimensions of Tlm_in and compatibilities with l_max.
 
  if (matcheck (Tlm_in) == 1)
  {
-   if ((Tlm_in->num_type) == (MAT_SQUARE | NUM_COMPLEX))
+   if ((Tlm_in->rows == Tlm_in->cols) && (Tlm_in->num_type == NUM_COMPLEX))
    {
      if (Tlm_in->rows < Tlm->rows)
      /* 
