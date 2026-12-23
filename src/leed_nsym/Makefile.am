@@ -69,8 +69,7 @@ libleed_la_SOURCES =               \
     ../leed_sym/linprdbulsym.c      \
     ../leed_sym/linprdovlsym.c      \
     ../leed_sym/linpphase.c         \     
-    ../leed_sym/lwritepar.c         \     
-    ../leed_sym/lreadpar.c          \
+    ../leed_sym/lbulkmat.c          \
     ../leed_sym/lsymcheck.c         \
 # output for LEED programs    
     loutbmlist.c                    \
