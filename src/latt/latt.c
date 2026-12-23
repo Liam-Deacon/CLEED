@@ -56,6 +56,7 @@ int main(int argc, char *argv[])
   double dist_min, dist_max;
   
   int n_max, n_atoms;
+  double max_index;
   int i_pass;
   
   FILE *out_stream;
@@ -240,6 +241,7 @@ int main(int argc, char *argv[])
   fprintf(ctr_stream, "|normal| = %7.3f \n", coord_get_magnitude(rot_nor));
   
   basis_copy(a, rot_a);
+  basis_get_vectors(a, a1, a2, a3);
   for (i_bas = 0; i_bas < n_bas; i_bas ++) 
   {
     coord_copy(&bas[i_bas], &rot_bas[i_bas]); 
@@ -348,7 +350,10 @@ int main(int argc, char *argv[])
  make sure, b1 / b2 is a right-handed system 
  make sure, < b1,b2 is  greater than 90deg 
 ********************************************************/
-  b = basis_rotate_parallel_to_x_axis_rhs(b, R);
+  basis_t *rot_b = basis_rotate_parallel_to_x_axis_rhs(b, R);
+  basis_free(b);
+  b = rot_b;
+  basis_get_vectors(b, b1, b2, b3);
 
   for(i_bas = 0; i_bas < n_bas; i_bas ++)
   {
@@ -507,6 +512,7 @@ int main(int argc, char *argv[])
   {
     faux->x = lat->image_len / b2->y;
   }
+  max_index = faux->x;
 
   for(i_pass = 0; i_pass < 2; i_pass ++)
   {
@@ -514,6 +520,29 @@ int main(int argc, char *argv[])
 
     if(i_pass > 0) 
     {
+      if( (n_atoms < 1) ||
+          ((lat->max_atoms > 0) && ((size_t)n_atoms > lat->max_atoms)) )
+      {
+        fprintf(stderr, "*** error (latt): %d atoms (maximum: %zu)\n",
+                n_atoms, lat->max_atoms);
+        exit(1);
+      }
+      if(lattice_realloc(lat, n_atoms) != LATTICE_OPERATION_SUCCESS)
+      {
+        fprintf(stderr, "*** error (latt): could not allocate %d atoms\n", n_atoms);
+        exit(1);
+      }
+      lat->n_atoms = n_atoms;
+      for(i_bas = 0; i_bas < lat->n_atoms; i_bas ++)
+      {
+        free(lat->atoms[i_bas].element);
+        lat->atoms[i_bas].element = (char *) calloc(NAMSZ, sizeof(char));
+        if(lat->atoms[i_bas].element == NULL)
+        {
+          fprintf(stderr, "*** error (latt): could not allocate %d atoms\n", n_atoms);
+          exit(1);
+        }
+      }
       fprintf(ctr_stream, " n_atom = %zu; n_layers = %zu\n",
               lat->n_atoms, lat->max_layers);
     }
@@ -521,11 +550,12 @@ int main(int argc, char *argv[])
 
 /* complete unit cells if n_unit_cell > 0 */
 
-    n_max = lat->max_cells;
+    if(lat->max_cells > 0) n_max = (int)lat->max_cells;
+    else n_max = (int)rint(4. * max_index);
 
     if(lat->max_cells > 0)
     {
-      for(n3 = -1; n3 < lat->max_layers; n3 ++)
+      for(n3 = -1; n3 < (int)lat->max_layers; n3 ++)
       {
       /* n_max -> n_cells */
         for(n1 = -n_max; n1 < n_max; n1 ++)
@@ -568,7 +598,7 @@ int main(int argc, char *argv[])
 /* only atoms within limits if n_unit_cell <= 0 */
     else 
     {
-      for(n3 = -1; n3 < lat->max_layers; n3 ++)
+      for(n3 = -1; n3 < (int)lat->max_layers; n3 ++)
       {
         for(n1 = -n_max; n1 < n_max; n1 ++)
         {
@@ -636,7 +666,7 @@ int main(int argc, char *argv[])
   fprintf(inf_stream, " shortest/longest layer distance = %.3f /%.3f \n", 
           dist_min, dist_max);
 
-  lattice_printf(stdout, lat);
+  lattice_printf(out_stream, lat);
   fprintf(inf_stream, "\n Atoms in list = %d; layers = %zu\n", n_atoms, lat->max_layers);
   
   fclose(inf_stream);

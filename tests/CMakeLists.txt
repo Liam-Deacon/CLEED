@@ -212,6 +212,18 @@ set_tests_properties(latt.minimal_fixture PROPERTIES
     PASS_REGULAR_EXPRESSION "Ca"
 )
 
+add_executable(latt_neighbours latt_neighbours.c)
+if(NOT MSVC)
+    target_link_libraries(latt_neighbours PRIVATE m)
+endif()
+add_test(
+    NAME latt.crystal
+    COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:latt>
+        -DNEIGHBOURS=$<TARGET_FILE:latt_neighbours>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_latt_crystal.cmake
+)
+
 add_test(
     NAME latt.example_tio2_110
     COMMAND ${CMAKE_COMMAND}
