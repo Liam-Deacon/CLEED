@@ -32,8 +32,6 @@ GH/11.08.95
 #define ERROR
 
 
-#define LENGTH_OF_NUMBER 15   /* > number of characters per intensity in
-                                 input file */
 
 struct crelist *cr_rdcleed( struct crivcur *iv_cur,
 			    char *buffer, 
@@ -68,7 +66,7 @@ parameters: - iv_cur: pointer to structure crivcur. All available
 
 return value: pointer to the IV curve (struct crelist). The
 	      list is terminated by a pair of negative values.
-              NULL, if failed;
+              NULL, if there are less than two non-zero intensities.
 *********************************************************************/
 
 {
@@ -252,10 +250,15 @@ return value: pointer to the IV curve (struct crelist). The
  write energy intensity pairs to list
 ********************************************************************/
 /* 
-  Allocate enough memory for line_buffer
+  Allocate enough memory for the longest line
 */
   free(line_buffer);
-  buffer_len = STRSZ + n_beam * LENGTH_OF_NUMBER;    /* energy and intensities */
+  for (offs = data_offs, buffer_len = 0; buffer[offs] != '\0'; offs += (long)len)
+  {
+    len = (int)strcspn(buffer + offs, "\r\n");
+    if (len >= buffer_len) buffer_len = (long)len + 1;
+    if (buffer[offs + len] != '\0') len ++;
+  }
   line_buffer = (char *)malloc(buffer_len * sizeof(char));
   if (line_buffer == NULL)
   {
@@ -393,13 +396,16 @@ return value: pointer to the IV curve (struct crelist). The
     
   }  /* for i_eng */
 
-  if( i_eng < 2 )
+  if( i_eng < 2 )           /* e.g. a beam which does not emerge */
   {
-    #ifdef ERROR
-    fprintf(STDERR, "*** error (cr_rdcleed): "
+    #ifdef WARNING
+    fprintf(STDWAR, "* warning (cr_rdcleed): "
             "%d non-zero theoretical intensities for \"%s\"\n", i_eng, index_list);
     #endif
-    exit(1);
+    free(line_buffer);
+    free(beam);
+    free(list);
+    return(NULL);
   }
 
   #ifdef CONTROL

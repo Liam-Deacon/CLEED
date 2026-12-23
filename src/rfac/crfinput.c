@@ -153,6 +153,7 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
  {
    /* initialise variables */
    exp_file[0] = '\0';
+   index_list[0] = '\0';
    cur_list[i_cur].eng_0 = 0.;
    cur_list[i_cur].group_id = DEFAULT_GROUP_ID;
    cur_list[i_cur].weight = 1.;
@@ -270,6 +271,16 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
       cur_list[i_cur].eng_0, cur_list[i_cur].group_id,
       cur_list[i_cur].weight);
 #endif
+     if ((cur_list[i_cur].the_list == NULL) && (index_list[0] != '\0'))
+     {
+#ifdef WARNING
+       fprintf(STDWAR,"* warning (cr_input): curve is ignored: %s\n", line_buffer);
+#endif
+       free(cur_list[i_cur].exp_list);
+       cur_list[i_cur].exp_list = NULL;
+       offs += (long)len;
+       continue;
+     }
      if ((cur_list[i_cur].exp_list == NULL) || (cur_list[i_cur].the_list == NULL))
      {
 #ifdef ERROR
@@ -288,6 +299,14 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
    offs += (long)len;
  }  /* while: scan through control file */
 
+
+ if (i_cur < 1)
+ {
+#ifdef ERROR
+   fprintf(STDERR,"*** error (cr_input): no IV curve in \"%s\" can be used\n", ctr_file);
+#endif
+   exit(1);
+ }
 
  cur_list[i_cur].group_id = I_END_OF_LIST;
 
