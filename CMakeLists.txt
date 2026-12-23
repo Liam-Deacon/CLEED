@@ -27,11 +27,6 @@ SET(CMAKE_VERBOSE_MAKEFILE OFF)
 # Find includes in corresponding build directories
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-# set default cmake build type to RelWithDebInfo (None Debug Release RelWithDebInfo MinSizeRel)
-IF(CMAKE_BUILD_TYPE STREQUAL "")
-    SET(CMAKE_BUILD_TYPE "RelWithDebInfo")
-ENDIF()
-
 # set default install prefix to project root directory
 IF(CMAKE_INSTALL_PREFIX STREQUAL "/usr/local")
     SET(CMAKE_INSTALL_PREFIX "${CMAKE_SOURCE_DIR}")
@@ -72,6 +67,13 @@ SET(CLEED_VERSION "${CLEED_VERSION_MAJOR}.${CLEED_VERSION_MINOR}.${CLEED_VERSION
 MESSAGE(STATUS "CLEED version: ${CLEED_VERSION}")
 
 PROJECT(CLEED VERSION ${CLEED_VERSION_MAJOR}.${CLEED_VERSION_MINOR}.${CLEED_VERSION_PATCH} LANGUAGES C CXX)
+
+# Default build type (Debug Release RelWithDebInfo MinSizeRel). With Debug and
+# RelWithDebInfo some programs print additional output.
+GET_PROPERTY(CLEED_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+IF(NOT CMAKE_BUILD_TYPE AND NOT CLEED_MULTI_CONFIG)
+    SET(CMAKE_BUILD_TYPE "Release")
+ENDIF()
 SET(CMAKE_C_STANDARD 99)
 SET(CMAKE_C_STANDARD_REQUIRED ON)
 INCLUDE(CTest)
@@ -276,11 +278,25 @@ ELSEIF("${CMAKE_C_COMPILER_ID}" STREQUAL "MSVC")
     )
 ENDIF()
 
-# check compiler flags
-SET(CMAKE_CXX_FLAGS ${WARNINGS}
-    CACHE STRING "Flags used by the compiler during all build types." FORCE)
-SET(CMAKE_C_FLAGS ${WARNINGS}
-    CACHE STRING "Flags used by the compiler during all build types." FORCE)
+# Flags of the user or of a toolchain file follow those from here. As usual, CMake adds
+# the flags of the build type (CMAKE_C_FLAGS_RELEASE) after them.
+SET(CLEED_USER_C_FLAGS "${CMAKE_C_FLAGS}")
+SET(CLEED_USER_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+IF (MSVC)
+    # without the definitions which CMake adds by default: mkiv/tiffio.h uses other
+    # types with _WINDOWS
+    FOREACH (_flags CLEED_USER_C_FLAGS CLEED_USER_CXX_FLAGS)
+        STRING(REGEX REPLACE "(^| )/DWIN32 /D_WINDOWS( |$)" "\\1\\2" ${_flags} "${${_flags}}")
+    ENDFOREACH ()
+ENDIF ()
+SET(CMAKE_C_FLAGS "${WARNINGS}")
+SET(CMAKE_CXX_FLAGS "${WARNINGS}")
+IF (CMAKE_C_COMPILER_ID STREQUAL "GNU")
+    # Otherwise GCC combines products and sums of different statements where the
+    # processor can do this, and results depend on the optimisation.
+    SET(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -ffp-contract=off")
+    SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -ffp-contract=off")
+ENDIF ()
 
 IF (CMAKE_C_COMPILER_ID STREQUAL "GNU" OR
     CMAKE_C_COMPILER_ID STREQUAL "Clang")
@@ -343,6 +359,9 @@ IF (CMAKE_C_COMPILER_ID STREQUAL "GNU" OR
         # optimise for fast & lean code
         IF (CC_HAS_O3_FLAG)
             SET (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O3")
+            IF (CMAKE_C_FLAGS_MINSIZEREL STREQUAL "-Os -DNDEBUG") # default of CMake
+                SET (CMAKE_C_FLAGS_MINSIZEREL "-DNDEBUG")
+            ENDIF ()
         ENDIF (CC_HAS_O3_FLAG)
         
         IF (CC_HAS_FAST_MATH_FLAG)
@@ -430,6 +449,9 @@ IF (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR
         # optimise for fast & lean code
         IF (CXX_HAS_O3_FLAG)
             SET (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3")
+            IF (CMAKE_CXX_FLAGS_MINSIZEREL STREQUAL "-Os -DNDEBUG") # default of CMake
+                SET (CMAKE_CXX_FLAGS_MINSIZEREL "-DNDEBUG")
+            ENDIF ()
         ENDIF (CXX_HAS_O3_FLAG)
         
         IF (CXX_HAS_FAST_MATH_FLAG)
@@ -450,6 +472,9 @@ IF (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR
     ENDIF()
     
 ENDIF()
+
+SET(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${CLEED_USER_C_FLAGS}")
+SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${CLEED_USER_CXX_FLAGS}")
 
 # FFLAGS depend on the compiler
 if (Fortran_COMPILER_NAME MATCHES "gfortran*")  # gfortran
@@ -581,12 +606,8 @@ MESSAGE( STATUS "CMAKE_AR =  ${CMAKE_AR}" )
 MESSAGE( STATUS "CMAKE_RANLIB =  ${CMAKE_RANLIB}" )
 MESSAGE( STATUS "CMAKE_C_FLAGS = ${CMAKE_C_FLAGS}" )
 MESSAGE( STATUS "CMAKE_CXX_FLAGS = ${CMAKE_CXX_FLAGS}" )
-IF ( NOT CMAKE_BUILD_TYPE STREQUAL "None" AND NOT CMAKE_BUILD_TYPE STREQUAL "")
+IF (CMAKE_BUILD_TYPE)
     STRING(TOUPPER ${CMAKE_BUILD_TYPE} _cmake_build_type_ )
-    SET (CMAKE_C_FLAGS_${_cmake_build_type_} "${CMAKE_C_FLAGS}")
-    SET (CMAKE_CXX_FLAGS_${_cmake_build_type_} "${CMAKE_CXX_FLAGS}")
-    SET (CMAKE_SHARED_LINKER_FLAGS_${_cmake_build_type_} "${CMAKE_SHARED_LINKER_FLAGS}")
-    SET (CMAKE_MODULE_LINKER_FLAGS_${_cmake_build_type_} "${CMAKE_MODULE_LINKER_FLAGS}")
     MESSAGE (STATUS "CMAKE_C_FLAGS_${_cmake_build_type_} = ${CMAKE_C_FLAGS_${_cmake_build_type_}}")
     MESSAGE (STATUS "CMAKE_CXX_FLAGS_${_cmake_build_type_} = ${CMAKE_CXX_FLAGS_${_cmake_build_type_}}")
 ENDIF ()

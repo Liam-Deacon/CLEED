@@ -66,6 +66,13 @@ static unsigned long long checksum(unsigned long long sum, const real *val, size
 }
 #define CHECKSUM_START 14695981039346656037ULL
 
+/* The wave numbers and directions of the beams are calculated from the energy, the
+   optical potential, the lattice and the incidence, which must all be the same, and
+   from the superstructure, which is only compared through the beams. Programs which
+   were compiled with other options can differ in the last digit. */
+static const char beam_values[] = "beams";
+#define BEAM_TOLERANCE 1.e-13
+
 static int count_beams(const leed_beam_t *beams)
 {
   int n;
@@ -121,14 +128,14 @@ static bulk_key key_make(const leed_cryst_t *bulk, const leed_var_t *v_par,
   add(&key, "number of beams", n);
   for(i = 0; i < n; i ++)
   {
-    add(&key, "beams", beams[i].set);
-    add_list(&key, "beams", beams[i].k_r, 4);
-    add_list(&key, "beams", beams[i].k_i, 4);
-    add(&key, "beams", beams[i].phi);
-    add(&key, "beams", beams[i].n_eqb_b);
-    add_list(&key, "beams", beams[i].k_x_sym, beams[i].n_eqb_b);
-    add_list(&key, "beams", beams[i].k_y_sym, beams[i].n_eqb_b);
-    add_list(&key, "beams", beams[i].k_p_sym, beams[i].n_eqb_b);
+    add(&key, beam_values, beams[i].set);
+    add_list(&key, beam_values, beams[i].k_r, 4);
+    add_list(&key, beam_values, beams[i].k_i, 4);
+    add(&key, beam_values, beams[i].phi);
+    add(&key, beam_values, beams[i].n_eqb_b);
+    add_list(&key, beam_values, beams[i].k_x_sym, beams[i].n_eqb_b);
+    add_list(&key, beam_values, beams[i].k_y_sym, beams[i].n_eqb_b);
+    add_list(&key, beam_values, beams[i].k_p_sym, beams[i].n_eqb_b);
   }
   return key;
 }
@@ -201,7 +208,9 @@ mat leed_bulk_read(mat R_bulk, FILE *file, const leed_cryst_t *bulk,
     for(i = 0; (error == NULL) && (what == NULL) && (i < n) && (i < key.n); i ++)
     {
       if(fread(&val, sizeof(val), 1, file) != 1) error = "incomplete file";
-      else if(val != key.val[i])                 what = key.what[i];
+      else if( (val != key.val[i]) &&
+               ! ((key.what[i] == beam_values) && (R_fabs(val - key.val[i]) <= BEAM_TOLERANCE)) )
+        what = key.what[i];
       sum = checksum(sum, &val, 1);
     }
     if( (error == NULL) && (what == NULL) && (n != key.n) ) what = "number of values";

@@ -101,11 +101,9 @@ jobs:
       # ThreadSanitizer needs a smaller address space randomisation than the default
       run: |
         sudo sysctl vm.mmap_rnd_bits=28
-        # CMakeLists.txt replaces CMAKE_C_FLAGS, therefore a compiler with this option
-        printf '#!/bin/sh\nexec cc -O1 -g -fsanitize=thread "$@"\n' > "$RUNNER_TEMP/tsan-cc"
-        chmod +x "$RUNNER_TEMP/tsan-cc"
         cmake -S . -B build-tsan -DCMAKE_BUILD_TYPE=Release \
-          -DCMAKE_C_COMPILER="$RUNNER_TEMP/tsan-cc" -DUSE_OPENMP=OFF -DWITH_QT=OFF \
+          -DCMAKE_C_FLAGS=-fsanitize=thread -DCMAKE_C_FLAGS_RELEASE="-O1 -g" \
+          -DUSE_OPENMP=OFF -DWITH_QT=OFF \
           -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
         cmake --build build-tsan --parallel
         # the test is worth nothing without the instrumentation
