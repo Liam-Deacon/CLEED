@@ -7,6 +7,7 @@
  * Created on 10 February 2012, 11:10
  */
 
+#include <ctype.h>
 #include <stdlib.h>
 #include <stdio.h>  
 #include <math.h> 
@@ -25,6 +26,15 @@ static int read_line(char *buffer, size_t buffer_size)
 
     buffer[strcspn(buffer, "\r\n")] = '\0';
     return 1;
+}
+
+/* a number which is at least 0, or -1 */
+static double read_number(const char *text)
+{
+    char *end;
+    double value = strtod(text, &end);
+    while (end != text && isspace((unsigned char)*end)) end++;
+    return (end != text && *end == '\0' && value >= 0.0 && isfinite(value)) ? value : -1.0;
 }
 
 /* constants */
@@ -57,7 +67,7 @@ void usage(FILE *output, char *prog)
 int main(int argc, char *argv[]) {
   /* Set variables */
   int i;
-  int kilo_flag, verbose_flag;
+  int kilo_flag, verbose_flag, temp_given = 0;
   int atomic_weight;
   
   double temp, amu, mass, debye_temp, step, integral = 0.0;
@@ -83,27 +93,37 @@ int main(int argc, char *argv[]) {
   
     if (i + 1 != argc + 1) {
 	  
+	  if (i + 1 == argc && (!strcmp(argv[i],"-T") || !strcmp(argv[i],"-D") ||
+	                        !strcmp(argv[i],"-M") || !strcmp(argv[i],"-o"))) {
+	    fprintf(stderr, "Option %s needs a value\n", argv[i]);
+        return 1;
+	  }
+	  
 	  if (strcmp(argv[i],"-T") == 0) {
 	    strcpy(temp_str, argv[i+1]);
-        temp = atof(temp_str); 
+        temp = read_number(temp_str);
+        temp_given = 1;
+        if (temp < 0.0) {
+          fprintf(stderr, "Wrong temperature: '%s'\n", temp_str);
+          return 1;
+        }
         i++;
 	  }
 	  
 	  if (strcmp(argv[i],"-D") == 0) {
 	    strcpy(debye_str,argv[i+1]);
-        debye_temp = atof(debye_str);
+        debye_temp = read_number(debye_str);
         i++;
 	  }
 	  
 	  if (strcmp(argv[i],"-M") == 0) {
 	    strcpy(amu_str, argv[i+1]);
-        amu = atof(amu_str);
+        amu = read_number(amu_str);
         i++;
 	  }
 	  
 	  if (strcmp(argv[i],"--kg") == 0) {
         kilo_flag = 1;
-        i++;
 	  }
 	    
 	  if (strcmp(argv[i],"-o") == 0) {
@@ -122,8 +142,10 @@ int main(int argc, char *argv[]) {
     }
   }
   
-  if (temp <= 0.0 && debye_temp > 0.0 && (mass > 0.0 || amu > 0.0))
+  if (!temp_given && debye_temp > 0.0 && (mass > 0.0 || amu > 0.0)) {
     temp = 293.0;
+    temp_given = 1;
+  }
   
   if (verbose_flag) {
     printf("Debye Temperature Calculator\n");
@@ -131,7 +153,7 @@ int main(int argc, char *argv[]) {
   }
   
   /* Do checks & get input if needed
-     Incorrect input will return 0.0 from atof function */
+     Incorrect input returns -1.0 from read_number */
   while (amu <= 0.0) {
     if ( !kilo_flag ) {
         printf("Input mass of atom in atomic mass units: ");
@@ -146,7 +168,7 @@ int main(int argc, char *argv[]) {
 	      fprintf(stderr, "Failed to read input.\n");
 	      return 1;
 	    }
-	    amu = atof(amu_str); 
+	    amu = read_number(amu_str); 
 	  }
   
   if (!kilo_flag) {
@@ -157,13 +179,14 @@ int main(int argc, char *argv[]) {
   }
   
   /* get experimental temperature */
-	  while (temp <= 0.0) {
+	  while (!temp_given || temp < 0.0) {
 	    printf("Input experimental temperature (K): ");
 	    if (!read_line(temp_str, 1024)) {
 	      fprintf(stderr, "Failed to read input.\n");
 	      return 1;
 	    }
-	    temp = atof(temp_str); 
+	    temp = read_number(temp_str);
+	    temp_given = 1;
 	  } 
 
   /* get Debye temperature */
@@ -173,16 +196,18 @@ int main(int argc, char *argv[]) {
 	      fprintf(stderr, "Failed to read input.\n");
 	      return 1;
 	    }
-	    debye_temp=atof(debye_str); 
+	    debye_temp = read_number(debye_str); 
 	  } 
   
   /* Calculate mean square displacement of atomic vibrations in the Debye model:
        <r^2> = <x^2> + <y^2> + <z^2>
              = 9 hbar^2 / (m kB T_D) * (1/4 + (T/T_D)^2 * Integral x/(exp(x) - 1) dx),
-     x from 0 to T_D/T. This is the radial displacement which dr1 expects. */
-  step = debye_temp/temp/N_STEPS;
-  for (i = 0; i < N_STEPS; i++)
-    integral += step*step*(i + 0.5)/expm1(step*(i + 0.5));
+     x from 0 to T_D/T; 1/4 is the motion which remains at T = 0. This is the radial displacement which dr1 expects. */
+  if (temp > 0.0) {
+    step = debye_temp/temp/N_STEPS;
+    for (i = 0; i < N_STEPS; i++)
+      integral += step*step*(i + 0.5)/expm1(step*(i + 0.5));
+  }
   displacement = (H_BAR/K_BOLTKZMANN)*H_BAR;
   
   /* Note this is done in 2 parts to reduce rounding errors due to sig. figs. */
@@ -203,10 +228,10 @@ int main(int argc, char *argv[]) {
     }
     
     /* write output to file */
-    fprintf(fo, "Mass (amu) = %f\n", amu);
+    fprintf(fo, "Mass (amu) = %f\n", mass/KILOGRAMS_PER_AMU);
     fprintf(fo, "Expt._Temp. (K): %f\n", (double)temp); 
     fprintf(fo, "Debye_Temp. (K): %f\n", (double)debye_temp);
-    fprintf(fo, "<u>^2 (sq. m): %f\n", (double)displacement);
+    fprintf(fo, "<u>^2 (sq. m): %g\n", (double)displacement);
     fprintf(fo, "dr1 (1e-10 m): %f\n", (double)dr1); 
     
     fclose(fo); 
@@ -214,10 +239,10 @@ int main(int argc, char *argv[]) {
   free(out_str);
   
   if (verbose_flag) {
-    printf("Mass: %f kg\n", (double)mass);
+    printf("Mass: %g kg\n", (double)mass);
     printf("Expt._Temp.: %f K\n", (double)temp); 
     printf("Debye_Temp.: %f K\n", (double)debye_temp);
-    printf("Mean square displacement: %f m^2\n", (double)displacement);
+    printf("Mean square displacement: %g m^2\n", (double)displacement);
     printf("dr1: %f Angstroms\n", (double)dr1);
   }
   else {
