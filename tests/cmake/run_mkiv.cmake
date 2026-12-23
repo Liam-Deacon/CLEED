@@ -14,9 +14,10 @@ file(WRITE "${dir}/mkiv.var" "")
 file(WRITE "${dir}/mkiv.inp"
      "REF_NAME spot.100\nMASK_NAME mask.tif\nNSTART 100\nNSTOP 102\nNSTEP 1\n"
      "H_CENTER 200\nV_CENTER 200\nROUTER 190\nRINNER 20\nBACKGROUND 2\nSMOOTH 0\n"
-     "KP_LEN_10 2.6771\nNDOM 0\nNDESIRE 2\n1. 0.\n-1. 0.\n")
+     "KP_LEN_10 2.6771\nNDOM 0\nNDESIRE 3\nr1. 0.\nr-1. 0.\nr0. 1.\n")
 # indices and positions of three spots, energy of the reference image
-file(WRITE "${dir}/stdin.txt" "3\n1 0\n300 200\n0 1\n200 300\n-1 0\n100 200\n100.\n")
+set(spots "3\n1 0\n300 200\n0 1\n200 300\n-1 0\n100 200")
+file(WRITE "${dir}/stdin.txt" "${spots}\n100.\n")
 
 # The intensities are divided by the beam current (-b), which may be a fraction.
 foreach(current 0.5 5)
@@ -55,3 +56,34 @@ endif()
 if(ratio LESS 1590 OR ratio GREATER 1890)
     message(FATAL_ERROR "wrong ratio of intensities: ${ratio}/1000")
 endif()
+
+# the energy may follow in the same line; less than three spots are asked again
+file(READ "${dir}/mkiv.ivdat" expected)
+set(same_line "${spots} 100.\n")
+set(two_spots "2\n1 0\n300 200\n0 1\n200 300\n${spots}\n100.\n")
+foreach(name same_line two_spots)
+    file(REMOVE "${dir}/mkiv.ivdat")
+    file(WRITE "${dir}/stdin.txt" "${${name}}")
+    execute_process(COMMAND "${PROGRAM}" -b 5 WORKING_DIRECTORY "${dir}"
+        INPUT_FILE "${dir}/stdin.txt" RESULT_VARIABLE code OUTPUT_QUIET ERROR_VARIABLE err)
+    set(result "no file")
+    if(EXISTS "${dir}/mkiv.ivdat")
+        file(READ "${dir}/mkiv.ivdat" result)
+    endif()
+    if(NOT code EQUAL 0 OR NOT result STREQUAL expected)
+        message(FATAL_ERROR "${name} (${code}): ${result} ${err}")
+    endif()
+endforeach()
+
+# incomplete input
+set(energy "${spots}\n")
+set(number "2\n1 0\n300 200\n0 1\n200 300\n")
+set(many "101\n")
+foreach(name energy number many)
+    file(WRITE "${dir}/stdin.txt" "${${name}}")
+    execute_process(COMMAND "${PROGRAM}" -b 5 WORKING_DIRECTORY "${dir}" TIMEOUT 20
+        INPUT_FILE "${dir}/stdin.txt" RESULT_VARIABLE code OUTPUT_QUIET ERROR_VARIABLE err)
+    if(NOT code EQUAL 1 OR NOT err MATCHES "${name}")
+        message(FATAL_ERROR "missing or wrong ${name} (${code}): ${err}")
+    endif()
+endforeach()
