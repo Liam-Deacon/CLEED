@@ -44,8 +44,13 @@ LD/28.02.14
     exit(1);                                                                \
 }
 
-#define STRCPY_ARG(x)                                                       \
-if (i+1 < argc) {i++; strcpy(x, argv[i]);}                                  \
+#define STRCPY_ARG(x, size)                                                 \
+if (i+1 < argc && strlen(argv[i+1]) >= (size_t)(size)) {                    \
+  fprintf(stderr, "***error (mkiv_main): argument to %s is too long\n",     \
+          argv[i]);                                                         \
+  exit(-1);                                                                 \
+}                                                                           \
+else if (i+1 < argc) {i++; strcpy(x, argv[i]);}                             \
 else {                                                                      \
   fprintf(stderr, "***error (mkiv_main): no argument to %s\n", argv[i]);    \
   exit(-1);                                                                 \

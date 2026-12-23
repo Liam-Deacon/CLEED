@@ -109,6 +109,7 @@ structure containing all program parameters:
 *********************************************************************/
 
   args.ctrfile = NULL;
+  args.thefile = NULL;
 
   args.s_ini = -10.;
   args.s_fin =  10.;
@@ -392,6 +393,14 @@ structure containing all program parameters:
     fprintf(stderr, 
             " *** error in argument list: No control file specified\n");
     fprintf(stderr, "     use option -c to specify\n");
+    exit(1);
+  }
+
+  if (args.thefile == NULL)
+  {
+    fprintf(stderr,
+            " *** error in argument list: No theoretical input file specified\n");
+    fprintf(stderr, "     use option -t to specify\n");
     exit(1);
   }
 

@@ -212,6 +212,18 @@ set_tests_properties(latt.minimal_fixture PROPERTIES
     PASS_REGULAR_EXPRESSION "Ca"
 )
 
+add_executable(latt_neighbours latt_neighbours.c)
+if(NOT MSVC)
+    target_link_libraries(latt_neighbours PRIVATE m)
+endif()
+add_test(
+    NAME latt.crystal
+    COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:latt>
+        -DNEIGHBOURS=$<TARGET_FILE:latt_neighbours>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_latt_crystal.cmake
+)
+
 add_test(
     NAME latt.example_tio2_110
     COMMAND ${CMAKE_COMMAND}
@@ -242,10 +254,139 @@ set_tests_properties(mkiv.help PROPERTIES
     PASS_REGULAR_EXPRESSION "Syntax:"
 )
 
+add_executable(leed_image leed_image.c)
+if(NOT MSVC)
+    target_link_libraries(leed_image PRIVATE m)
+endif()
+add_test(
+    NAME mkiv.images
+    COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:mkiv>
+        -DIMAGE=$<TARGET_FILE:leed_image>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_mkiv.cmake
+)
+
 add_test(
     NAME mkiv.version
     COMMAND $<TARGET_FILE:mkiv> -V
 )
 set_tests_properties(mkiv.version PROPERTIES
     PASS_REGULAR_EXPRESSION "version"
+)
+
+add_executable(test_leed_inputs
+    test_leed_inputs.c
+    $<TARGET_OBJECTS:cleed_test_support>
+)
+target_include_directories(test_leed_inputs PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+if (WIN32)
+    target_link_libraries(test_leed_inputs PRIVATE leedStatic m)
+else()
+    target_link_libraries(test_leed_inputs PRIVATE leed m)
+endif()
+add_test(NAME leed.inputs COMMAND test_leed_inputs)
+
+add_executable(test_leed_lattice_sum
+    test_leed_lattice_sum.c
+    $<TARGET_OBJECTS:cleed_test_support>
+)
+target_include_directories(test_leed_lattice_sum PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+if (WIN32)
+    target_link_libraries(test_leed_lattice_sum PRIVATE leedStatic m)
+else()
+    target_link_libraries(test_leed_lattice_sum PRIVATE leed m)
+endif()
+add_test(NAME leed.lattice_sum COMMAND test_leed_lattice_sum)
+
+add_test(
+    NAME crfac.curves
+    COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:crfac>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_crfac.cmake
+)
+add_test(
+    NAME ftsmooth.data
+    COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:ftsmooth>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_ftsmooth.cmake
+)
+
+add_executable(leed_compare leed_compare.c)
+if(UNIX)
+    target_link_libraries(leed_compare m)
+endif()
+
+set(models ${PROJECT_SOURCE_DIR}/examples/models)
+function(add_leed_example name input bulk)
+    add_test(
+        NAME leed.example_${name}
+        COMMAND ${CMAKE_COMMAND}
+            -DSYM=$<TARGET_FILE:cleed_sym>
+            -DNSYM=$<TARGET_FILE:cleed_nsym>
+            -DCOMPARE=$<TARGET_FILE:leed_compare>
+            -DINPUT=${input}
+            -DBULK=${bulk}
+            -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+            -DNAME=${name}
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_leed_example.cmake
+    )
+endfunction()
+add_leed_example(r7hcp ${models}/rubenz/r7hcp.inp ${models}/rubenz/r7hcp.bul)
+add_leed_example(Ni111_Cu ${models}/nicu/Ni111_Cu.inp ${models}/nicu/Ni111_Cu.bul)
+add_leed_example(Ni111_2x2O ${models}/nio/Ni111_2x2O.inp ${models}/nio/Ni111_2x2O.bul)
+# bulk repeat vector with a component parallel to the surface
+add_leed_example(Si111_Er_r1 ${models}/sier/Si111_Er.inp ${models}/sier/Si111_Er_r1.bul)
+# layer across the boundary of the bulk unit cell
+add_leed_example(Si111_merged ${models}/sier/Si111_Er.inp
+    ${PROJECT_SOURCE_DIR}/tests/fixtures/Si111_merged.bul)
+
+add_test(
+    NAME leed.bulk_stacking
+    COMMAND ${CMAKE_COMMAND}
+        -DSYM=$<TARGET_FILE:cleed_sym>
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DCOMPARE=$<TARGET_FILE:leed_compare>
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_bulk_stacking.cmake
+)
+
+# An option without its value must give an error message, not a crash.
+# (PASS_REGULAR_EXPRESSION alone would ignore the exit status.)
+foreach(option
+    cleed_sym:-b cleed_sym:-i cleed_sym:-o cleed_sym:-r cleed_sym:-w
+    cleed_nsym:-b cleed_nsym:-i cleed_nsym:-o
+    latt:-a latt:-b latt:-c latt:-d latt:-k latt:-l latt:-n latt:-o latt:-s latt:-t
+    mkiv:-i mkiv:-o ftsmooth:-c ftsmooth:-i ftsmooth:-o ftsmooth:-r)
+    string(REPLACE ":" ";" pair "${option}")
+    list(GET pair 0 program)
+    list(GET pair 1 flag)
+    add_test(
+        NAME args.${program}${flag}
+        COMMAND ${CMAKE_COMMAND}
+            -DPROGRAM=$<TARGET_FILE:${program}>
+            -DFLAG=${flag}
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_missing_value.cmake
+    )
+endforeach()
+
+add_test(
+    NAME args.crfac-no-theory
+    COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:crfac>
+        "-DFLAG=-c;missing.ctr"
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_missing_value.cmake
+)
+foreach(program cleed_sym cleed_nsym)
+    add_test(
+        NAME args.${program}-option-as-value
+        COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:${program}>
+            "-DFLAG=-b;-i;x.inp"
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_missing_value.cmake
+    )
+endforeach()
+add_test(
+    NAME args.crfac-missing-file
+    COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:crfac>
+        "-DFLAG=-c;missing.ctr;-t;missing.res"
+        -DMESSAGE_ON_STDOUT=1
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_missing_value.cmake
 )

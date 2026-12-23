@@ -297,7 +297,7 @@ Llm_m = *p_Llm_m;
                faux_r, faux_i, n1_min, n1_max);
 #endif
 
-   for ( p0_x = - (n1_max-0)*a1_x, p0_y = - (n1_max-0)*a1_y, 
+   for ( p0_x = n1_min*a1_x, p0_y = n1_min*a1_y,
          n1 = n1_min; n1 <= n1_max; n1 ++,
          p0_x += a1_x, p0_y += a1_y)
    {
@@ -311,7 +311,9 @@ Llm_m = *p_Llm_m;
      fc = f1*n1*n1 + 2*f1d*n1 + fd - r_max;
 
      faux_r = -fb/f2;
-     faux_i = R_sqrt( fb*fb - f2*fc ) / f2;          /* is always > 0. */
+     faux_i = fb*fb - f2*fc;
+     if (faux_i > 0.) faux_i = R_sqrt(faux_i) / f2;
+     else             faux_i = 0.;     /* n1 was rounded beyond the cut off */
 
      n2_min = (int) R_nint(faux_r - faux_i);
      n2_max = (int) R_nint(faux_r + faux_i);

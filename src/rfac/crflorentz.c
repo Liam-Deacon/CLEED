@@ -107,7 +107,7 @@ FILE *str_old, *str_new;
     {
       e_step = iv_cur->the_list[1].energy - iv_cur->the_list[0].energy;
 
-      if (e_step < ENG_TOLERANCE)
+      if ( !(e_step >= ENG_TOLERANCE) )
       {
 #ifdef ERROR
         fprintf(STDERR,"*** error (cr_lorentz): e_step is too small\n");
@@ -118,6 +118,7 @@ FILE *str_old, *str_new;
 /* Find energy range for integral */
       faux = vi * R_sqrt(1./EPSILON - 1.);
       n_range = (int) R_nint(faux / e_step);
+      n_range = MAX(n_range, 1);        /* wide steps: no smoothing */
 
 #ifdef CONTROL
         fprintf(STDCTR,"(cr_lorentz): (the) e_step: %.1f n_range: %d\n", 
@@ -222,7 +223,7 @@ FILE *str_old, *str_new;
     if (1)
     {
       e_step = iv_cur->exp_list[1].energy - iv_cur->exp_list[0].energy;
-      if (e_step < ENG_TOLERANCE)
+      if ( !(e_step >= ENG_TOLERANCE) )
       {
 #ifdef ERROR
         fprintf(STDERR,"*** error (cr_lorentz): e_step is too small\n");
@@ -233,6 +234,7 @@ FILE *str_old, *str_new;
 /* Find energy range for integral */
       faux = vi * R_sqrt(1./EPSILON - 1.);
       n_range = (int) R_nint(faux / e_step);
+      n_range = MAX(n_range, 1);        /* wide steps: no smoothing */
 
 #ifdef CONTROL
         fprintf(STDCTR,"(cr_lorentz): (exp) e_step: %.1f n_range: %d\n", 
