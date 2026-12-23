@@ -76,7 +76,7 @@ void latt_parse_args(int argc, char *argv[], lattice_t *latt)
         ARG_PARSE_FLOAT(latt->c_latt);
       }
 
-      /* d: maximum displacement in x & y */
+      /* d: maximum displacement in x, y & z */
       if (ARG_ISH("-d", 2) || ARG_IS("--max-displacement"))
       {
         ARG_PARSE_FLOAT(latt->max_disp_z);
