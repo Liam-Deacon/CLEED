@@ -48,9 +48,10 @@ foreach(mode SYM NSYM)
     endforeach()
 endforeach()
 
-# Without symmetry, equivalent beams differ by up to 2e-4 of the strongest beam.
+# Without symmetry, equivalent beams differ by slightly more than 2e-4 of the
+# strongest beam (Ni111_Cu).
 execute_process(
-    COMMAND "${COMPARE}" SYM.res NSYM.res 3e-4
+    COMMAND "${COMPARE}" SYM.res NSYM.res input.bul 2e-4 3e-4
     WORKING_DIRECTORY "${dir}"
     RESULT_VARIABLE code
     ERROR_VARIABLE err)
