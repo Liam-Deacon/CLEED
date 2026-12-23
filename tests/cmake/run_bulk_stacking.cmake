@@ -44,7 +44,7 @@ function(check expected name a3 super symmetry reference)
         message(FATAL_ERROR "${name} failed (${code}): ${err}")
     endif()
     run(NSYM ${name}_ref "${reference}" "${super}" "")
-    execute_process(COMMAND "${COMPARE}" ${name}.res ${name}_ref.res 2e-4
+    execute_process(COMMAND "${COMPARE}" ${name}.res ${name}_ref.res ${name}.bul 2e-4
         WORKING_DIRECTORY "${dir}" RESULT_VARIABLE code ERROR_VARIABLE err)
     if(NOT code EQUAL 0)
         message(FATAL_ERROR "${name} differs from cleed_nsym: ${err}")
@@ -54,6 +54,19 @@ endfunction()
 set(rot3 "sr: 3 0. 0.\n")
 check(OK no_symmetry "${fcc}" "${1x1}" "sr: 1 0. 0.\n" "${fcc}")
 check(OK rotation "${fcc}" "${1x1}" "${rot3}" "${fcc}")
+# the comparison must notice two exchanged beams, (-1,0) and (-1,1). They have
+# the same length but the symmetry does not connect them.
+file(READ "${dir}/rotation_ref.res" result)
+string(REGEX REPLACE "(\n *40[.]00 [^ ]+) ([^ ]+) ([^ ]+)" "\\1 \\3 \\2" exchanged "${result}")
+string(REGEX REPLACE "(\n *40[.]00 [^ ]+) [^ ]+" "\\1 nan" invalid "${result}")
+foreach(name exchanged invalid)
+    file(WRITE "${dir}/${name}.res" "${${name}}")
+    execute_process(COMMAND "${COMPARE}" rotation.res ${name}.res rotation.bul 2e-4
+        WORKING_DIRECTORY "${dir}" RESULT_VARIABLE code OUTPUT_QUIET ERROR_VARIABLE err)
+    if("${${name}}" STREQUAL result OR NOT code EQUAL 1 OR NOT err MATCHES "no equivalent beam")
+        message(FATAL_ERROR "${name} beams are accepted (${code}): ${err}")
+    endif()
+endforeach()
 check(OK mirror "${fcc}" "${1x1}" "sr: 1 0. 0.\nsm: 0. 1.\n" "${fcc}")
 # the same lattice: a3 pointing upwards, or longer by a1
 check(OK upwards "0. -2.2126649 3.1291807" "${1x1}" "${rot3}" "${fcc}")
