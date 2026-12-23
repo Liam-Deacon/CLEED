@@ -95,3 +95,20 @@ jobs:
       # Execute tests defined by the CMake configuration.
       # See https://cmake.org/cmake/help/latest/manual/ctest.1.html for more detail
       run: ctest -C ${{env.BUILD_TYPE}} --output-on-failure
+
+    - name: Data races between threads (Linux)
+      if: runner.os == 'Linux'
+      # ThreadSanitizer needs a smaller address space randomisation than the default
+      run: |
+        sudo sysctl vm.mmap_rnd_bits=28
+        # CMakeLists.txt replaces CMAKE_C_FLAGS, therefore a compiler with this option
+        printf '#!/bin/sh\nexec cc -O1 -g -fsanitize=thread "$@"\n' > "$RUNNER_TEMP/tsan-cc"
+        chmod +x "$RUNNER_TEMP/tsan-cc"
+        cmake -S . -B build-tsan -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_C_COMPILER="$RUNNER_TEMP/tsan-cc" -DUSE_OPENMP=OFF -DWITH_QT=OFF \
+          -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
+        cmake --build build-tsan --parallel
+        # the test is worth nothing without the instrumentation
+        nm "$(find build-tsan -name 'libleed.so*' -type f | head -n 1)" | grep __tsan_func_entry
+        TSAN_OPTIONS="exitcode=66 report_thread_leaks=0" \
+          ctest --test-dir build-tsan -R "^leed\.(threads|energies|layer_cache)" --output-on-failure

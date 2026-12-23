@@ -54,7 +54,7 @@ Maux = NULL;
   fprintf(STDERR,"*** error (matmul): ivalid input matrices\n");
 #endif
 #ifdef EXIT_ON_ERROR
-  exit(1);
+  leed_exit(1);
 #else
   return(NULL);
 #endif
@@ -68,7 +68,7 @@ Maux = NULL;
   "*** error (matmul): dimensions of input matrices do not match\n");
 #endif
 #ifdef EXIT_ON_ERROR
-  exit(1);
+  leed_exit(1);
 #else
   return(NULL);
 #endif

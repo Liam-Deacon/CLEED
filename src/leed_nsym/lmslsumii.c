@@ -162,7 +162,7 @@ mat Hl;                        /* Hankel function */
 #endif
 
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #endif
  }
 
