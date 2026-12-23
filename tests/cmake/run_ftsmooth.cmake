@@ -59,3 +59,8 @@ run(large.dat count:400 "" -m s)
 string(REPEAT "x" 127 long)
 file(WRITE "${dir}/comment.dat" "#${long}\n1 10\n#${long}${long}${long}\n2 20\n")
 run(comment.dat "1.000000e+00;2.000000e+00" "1.000000e+01;2.000000e+01")
+# rows may be longer than the line buffer
+string(REPEAT " " 300 blanks)
+file(WRITE "${dir}/wide.dat" "\n1 10\n${blanks}2${blanks}20\n3 30")
+run(wide.dat "1.000000e+00;2.000000e+00;3.000000e+00"
+             "1.000000e+01;2.000000e+01;3.000000e+01")

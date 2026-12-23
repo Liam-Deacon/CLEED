@@ -100,6 +100,12 @@ set(curve_dark "ef=same.dat:ti=(2.00,0.00):id=3:wt=0.\n")
 r_same("dark beam" "${dark}" "${curve_1}${curve_dark}")
 expect_error("no IV curve" "${curve_dark}" "${dark}")
 
+# a beam which is not in the file is an error; one of several beams may be missing
+foreach(beam "(9.00,0.00)" "typo")
+    expect_error("is in the theoretical input" "${curve_1}ef=other.dat:ti=${beam}:id=2:wt=1.\n" "${res}")
+endforeach()
+r_same("one of two beams" "${res}" "ef=same.dat:ti=(0.00,0.00)+(9.00,0.00):id=1:wt=1.\n")
+
 # line ends of Windows
 file(WRITE "${dir}/unix.res" "${res}")
 configure_file("${dir}/unix.res" "${dir}/t.res" NEWLINE_STYLE DOS)

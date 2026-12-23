@@ -229,7 +229,14 @@ return value: pointer to the IV curve (struct crelist). The
     exit(1);
   }
 
-  cr_intindl(index_list, beam, n_beam);
+  if (cr_intindl(index_list, beam, n_beam) < 1)
+  {
+    #ifdef ERROR
+    fprintf(STDERR, "*** error (cr_rdcleed): "
+            "no beam of \"%s\" is in the theoretical input\n", index_list);
+    #endif
+    exit(1);
+  }
 
 /* 
  Allocate list 

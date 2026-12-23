@@ -27,7 +27,7 @@ struct crargs cr_rdargs (int, char * *);                       /* read argument 
 struct crivcur *cr_input( char *, char *);                     /* read control file */
 struct crelist *cr_rdcleed( struct crivcur *, char *, char *); /* input of theor. data */
 struct crelist *cr_rdexpt( struct crivcur *, char *);          /* input of expt. data */
-void cr_intindl( char *, struct rfspot *, int);                /* line interpreter */
+int  cr_intindl( char *, struct rfspot *, int);                /* line interpreter */
 
 /* data output */
 /*
