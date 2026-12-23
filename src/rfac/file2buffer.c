@@ -155,14 +155,16 @@ char *file2buffer (char *filename)
  Read file to buffer
 ************************************************************/
 
- if ( (signed int)(ntest = fread(buffer, 1, nbytes, in_stream) ) == nbytes) 
+ /* on Windows fewer than nbytes are read if lines end with CR LF */
+ ntest = fread(buffer, 1, nbytes, in_stream);
+ if ( !ferror(in_stream) && ((ntest > 0) || (nbytes == 0)) )
  {
-  buffer[nbytes] = '\0';
-  buffer[nbytes+1] = '\0';
+  buffer[ntest] = '\0';
+  buffer[ntest+1] = '\0';
 
 #ifdef CONTROL  /* control output, if required */
   fprintf(stdout,"(file2buffer): %ld bytes read from \"%s\"\n",
-	 nbytes, filename);
+	 (long)ntest, filename);
   /* fprintf(stdout,"(file2buffer): %s",buffer); */
 #endif
 
@@ -178,8 +180,8 @@ char *file2buffer (char *filename)
  else
  {
 #ifdef ERROR
-  printf(">file2buffer: %d of %ld bytes read from \"%s\"\n",
-	 ntest, nbytes, filename);
+  printf(">file2buffer: %ld of %ld bytes read from \"%s\"\n",
+	 (long)ntest, nbytes, filename);
 #endif
   free(buffer);
   if (uncomp) 

@@ -108,6 +108,14 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
  fprintf(STDCTR,"(cr_input): read control data from \"%s\"\n", ctr_file);
 #endif
  ctr_buffer = file2buffer(ctr_file);
+ if ((the_buffer == NULL) || (ctr_buffer == NULL))
+ {
+#ifdef ERROR
+   fprintf(STDERR,"*** error (cr_input): could not read \"%s\"\n",
+           (ctr_buffer == NULL) ? ctr_file : the_file);
+#endif
+   exit(1);
+ }
 
  n_cur = rf_nclines(ctr_buffer) ;
 #ifdef CONTROL_X
