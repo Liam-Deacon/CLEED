@@ -332,6 +332,42 @@ endfunction()
 add_leed_example(r7hcp ${models}/rubenz/r7hcp.inp ${models}/rubenz/r7hcp.bul)
 add_leed_example(Ni111_Cu ${models}/nicu/Ni111_Cu.inp ${models}/nicu/Ni111_Cu.bul)
 add_leed_example(Ni111_2x2O ${models}/nio/Ni111_2x2O.inp ${models}/nio/Ni111_2x2O.bul)
+add_executable(test_leed_bulk_matrices test_leed_bulk_matrices.c)
+target_include_directories(test_leed_bulk_matrices PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+if (WIN32)
+    target_link_libraries(test_leed_bulk_matrices PRIVATE leedStatic m)
+else()
+    target_link_libraries(test_leed_bulk_matrices PRIVATE leed m)
+endif()
+add_test(NAME leed.bulk_matrices COMMAND test_leed_bulk_matrices)
+
+foreach(name nicu/Ni111_Cu nio/Ni111_2x2O mirror)
+    set(model ${name})
+    set(mirror "")
+    if(name STREQUAL "mirror")
+        set(model nicu/Ni111_Cu)
+        set(mirror "sm: 0. 1.")
+    endif()
+    get_filename_component(label ${name} NAME)
+    add_test(
+        NAME leed.bulk_matrices_${label}
+        COMMAND ${CMAKE_COMMAND}
+            -DSYM=$<TARGET_FILE:cleed_sym>
+            -DINPUT=${models}/${model}.inp
+            -DBULK=${models}/${model}.bul
+            -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+            -DNAME=${label}
+            "-DMIRROR=${mirror}"
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_bulk_matrices.cmake
+    )
+endforeach()
+add_test(
+    NAME leed.mirror_planes
+    COMMAND ${CMAKE_COMMAND}
+        -DSYM=$<TARGET_FILE:cleed_sym>
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_mirror_planes.cmake
+)
 # bulk repeat vector with a component parallel to the surface
 add_leed_example(Si111_Er_r1 ${models}/sier/Si111_Er.inp ${models}/sier/Si111_Er_r1.bul)
 # layer across the boundary of the bulk unit cell

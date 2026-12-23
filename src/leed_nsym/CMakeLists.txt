@@ -93,8 +93,7 @@ SET (INPOBJSYM
     ${cleed_sym_SOURCE_DIR}/linprdbulsym.c  
     ${cleed_sym_SOURCE_DIR}/linprdovlsym.c  
     ${cleed_sym_SOURCE_DIR}/linpphase.c     
-    ${cleed_sym_SOURCE_DIR}/lwritepar.c     
-    ${cleed_sym_SOURCE_DIR}/lreadpar.c
+    ${cleed_sym_SOURCE_DIR}/lbulkmat.c
     ${cleed_sym_SOURCE_DIR}/lsymcheck.c
 )
 

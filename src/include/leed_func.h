@@ -51,11 +51,11 @@ int leed_read_overlayer_sym(leed_cryst_t ** , leed_phs_t ** , leed_cryst_t * , c
 int leed_inp_leed_read_par(leed_var_t **, leed_energy_t **, leed_cryst_t * , char *);
    /* show all parameters; file linpshowbop.c */
 int leed_inp_show_beam_op(leed_cryst_t *, leed_cryst_t *, leed_phs_t *);
-   /* read and write parameters */
-int leed_write_par(leed_cryst_t *, leed_phs_t *, leed_var_t *,
-              leed_energy_t *, leed_beam_t *, FILE * );
-int leed_read_par(leed_cryst_t **, leed_phs_t **, leed_var_t **,
-             leed_energy_t **, leed_beam_t **, FILE * );
+   /* save and read bulk reflection matrices; file lbulkmat.c */
+int leed_bulk_write(FILE *, mat, const leed_cryst_t *, const leed_var_t *,
+              const leed_beam_t *);
+mat leed_bulk_read(mat, FILE *, const leed_cryst_t *, const leed_var_t *,
+              const leed_beam_t *);
 
 int leed_check_rotation_sym(leed_cryst_t *);
 int leed_check_mirror_sym(leed_cryst_t *);
