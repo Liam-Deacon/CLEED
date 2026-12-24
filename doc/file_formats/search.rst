@@ -1,0 +1,111 @@
+.. _search_files:
+
+****************************
+Output files of a search
+****************************
+
+Purpose
+=======
+
+:ref:`csearch` writes these files to the current directory. ``<project>`` is the name of the input file
+up to its first dot. Files of an earlier search with the same name are overwritten.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 30 46
+
+   * - File
+     - Written
+     - Content
+   * - :file:`<project>.log`
+     - one line per calculation
+     - Protocol of the search, see below.
+   * - :file:`<project>.par`
+     - each calculation
+     - Atoms of the present geometry as ``po:`` lines, with the displacements as ``dr1``. It is the overlayer
+       file for the LEED program.
+   * - :file:`<project>.bsr`
+     - each calculation
+     - Copy of the :file:`.bul` file with the present angles ``it`` and ``ip``.
+   * - :file:`<project>.res`
+     - each calculation
+     - Calculated intensities, see :ref:`result_file`.
+   * - :file:`<project>.out`
+     - each calculation
+     - Standard output of the LEED program.
+   * - :file:`<project>.dum`
+     - each calculation
+     - Standard output of the R factor program: R factor, RR, shift in eV, energy range in eV.
+   * - :file:`<project>.pmin`
+     - each new best geometry
+     - Copy of the :file:`.par` file.
+   * - :file:`<project>.bmin`
+     - each new best geometry
+     - Copy of the :file:`.bsr` file.
+   * - :file:`<project>.rmin`
+     - each new best geometry
+     - Copy of the :file:`.res` file.
+   * - :file:`<project>.ver`
+     - each step, only simplex
+     - The present simplex, see below.
+   * - :file:`<project>.vbk`
+     - each step, only simplex
+     - The simplex of the step before.
+
+There are no files with the endings :file:`.vtx` and :file:`.bak`.
+
+The result of the search is in :file:`.pmin`. "Best" means the smallest R factor ``rf`` without the penalty
+``rg`` for distances and ranges. The search itself minimises the sum ``rt``. If the line with the smallest ``rf``
+in the protocol has a penalty, compare it with the line with the smallest ``rt``: the structure in :file:`.pmin` then
+has atoms which are too close, or out of the range ``zr``.
+
+Calculate the best structure again with::
+
+    cleed -i <project>.pmin -b <project>.bmin -o best.res > best.out
+
+Protocol
+========
+
+The :file:`.log` file starts with the atoms, their coefficients for each parameter (``x_par``, ``y_par``,
+``z_par``) and the settings of the method. Then each calculation has one line::
+
+    #  7 par: -0.090 0.112 rf:0.3484 sh: 4.8 rg:0.0000 rt:0.3484  dt: Thu Dec 24 08:49:15 2026
+
+.. list-table::
+   :header-rows: 1
+   :widths: 16 84
+
+   * - Name
+     - Meaning
+   * - ``par``
+     - Parameters: the displacements from the start geometry in Å. With ``sa: 1``, ``theta:`` and ``phi:`` follow, the
+       changes of the angles in degrees.
+   * - ``rf``
+     - R factor.
+   * - ``sh``
+     - Energy shift in eV. If it is at the limit of the range (10 or -10 by default), the geometry is still far away
+       or the inner potential is wrong.
+   * - ``rg``
+     - Penalty for atoms which are too close (``rm``) or out of the range ``zr``.
+   * - ``rt``
+     - Sum of ``rf`` and ``rg``. The search minimises this value.
+   * - ``dt``
+     - Date and time.
+
+A line with ``**rfmax: ..**`` is a geometry which was rejected before the LEED calculation. The end of the file
+contains the final result of the method.
+
+Simplex file
+============
+
+.. code-block:: none
+
+   2 3 demo
+   3.484110e-01 -9.000000e-02 1.125000e-01
+   3.464250e-01 -1.012500e-01 1.050000e-01
+   3.468340e-01 -1.200000e-01 1.125000e-01
+   Thu Dec 24 08:49:16 2026
+
+The first line contains the number of parameters, the number of vertices and the name of the project. Each
+other line is one vertex: the R factor and the parameters. The file can be used to continue a search, with the
+option ``-v`` of :ref:`csearch`. Copy it to another name before, because it is overwritten.
