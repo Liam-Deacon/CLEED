@@ -91,6 +91,8 @@ int i_atoms, j_atoms, n_atoms;
 int i_rot;
 int i_par, n_par;
 
+int n_self;                      /* No of rotations which do not move atom i, with 0 deg */
+
 real R_1[5], R_2[5], R_3[5], R_4[5], R_5[5];
 real B_1[5], BR[5];
 real *R_n[7];                    /* max degree of rot. symmetry is 6 */
@@ -205,7 +207,7 @@ real faux;
        R_5[3] = - R_1[3];
 
    /* 2*phi */
-       faux = PI / search->rot_deg;
+       faux = 4.*PI / search->rot_deg;
        R_2[1] = R_2[4] = R_cos(faux);
        R_2[2] = - ( R_2[3] = R_sin(faux) );
 
@@ -227,6 +229,12 @@ real faux;
        R_n[6] = NULL;
        break;
      } /* search->rot_deg = 6 */
+
+     default:
+     {
+       fprintf(STDERR, "*** error (sr_ckrot): there is no rotation axis of the degree %d\n", search->rot_deg);
+       exit(1);
+     }
    }  /* switch */
 
 /* 
@@ -246,6 +254,7 @@ real faux;
 
        (atoms + i_atoms)->ref  = i_atoms;
        (atoms + i_atoms)->nref = 1;
+       n_self = 1;
   
        xi = (atoms + i_atoms)->x;
        yi = (atoms + i_atoms)->y;
@@ -273,7 +282,7 @@ real faux;
            faux -= R_nint(faux);
            if( fabs(faux) < GEO_TOLERANCE)
            {
-             (atoms + i_atoms)->nref = 0;
+             n_self ++;
            } /* atoms i is symmetry equivalent to itself */
          } /* if fabs ... */
 
@@ -316,13 +325,24 @@ real faux;
            } /* if ref ... */
          } /* for j_atoms */
        } /* for i_rot */
+
+/* All equivalent atoms must be in the list, also if atom i is on an axis */
+       if( (atoms + i_atoms)->nref * n_self != search->rot_deg )
+       {
+#ifdef ERROR
+         fprintf(STDERR,
+"*** error (sr_ckrot): number of atoms does not match with symmetry (%d)\n",
+                 i_atoms);
+#endif
+         exit(1);
+       }
+       if(n_self > 1) (atoms + i_atoms)->nref = 0;
      } /* if (atoms + i_atoms)->ref == I_END_OF_LIST */
    } /* for i_atoms */
  }  /* search->rot_deg > 1 */
 
 /************************************************************************
   Count search parameters and allocate memory for xyz_par
-  Check assignment of atoms
 *************************************************************************/
 
 for(i_atoms = 0, n_par = 0; i_atoms != n_atoms; i_atoms ++)
@@ -331,17 +351,8 @@ for(i_atoms = 0, n_par = 0; i_atoms != n_atoms; i_atoms ++)
    {
      if( (atoms + i_atoms)->nref == 0 )
        n_par += 1;
-     else if((atoms + i_atoms)->nref == search->rot_deg )
-       n_par += ((search->z_only)? 1 : 3);
      else
-     {
-#ifdef ERROR
-       fprintf(STDERR,
-"*** error (sr_ckrot): number of atoms does not match with symmetry (%d)\n",
-               i_atoms);
-#endif
-       exit(1);
-     }
+       n_par += ((search->z_only)? 1 : 3);
    }  /* if ref == i_atoms */
  }  /* for i_atoms */
 
@@ -373,7 +384,7 @@ for(i_atoms = 0, i_par = 1; i_atoms != n_atoms; i_atoms ++)
    x/y variation if atom is not equivalent to itself
    and xy search required
 */
-     if( ((atoms + i_atoms)->nref == search->rot_deg) && (!search->z_only) )
+     if( ((atoms + i_atoms)->nref > 0) && (!search->z_only) )
      {
        (atoms+i_atoms)->x_par[i_par] = 1.;
        i_par ++;
@@ -388,7 +399,7 @@ for(i_atoms = 0, i_par = 1; i_atoms != n_atoms; i_atoms ++)
      {
        if( (atoms + j_atoms)->ref == (atoms + i_atoms)->ref )
        {
-         if(!search->z_only)
+         if( ((atoms + i_atoms)->nref > 0) && (!search->z_only) )
          {
            i_rot = (atoms + j_atoms)->nref;
            (atoms+j_atoms)->x_par[i_par - 3] = R_n[i_rot][1];
