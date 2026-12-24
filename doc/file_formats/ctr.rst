@@ -59,12 +59,15 @@ Each line is a set of ``key=value`` segments separated by ``:``, in any order::
 
 Rules:
 
-- Write no blanks in front of ``=``. In the list of beams blanks are allowed. A list which cannot be read
-  completely is an error.
-- Versions until December 2026 ignored everything behind the first blank in the list of beams, and a weight in front
-  of a beam, without a message. If you have control files with ``ti=(1,0) + (0,1)`` or ``ti=0.2*(1,0)``, calculate
-  the R factors again.
-- ``#`` for a comment must be in the first column. Empty lines are allowed.
+- Write no blanks around ``=`` and behind the name of the experimental file: they would belong to the name. In the list
+  of beams blanks are allowed.
+- A list of beams or a number which cannot be read completely is an error, for example ``wt=0,5`` or ``wt=5.d-1``. This
+  is also checked in the experimental file and in the result file.
+- Versions until December 2026 did not check this. Without a message, they ignored everything behind the first
+  blank in the list of beams, a weight in front of a beam, and a ``-`` in front of the first beam. If a beam was in the
+  list twice, only the last weight counted. If you have control files with ``ti=(1,0) + (0,1)``, ``ti=0.2*(1,0)`` or
+  ``ti=-(1,0)``, calculate the R factors again.
+- ``#`` begins a comment, except in the name of the experimental file. Empty lines are allowed.
 - An experimental file with less than two points is an error. A curve with less than two energies in the common
   range is left out with a warning. The common range depends on the shift.
 

@@ -75,7 +75,7 @@ static void sr_sa_init_simplex_or_exit(sr_simplex_buffers *b,
   fprintf(log_stream, "=> Read vertex from \"%s\":\n", bak_file);
   fclose(log_stream);
 
-  if (sr_simplex_read_vertex(b, bak_file) != 0) {
+  if (sr_simplex_read_vertex(b, bak_file, sr_evalrf) != 0) {
     fprintf(STDERR, "*** error (sr_sa): failed to read vertex file\n");
     exit(1);
   }

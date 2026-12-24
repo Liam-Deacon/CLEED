@@ -12,17 +12,14 @@ GH/30.08.97 - type = void
 #include <math.h>
 
 #include "crfac.h"       /* rf specific definitions */
+#include "read_number.h"
 
-/* read a number behind blanks. Returns 0 if there is none. */
-static int read_number(const char **text, real *value)
+/* Returns 0 if there is no number. */
+static int read_factor(const char **text, real *value)
 {
- const char *start = *text;
- char *end;
+ const char *end = read_number(*text, " \t+-*,)", value);
 
- while (*start == ' ') start++;
- *value = (real)strtod(start, &end);
- /* no "inf", "nan" and hexadecimal numbers */
- if ((end == start) || (strspn(start, "+-.0123456789eE") < (size_t)(end - start))) return(0);
+ if (end == NULL) return(0);
  *text = end;
  return(1);
 }
@@ -30,7 +27,7 @@ static int read_number(const char **text, real *value)
 /* skip blanks and the character c. Returns 0 if there is another character. */
 static int read_char(const char **text, char c)
 {
- while (**text == ' ') (*text)++;
+ *text += strspn(*text, " \t");
  if (**text != c) return(0);
  (*text)++;
  return(1);
@@ -86,17 +83,17 @@ real distance, nearest;
  for (;;)
  {
 /* scale factor in front of the beam, indices, scale factor behind the beam */
-  if (read_number(&text, &factor))
+  if (read_factor(&text, &factor))
   {
    scale *= factor;
    if (!read_char(&text, '*')) return(-1);
   }
-  if (!read_char(&text, '(') || !read_number(&text, &index1) ||
-      !read_char(&text, ',') || !read_number(&text, &index2) ||
+  if (!read_char(&text, '(') || !read_factor(&text, &index1) ||
+      !read_char(&text, ',') || !read_factor(&text, &index2) ||
       !read_char(&text, ')')) return(-1);
   if (read_char(&text, '*'))
   {
-   if (!read_number(&text, &factor)) return(-1);
+   if (!read_factor(&text, &factor)) return(-1);
    scale *= factor;
   }
 

@@ -32,6 +32,7 @@ LD/30.04.14  - removed dependence on 'cp' system call, now uses
 
 #include "cleed_string.h"
 #include "search.h"
+#include "read_number.h"
 #include "copy_file.h"
 
 /*
@@ -263,25 +264,28 @@ FILE *io_stream, *log_stream;
  sprintf(line_buffer, "%s.dum", sr_project);
  io_stream = fopen(line_buffer, "r");
 
- while( fgets(line_buffer, STRSZ, io_stream) != NULL)
+ iaux = 0;
+ while( (io_stream != NULL) && (iaux != 1) && (fgets(line_buffer, STRSZ, io_stream) != NULL) )
  {
-	 if(
-#ifdef REAL_IS_DOUBLE
-	     (iaux = sscanf(line_buffer, "%lf %*lf %lf", &rfac, &shift) )
-#endif
-#ifdef REAL_IS_FLOAT
-	     (iaux = sscanf(line_buffer, "%f %*f %f",    &rfac, &shift) )
-#endif
-	     == 2) break;
-	 }
+   real value;
+   const char *text = read_number(line_buffer, " \t", &rfac);     /* not "nan" */
+
+   if (text == NULL) continue;
+   text += strspn(text, " \t");
+   text += strcspn(text, " \t");                                   /* RR */
+   if (read_number(text, " \t\r\n", &value) == NULL) continue;
+   shift = value;
+   iaux = 1;
+ }
 
 /* Stop with error message if reading error */
-	 if( iaux != 2)
-	 {
-	   log_stream = fopen(log_file, "a");
-	   fprintf(log_stream,"*** error while reading output from %s\n", 
-	           getenv("CSEARCH_RFAC"));
+ if( iaux != 1)
+ {
+   log_stream = fopen(log_file, "a");
+   fprintf(log_stream,"*** error while reading output from %s\n",
+           getenv("CSEARCH_RFAC"));
    fclose(log_stream);
+   fprintf(STDERR,"*** error (sr_evalrf): no R factor in \"%s.dum\"\n", sr_project);
    exit(1);
  }
 

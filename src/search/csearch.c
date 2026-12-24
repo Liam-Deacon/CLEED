@@ -334,6 +334,7 @@ int main(int argc, char *argv[])
 /*********************************************************************
   Check arguments:
   - check existence of inp_file.
+  - only the methods with a simplex can continue from a vertex file.
 *********************************************************************/
 
   if(strncmp(inp_file, "---", 3) == 0)
@@ -341,6 +342,17 @@ int main(int argc, char *argv[])
     #ifdef ERROR
     fprintf(STDERR,
       "*** error (SEARCH): no parameter input file (option -i) specified\n");
+    #endif
+    exit(1);
+  }
+
+  if (strcmp(bak_file, "---") != 0 && optimizer != NULL &&
+      optimizer->type != SR_SIMPLEX && optimizer->type != SR_SIM_ANNEALING)
+  {
+    #ifdef ERROR
+    fprintf(STDERR,
+      "*** error (SEARCH): \"%s\" cannot continue from a vertex file (option -v)\n",
+      optimizer->name);
     #endif
     exit(1);
   }
