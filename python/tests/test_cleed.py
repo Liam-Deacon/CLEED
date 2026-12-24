@@ -345,7 +345,7 @@ def test_no_warnings_for_the_example(curves, recwarn):
 def test_wrong_vibrations(bulk):
     surface = cleed.InputFile((NICU / "Ni111_Cu.inp").read_text("latin-1").replace("dr3", "dr4"))
     with pytest.warns(cleed.CleedWarning, match="[Cc]ould not interpret input"):
-        cleed.calculate(surface, bulk)
+        cleed.calculate(surface, bulk, program="cleed_sym")
 
 
 @pytest.mark.skipif(os.name == "nt", reason="links need permissions on Windows")
