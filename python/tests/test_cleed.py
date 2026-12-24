@@ -290,14 +290,20 @@ def test_examples_of_the_manual(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path / "nicu")
     names = {}
     done = 0
+    if "CONTCAR" in page:
+        build = pytest.importorskip("ase.build")
+        slab = build.fcc111("Ni", (1, 1, 5), a=3.52, vacuum=10)
+        build.add_adsorbate(slab, "O", 1.2, "fcc")
+        slab.write("CONTCAR", format="vasp")
     for block in blocks:
         if "matplotlib" not in block and "cleed.search(" not in block:
             exec(textwrap.dedent(block), names)
             done += 1
-    assert (len(blocks), done) == (5, 3)
+    assert (len(blocks), done) == (7, 5)
     output = capsys.readouterr().out.splitlines()
     assert output[0] == re.search(r"# (Atom\(.*\))", page)[1]
-    values = [float(word) for word in output[-1].strip("[]").split(",")]
+    values = [float(word) for word in next(line for line in output if re.match(r"\[.*,.*\]$", line)).strip("[]").split(",")]
+    assert any(line.startswith("pb: Ni_BVH") for line in output)  # from_slab
     assert len(values) == 6 and min(values) == values[3]
 
 

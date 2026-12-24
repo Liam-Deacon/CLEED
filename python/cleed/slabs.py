@@ -7,8 +7,9 @@ unit in the ``.bul`` file, and the atoms which differ from it in the ``.inp`` fi
 
 from __future__ import annotations
 
-import re
-from collections.abc import Mapping
+import warnings
+from collections.abc import Mapping, Sequence
+from typing import NamedTuple
 
 import numpy as np
 
@@ -16,11 +17,26 @@ from .files import InputFile
 
 _VACUUM = 5.0  # smallest gap (angstrom) which counts as vacuum: more than between layers of graphite
 _NEXT = 0.6  # the atoms above those of the bulk may be moved by this distance (angstrom)
+_LAYER = 0.795  # atoms which are nearer in height are one layer for CLEED: MIN_DIST in leed_def.h (angstrom)
+_TOO_CLOSE = (
+    f"CLEED cannot calculate this surface: it needs a gap of {_LAYER:.2f} angstrom between two layers of the bulk. "
+    "Surfaces with many steps do not have it"
+)
 _PARAMETERS = {"vr": -10.0, "vi": 4.0, "ei": 50.0, "ef": 300.0, "es": 4.0, "it": 0.0, "ip": 0.0, "ep": 1e-3}
 
 
+def _reduced(lattice: np.ndarray) -> np.ndarray:
+    """The two shortest vectors of a lattice."""
+    a, b = lattice
+    while True:
+        b = b - np.rint(a @ b / (a @ a)) * a
+        if b @ b >= a @ a * (1 - 1e-9):
+            return np.array([a, b])
+        a, b = b, a
+
+
 def _lateral(vectors: np.ndarray, lattice: np.ndarray) -> np.ndarray:
-    """The shortest equivalent of each vector, if x and y are repeated with a lattice."""
+    """The shortest equivalent of each vector, if x and y are repeated with a reduced lattice."""
     vectors = np.array(vectors, dtype=float)
     vectors[..., :2] -= np.rint(vectors[..., :2] @ np.linalg.inv(lattice)) @ lattice
     steps = np.array([(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1)]) @ lattice
@@ -30,49 +46,72 @@ def _lateral(vectors: np.ndarray, lattice: np.ndarray) -> np.ndarray:
     return vectors
 
 
-class _Crystal:
-    """Atoms which are repeated in x and y."""
+class _Repeat(NamedTuple):
+    """What a shift from one bulk unit to the next one finds in a slab."""
 
-    def __init__(self, symbols: np.ndarray, positions: np.ndarray, lattice: np.ndarray):
+    unit: int  # atoms in one unit
+    partner: np.ndarray  # the shift maps atom i to atom partner[i], for whole planes from below
+    count: int  # atoms which obey the shift: those of one unit and all partners
+    next: float  # distance of the plane above them from the expected place (more than half of its atoms)
+
+
+class _Crystal:
+    """Atoms which are repeated in x and y, sorted from below."""
+
+    def __init__(self, symbols: np.ndarray, positions: np.ndarray, lattice: np.ndarray, tolerance: float):
         order = np.argsort(positions[:, 2], kind="stable")
-        self.symbols, self.positions, self.lattice = symbols[order], positions[order], lattice
+        self.symbols, self.positions, self.lattice = symbols[order], positions[order], _reduced(lattice)
+        self.tolerance = tolerance
+        steps = np.diff(self.positions[:, 2]) > 3 * tolerance
+        self.planes = np.flatnonzero(np.r_[True, steps, True])  # first atom of each plane, and the end
 
     def partners(self, symbols: np.ndarray, positions: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        """The next atom of the same element for each position, and its distance."""
-        difference = _lateral(self.positions[None] - positions[:, None], self.lattice)
-        distance = np.sqrt((difference**2).sum(axis=-1))
-        distance[symbols[:, None] != self.symbols[None]] = np.inf
-        partner = distance.argmin(axis=1)
-        return partner, distance[np.arange(len(partner)), partner]
-
-    def repeated(self, shift: np.ndarray, tolerance: float) -> tuple[int, int, float]:
-        """Atoms in one unit, atoms above them which are repeated by a shift, error of the next one."""
+        """The next atom of the same element for each position, and the vector to it (inf if it is far away)."""
         z = self.positions[:, 2]
-        unit = np.count_nonzero(z < z[0] + shift[2] - tolerance)
-        _, distance = self.partners(self.symbols[unit:], self.positions[unit:] - shift)
-        good = distance <= tolerance
-        count = len(good) if good.all() else int(good.argmin())
-        # only whole layers, and only if all atoms below have a partner in them
-        while 0 < count < len(good) and z[unit + count] - z[unit + count - 1] < tolerance:
-            count -= 1
-        while count:
-            below = z[:unit] < z[unit + count - 1] - shift[2] + tolerance
-            _, up = self.partners(self.symbols[:unit][below], self.positions[:unit][below] + shift)
-            if (up <= tolerance).all():
+        first, end = np.searchsorted(z, positions[:, 2].min() - 1.0), np.searchsorted(z, positions[:, 2].max() + 1.0)
+        if first == end:
+            return np.zeros(len(positions), dtype=int), np.full(positions.shape, np.inf)
+        difference = _lateral(self.positions[None, first:end] - positions[:, None], self.lattice)
+        difference[symbols[:, None] != self.symbols[None, first:end]] = np.inf
+        partner = (difference**2).sum(axis=-1).argmin(axis=1)
+        return first + partner, difference[np.arange(len(partner)), partner]
+
+    def repeated(self, shift: np.ndarray, unit: int | None = None) -> _Repeat:
+        """Compare whole planes from below: each atom needs exactly one partner, and no atom may be left."""
+        z = self.positions[:, 2]
+        if unit is None:
+            unit = np.count_nonzero(z < z[0] + shift[2] - 1.5 * self.tolerance)
+        count = unit
+        found, distance = [], np.array([np.inf])
+        for first, end in zip(self.planes, self.planes[1:]):
+            if count == len(z):
+                distance = np.array([np.inf])
                 break
-            count -= 1
-        return unit, count, float(distance[count]) if count < len(good) else 0.0
+            partner, difference = self.partners(self.symbols[first:end], self.positions[first:end] + shift)
+            distance = np.sort(np.sqrt((difference**2).sum(axis=1)))
+            after = count + end - first
+            if distance[-1] > self.tolerance or after not in self.planes or set(partner) != set(range(count, after)):
+                break
+            found.append(partner)
+            count = after
+        partner = np.concatenate(found) if found else np.arange(0)
+        return _Repeat(unit, partner, count, float(distance[len(distance) // 2]))
 
 
-def _surface_frame(cell: np.ndarray, positions: np.ndarray, periodic: bool) -> tuple[np.ndarray, np.ndarray]:
-    """Turn the slab: a along x, a and b in the plane z = 0, the vacuum above. No mirror image."""
+def _surface_frame(cell: np.ndarray, positions: np.ndarray, periodic: bool) -> tuple[np.ndarray, ...]:
+    """Turn the slab: a along x, a and b in the plane z = 0, the vacuum above. No mirror image.
+
+    Returns the lattice, the positions, and the matrix which turns the vectors of the slab.
+    """
     cell = np.array(cell, dtype=float)
     normal = np.cross(cell[0], cell[1])
     if np.linalg.norm(normal) < 1e-3:
         raise ValueError("the first two lattice vectors of the slab must describe its surface")
     if normal @ cell[2] < 0:
-        cell[[0, 1]] = cell[[1, 0]]
+        cell[1] = -cell[1]  # the first vector stays: it is the direction of ip = 0
         normal = -normal
+    if abs(np.linalg.norm(cell[1] - cell[0]) / np.linalg.norm(cell[1]) - 1) < 1e-3:
+        cell[1] -= cell[0]  # a hexagonal cell with an angle of 120 instead of 60 degrees, as usual
     z = normal / np.linalg.norm(normal)
     x = cell[0] / np.linalg.norm(cell[0])
     turn = np.array([x, np.cross(z, x), z]).T
@@ -88,82 +127,158 @@ def _surface_frame(cell: np.ndarray, positions: np.ndarray, periodic: bool) -> t
             )
         top = levels[gaps.argmax()]
         positions = positions - (positions[:, 2:] > top + 1e-6) * cell[2]
-    return cell[:2, :2], positions
+    return cell[:2, :2], positions, turn
 
 
-def _bulk_shift(slab: _Crystal, tolerance: float, repeat: float | None) -> tuple[np.ndarray, int]:
-    """Shift from one bulk unit to the next one above, and the number of atoms which obey it."""
+def _lowest_unit(slab: _Crystal, shift: np.ndarray) -> int:
+    """Number of atoms below those which repeat the lowest plane, also if these are moved. 0 if there are none."""
+
+    def near(atoms, vector):
+        partner, error = slab.partners(slab.symbols[atoms], slab.positions[atoms] + vector)
+        return partner, np.sqrt((error**2).sum(axis=1)) < _NEXT
+
+    partner, moved = near(np.arange(slab.planes[1]), shift)
+    if 2 * np.count_nonzero(moved) <= len(moved):
+        return 0
+    unit = slab.planes[np.searchsorted(slab.planes, partner[moved].min(), side="right") - 1]
+    z = slab.positions[:, 2]
+    above = np.arange(unit, np.count_nonzero(z < z[0] + shift[2]))
+    if len(above) and not near(above, -shift)[1].all():
+        return 0  # atoms of the unit are above the next one
+    return int(unit)
+
+
+def _given_shift(slab: _Crystal, repeat: np.ndarray) -> tuple[np.ndarray, int]:
+    """The shift which the user gave, as a vector or only as its height, and the atoms of one unit."""
+    height = abs(repeat[-1])
+    if not np.isfinite(repeat).all() or height <= _LAYER:
+        raise ValueError("'repeat' must be the height of the bulk unit, or the vector from one unit to the next")
+    if len(repeat) == 3:
+        shift = repeat * np.sign(repeat[2])
+        unit = _lowest_unit(slab, shift)
+        if unit:
+            return shift, unit
+        raise ValueError("the slab does not repeat with this vector. Give it in the coordinates of the slab")
     shifts = _lateral(slab.positions - slab.positions[0], slab.lattice)[slab.symbols == slab.symbols[0]]
-    if repeat is not None:
-        shifts = shifts[abs(shifts[:, 2] - repeat) < _NEXT]
-        shifts[:, 2] = repeat
-        found = [(slab.repeated(shift, tolerance), shift) for shift in shifts]
-        found = [((unit, count, error), shift) for (unit, count, error), shift in found if error < _NEXT]
-        if not found:
-            raise ValueError(f"the slab does not repeat after {repeat:g} angstrom")
-        (unit, count, _), shift = min(found, key=lambda item: (item[0][2], -item[0][1]))
-        return shift, unit + count
-    unclear = False
-    for shift in shifts[shifts[:, 2] > max(tolerance, 0.1)]:  # from the smallest to the largest unit
-        unit, count, error = slab.repeated(shift, tolerance)
-        if count < unit:
+    shifts = shifts[abs(shifts[:, 2] - height) < _NEXT]
+    for exact in shifts[abs(shifts[:, 2] - height) > slab.tolerance]:
+        found = slab.repeated(exact)
+        if found.count >= max(2 * found.unit, slab.planes[:4].max()):
+            raise ValueError(
+                f"the slab repeats after {exact[2]:.4f} angstrom, not after {height:g}. If this is only by chance, "
+                "give the vector: repeat=(x, y, z)"
+            )
+    for shift in shifts:
+        shift[2] = height
+        unit = _lowest_unit(slab, shift)
+        if not unit or len(slab.planes) < 3:
             continue
-        if error < _NEXT or count >= 2 * unit:
-            partner, _ = slab.partners(slab.symbols[:count], slab.positions[:count] + shift)
-            error = _lateral(slab.positions[partner] - slab.positions[:count] - shift, slab.lattice)
-            return shift + error.mean(axis=0), unit + count
-        unclear = True
+        # One atom alone fits always. Two planes must have the same shift in x and y.
+        end = max(unit, slab.planes[2])
+        _, error = slab.partners(slab.symbols[:end], slab.positions[:end] + shift)
+        if (np.hypot(error[:, 0], error[:, 1]) <= slab.tolerance).all() and (abs(error[:, 2]) < _NEXT).all():
+            return shift, unit
     raise ValueError(
-        (
-            "the stacking of the bulk is not clear, because the layer above the lowest two units does not "
-            "continue them"
-            if unclear
-            else "the lower layers of the slab are not a bulk crystal: at least two equal units (for example two "
-            f"layers of fcc, four of hcp) must agree within {tolerance:g} angstrom"
-        )
-        + ". Give the height of the bulk unit with 'repeat', use a slab with more fixed layers, or a larger "
-        "tolerance. There must be no adsorbate on the lower side"
+        f"the slab does not repeat after {height:g} angstrom, or its upper layers are moved parallel to the "
+        "surface. Give the vector from one bulk unit to the next one: repeat=(x, y, z)"
     )
 
 
-def _primitive(unit: _Crystal, tolerance: float) -> tuple[np.ndarray, np.ndarray]:
+def _bulk_shift(slab: _Crystal) -> np.ndarray:
+    """Find the shift from one bulk unit to the next one above."""
+    shifts = _lateral(slab.positions - slab.positions[0], slab.lattice)[slab.symbols == slab.symbols[0]]
+    best, unclear = None, False
+    for shift in shifts[shifts[:, 2] > _LAYER]:  # from the smallest to the largest unit
+        found = slab.repeated(shift)
+        if found.count < 2 * found.unit:
+            continue
+        # Two equal layers always look like a crystal. Something above must continue it, or at least not contradict.
+        if found.count == 2 * found.unit and found.next >= _NEXT:
+            if unclear or found.next < np.inf or found.unit == slab.planes[1]:
+                unclear = True
+                continue
+        if best is None or found.count > best[1].count:
+            best = shift, found
+        if found.next < _NEXT or found.count == len(slab.symbols):
+            break  # otherwise a larger unit may explain more layers, for example in SiC-4H
+    if best is not None:
+        shift, found = best
+        layers = np.searchsorted(slab.planes, found.count)
+        if found.next < _NEXT and layers == 2:
+            warnings.warn(
+                f"a3 is only the distance of the lowest two layers ({shift[2]:.4f} angstrom), the next one is moved "
+                f"by {found.next:.3f} angstrom. This is right if these two layers were fixed in the calculation, "
+                "but wrong if the lower side of the slab was relaxed, too",
+                stacklevel=3,
+            )
+        elif _NEXT <= found.next < np.inf:
+            warnings.warn(
+                f"only the lowest {layers} layers repeat with a3, the next one is moved by {found.next:.2f} angstrom. "
+                "This is right for another structure or a stacking fault at the surface, but wrong if the stacking of "
+                "the crystal has a longer period",
+                stacklevel=3,
+            )
+        elif found.count == 2 * found.unit and found.next == np.inf:
+            warnings.warn(
+                "a3 is the distance of the only two equal units, no layer above them confirms the stacking. Check it, or "
+                "use a thicker slab",
+                stacklevel=3,
+            )
+        error = slab.positions[found.partner] - slab.positions[: len(found.partner)] - shift
+        return shift + _lateral(error, slab.lattice).mean(axis=0)
+    raise ValueError(
+        f"the bulk is not clear: the two lowest units of the slab must agree within {slab.tolerance:g} angstrom, and "
+        "the layer above must continue the crystal. Use a slab with more fixed layers, or give the vector from one bulk "
+        "unit to the next one: repeat=(x, y, z). There must be no adsorbate on the lower side"
+    )
+
+
+def _primitive(unit: _Crystal, lattice: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Lattice vectors a1, a2 of the bulk (1x1), and the superstructure matrix of the slab."""
-    lattice = unit.lattice
+    tolerance = unit.tolerance
     shifts = [np.zeros(2)]
     for atom in range(1, len(unit.symbols)):
-        shift = _lateral(unit.positions[atom] - unit.positions[0], lattice)
+        shift = _lateral(unit.positions[atom] - unit.positions[0], unit.lattice)
         if unit.symbols[atom] != unit.symbols[0] or abs(shift[2]) > tolerance:
             continue
         shift[2] = 0.0
-        if (unit.partners(unit.symbols, unit.positions + shift)[1] <= tolerance).all():
+        if (np.linalg.norm(unit.partners(unit.symbols, unit.positions + shift)[1], axis=1) <= tolerance).all():
             shifts.append(shift[:2])
-    if len(shifts) == 1:
-        return lattice, np.eye(2, dtype=int)
-    steps = np.array([(i, j) for i in range(-2, 3) for j in range(-2, 3)]) @ lattice
+    steps = np.array([(i, j) for i in range(-2, 3) for j in range(-2, 3)]) @ unit.lattice
     vectors = (np.array(shifts)[:, None] + steps[None]).reshape(-1, 2)
     length = np.hypot(*vectors.T)
-    vectors, length = vectors[length > 0.1], length[length > 0.1]
-    direction = vectors / length[:, None] @ (lattice / np.hypot(*lattice.T)[:, None]).T
+    order = np.argsort(length, kind="stable")
+    order = order[length[order] > 3 * tolerance]
+    vectors, length = vectors[order], length[order]
     area = np.linalg.det(lattice) / len(shifts)
-    near = np.argsort(length, kind="stable")[: 40]
-    pairs = [
-        (round(length[i] ** 2 + length[j] ** 2, 2), -round(direction[i, 0] + direction[j, 1], 3), i, j)
+    # The shortest vector, and the shortest one which completes it. Then choose between those which are as long:
+    # near to the vectors of the slab, with an angle of 90 to 180 degrees. Otherwise CLEED chooses others itself.
+    cross = abs(vectors[0, 0] * vectors[:, 1] - vectors[0, 1] * vectors[:, 0])
+    second = np.flatnonzero(abs(cross - area) < 0.02 * area)
+    if len(second) == 0:
+        raise ValueError("the lattice of the bulk (1x1) could not be found")
+    near = np.flatnonzero((abs(length - length[0]) < 0.01) | (abs(length - length[second[0]]) < 0.01))
+    direction = vectors / length[:, None] @ (lattice / np.hypot(*lattice.T)[:, None]).T
+    *_, i, j = min(
+        (round(length[i] ** 2 + length[j] ** 2, 1), -round(direction[i, 0], 3), -round(direction[j, 1], 3), i, j)
         for i in near
         for j in near
         if abs(vectors[i, 0] * vectors[j, 1] - vectors[i, 1] * vectors[j, 0] - area) < 0.02 * area
-    ]
-    if not pairs:
-        raise ValueError("the lattice of the bulk (1x1) could not be found")
-    _, _, i, j = min(pairs)
+        and vectors[i] @ vectors[j] < 1e-4 * area
+    )
     matrix = lattice @ np.linalg.inv(vectors[[i, j]])
     whole = np.rint(matrix).astype(int)
     if abs(matrix - whole).max() > 0.02:
         raise ValueError("the lattice of the slab is not a multiple of the lattice of the bulk")
+    if len(shifts) == 1:
+        return np.linalg.inv(whole) @ lattice, np.eye(2, dtype=int)
     return np.linalg.inv(whole) @ lattice, whole
 
 
 def _atom_line(key: str, symbol: str, position: np.ndarray, names: Mapping, vibrations: Mapping | str) -> str:
-    vibration = vibrations if isinstance(vibrations, str) else vibrations.get(symbol, "")
+    vibration = vibrations if isinstance(vibrations, str) else vibrations.get(symbol)
+    if vibration is None:
+        raise ValueError(f"the vibrations of {symbol} are missing (an empty text means that it does not move)")
     x, y, z = np.round(position, 6) + 0.0
     return f"{key}: {names.get(symbol, symbol):<8} {x:11.6f} {y:11.6f} {z:11.6f}  {vibration}".rstrip()
 
@@ -174,7 +289,7 @@ def from_slab(
     vibrations: Mapping[str, str] | str = "dr1 0.1",
     parameters: Mapping[str, object] | None = None,
     tolerance: float = 0.002,
-    repeat: float | None = None,
+    repeat: float | Sequence[float] | None = None,
 ) -> tuple[InputFile, InputFile]:
     """Convert a slab to the overlayer and the bulk of CLEED.
 
@@ -183,8 +298,10 @@ def from_slab(
     surface is on the side of the third one. The lower side must be bulk.
 
     The bulk unit, the lattice (1x1) and the superstructure matrix are found from the positions of
-    the atoms: the two lowest units must be equal within ``tolerance`` (angstrom). If only one unit is
-    fixed, give its height ``repeat``, for example 4.28 for Ru(0001), where it has two layers. Layers which
+    the atoms: the two lowest units must be equal within ``tolerance`` (angstrom), and the layer above
+    them must continue the crystal. Otherwise give ``repeat``, the vector from one bulk unit to the next one
+    in the coordinates of the slab, for example ``(0, 0, 4.28)`` for Ru(0001), where a unit has two layers.
+    Its height alone is enough if the layers above are not moved parallel to the surface. Whole layers which
     continue the bulk become a part of it. Look at ``a3`` in the bulk file: it is the most important result.
 
     ``names`` are the phase shift files, for example ``{"Ni": "Ni_BVH"}`` (otherwise the symbol of the
@@ -198,17 +315,47 @@ def from_slab(
     symbols = np.array(slab.get_chemical_symbols())
     if len(symbols) < 2:
         raise ValueError("the slab has less than two atoms")
-    lattice, positions = _surface_frame(np.array(slab.cell), slab.positions, bool(slab.pbc[2]))
-    crystal = _Crystal(symbols, positions, lattice)
-    shift, count = _bulk_shift(crystal, tolerance, repeat)
+    if not (np.isfinite(slab.positions).all() and np.isfinite(np.array(slab.cell)).all() and tolerance > 0):
+        raise ValueError("the positions, the cell and the tolerance must be numbers, and the tolerance more than 0")
+    lattice, positions, turn = _surface_frame(np.array(slab.cell), slab.positions, bool(slab.pbc[2]))
+    crystal = _Crystal(symbols, positions, lattice, tolerance)
+    distance = np.linalg.norm(_lateral(positions[None] - positions[:, None], crystal.lattice), axis=-1)
+    first, second = np.unravel_index((distance + np.diag([np.inf] * len(symbols))).argmin(), distance.shape)
+    if distance[first, second] < 0.5:
+        raise ValueError(
+            f"the atoms {first} and {second} (from 0) are at the same place. Atoms at the border of the cell must be "
+            "in the slab only once"
+        )
+    if np.diff(crystal.positions[:, 2]).max() <= _LAYER:
+        raise ValueError(_TOO_CLOSE)
+    if repeat is None:
+        shift, unit = _bulk_shift(crystal), None
+    else:
+        repeat = np.array(repeat, dtype=float).reshape(-1)
+        if len(repeat) not in (1, 3):
+            raise ValueError("'repeat' must be one number or a vector (x, y, z)")
+        shift, unit = _given_shift(crystal, repeat @ turn if len(repeat) == 3 else repeat)
 
-    # The bulk unit is the highest one which is still bulk.
+    # The atoms which are bulk, with one more unit below and above them. The bulk unit is the highest one which ends
+    # at a wide gap: CLEED treats atoms with nearly the same height together, but not those of different files.
+    found = crystal.repeated(shift, unit)
+    size, count = found.unit, found.count
     symbols, positions = crystal.symbols, crystal.positions
-    top = positions[count - 1, 2]
-    in_unit = np.arange(len(symbols)) < count
-    in_unit &= positions[:, 2] > top - shift[2] + tolerance
-    unit = _Crystal(symbols[in_unit], positions[in_unit], lattice)
-    a, matrix = _primitive(unit, tolerance)
+    index = np.r_[0:size, 0:count, count - size : count]
+    copies = positions[index] + np.repeat([-1, 0, 1], [size, count, size])[:, None] * shift
+    z = copies[:, 2].copy()
+    if count < len(symbols):
+        z[size + count] = positions[count, 2]
+    # one unit lower if an adsorbate is near to the highest layer, but the bulk must be sure then
+    borders = range(count, count - size - (repeat is not None or count >= 3 * size), -1)
+    border = next((i for i in borders if z[size + i] - z[size + i - 1] > _LAYER), None)
+    if border is None:
+        raise ValueError(_TOO_CLOSE)
+    unit = _Crystal(symbols[index[border : border + size]], copies[border : border + size], lattice, tolerance)
+    a, matrix = _primitive(unit, lattice)
+    a = a.round(6)
+    while a[0] @ a[1] > 0:  # a right angle which is not exact
+        a[1] = (a[1] - a[0] * (a[0] @ a[1]) / (a[0] @ a[0]) - 1e-6 * np.sign(a[0])).round(6)
     a3 = _lateral(-shift, a)
 
     origin = unit.positions[-1]
@@ -232,15 +379,10 @@ def from_slab(
     lines += [_atom_line("pb", *atom, names, vibrations) for atom in bulk_atoms]
     lines += [f"{key}: {value}" for key, value in values.items()]
 
-    above = [
-        (symbol, _lateral(position - origin, lattice))
-        for symbol, position in zip(symbols[count:], positions[count:])
-    ]
+    above = list(zip(symbols[border:], positions[border:]))
     if not above:  # a clean surface without relaxation: CLEED needs an overlayer, so add one more unit
-        above = [
-            (symbol, _lateral(position - origin + shift, lattice))
-            for symbol, position in zip(unit.symbols, unit.positions)
-        ]
+        above = list(zip(unit.symbols, unit.positions + shift))
+    above = [(symbol, _lateral(position - origin, crystal.lattice)) for symbol, position in above]
     overlayer = [f"# atoms above the bulk of {slab.get_chemical_formula()}, written by cleed.from_slab"]
     overlayer += [_atom_line("po", *atom, names, vibrations) for atom in reversed(above)]
     return InputFile("\n".join(overlayer)), InputFile("\n".join(lines))
@@ -254,7 +396,7 @@ def _vector(file: InputFile, key: str, size: int) -> np.ndarray:
 def _element(name: str, elements: Mapping[str, str]) -> str:
     from ase.data import atomic_numbers
 
-    symbol = elements.get(name) or re.match("[A-Za-z]*", name)[0]
+    symbol = elements.get(name) or name.split("_")[0]
     if symbol not in atomic_numbers or symbol == "X":
         raise ValueError(f"which element is '{name}'? Give it, for example elements={{'{name}': 'Ni'}}")
     return symbol
@@ -270,7 +412,7 @@ def to_slab(
     """Convert the files of CLEED to a slab, for other programs or for a picture.
 
     ``units`` is the number of bulk units below the overlayer, and ``vacuum`` the free space above it in
-    angstrom. The element is the beginning of the name of the phase shift file (``Ni_BVH`` is Ni);
+    angstrom. The element is the name of the phase shift file up to the first ``_`` (``Ni_BVH`` is Ni);
     ``elements`` gives those which cannot be found in this way. Without ``bulk`` the overlayer file must
     contain both.
 
@@ -281,8 +423,13 @@ def to_slab(
 
     if units < 1:
         raise ValueError("a slab needs at least one bulk unit")
+    if not 0 <= vacuum < np.inf:
+        raise ValueError("the vacuum must be 0 or more")
     bulk = bulk or overlayer
     a = np.array([_vector(bulk, key, 3) for key in ("a1", "a2", "a3")])
+    if a[2, 2] == 0:
+        raise ValueError("a3 must point into the crystal")
+    a[2] *= -np.sign(a[2, 2])  # like CLEED
     if "b1" in bulk and "b2" in bulk:
         matrix = np.array([_vector(bulk, key, 2) for key in ("b1", "b2")]) @ np.linalg.inv(a[:2, :2])
     else:
@@ -291,8 +438,7 @@ def to_slab(
     whole = np.rint(matrix).astype(int)
     if abs(matrix - whole).max() > 0.01:
         raise ValueError("the superstructure is not a multiple of the lattice of the bulk")
-    number = abs(round(np.linalg.det(whole)))
-    if number == 0:
+    if round(np.linalg.det(whole)) == 0:
         raise ValueError("the superstructure matrix has the determinant 0")
     lattice = whole @ a[:2, :2]
 
@@ -305,8 +451,15 @@ def to_slab(
     def atoms_of(file: InputFile, key: str) -> list:  # .atoms has only those of the overlayer if there are both
         return InputFile("\n".join(line for line in file.lines if line.lower().lstrip().startswith(key))).atoms
 
+    bulk_atoms = atoms_of(bulk, "pb:")
+    if not bulk_atoms:
+        raise ValueError("there are no bulk atoms (pb:)")
+    top = max(atom.z for atom in bulk_atoms)
+    deep = [atom for atom in bulk_atoms if atom.z - top < a[2, 2]]
+    if deep:
+        warnings.warn(f"{len(deep)} bulk atoms are below the unit cell, CLEED ignores them", stacklevel=2)
     symbols, positions = [], []
-    for atom in atoms_of(bulk, "pb:"):
+    for atom in (atom for atom in bulk_atoms if atom not in deep):
         for unit in range(units):
             for place in places:
                 symbols.append(_element(atom.name, elements or {}))
