@@ -371,6 +371,15 @@ foreach(name nicu/Ni111_Cu nio/Ni111_2x2O mirror)
     )
 endforeach()
 add_test(
+    NAME leed.symmetry
+    COMMAND ${CMAKE_COMMAND}
+        -DSYM=$<TARGET_FILE:cleed_sym>
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DCOMPARE=$<TARGET_FILE:leed_compare>
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_symmetry.cmake
+)
+add_test(
     NAME leed.mirror_planes
     COMMAND ${CMAKE_COMMAND}
         -DSYM=$<TARGET_FILE:cleed_sym>
@@ -416,6 +425,10 @@ add_executable(test_leed_lattice_basis test_leed_lattice_basis.c)
 target_include_directories(test_leed_lattice_basis PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
 target_link_libraries(test_leed_lattice_basis PRIVATE leedStatic m)
 add_test(NAME leed.lattice_basis COMMAND test_leed_lattice_basis)
+add_executable(test_leed_symmetric_lattice test_leed_symmetric_lattice.c)
+target_include_directories(test_leed_symmetric_lattice PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+target_link_libraries(test_leed_symmetric_lattice PRIVATE leedStatic m)
+add_test(NAME leed.symmetric_lattice COMMAND test_leed_symmetric_lattice)
 add_executable(test_leed_matrix test_leed_matrix.c)
 target_include_directories(test_leed_matrix PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
 target_link_libraries(test_leed_matrix PRIVATE leedStatic m)

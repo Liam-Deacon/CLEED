@@ -65,6 +65,13 @@ beams which can speed up the calculations significantly (up to a factor
 of 5 with respect to the non-symmetrised version). There are however some 
 restrictions, the most important being that only the case of normal incidence 
 and isotropic vibrations can be treated by the current version.
+The program stops with an error message for other angles of incidence and for 
+:code:`nd3`. Use either a rotational axis (:code:`sr:`) or mirror planes 
+(:code:`sm:`), not both together.
+Give all mirror planes of the structure, for example four lines :code:`sm:` 
+for a square structure with 4mm symmetry. The program takes the exact direction 
+of a mirror plane from the lattice, therefore :code:`sm: 1.245 -0.7188` is 
+sufficient for an angle of -30 degrees.
 This mode is also available via :code:`cleed --sym`.
 
 .. _cleed_nsym:

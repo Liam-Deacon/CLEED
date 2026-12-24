@@ -59,6 +59,7 @@ mat leed_bulk_read(mat, FILE *, const leed_cryst_t *, const leed_var_t *,
 
 int leed_check_rotation_sym(leed_cryst_t *);
 int leed_check_mirror_sym(leed_cryst_t *);
+void leed_make_lattice_symmetric(leed_cryst_t *);
 
 /*********************************************************************
  beams (bm) and parameter control (pc) and output (out)
