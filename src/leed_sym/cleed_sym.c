@@ -62,6 +62,7 @@ leed_energy_t *eng;
 
 
 int ctr_flag;  /****i wegen control****/
+int early_return;
 int i_arg;
 int n_set;
 
@@ -97,12 +98,6 @@ FILE *res_stream;
   Preset parameters set by arguments
 *********************************************************************/
 
-/************************** 
-   Write cpu time to output
-***************************/
-  sprintf(linebuffer,"(%s): start program", LEED_NAME);
-  leed_cpu_time(STDCPU,linebuffer);
-
   strncpy(bul_file,"---", STRSZ);
 
   strncpy(par_file,"---", STRSZ);
@@ -110,6 +105,7 @@ FILE *res_stream;
   strncpy(pro_name,"leed.pro", STRSZ);
 
   ctr_flag = FLAG_NONE;
+  early_return = 0;
 
 /*********************************************************************
   Decode arguments:
@@ -122,6 +118,7 @@ FILE *res_stream;
     -r <pro_name> - (input file) read the bulk reflection matrices saved
                     with -w. All other parameters must be given as usual.
     -w <pro_name> - (output file) save the bulk reflection matrices.
+    -e            - only read the input files, no calculation.
 *********************************************************************/
 
  for (i_arg = 1; i_arg < argc; i_arg++)
@@ -130,8 +127,8 @@ FILE *res_stream;
   {
 #ifdef ERROR
    fprintf(STDERR,"*** error (%s):\tsyntax error:\n", LEED_NAME);
-   fprintf(STDERR,"\tusage: \tleed -i <par_file> -o <res_file>");
-   fprintf(STDERR," [-b <bul_file> -r <pro_name> -w <pro_name> -h -V]\n");
+   fprintf(STDERR,"\tusage: \tcleed_sym -i <par_file> -o <res_file>");
+   fprintf(STDERR," [-b <bul_file> -r <pro_name> -w <pro_name> -e -h -V]\n");
 #endif
    exit(1);
   }
@@ -155,19 +152,19 @@ FILE *res_stream;
       }
       
 /* Read parameter input file */
-   if(strncmp(argv[i_arg], "-b", 2) == 0)
+   if(strcmp(argv[i_arg], "-b") == 0)
    {
     leed_arg_value(bul_file, STRSZ, argc, argv, &i_arg, LEED_NAME);
    }
 
 /* Read parameter input file */
-   if(strncmp(argv[i_arg], "-i", 2) == 0)
+   else if(strcmp(argv[i_arg], "-i") == 0)
    {
     leed_arg_value(par_file, STRSZ, argc, argv, &i_arg, LEED_NAME);
    }
 
 /* Read and open results file */
-   if(strncmp(argv[i_arg], "-o", 2) == 0)
+   else if(strcmp(argv[i_arg], "-o") == 0)
    {
     leed_arg_value(res_file, STRSZ, argc, argv, &i_arg, LEED_NAME);
     if ((res_stream = fopen(res_file,"w")) == NULL)
@@ -181,8 +178,19 @@ FILE *res_stream;
     }
    }
 
+/* The matrices are either read or written */
+   else if( (ctr_flag != FLAG_NONE) &&
+            ((strcmp(argv[i_arg], "-r") == 0) || (strcmp(argv[i_arg], "-w") == 0)) )
+   {
+#ifdef ERROR
+    fprintf(STDERR,
+    "*** error (%s): only one option -r or -w is possible\n", LEED_NAME);
+#endif
+    exit(1);
+   }
+
 /* Read project name for reading matrices */
-   if(strncmp(argv[i_arg], "-r", 2) == 0)
+   else if(strcmp(argv[i_arg], "-r") == 0)
    {
     ctr_flag = FLAG_READ;
     leed_arg_value(pro_name, STRSZ, argc, argv, &i_arg, LEED_NAME);
@@ -198,7 +206,7 @@ FILE *res_stream;
    }
 
 /* Read project name for writing matrices */
-   if(strncmp(argv[i_arg], "-w", 2) == 0)
+   else if(strcmp(argv[i_arg], "-w") == 0)
    {
     ctr_flag = FLAG_WRITE;
     leed_arg_value(pro_name, STRSZ, argc, argv, &i_arg, LEED_NAME);
@@ -212,8 +220,30 @@ FILE *res_stream;
      exit(1);
     }
    }
+
+/* Only read the input files */
+   else if(strcmp(argv[i_arg], "-e") == 0)
+   {
+    early_return = 1;
+   }
+
+   else
+   {
+#ifdef ERROR
+    fprintf(STDERR,
+    "*** error (%s): unknown option \"%s\", see cleed_sym -h\n",
+    LEED_NAME, argv[i_arg]);
+#endif
+    exit(1);
+   }
   } /* else */
  }  /* for i_arg */
+
+/************************** 
+   Write cpu time to output
+***************************/
+  sprintf(linebuffer,"(%s): start program", LEED_NAME);
+  leed_cpu_time(STDCPU,linebuffer);
 
 /*********************************************************************
   Check arguments:
@@ -266,7 +296,7 @@ FILE *res_stream;
 /* The beams are only equivalent at normal incidence. */
 #ifdef ERROR
    fprintf(STDERR,
-   "*** error (cleed_sym): only for normal incidence (it: 0.), use cleed_nsym\n");
+   "*** error (CLEED_SYM): only for normal incidence (it: 0.), use cleed_nsym\n");
 #endif
    exit(1);
  }
@@ -274,6 +304,12 @@ FILE *res_stream;
  n_set = leed_beam_gen_sym(&beams_all, bulk, over, v_par, leed_energy_last(eng));
    
 /**** leed_inp_show_beam_op(bulk, over, phs_shifts);***/
+ if(early_return)
+ {
+   fprintf(STDCTR, "(%s): EARLY RETURN \n", LEED_NAME);
+   exit(0);
+ }
+
  leed_out_head_2 (LEED_VERSION, LEED_NAME, res_stream);
  leed_output_beam_list (&beams_out, beams_all, eng, v_par, res_stream);
 
