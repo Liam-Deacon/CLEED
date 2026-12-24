@@ -101,7 +101,7 @@ static int write_many_basis_entries(const char *path, size_t count)
     return 0;
 }
 
-static int test_lattice_read_caps_basis_entries(void)
+static int test_lattice_read_refuses_too_many_basis_entries(void)
 {
     const char *path = "test_lattice_read_many_basis.latt";
     const size_t requested = (size_t)MAX_INP_ATOMS + 8;
@@ -118,8 +118,7 @@ static int test_lattice_read_caps_basis_entries(void)
     CLEED_TEST_ASSERT(bas != NULL);
     CLEED_TEST_ASSERT(bas_name != NULL);
 
-    CLEED_TEST_ASSERT(lattice_read(lat, &a1, &a2, &a3, &nor, &bas, &bas_name, &n_bas) == 0);
-    CLEED_TEST_ASSERT(n_bas == (size_t)MAX_INP_ATOMS);
+    CLEED_TEST_ASSERT(lattice_read(lat, &a1, &a2, &a3, &nor, &bas, &bas_name, &n_bas) != 0);
 
     free_read(lat, bas, bas_name);
     cleed_test_remove_file(path);
@@ -137,7 +136,7 @@ int main(void)
     if (test_lattice_read_truncates_long_element_name() != 0) {
         return 1;
     }
-    if (test_lattice_read_caps_basis_entries() != 0) {
+    if (test_lattice_read_refuses_too_many_basis_entries() != 0) {
         return 1;
     }
 

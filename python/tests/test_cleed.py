@@ -7,6 +7,7 @@ import signal
 import subprocess
 import sys
 import textwrap
+import warnings
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -457,6 +458,47 @@ def test_no_warnings_for_the_example(curves, recwarn):
     cleed.calculate(NICU / "Ni111_Cu.inp", NICU / "Ni111_Cu.bul")
     cleed.r_factor(NICU / "Ni111_Cu.ctr", curves)
     assert [str(item.message) for item in recwarn] == []
+
+
+def test_overlayer_close_to_the_bulk(bulk):
+    """The warning of the program with its advice arrives in Python."""
+    text = (NICU / "Ni111_Cu.inp").read_text("latin-1")
+    line = next(line for line in text.splitlines() if line.startswith("po:"))
+    words = line.split()
+    words[4] = "1.2"
+    surface = cleed.InputFile(text.replace(line, " ".join(words)))
+    with pytest.warns(cleed.CleedWarning, match="only 1.20 A above the highest bulk atom.* Copy the upper bulk atoms .* 1.50 A or more"):
+        cleed.calculate(surface, bulk)
+
+
+@pytest.mark.parametrize("height, step, number", [(1.3, 0.05, 1), (1.45, 0.6, 0)])
+def test_search_close_to_the_bulk(height, step, number, bulk, tmp_path, monkeypatch):
+    """The program warns for each trial structure, the search only if the best one is too close to the bulk."""
+    messages = []
+    run = cleed.programs._run
+
+    def record_messages(*arguments, **options):
+        output, errors = run(*arguments, **options)
+        messages.extend(re.findall(r"lowest overlayer atom is only ([\d.]+) A above", errors))
+        return output, errors
+
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    surface = cleed.InputFile.read(NICU / "Ni111_Cu.inp")
+    surface.lines[:] = [line.replace("zr: 1.60", "zr: 0.50") for line in surface.lines]
+    atom = surface.atoms[-1]
+    surface.move(len(surface.atoms) - 1, atom.x, atom.y, height)
+    surface.write(tmp_path / "Ni111_Cu.inp")
+    monkeypatch.setattr("cleed.programs._run", record_messages)
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        result = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "12", "-d", str(step)])
+    assert len(messages) > 1  # several trial structures
+    texts = [str(item.message) for item in record if "lowest overlayer atom" in str(item.message)]
+    assert len(texts) == number
+    if number:
+        assert f"only {result.surface.atoms[-1].z:.2f} A above" in texts[0]
 
 
 def test_wrong_vibrations(bulk):

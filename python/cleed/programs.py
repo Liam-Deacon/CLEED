@@ -29,6 +29,7 @@ PROGRAMS = (
     "mkiv",
     "ftsmooth",
     "debye",
+    "patt",
     "caoi_leed",
     "caoi_rfac",
 )
@@ -123,15 +124,18 @@ def _run(command: Sequence[str], cwd: PathType | None = None, env: dict | None =
     return result.stdout, result.stderr
 
 
-def _warn(errors: str, shift: float | None = None) -> None:
+def _warn(errors: str, shift: float | None = None, border: float | None = None) -> None:
     """Pass the warnings of a program on, each of them once.
 
     Normal are lines for other programs in the input files, and tables of phase shifts without
     the highest l (like those of CLEED). ``crfac`` repeats its warnings for all energy shifts,
-    only those for ``shift`` matter.
+    only those for ``shift`` matter. A search tries many structures. Warnings that the lowest
+    atom of the overlayer is too close to the bulk only matter if the distance is ``border``,
+    that of the best structure.
     """
     normal = ("could not interpret line", "phase shifts missing in file")
     messages = {}
+    close, nearest = None, 0.006
     for line in errors.split("\n"):
         if not re.match(r" *\*+ warning ", line):
             continue
@@ -139,7 +143,15 @@ def _warn(errors: str, shift: float | None = None) -> None:
         with_shift = re.search(r"for shift ([-+.\d]+) eV", message)
         if any(text in message for text in normal) or (with_shift and float(with_shift[1]) != shift):
             continue
+        distance = re.search(r"the lowest overlayer atom is (?:only )?([\d.]+) A (above|below)", message)
+        if border is not None and distance:
+            difference = abs(float(distance[1]) * (1 if distance[2] == "above" else -1) - border)
+            if difference < nearest:  # the program prints two digits
+                close, nearest = message, difference
+            continue
         messages[message] = None
+    if close is not None:
+        messages[close] = None
     for message in messages:
         warnings.warn(message, CleedWarning, stacklevel=3)
 
@@ -299,5 +311,5 @@ def search(
     finally:
         with _lock:
             _running.discard(key)
-    _warn(errors)
+    _warn(errors, border=min(atom.z for atom in result.surface.atoms) - max(atom.z for atom in result.bulk.atoms))
     return result

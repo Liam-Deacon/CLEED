@@ -21,9 +21,6 @@ Changes:
 #include "leed.h"
 #include "leed_def.h"
 
-#ifndef MIN_DIST             /* should be defined in "leed_def.h" */
-#define MIN_DIST 2.0
-#endif
 
 #define LAT_TOLERANCE 0.001          /* in units of the lattice vectors */
 
@@ -107,9 +104,9 @@ int leed_leed_inp_bul_layer_sym(leed_cryst_t *par,
 
 
  NOTE:
- The function cannot handle the case when all layer distances are smaller
- than MIN_DIST. In this case the bulk must be modelled as one composite 
- layer.
+ Atoms are in the same layer if their distance is less than the value of
+ leed_inp_bul_layer_dist(). The function cannot handle the case when all layer
+ distances are smaller than MIN_DIST.
  
 *************************************************************************/
 {
@@ -132,11 +129,12 @@ int *no_of_atoms;        /* intermediate storage for number of atoms in layer */
 
 real faux;
 real vaux[4];
+real min_dist;           /* atoms with a smaller distance are in one layer */
 
-
+ min_dist = leed_inp_bul_layer_dist(atom_list, par->natoms, a3[3]);
 #ifdef CONTROL
- fprintf(STDCTR,"(leed_leed_inp_bul_layer_sym): entering leed_leed_inp_bul_layer_sym MIN_DIST= %.3f\n", 
-         MIN_DIST*BOHR);
+ fprintf(STDCTR,"(leed_leed_inp_bul_layer_sym): entering leed_leed_inp_bul_layer_sym min_dist= %.3f\n", 
+         min_dist*BOHR);
 #endif
 /************************************************************************
   predefine some often used variables
@@ -200,8 +198,7 @@ real vaux[4];
    R_fabs(atom_list[(i_atoms - 1)].pos[3]+vaux[3]-atom_list[i_atoms].pos[3])*BOHR);
 #endif
 
-  if( R_fabs(atom_list[i_atoms-1].pos[3]+vaux[3] - atom_list[i_atoms].pos[3]) 
-        > MIN_DIST )
+  if( leed_inp_is_split(atom_list[i_atoms-1].pos[3]+vaux[3] - atom_list[i_atoms].pos[3], min_dist) )
   {
 /*********************************************************************
    New layer:
@@ -321,7 +318,7 @@ real vaux[4];
  TEST the DISTANCE between the last atom of unit cell and
  the first atom of the next unit cell
 *************************************************************************/
- if( R_fabs( *(vec + 4*i_layer + 3) ) < MIN_DIST )
+ if( ! leed_inp_is_split(*(vec + 4*i_layer + 3), min_dist) )
  {
    if(i_layer == 0)
    {
@@ -405,14 +402,14 @@ real vaux[4];
      end_per = 1;
 
    } /* else (i_layer != 0) */
- } /* if < MIN_DIST */
+ } /* if < min_dist */
 
  else /** means that all distances are o.k. **/
  {
    /*** update start of periodic stacking ***/
    end_per = 0;
 
- }  /* else (> MIN_DIST) */
+ }  /* else (> min_dist) */
 
 /****** update several parameters ******/
  par->natoms = n_atoms;

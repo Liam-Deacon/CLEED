@@ -66,7 +66,8 @@ struct spot *mem4spots(
 
 /* changed ..... */
    *spot_max = 1000;
-   mem_size = *spot_max * sizeof( struct spot );
+   /* calcspotpos writes one more before it notices that there are too many */
+   mem_size = (*spot_max + 1) * sizeof( struct spot );
    if ( (spot = (struct spot *) malloc( mem_size ) ) == NULL )
       ERR_EXIT(mem4spots : Not enough memory for spot structure array);
    return(spot);
