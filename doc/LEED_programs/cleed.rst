@@ -45,9 +45,8 @@ The input information required from the user is kept to a minimum; the
 program creates most of its parameters from the geometry input provided in
 the input files (:code:`*.bul` & :code:`*.inp`). The distribution of atoms
 over different layers is performed by the program based on the atom
-coordinates and the minimum possible vertical distance (:code:`MIN_DIST` = 1.5
-bohr = 0.79 Å) between two layers: atoms which are closer in height are put into
-one composite layer. The list of beams (length of
+coordinates: atoms whose heights differ by less than 1.5 Å are put into
+one composite layer, see :ref:`close_layers`. The list of beams (length of
 vectors in plane wave representation) is created on the basis of the final
 energy and the minimum distance between the layers.
 
@@ -84,8 +83,8 @@ cleed_nsym
 
 The non-symmetrised version :code:`cleed_nsym` does not have these restrictions.
 It is more flexible and can treat most cases of surface geometries, provided
-there is at least one bulk inter-layer distance greater than :code:`MIN_DIST` =
-0.79 Å. This mode is also available via :code:`cleed --nsym`.
+there is at least one bulk inter-layer distance greater than 0.79 Å (:code:`MIN_DIST`
+in :file:`leed_def.h`). This mode is also available via :code:`cleed --nsym`.
 
 Both programs can use the same input files. :code:`cleed_sym` needs the additional
 lines ``sr:`` or ``sm:``, for which :code:`cleed_nsym` prints a warning ("could not
