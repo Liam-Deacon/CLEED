@@ -795,8 +795,10 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
 /* 
    Check the angle between a1 and a2 (1: must be >= pi/2, i.e. a1*a2 < 0).
    if not: take a1 and -a2 as basic vectors and modify transformation matrix.
+   A right angle may be a little smaller: it is written with some digits only. Otherwise the
+   names of the beams would depend on the last digit.
 */
- if( (a1[1] * a2[1] + a1[2] * a2[2]) > 0.0)
+ if( (a1[1] * a2[1] + a1[2] * a2[2]) > ANGLE_TOLERANCE * R_hypot(a1[1], a1[2]) * R_hypot(a2[1], a2[2]) )
  {
    for(i=0; i<3; i++) a2[i] = - a2[i];
    bulk_par->m_trans[2] = - bulk_par->m_trans[2];
