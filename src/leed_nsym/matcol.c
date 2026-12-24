@@ -23,8 +23,7 @@
  *
  * @param[in,out] col  Matrix for the result, or NULL. It must not be the same as
  *                     @p M.
- * @param[in] M        Matrix (can be diagonal). A matrix with only one element
- *                     (MAT_SCALAR) is an error.
+ * @param[in] M        Matrix (can be diagonal, or have only one element).
  * @param[in] col_num  Number of the column, from 1 to M->cols.
  *
  * @return Column with M->rows rows. It is not necessarily equal to the first
@@ -73,7 +72,8 @@ real *ptr_r, *ptr_M, *ptr_end;
 
  col = matalloc(col, M->rows, 1, M->num_type);
 
- if ( (M->mat_type == MAT_NORMAL) || (M->mat_type == MAT_SQUARE) )
+ if ( (M->mat_type == MAT_NORMAL) || (M->mat_type == MAT_SQUARE) ||
+      (M->mat_type == MAT_SCALAR) )                            /* one beam */
  {
    switch(M->num_type)
    {

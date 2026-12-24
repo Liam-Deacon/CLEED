@@ -194,9 +194,9 @@ static mat result_with_guard(int rows, int cols, int num_type)
 /* Rows and columns of real, complex and diagonal matrices */
 static int rows_and_columns(void)
 {
-    const int kinds[][3] = {{3, 5, 0}, {4, 4, 0}, {1, 4, 0}, {4, 1, 0}, {4, 4, MAT_DIAG}};
+    const int kinds[][3] = {{3, 5, 0}, {4, 4, 0}, {1, 4, 0}, {4, 1, 0}, {1, 1, 0}, {4, 4, MAT_DIAG}};
     int failed = 0;
-    for (int kind = 0; kind < 5; kind++)
+    for (int kind = 0; kind < 6; kind++)
         for (int complex = 0; complex < 2; complex++) {
             const int rows = kinds[kind][0], cols = kinds[kind][1], diagonal = kinds[kind][2] != 0;
             const int type = complex ? NUM_COMPLEX : NUM_REAL;
@@ -232,9 +232,10 @@ static int rows_and_columns(void)
 static int product_with_number(void)
 {
     int failed = 0;
-    for (int variant = 0; variant < 16; variant++) {
+    for (int variant = 0; variant < 24; variant++) {
         const int complex = variant & 1, diagonal = variant & 2, in_place = variant & 4;
-        const double re = -1.5, im = (variant & 8) ? 0.75 : 0.;
+        const int small = variant >= 16;      /* a small imaginary part must not be left out */
+        const double re = small ? 0. : -1.5, im = small ? 1.e-20 : (variant & 8) ? 0.75 : 0.;
         const int n = diagonal ? 4 : 12;
         mat m = matalloc(NULL, diagonal ? 4 : 3, 4, (diagonal ? MAT_DIAG : 0) | (complex ? NUM_COMPLEX : NUM_REAL));
         mat copy, r;
@@ -251,7 +252,7 @@ static int product_with_number(void)
             if (complex || im != 0.) wrong += fabs(r->iel[i] - (x * im + y * re));
         }
         wrong += (r->num_type != ((complex || im != 0.) ? NUM_COMPLEX : NUM_REAL));
-        failed += check("product with a number", variant, n, 4, wrong, 1.e-13);
+        failed += check("product with a number", variant, n, 4, wrong, small ? 1.e-33 : 1.e-13);
         if (!in_place) matfree(r);
         matfree(m);
         matfree(copy);
