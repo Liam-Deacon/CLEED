@@ -4,30 +4,37 @@
   Product of complex matrices with a BLAS library, for example Accelerate or
   OpenBLAS. Only used with the CMake option WITH_BLAS.
 
+  This is the C interface (CBLAS). The one of Fortran (dgemm_) has two more
+  arguments in some libraries, the lengths of the strings. WebAssembly stops if
+  the arguments of a call and of the function are not the same.
+
   Matrices are still inverted by mat_inverse (matlu.c). It selects the pivots
   with the size of the rows, LAPACK does not and fails for some matrices without
   a message.
 *********************************************************************/
-#ifndef _WIN32
+#if ! defined(_WIN32) && ! defined(__EMSCRIPTEN__)
+#define FIND_BLAS_FUNCTIONS
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE                       /* RTLD_DEFAULT */
 #endif
 #include <dlfcn.h>
 #endif
-#include <stddef.h>
 #include <stdlib.h>
 
 #include "matblas.h"
 
-/* The last two arguments are the lengths of the strings, for Fortran. */
-void dgemm_(const char *, const char *, const int *, const int *, const int *,
-            const double *, const double *, const int *, const double *, const int *,
-            const double *, double *, const int *, size_t, size_t);
+/* The name of the header depends on the library, the function does not. */
+enum { ROW_MAJOR = 101, NO_TRANS = 111 };                  /* values of CBLAS */
+void cblas_dgemm(int, int, int, int, int, int, double, const double *, int,
+                 const double *, int, double, double *, int);
 
 int mat_blas_one_thread(void)
 {
  int found = 0;
-#ifndef _WIN32
+#if defined(__EMSCRIPTEN__) && ! defined(__EMSCRIPTEN_PTHREADS__)
+ found = 1;                                      /* there are no other threads */
+#endif
+#ifdef FIND_BLAS_FUNCTIONS
  /* The library is known only at run time (for example libblas.so on Debian), and
     both can be loaded. */
  union { void *address; int (*set)(unsigned int); } accelerate;
@@ -51,16 +58,13 @@ int mat_blas_one_thread(void)
 void mat_blas_product(real *c_r, real *c_i, const real *a_r, const real *a_i,
                       const real *b_r, const real *b_i, int rows, int len, int cols)
 {
- const double zero = 0., one = 1., minus = -1.;
+#define DGEMM(f, a, b, c_f, c) \
+ cblas_dgemm(ROW_MAJOR, NO_TRANS, NO_TRANS, rows, cols, len, f, a, len, b, cols, \
+             c_f, c, cols)
 
-/* The library expects matrices which are stored by columns. It sees the
-   transposed matrices: C^T = B^T * A^T. */
-#define DGEMM(f, b, a, c_f, c) \
- dgemm_("N", "N", &cols, &rows, &len, f, b, &cols, a, &len, c_f, c, &cols, 1, 1)
-
- DGEMM(&one,   b_r, a_r, &zero, c_r);
- DGEMM(&minus, b_i, a_i, &one,  c_r);
- DGEMM(&one,   b_i, a_r, &zero, c_i);
- DGEMM(&one,   b_r, a_i, &one,  c_i);
+ DGEMM( 1., a_r, b_r, 0., c_r);
+ DGEMM(-1., a_i, b_i, 1., c_r);
+ DGEMM( 1., a_r, b_i, 0., c_i);
+ DGEMM( 1., a_i, b_r, 1., c_i);
 #undef DGEMM
 }
