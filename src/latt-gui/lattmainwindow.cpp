@@ -109,12 +109,11 @@ bool lattMainWindow::findLatt() {
     return !lattExePath.isEmpty();
 }
 
-/* Copy a result to its place. An existing file is only replaced if everything could be written. */
-static bool copyFile(const QString &from, const QString &to) {
+/* Write a copy. It only replaces an existing file when it is committed. */
+static bool writeCopy(const QString &from, QSaveFile &target) {
     QFile source(from);
-    QSaveFile target(to);
     return source.open(QIODevice::ReadOnly) && source.size() > 0 && target.open(QIODevice::WriteOnly)
-           && target.write(source.readAll()) == source.size() && target.commit();
+           && target.write(source.readAll()) == source.size() && target.flush();
 }
 
 int lattMainWindow::Go() {
@@ -126,6 +125,7 @@ int lattMainWindow::Go() {
     const QString output = lattui.lineOutput->text();
     QStringList args;
 
+    lattui.statusBar->clearMessage();       // it would cover the result
     lblResult->clear();
     lblResult->setToolTip(QString());
     if (output.isEmpty() || !QFileInfo(output).dir().exists()) {
@@ -202,7 +202,10 @@ int lattMainWindow::Go() {
                              .arg(reason.isEmpty() ? latt.errorString() : reason));
         return -3;
     }
-    if (!copyFile(result, output) || !copyFile(result + ".inf", output + ".inf")) {
+    // both files or none
+    QSaveFile atoms(output), information(output + ".inf");
+    if (!writeCopy(result, atoms) || !writeCopy(result + ".inf", information)
+        || !information.commit() || !atoms.commit()) {
         QMessageBox::warning(this, tr("Lattice GUI"), tr("The atoms could not be written to\n%1").arg(output));
         return -2;
     }

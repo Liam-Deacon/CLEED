@@ -13,6 +13,7 @@
  *                        <function of the main window> [text], for example loadFile a.patt
  *   GUI_TEST_FILE      file which is chosen in a dialog (optional)
  *   GUI_TEST_LABEL     text which is counted in the drawing (optional)
+ *   GUI_TEST_SPOT      position "x,y" in the drawing whose circles are counted (optional)
  *   GUI_TEST_PICTURE   beginning of the names of pictures of the windows, for the documentation
  *
  * The settings of the user are neither read nor changed.
@@ -106,6 +107,12 @@ static void step(const QString &command)
             action->trigger();
         else
             fail("no button " + value);
+    } else if (name == "set") {
+        set_field(value);
+    } else if (name == "impatient") {                   // press the button again, then close the window
+        auto *button = window->findChild<QAbstractButton *>(value);
+        QTimer::singleShot(500, button, SLOT(click()));
+        QTimer::singleShot(700, window, SLOT(close()));
     } else if (name == "picture") {
         print_file(value);
     } else if (name == "clipboard") {
@@ -121,6 +128,7 @@ static void step(const QString &command)
 static void inspect()
 {
     const QString label = qEnvironmentVariable("GUI_TEST_LABEL");
+    const QStringList spot = qEnvironmentVariable("GUI_TEST_SPOT", "0,0").split(',');
     const QString picture = qEnvironmentVariable("GUI_TEST_PICTURE");
     int number = 0;
 
@@ -131,12 +139,15 @@ static void inspect()
 
     for (QWidget *window : windows()) {
         long long items = 0;
-        int labels = 0;
+        int labels = 0, circles = 0;
         QString places;
         for (QGraphicsView *view : window->findChildren<QGraphicsView *>())
             for (QGraphicsItem *item : view->scene() ? view->scene()->items() : QList<QGraphicsItem *>()) {
                 const auto *text = qgraphicsitem_cast<QGraphicsTextItem *>(item);
                 ++items;
+                if (qgraphicsitem_cast<QGraphicsEllipseItem *>(item)
+                    && QLineF(item->sceneBoundingRect().center(), QPointF(spot[0].toDouble(), spot[1].toDouble())).length() < 1)
+                    ++circles;
                 if (text && text->toPlainText() == label) {
                     ++labels;
                     places += QString(" at %1 %2").arg(text->x() < 0 ? "left" : "right", text->y() < 0 ? "top" : "bottom");
@@ -148,9 +159,9 @@ static void inspect()
             for (const QLabel *text : bar->findChildren<QLabel *>())
                 status += text->text() + (text->width() < text->sizeHint().width() ? " (cut off)" : "");
         }
-        std::printf("window '%s', %lld items, %d labels '%s'%s, status '%s'\n",
+        std::printf("window '%s', %lld items, %d labels '%s'%s, status '%s', %d circles\n",
                     qPrintable(window->windowTitle()), items, labels, qPrintable(label), qPrintable(places),
-                    qPrintable(status));
+                    qPrintable(status), circles);
         if (!picture.isEmpty())
             window->grab().save(QString("%1_%2.png").arg(picture).arg(number++));
     }
