@@ -120,7 +120,7 @@ Search
 
    The program for the R factor in :ref:`csearch`: ``crfac`` or ``caoi_rfac``. The
    same rules as for :envvar:`CSEARCH_LEED` are valid. :ref:`csearch_rfactor` shows
-   how to use another R factor.
+   how to change the R factor.
 
 The following variables set the default of an option of :ref:`csearch`. The option
 has priority. A variable with a text or a number out of the range is ignored without a message, whereas

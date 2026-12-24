@@ -329,7 +329,11 @@ int main(int argc, char *argv[])
       search_info();
       exit(0);
     }
-  
+
+    #ifdef ERROR
+    fprintf(STDERR, "*** error (SEARCH): unknown option \"%s\", see csearch -h\n", argv[i_arg]);
+    #endif
+    exit(1);
   }  /* for i_arg */
 
 /*********************************************************************
@@ -404,13 +408,13 @@ int main(int argc, char *argv[])
     if(!sr_search->z_only)
     {
       fprintf(log_stream,"x_par:\t");
-      for(i_par = 1; i_par <= sr_search->n_par; i_par ++)
+      for(i_par = 1; i_par <= sr_search->n_par_geo; i_par ++)
       { 
         fprintf(log_stream,"%.3f ", 
                 (sr_atoms+i_atoms)->x_par[i_par]); 
       }
       fprintf(log_stream,"\ny_par:\t");
-      for(i_par = 1; i_par <= sr_search->n_par; i_par ++)
+      for(i_par = 1; i_par <= sr_search->n_par_geo; i_par ++)
       { 
         fprintf(log_stream,"%.3f ", 
                (sr_atoms+i_atoms)->y_par[i_par]); 
@@ -418,7 +422,7 @@ int main(int argc, char *argv[])
       fprintf(log_stream,"\n");
     }
     fprintf(log_stream,"z_par:\t");
-    for(i_par = 1; i_par <= sr_search->n_par; i_par ++)
+    for(i_par = 1; i_par <= sr_search->n_par_geo; i_par ++)
     { 
       fprintf(log_stream,"%.3f ", 
               (sr_atoms+i_atoms)->z_par[i_par]); 
@@ -449,7 +453,27 @@ int main(int argc, char *argv[])
     #endif
     exit(1);
   }
-  
+
+/***********************************************************************
+  sr_evalrf does not calculate structures with a penalty above 1, except
+  the first two. If the best structure is one of these, there was no search.
+***********************************************************************/
+
+  if (sr_search->rgeo_min > 1.)
+  {
+    log_stream = fopen(log_file, "a");
+    if (log_stream == NULL) { OPEN_ERROR(log_file); }
+    fprintf(log_stream, "\n=> No useful result: the best structure is far outside of the limits zr and rm\n");
+    fclose(log_stream);
+    #ifdef ERROR
+    fprintf(STDERR,
+           "*** error (SEARCH): the best structure is far outside of the limits (penalty rg = %.4f). "
+           "Check \"zr:\", \"rm:\" and the start positions in \"%s\"\n",
+           sr_search->rgeo_min, inp_file);
+    #endif
+    exit(1);
+  }
+
   return 0;
   
 }  /* end of main */

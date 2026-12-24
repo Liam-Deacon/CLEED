@@ -44,6 +44,8 @@ extern "C" {
 /** @name Optimisers (derivative-free) */
 ///@{
 
+#define SR_AMOEBA_MAX_EVALS (-2)
+
 /**
  * @brief Nelder–Mead downhill simplex minimiser.
  *
@@ -53,7 +55,8 @@ extern "C" {
  * @param ftol Termination tolerance (absolute difference between best/worst).
  * @param funk Objective function.
  * @param nfunk In/out evaluation counter (legacy API).
- * @return 0 on success, non-zero on failure.
+ * @return 0 on success, SR_AMOEBA_MAX_EVALS if it has stopped at the largest number of evaluations,
+ *         -1 on failure.
  */
 int sr_amoeba(real **p, real *y, int ndim, real ftol,
               real (*funk)(const real *), int *nfunk);

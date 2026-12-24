@@ -61,7 +61,7 @@ Additional parameters:
 ``zr: f f``
   Z-range. The atoms are forced to stay within this range of z coordinates. If an atom
   exceeds this range, an additional number is added to the actual R factor in order to
-  repel the search from this un-physical geometry.
+  repel the search from this un-physical geometry. The line is mandatory.
 
 ``sz: n``
   Variation of vertical parameters (1) or vertical and lateral parameters (0) in agreement

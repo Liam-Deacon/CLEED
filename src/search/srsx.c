@@ -28,6 +28,7 @@ GH/29.12.95 - insert dpos in parameter list: initial displacement
 #include <string.h>
 
 #include "search.h"
+#include "search_optimizer.h"
 #include "sr_alloc.h"
 #include "sr_simplex.h"
 #include "sr_vertex_stats.h"
@@ -128,9 +129,12 @@ void sr_sx(int ndim, real dpos, const char *bak_file, const char *log_file)
   fprintf(log_stream, "=> Start search (abs. tolerance = %.3e)\n", R_TOLERANCE);
   fclose(log_stream);
 
-  if (sr_amoeba(b.p, b.y, ndim, R_TOLERANCE, sr_evalrf, &nfunc) != 0)
+  const int rc = sr_amoeba(b.p, b.y, ndim, R_TOLERANCE, sr_evalrf, &nfunc);
+  if (rc != 0 && rc != SR_AMOEBA_MAX_EVALS)
   {
+    sr_simplex_buffers_free(&b);
     fprintf(STDERR, "*** error (sr_sx): simplex minimiser failed\n");
+    exit(1);
   }
 
   /***********************************************************************
@@ -142,6 +146,7 @@ void sr_sx(int ndim, real dpos, const char *bak_file, const char *log_file)
 #endif
 
   log_stream = sr_sx_open_log_append(log_file);
+  if (rc == SR_AMOEBA_MAX_EVALS) sr_optimizer_log_limit(log_stream, nfunc, nfunc);
   sr_sx_log_final_simplex(log_stream, &b, nfunc);
   fclose(log_stream);
 

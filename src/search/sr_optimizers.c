@@ -547,6 +547,13 @@ void sr_optimizer_log_results(FILE *log_stream, const char *name, int ndim,
   fprintf(log_stream, "rmin = %.6f\n", (double)best_val);
 }
 
+void sr_optimizer_log_limit(FILE *log_stream, int evals, int max_evals)
+{
+  if (!log_stream) return;
+  fprintf(log_stream, "\n=> The search has stopped at the largest number of %s\n",
+          evals >= max_evals ? "calculations (--max-evals)" : "iterations (--max-iters)");
+}
+
 uint64_t sr_optimizer_get_seed(void)
 {
   if (sa_idum < 0) {

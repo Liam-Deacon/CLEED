@@ -72,14 +72,13 @@ Where do I set ...?
      - :ref:`inp_search`
    * - 9
      - Type of the R factor
-     - ``crfac -r r1|r2|rb|rp|rs``, default ``rp``. :ref:`csearch` always asks for
-       ``rp``. A small script changes this.
+     - ``crfac -r r1|r2|rb|rp|rs``, default ``rp``. For a search: ``rft:`` in the :file:`*.inp` file.
      - :ref:`crfac_options`, :ref:`csearch_rfactor`
    * - 10
      - Energy shift between experiment and theory
      - ``crfac -s <first>,<last>,<step>`` in eV, default ``-10,10,0.5``.
-       :ref:`csearch` always uses ``-10,10,0.25``.
-     - :ref:`crfac_options`
+       For a search: ``rfr: <last>`` in the :file:`*.inp` file, default 10, always with the step 0.25.
+     - :ref:`crfac_options`, :ref:`csearch_rfactor`
    * - 11
      - Optical potential
      - For LEED: ``vr:`` (negative) and ``vi:`` (positive) in the bulk file, in eV.
@@ -236,9 +235,6 @@ not use them.
 
    * - Setting
      - What happens
-   * - ``rft:`` and ``rfr:`` in the :file:`*.inp` file
-     - :ref:`csearch` always uses the R factor ``rp`` and shifts from -10 to 10 eV.
-       See :ref:`csearch_rfactor`.
    * - ``sm:`` in the :file:`*.inp` file
      - Read by :ref:`csearch`, but mirror planes do not reduce the number of
        parameters.
