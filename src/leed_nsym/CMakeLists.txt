@@ -46,7 +46,7 @@ SET (MATOBJ
     ${cleed_nsym_SOURCE_DIR}/matarrfree.c
     ${cleed_nsym_SOURCE_DIR}/matcgau.c
     ${cleed_nsym_SOURCE_DIR}/matcheck.c
-    ${cleed_nsym_SOURCE_DIR}/matclu.c
+    ${cleed_nsym_SOURCE_DIR}/matlu.c
     ${cleed_nsym_SOURCE_DIR}/matcol.c
     ${cleed_nsym_SOURCE_DIR}/matconj.c
     ${cleed_nsym_SOURCE_DIR}/matcop.c
@@ -55,10 +55,10 @@ SET (MATOBJ
     ${cleed_nsym_SOURCE_DIR}/matfree.c
     ${cleed_nsym_SOURCE_DIR}/matins.c
     ${cleed_nsym_SOURCE_DIR}/matinv.c
+    ${cleed_nsym_SOURCE_DIR}/matrows.c
     ${cleed_nsym_SOURCE_DIR}/matmul.c
     ${cleed_nsym_SOURCE_DIR}/matnattovht.c
     ${cleed_nsym_SOURCE_DIR}/matread.c
-    ${cleed_nsym_SOURCE_DIR}/matrlu.c
     ${cleed_nsym_SOURCE_DIR}/matrow.c
     ${cleed_nsym_SOURCE_DIR}/matrm.c
     ${cleed_nsym_SOURCE_DIR}/matscal.c
@@ -93,8 +93,7 @@ SET (INPOBJSYM
     ${cleed_sym_SOURCE_DIR}/linprdbulsym.c  
     ${cleed_sym_SOURCE_DIR}/linprdovlsym.c  
     ${cleed_sym_SOURCE_DIR}/linpphase.c     
-    ${cleed_sym_SOURCE_DIR}/lwritepar.c     
-    ${cleed_sym_SOURCE_DIR}/lreadpar.c
+    ${cleed_sym_SOURCE_DIR}/lbulkmat.c
     ${cleed_sym_SOURCE_DIR}/lsymcheck.c
 )
 
@@ -173,6 +172,7 @@ SET (CPLOBJ ${cleed_nsym_SOURCE_DIR}/cribasfun.c)
 
 SET (PRGOBJ 
     ${cleed_nsym_SOURCE_DIR}/prgcheck.c 
+    ${cleed_nsym_SOURCE_DIR}/lenergies.c
     ${cleed_nsym_SOURCE_DIR}/lhelp.c
     ${cleed_nsym_SOURCE_DIR}/cleed_mode.c
 )
@@ -216,18 +216,10 @@ SET (SYMOBJ
 )
 
 # Specify list of sources for each target
-IF (WITH_OPENCL STREQUAL "ON")
-    SET (OPENCL_SRCS 
-        ${cleed_nsym_SOURCE_DIR}/err_code.c
-    )
-ELSE()
-    SET (OPENCL_SRCS "")
-ENDIF (WITH_OPENCL STREQUAL "ON")
 
 SET (leedlib_SRCS
     ${LEEDOBJ}
     ${SYMOBJ}
-    ${OPENCL_SRCS}
 )
 
 SET (cleed_nsym_SRCS cleed_nsym.c)
@@ -242,8 +234,18 @@ SET (cleed_SRCS
 ###############################################################################
 ADD_LIBRARY(leed SHARED ${leedlib_SRCS})
 ADD_LIBRARY(leedStatic STATIC ${leedlib_SRCS})
+FIND_PACKAGE(Threads REQUIRED)
+TARGET_LINK_LIBRARIES(leed Threads::Threads)
+TARGET_LINK_LIBRARIES(leedStatic Threads::Threads)
+IF (WITH_BLAS)
+    FOREACH (target leed leedStatic)
+        TARGET_SOURCES(${target} PRIVATE ${cleed_nsym_SOURCE_DIR}/matblas.c)
+        TARGET_COMPILE_DEFINITIONS(${target} PRIVATE USE_BLAS)
+        TARGET_LINK_LIBRARIES(${target} ${BLAS_LIBRARIES} ${CMAKE_DL_LIBS})
+    ENDFOREACH ()
+ENDIF ()
 
-IF (NOT WIN32)
+IF (NOT WIN32 AND NOT EMSCRIPTEN) # both libraries are static there
     SET_TARGET_PROPERTIES(leedStatic PROPERTIES OUTPUT_NAME leed)
 ENDIF()
 
@@ -270,10 +272,8 @@ ELSE (WIN32)
     
         IF(APPLE)
         
-            ADD_EXECUTABLE(cleed_nsym MACOSX_BUNDLE ${cleed_nsym_SRCS})
-            INSTALL(TARGETS cleed_nsym BUNDLE DESTINATION ../Applications)
-            ADD_EXECUTABLE(cleed MACOSX_BUNDLE ${cleed_SRCS})
-            INSTALL(TARGETS cleed BUNDLE DESTINATION ../Applications)
+            ADD_EXECUTABLE(cleed_nsym ${cleed_nsym_SRCS})
+            ADD_EXECUTABLE(cleed ${cleed_SRCS})
             
             TARGET_LINK_LIBRARIES(leed m)
             TARGET_LINK_LIBRARIES(leedStatic m)
@@ -300,25 +300,17 @@ ELSE()
     TARGET_LINK_LIBRARIES (cleed_nsym leed m)
     TARGET_LINK_LIBRARIES (cleed leed m)
 ENDIF()
-IF (WITH_OPENCL STREQUAL "ON")
-    TARGET_LINK_LIBRARIES(leed ${OPENCL_LIBRARIES})
-    TARGET_LINK_LIBRARIES(leedStatic ${OPENCL_LIBRARIES})
-    TARGET_LINK_LIBRARIES (cleed_nsym ${OPENCL_LIBRARIES})
-    TARGET_LINK_LIBRARIES (cleed ${OPENCL_LIBRARIES})
-ENDIF (WITH_OPENCL STREQUAL "ON")    
 
 
 IF (WIN32)
     INSTALL (TARGETS leed cleed_nsym cleed
         COMPONENT runtime
-        BUNDLE DESTINATION ../Applications
         RUNTIME DESTINATION bin 
         LIBRARY DESTINATION bin
     )
 ELSE (WIN32)
     INSTALL (TARGETS leed cleed_nsym cleed
         COMPONENT runtime
-        BUNDLE DESTINATION ../Applications
         RUNTIME DESTINATION bin 
         LIBRARY DESTINATION lib
     )

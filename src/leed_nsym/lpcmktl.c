@@ -169,7 +169,7 @@ leed_phs_t *ptr;
 
   dl(E) = dl(i) - (dl(i) - dl(i-1))/(E(i) - E(i-1)) * ((E(i) - E)
 *********************************************************/
-     for(i_eng = 0; ptr->energy[i_eng] < energy; i_eng ++)
+     for(i_eng = 1; ptr->energy[i_eng] < energy; i_eng ++)
        ;
      
      for(l = 0; l < l_set_1; l ++)

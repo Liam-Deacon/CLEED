@@ -223,6 +223,13 @@ static cleed_mode_t cleed_resolve_auto(const char *par_file,
                                        const char *bul_file)
 {
   int has_symmetry = 0;
+  int nsym_only = 0;
+
+  if ((cleed_detect_nsym_only_file(bul_file, &nsym_only) == 0 && nsym_only) ||
+      (cleed_detect_nsym_only_file(par_file, &nsym_only) == 0 && nsym_only))
+  {
+    return CLEED_MODE_NSYM;
+  }
 
   if (bul_file != NULL &&
       cleed_detect_symmetry_file(bul_file, &has_symmetry) == 0 &&

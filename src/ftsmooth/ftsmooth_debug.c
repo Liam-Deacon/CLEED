@@ -12,6 +12,7 @@ Changes:
 *********************************************************************/
 
 #include "ftsmooth.h"
+#include <string.h>
 
 #ifdef DEBUG
 /****************************************************************
@@ -67,7 +68,7 @@ void debug(char *debug_str, char *tag, int argc, char *argv[],
   if((strcmp(debug_str, "all")) || (strcmp(debug_str, "delete")))
     fprintf(stderr,"$> delete negative values = %i\n", *del_flag);
   
-  fprintf(stderr,"$> mode = %s\n", mode);
+  fprintf(stderr,"$> mode = %c\n", *mode);
   
   fprintf(stderr,"$> command line arguments:\n\n");
   
@@ -80,6 +81,5 @@ void debug(char *debug_str, char *tag, int argc, char *argv[],
   
   fprintf(stderr,"$>");
   free(debug_str);
-  exit(-1);
 }
 #endif

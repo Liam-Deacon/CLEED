@@ -61,22 +61,14 @@ jobs:
           mkdir -p _build/doxygen
           doxygen doxyfile.conf
 
-      - name: Cache Sphinx build output
-        uses: actions/cache@v4
-        id: sphinx-cache
-        with:
-          path: |
-            doc/_build/html
-            doc/_build/doctrees
-            doc/api/generated
-          key: sphinx-${{ runner.os }}-${{ hashFiles('doc/**/*.rst', 'doc/conf.py', 'src/**/*.h', 'src/**/*.c') }}
-          restore-keys: |
-            sphinx-${{ runner.os }}-
-
+      # No cache of Sphinx's own files: with -j its saved state multiplies from build to build (8 s became 43 min).
       - name: Build docs with Sphinx
         run: |
           make -C doc html SPHINXOPTS="--keep-going -n -W -j auto"
           touch doc/_build/html/.nojekyll
+
+      - name: Interactive figure in a browser
+        run: python doc/tools/test_interactive.py
 
       - name: Upload Pages artifact
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'

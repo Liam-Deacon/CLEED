@@ -114,14 +114,14 @@ mat Jl;                        /* Bessel function */
 
 /******************************************* 
   Calculate often used values:
-   alpha_4e = 4 * 1/6 sigma_r * E = 4* 1/6 * 2<(dr)^2>(T) * E;
+   alpha_4e = 4 * a * E = 4 * 1/6 <(dr)^2>(T) * E;
    i^l3 * Jl3(-i*alpha_4e);
 *******************************************/
 
-/* changed GH/19.09.00 from
+/* This gives exp( -1/2 <((k' - k) dr)^2> ) for each scattering angle
+   (tests/test_leed_single_scattering.c). From GH/19.09.00 to 2026 the factor was
+   8./6., as if dr2 were half of the mean square displacement. */
  alpha_4e = 4./6. * dr2 * energy;
-*/
- alpha_4e = 8./6. * dr2 * energy;
 
  Jl = c_bess(Jl, 0., -alpha_4e, l_max_t+l_max_0);
 

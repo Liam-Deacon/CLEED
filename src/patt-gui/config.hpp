@@ -20,6 +20,7 @@
 
 #define LINE_WIDTH 2.
 #define MAX_RADIUS 200.
+#define MAX_SPOTS  10000.
 
 #define MAX_INPUT_FILES 6
 
@@ -59,13 +60,6 @@
 #define NUM_COLOURS 30
 #define NUM_GREYS 9
 #define NUM_SUBS 54
-
-/* image formats */
-#define FMT_BMP 0
-#define FMT_JPG 1
-#define FMT_PNG 2
-#define FMT_PDF 3
-#define FMT_SVG 4
 
 
 #endif // CONFIG_HPP

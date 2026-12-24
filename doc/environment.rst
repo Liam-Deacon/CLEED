@@ -4,109 +4,228 @@
 Environment Variables
 *********************
 
-This page defines the environment variables referenced throughout the manual.
+This page lists all environment variables which are read by the programs of CLEED.
+Set them before the program is started::
 
-.. envvar:: CLEED_HOME
+    export CLEED_PHASE=$HOME/cleed/phase        # sh, bash, zsh
+    setenv CLEED_PHASE $HOME/cleed/phase        # csh, tcsh
+    set CLEED_PHASE=C:\cleed\phase              # Windows, this window only
 
-   Parent directory of the CLEED distribution.
+.. list-table:: Overview
+   :header-rows: 1
+   :widths: 26 26 24 24
 
-.. envvar:: CLEED_SYM
+   * - Variable
+     - Read by
+     - Default
+     - Option with priority
+   * - :envvar:`CLEED_PHASE`
+     - ``cleed``, ``cleed_sym``, ``cleed_nsym``
+     - none, mandatory except for names with a full path
+     - none
+   * - :envvar:`CLEED_THREADS`
+     - ``cleed``, ``cleed_sym``, ``cleed_nsym``
+     - 1
+     - none
+   * - :envvar:`CLEED_SYM`
+     - ``cleed``
+     - ``auto``
+     - ``--auto``, ``--sym``, ``--nsym``
+   * - :envvar:`CSEARCH_LEED`
+     - ``csearch``
+     - none, mandatory
+     - none
+   * - :envvar:`CSEARCH_RFAC`
+     - ``csearch``
+     - none, mandatory
+     - none
+   * - ``CSEARCH_MAX_...``, ``CSEARCH_SEED``, ``CSEARCH_PSO_...``,
+       ``CSEARCH_DE_...``
+     - ``csearch``
+     - see :ref:`below <environment_search>`
+     - option of the same name
+   * - :envvar:`CAOI_LEED`
+     - ``caoi_leed``
+     - none, mandatory
+     - none
+   * - :envvar:`CAOI_RFAC`
+     - ``caoi_rfac``
+     - none, mandatory
+     - none
+   * - :envvar:`RF_HELP_FILE`
+     - ``crfac``
+     - built-in help
+     - none
+   * - :envvar:`CLEED_HOME`
+     - ``set_env`` scripts
+     - set by the scripts
+     - none
 
-   Controls the symmetry mode used by :ref:`cleed`. Accepted values are
-   ``auto``, ``yes``, ``no``, ``true``, ``false``, ``1``, and ``0``.
-   Command-line flags (``--auto``, ``--sym``, ``--nsym``) override this variable.
+``csearch``, ``caoi_leed`` and ``caoi_rfac`` give all variables on to the programs
+which they start. So :envvar:`CLEED_THREADS` and :envvar:`CLEED_PHASE` also work
+within a search.
 
-.. envvar:: PATH
-
-   System search path used to locate executables.
+LEED calculation
+================
 
 .. envvar:: CLEED_PHASE
 
-   Directory containing phase shift input files (often `phase/`).
+   Directory of the :ref:`phase shift files <phase_shift_file>`. The atom name
+   ``Ni_BVH`` in an input file stands for the file
+   :file:`$CLEED_PHASE/Ni_BVH.phs`. The variable is not needed if all names in the
+   input files are full paths (they start with ``/``). Otherwise the program stops:
+   "environment variable CLEED_PHASE not defined".
+
+   The files of CLEED are in :file:`data/phase` of the source.
+
+.. envvar:: CLEED_THREADS
+
+   Number of energies which are calculated at the same time, an integer from 1 to
+   256. The default is 1. Other values are an error. The results do not depend on
+   the number of threads.
+
+   Each thread needs its own memory. ``cleed_sym`` uses one thread only if the
+   bulk matrices are read or written (``-r`` or ``-w``).
+
+   The library for matrices (BLAS) may start threads of its own. CLEED limits it to
+   one thread if this is possible. If not, there is a warning. In this case also
+   set ``OPENBLAS_NUM_THREADS=1``, ``OMP_NUM_THREADS=1`` or
+   ``VECLIB_MAXIMUM_THREADS=1``, depending on the library.
+
+.. envvar:: CLEED_SYM
+
+   Mode of :ref:`cleed`. The values are ``auto`` (default), ``yes``, ``true`` or
+   ``1`` for the symmetrised program, and ``no``, ``false`` or ``0`` for the
+   program without symmetry. Capital letters are allowed. Another value is an error.
+
+   The options ``--auto``, ``--sym`` and ``--nsym`` have priority over this
+   variable. ``cleed_sym`` and ``cleed_nsym`` do not read it.
+
+.. _environment_search:
+
+Search
+======
 
 .. envvar:: CSEARCH_LEED
 
-   Path to the LEED-IV program executable used by :ref:`csearch` (commonly
-   :ref:`cleed` or :ref:`cleed_nsym`).
+   The program for the LEED calculations in :ref:`csearch`: ``cleed``,
+   ``cleed_nsym``, ``cleed_sym`` or ``caoi_leed``. The name is enough if the
+   program is found in :envvar:`PATH`. Otherwise give the full path.
+
+   Options are not possible here: ``CSEARCH_LEED="cleed --nsym"`` fails with
+   "command not found". Use the program ``cleed_nsym`` or the variable
+   :envvar:`CLEED_SYM` instead.
 
 .. envvar:: CSEARCH_RFAC
 
-   Path to the R-factor executable used by :ref:`csearch` (commonly
-   :ref:`crfac`).
+   The program for the R factor in :ref:`csearch`: ``crfac`` or ``caoi_rfac``. The
+   same rules as for :envvar:`CSEARCH_LEED` are valid. :ref:`csearch_rfactor` shows
+   how to use another R factor.
+
+The following variables set the default of an option of :ref:`csearch`. The option
+has priority. A variable with a text or a number out of the range is ignored without a message, whereas
+this is an error for an option. Text behind a number is not noticed: ``5abc`` is read as 5.
 
 .. envvar:: CSEARCH_MAX_EVALS
 
-   Optional evaluation budget for :ref:`csearch` (same as ``--max-evals``).
+   Same as ``--max-evals``. Integer greater than 0. Default: 2000 for simplex,
+   particle swarm and differential evolution. Not used by the other methods.
 
 .. envvar:: CSEARCH_MAX_ITERS
 
-   Optional iteration budget for :ref:`csearch` (same as ``--max-iters``).
+   Same as ``--max-iters``. Integer greater than 0. Default: 100 for Powell, 200 for
+   simulated annealing (at each temperature), particle swarm and differential
+   evolution. Not used by simplex.
 
 .. envvar:: CSEARCH_SEED
 
-   Optional deterministic seed for stochastic optimizers (same as ``--seed``).
-
-   Seeds are parsed as unsigned 64-bit integers. A value of 0 uses the built-in
-   default seed for the annealing RNG.
+   Same as ``--seed``. Unsigned 64-bit integer. The value 0 stands for the built-in
+   seed, which is also the default. The same seed gives the same search.
 
 .. envvar:: CSEARCH_PSO_SWARM
 
-   Optional PSO swarm size (same as ``--pso-swarm``).
+   Same as ``--pso-swarm``. Integer greater than 0. Default: 10 times the number of
+   parameters.
 
 .. envvar:: CSEARCH_PSO_INERTIA
 
-   Optional PSO inertia weight (same as ``--pso-inertia``).
+   Same as ``--pso-inertia``. Greater than 0, default 0.729.
 
 .. envvar:: CSEARCH_PSO_C1
 
-   Optional PSO cognitive coefficient (same as ``--pso-c1``).
+   Same as ``--pso-c1``. Greater than 0, default 1.49445.
 
 .. envvar:: CSEARCH_PSO_C2
 
-   Optional PSO social coefficient (same as ``--pso-c2``).
+   Same as ``--pso-c2``. Greater than 0, default 1.49445.
 
 .. envvar:: CSEARCH_PSO_VMAX
 
-   Optional PSO velocity clamp (same as ``--pso-vmax``).
+   Same as ``--pso-vmax``. Greater than 0, in Å. Default: the value of ``-d``.
 
 .. envvar:: CSEARCH_DE_POP
 
-   Optional DE population size (same as ``--de-pop``).
+   Same as ``--de-pop``. Integer, at least 4, with less the program stops. Default: 10 times the number of
+   parameters, at least 20.
 
 .. envvar:: CSEARCH_DE_WEIGHT
 
-   Optional DE mutation weight factor (same as ``--de-weight``).
+   Same as ``--de-weight``. Greater than 0, default 0.8. Values above 2 are set to 2.
 
 .. envvar:: CSEARCH_DE_CR
 
-   Optional DE crossover probability (same as ``--de-cr``).
+   Same as ``--de-cr``. Greater than 0, default 0.9. Values above 1 are set to 1.
 
 .. envvar:: CSEARCH_DE_SPAN
 
-   Optional DE initial parameter span (same as ``--de-span``).
+   Same as ``--de-span``. Greater than 0, in Å. Default: the value of ``-d``.
 
-.. envvar:: RF_HELP_FILE
-
-   Path to a help file shown when :ref:`crfac` is invoked with ``-h``.
+Several angles of incidence
+===========================
 
 .. envvar:: CAOI_LEED
 
-   Path to the LEED-IV executable used by the angle-of-incidence workflow (if
-   configured).
+   The program which is started by :ref:`caoi_leed` for each angle, for example
+   ``cleed_nsym``. If it is not set, each call fails with "(null): command not
+   found". The exit status of ``caoi_leed`` is 0 if there are results of an earlier run.
 
 .. envvar:: CAOI_RFAC
 
-   Path to the R-factor executable used by the angle-of-incidence workflow (if
-   configured).
+   The program which is started by :ref:`caoi_rfac` for each angle, usually
+   ``crfac``. If it is not set, the result is a meaningless number.
+
+Other variables
+===============
+
+.. envvar:: RF_HELP_FILE
+
+   Path of a text file for ``crfac -h``. At present the file is read, but not
+   shown: the help is empty if the variable is the name of a file which can be read.
+   Do not set it.
+
+.. envvar:: CLEED_HOME
+
+   Parent directory of the CLEED distribution. It is used by the ``set_env``
+   scripts only. The compiled programs do not read it.
+
+.. envvar:: PATH
+
+   Search path of the system for programs.
 
 .. envvar:: PHASESHIFTS_LEED
 
-   Path to the LEED executable used by the phase shifts tooling (if configured).
+   Path of the LEED program which is started by the ``phsh.py`` script, see
+   :ref:`phsh`. It belongs to the separate package ``phaseshifts``; no program of CLEED
+   reads it. Old documents contain the wrong spellings ``PHASESHIFT_LEED`` and ``PHASHSHIFTS_LEED``.
 
-.. envvar:: PHASESHIFT_LEED
+Example
+=======
 
-   Path to the LEED executable invoked by the ``phsh.py`` script (if configured).
+A search with four threads, without symmetry::
 
-.. envvar:: PHASHSHIFTS_LEED
-
-   Legacy/typo variant retained for compatibility in older documentation.
+    export CLEED_PHASE=$PWD/data/phase
+    export CLEED_THREADS=4
+    export CSEARCH_LEED=cleed_nsym
+    export CSEARCH_RFAC=crfac
+    cd examples/models/nicu
+    csearch -i Ni111_Cu.inp -d 0.05

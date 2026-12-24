@@ -100,23 +100,31 @@ efficient for deep bulk penetration.
 ----------------------------------------
 
 Thermal vibrations of surface atoms reduce diffraction intensities through the
-Debye-Waller factor. For isotropic vibrations, the effective phase shift becomes:
+Debye-Waller factor. For isotropic vibrations, the amplitude for scattering from the
+direction :math:`\mathbf{k}` to :math:`\mathbf{k}'` becomes:
 
 .. math::
 
-   t_l^{\text{eff}} = t_l \exp\left(-\frac{1}{2}k^2\langle u^2 \rangle\right)
+   f_T(\mathbf{k}', \mathbf{k}) = f_0(\mathbf{k}', \mathbf{k})
+   \exp\left(-\frac{1}{6}|\mathbf{k}' - \mathbf{k}|^2\langle r^2 \rangle\right)
    \tag{3.6}
 
-where :math:`\langle u^2 \rangle` is the mean-square vibrational amplitude, related
-to the Debye temperature :math:`\Theta_D` and sample temperature :math:`T` by:
+where :math:`\langle r^2 \rangle = \langle x^2 \rangle + \langle y^2 \rangle +
+\langle z^2 \rangle` is the mean square displacement. The factor depends on the
+scattering angle, so each temperature dependent phase shift contains contributions of
+several angular momenta. The displacement is related to the Debye temperature
+:math:`\Theta_D` and sample temperature :math:`T` by:
 
 .. math::
 
-   \langle u^2 \rangle = \frac{9\hbar^2 T}{m k_B \Theta_D^2}
+   \langle r^2 \rangle = \frac{9\hbar^2}{m k_B \Theta_D}
+   \left[\frac{1}{4} + \left(\frac{T}{\Theta_D}\right)^2
+   \int_0^{\Theta_D/T} \frac{x}{e^x - 1}\, dx \right]
+   \approx \frac{9\hbar^2 T}{m k_B \Theta_D^2} \quad (T \gg \Theta_D)
    \tag{3.7}
 
 CLEED supports input of thermal vibrations via Debye temperatures or direct
-specification of RMS displacements (see ``dr1``, ``dr3``, ``dtm`` keywords in
+specification of RMS displacements (see ``dr1``, ``dr3``, ``dmt`` keywords in
 :doc:`ch08-input-files`).
 
 3.7 Convergence Considerations

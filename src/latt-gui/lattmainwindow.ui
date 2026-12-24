@@ -310,9 +310,9 @@
     <widget class="QCheckBox" name="checkBox_UseInputFile">
      <property name="geometry">
       <rect>
-       <x>20</x>
+       <x>6</x>
        <y>20</y>
-       <width>81</width>
+       <width>98</width>
        <height>17</height>
       </rect>
      </property>
@@ -323,7 +323,7 @@
       <string>Allows more complex structures...</string>
      </property>
      <property name="text">
-      <string>Use input file</string>
+      <string>Input file</string>
      </property>
     </widget>
     <widget class="QLineEdit" name="lineModel">
@@ -339,9 +339,9 @@
     <widget class="QLabel" name="lblModelName">
      <property name="geometry">
       <rect>
-       <x>20</x>
+       <x>8</x>
        <y>40</y>
-       <width>31</width>
+       <width>50</width>
        <height>16</height>
       </rect>
      </property>
@@ -368,9 +368,9 @@
     <widget class="QLabel" name="lblInput">
      <property name="geometry">
       <rect>
-       <x>20</x>
+       <x>8</x>
        <y>70</y>
-       <width>31</width>
+       <width>50</width>
        <height>16</height>
       </rect>
      </property>
@@ -455,9 +455,9 @@
     <widget class="QLabel" name="lblOutput">
      <property name="geometry">
       <rect>
-       <x>20</x>
+       <x>8</x>
        <y>100</y>
-       <width>41</width>
+       <width>50</width>
        <height>16</height>
       </rect>
      </property>
@@ -468,14 +468,14 @@
     <widget class="QCheckBox" name="checkBox_Advanced">
      <property name="geometry">
       <rect>
-       <x>110</x>
+       <x>104</x>
        <y>20</y>
-       <width>101</width>
+       <width>116</width>
        <height>17</height>
       </rect>
      </property>
      <property name="text">
-      <string>Advanced output</string>
+      <string>Jmol script</string>
      </property>
     </widget>
     <widget class="QPushButton" name="btn_inpAdvanced">
@@ -488,10 +488,10 @@
       </rect>
      </property>
      <property name="toolTip">
-      <string>Manage output...</string>
+      <string>Choose the program latt...</string>
      </property>
      <property name="statusTip">
-      <string>Advanced output options</string>
+      <string>Choose the program latt...</string>
      </property>
      <property name="text">
       <string/>
@@ -537,7 +537,7 @@
      </rect>
     </property>
     <property name="toolTip">
-     <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;Maximum displacement in Angstroms&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Defines maximum repeated unit cells in a direction&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+     <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;Longest lattice vector&lt;/span&gt;&lt;/p&gt;&lt;p&gt;In units of the shortest one. Surfaces with high indices need more than 10.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
     </property>
     <property name="value">
      <double>10.000000000000000</double>
@@ -553,7 +553,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>Set limit (d)</string>
+     <string>Limit (d)</string>
     </property>
    </widget>
    <widget class="QLabel" name="label">
