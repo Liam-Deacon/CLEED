@@ -106,3 +106,50 @@ string(REGEX MATCH "^[0-9]+[ ]+[0-9]+[ ]+${OUT_BASENAME}" ver_header_match "${ve
 if(ver_header_match STREQUAL "")
   message(FATAL_ERROR "unexpected ${OUT_BASENAME}.ver header (expected: \"ndim mpts ${OUT_BASENAME}\")")
 endif()
+
+# The best geometry (.pmin) has the smallest sum of R factor and penalty. Here the smallest R factor
+# alone, at z = 1.2, is outside the range of z.
+set(limited "${OUT_BASENAME}_limited")
+file(READ "${INPUT}" text)
+string(REGEX REPLACE "zr:[^\n]*" "zr: 0.00 1.10" text "${text}")
+file(WRITE "${workdir}/${limited}.inp" "${text}")
+file(COPY_FILE "${BULK}" "${workdir}/${limited}.bul")
+file(COPY_FILE "${CTR}" "${workdir}/${limited}.ctr")
+execute_process(
+  COMMAND "${CMAKE_COMMAND}" -E env
+          "PATH=${path_value_escaped}"
+          "CSEARCH_LEED=${leed_name}"
+          "CSEARCH_RFAC=${rfac_name}"
+          "${PROGRAM}" -i "${limited}.inp" -s sx -d 0.1
+  WORKING_DIRECTORY "${workdir}"
+  RESULT_VARIABLE rc
+  OUTPUT_VARIABLE stdout
+  ERROR_VARIABLE stderr
+)
+file(READ "${workdir}/${limited}.log" log_contents)
+string(REGEX MATCHALL "par: [-0-9.]+ rf:[^\n]* rt:[0-9.]+" lines "${log_contents}")
+set(best_rt "")
+set(best_rf "")
+foreach(line IN LISTS lines)
+  string(REGEX MATCH "par: ([-0-9.]+) rf:([0-9.]+) .* rt:([0-9.]+)" line "${line}")
+  if(best_rt STREQUAL "" OR CMAKE_MATCH_3 LESS best_rt)
+    set(best_rt "${CMAKE_MATCH_3}")
+    set(par_rt "${CMAKE_MATCH_1}")
+  endif()
+  if(best_rf STREQUAL "" OR CMAKE_MATCH_2 LESS best_rf)
+    set(best_rf "${CMAKE_MATCH_2}")
+    set(par_rf "${CMAKE_MATCH_1}")
+  endif()
+endforeach()
+file(READ "${workdir}/${limited}.pmin" pmin)
+if(NOT rc EQUAL 0 OR par_rt STREQUAL par_rf OR
+   NOT pmin MATCHES "po: *X_test +[-0-9.]+ +[-0-9.]+ +([0-9])[.]([0-9][0-9][0-9])")
+  message(FATAL_ERROR "no useful search (rc=${rc}), par ${par_rt} and ${par_rf}: ${log_contents}\n${pmin}")
+endif()
+set(z "${CMAKE_MATCH_1}${CMAKE_MATCH_2}")
+string(REPLACE "." "" expected "${par_rt}")   # in 1/1000, z = 1 + par
+math(EXPR expected "1000 + ${expected}")
+math(EXPR difference "${z} - ${expected}")
+if(NOT difference MATCHES "^(-1|0|1)$")   # rounded differently
+  message(FATAL_ERROR "z = ${z}/1000 in .pmin, the smallest sum is at ${expected}/1000: ${log_contents}")
+endif()

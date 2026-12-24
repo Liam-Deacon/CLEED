@@ -54,10 +54,10 @@ up to its first dot. Files of an earlier search with the same name are overwritt
 
 There are no files with the endings :file:`.vtx` and :file:`.bak`.
 
-The result of the search is in :file:`.pmin`. "Best" means the smallest R factor ``rf`` without the penalty
-``rg`` for distances and ranges. The search itself minimises the sum ``rt``. If the line with the smallest ``rf``
-in the protocol has a penalty, compare it with the line with the smallest ``rt``: the structure in :file:`.pmin` then
-has atoms which are too close, or out of the range ``zr``.
+The result of the search is in :file:`.pmin`. "Best" means the smallest sum ``rt`` of the R factor ``rf`` and the
+penalty ``rg`` for distances and ranges, which is the value that the search minimises. Versions until December 2026
+used ``rf`` alone. If the line with the smallest ``rf`` in the protocol of such a search has a penalty, the structure
+in :file:`.pmin` has atoms which are too close, or out of the range ``zr``.
 
 Calculate the best structure again with::
 

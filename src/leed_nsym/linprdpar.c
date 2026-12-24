@@ -420,6 +420,22 @@ fprintf(STDCTR,
  }
 
 /************************************************************************
+  Check ep: the cutoff radii are proportional to log(epsilon). The result is
+  wrong for ep >= 1. A frequent reason is an exponent which C does not know:
+  "1.d-4" is read as 1.
+*************************************************************************/
+
+ if ( !((var_par->epsilon > 0.) && (var_par->epsilon < 1.)) )
+ {
+#ifdef ERROR
+   fprintf(STDERR,
+     "*** error (leed_inp_leed_read_par): ep = %g must be between 0 and 1 (for example 1.e-4)\n",
+     var_par->epsilon);
+#endif
+   exit(1);
+ }
+
+/************************************************************************
   Write eng_par and var_par back to their pointers and return.
 *************************************************************************/
 

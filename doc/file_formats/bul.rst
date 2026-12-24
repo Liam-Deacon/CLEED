@@ -164,8 +164,8 @@ Accuracy
        determines the number of beams and the end of the lattice sums. A smaller value is more
        accurate and slower. The largest parallel wave vector is given by
        :math:`k_{max}^2 = (\ln \epsilon / d)^2 + 2 (E - V_r)` in atomic units, where *d* is the smallest distance
-       between layers. 0 and negative values are an error ("too many beams"). Values of 1 or more
-       give wrong results: there is the message "matfree: improper input", but the exit status is 0.
+       between layers. Other values are an error, also ``1.d-4``, because the ``d`` of Fortran ends the
+       number. Versions until December 2026 gave wrong results for values of 1 or more.
    * - ``lm:``
      - integer > 0
      - from ``ef``
