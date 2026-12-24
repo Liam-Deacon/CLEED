@@ -31,23 +31,21 @@ times.
 The scattering part of our implementation follows the algorithms developed by
 Van Hove and Tong [44]. A completely new development is the automated set up
 of the symmetry reduced list of beams according to the symmetry of the
-surface (most possible combinations of rotational and mirror symmetries).
+surface. The symmetry is given by one rotation axis (``sr:``) or by one, two,
+three, four or six mirror planes (``sm:``), see :ref:`bul_symmetry`.
 
 It does not include any linear approximations, such as tensor LEED [55][56],
 which are, in general, incompatible with global search strategies such as
 simulated annealing or the genetic algorithm, and can lead to errors even
 in downhill-orientated optimisations when the search path enters regimes of
-the parameter space where the approximation is inaccurate. It is, however
-planned to implement this as an option for locally confined searches in a
-future version.
+the parameter space where the approximation is inaccurate.
 
 The input information required from the user is kept to a minimum; the
 program creates most of its parameters from the geometry input provided in
 the input files (:code:`*.bul` & :code:`*.inp`). The distribution of atoms
 over different layers is performed by the program based on the atom
-coordinates and the minimum possible vertical distance (:code:`MIN_DIST` = 1.5
-bohr = 0.79 Å) between two layers: atoms which are closer in height are put into
-one composite layer. The list of beams (length of
+coordinates: atoms whose heights differ by less than 1.5 Å are put into
+one composite layer, see :ref:`close_layers`. The list of beams (length of
 vectors in plane wave representation) is created on the basis of the final
 energy and the minimum distance between the layers.
 
@@ -84,8 +82,8 @@ cleed_nsym
 
 The non-symmetrised version :code:`cleed_nsym` does not have these restrictions.
 It is more flexible and can treat most cases of surface geometries, provided
-there is at least one bulk inter-layer distance greater than :code:`MIN_DIST` =
-0.79 Å. This mode is also available via :code:`cleed --nsym`.
+there is at least one bulk inter-layer distance greater than 0.79 Å (:code:`MIN_DIST`
+in :file:`leed_def.h`). This mode is also available via :code:`cleed --nsym`.
 
 Both programs can use the same input files. :code:`cleed_sym` needs the additional
 lines ``sr:`` or ``sm:``, for which :code:`cleed_nsym` prints a warning ("could not
@@ -102,12 +100,12 @@ Syntax
 ::
 
     cleed [--auto|--sym|--nsym] -i <parameter_file> [-b <bulk_file>]
-          [-o <result_file>] [-r <matrix_file>] [-w <matrix_file>]
+          [-o <result_file>] [-e] [-r <matrix_file> | -w <matrix_file>]
 
     cleed_nsym -i <parameter_file> [-b <bulk_file>] [-o <result_file>] [-e]
 
-    cleed_sym  -i <parameter_file> [-b <bulk_file>] [-o <result_file>]
-               [-r <matrix_file>] [-w <matrix_file>]
+    cleed_sym  -i <parameter_file> [-b <bulk_file>] [-o <result_file>] [-e]
+               [-r <matrix_file> | -w <matrix_file>]
 
 The input can be one file, or it can be split into two files. The bulk file
 (:code:`-b`) contains all the parameters which are not varied during the
@@ -146,20 +144,22 @@ Options
      - file
      - :file:`leed.res`
      - :ref:`Result file <result_file>` with the intensities. An old file is
-       overwritten at the start of the program.
+       overwritten at the start of the program, but only if all options are right.
    * - ``-w``
      - file
      - none
-     - ``cleed_sym`` only: write the reflection matrices of the bulk.
+     - ``cleed_sym`` only: write the reflection matrices of the bulk. An old file is overwritten when the input files
+       were read without an error. Not with ``-e``: there are no matrices then, this is an error.
    * - ``-r``
      - file
      - none
-     - ``cleed_sym`` only: read the reflection matrices of the bulk.
+     - ``cleed_sym`` only: read the reflection matrices of the bulk. ``-r`` and ``-w`` together are an error, also with
+       the same file.
    * - ``-e``
      - none
      - off
-     - ``cleed_nsym`` only: stop after the input was read. The result file is empty.
-       Useful to check the input files. ``cleed_sym`` ignores this option.
+     - Stop after the input was read. The result file is empty.
+       Useful to check the input files.
    * - ``--auto``, ``--sym``, ``--nsym``
      - none
      - ``--auto``
@@ -177,9 +177,9 @@ Rules for all three programs:
 
 - The value is always a separate argument: ``-i file``, not ``-ifile``. It must
   have less than 256 characters.
-- A missing value, a missing ``-i``, and an argument which does not start with
-  ``-`` are errors (exit status 1).
-- ``cleed_nsym`` and ``cleed_sym`` ignore unknown options without a message.
+- An unknown option, a missing value, a missing ``-i``, and an argument which does not start with
+  ``-`` are errors (exit status 1). ``-r`` and ``-w`` are unknown for ``cleed_nsym``, also if it is started by
+  ``cleed``.
 - The result goes to the file of ``-o``. The standard output contains a protocol of
   the calculation, the standard error output warnings and times.
 

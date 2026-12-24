@@ -27,11 +27,6 @@ SET(CMAKE_VERBOSE_MAKEFILE OFF)
 # Find includes in corresponding build directories
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-# set default install prefix to project root directory
-IF(CMAKE_INSTALL_PREFIX STREQUAL "/usr/local")
-    SET(CMAKE_INSTALL_PREFIX "${CMAKE_SOURCE_DIR}")
-ENDIF()
-
 
 ##############################################################################
 #                           Project section                                  #
@@ -108,7 +103,7 @@ INCLUDE(CTest)
 SET(CPACK_PACKAGE_NAME "CLEED")
 SET(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Automated Surface Structure determination from LEED-IV curves")
 SET(CPACK_PACKAGE_VENDOR "Liam Deacon")
-SET(CPACK_PACKAGE_CONTACT "liam.deacon@diamond.ac.uk")
+SET(CPACK_PACKAGE_CONTACT "https://github.com/Liam-Deacon/CLEED/issues")
 SET(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/LICENSE.txt")
 SET(CPACK_RESOURCE_FILE_README "${CMAKE_SOURCE_DIR}/Readme.md")
 IF (EXISTS "${CMAKE_SOURCE_DIR}/RELEASE_NOTES.txt")
@@ -122,6 +117,8 @@ SET(CPACK_PACKAGE_INSTALL_DIRECTORY "CLEED")
 SET(CPACK_PACKAGE_INSTALL_REGISTRY_KEY 
 "CLEED ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}")
 SET(CPACK_PACKAGE_URL "http://www.reading.ac.uk/chemistry/about/staff/g-held.aspx")
+# (a Debian package needs the name and the address of a person here)
+SET(CPACK_DEBIAN_PACKAGE_MAINTAINER "${CPACK_PACKAGE_VENDOR} <Liam-Deacon@users.noreply.github.com>")
 SET(CPACK_INSTALL_CMAKE_PROJECTS "${CMAKE_BINARY_DIR};${CMAKE_PROJECT_NAME};ALL;/")
 
 # Set the options file that needs to be included inside CMakeCPackOptions.cmake
@@ -145,7 +142,7 @@ IF (EMSCRIPTEN)
 ELSE ()
     OPTION(BUILD_MKIV "Build mkiv (needs libtiff)" ON)
 ENDIF ()
-OPTION(BUILD_PATT "Build patt (pattern visualisation) - experimental" OFF)
+OPTION(BUILD_PATT "Build patt (drawings of LEED patterns)" ON)
 OPTION(BUILD_SET_ENV "Build set_env embedded-Python executable (legacy)" OFF)
 
 # Windows/MSVC doesn't have a separate libm; many subdirectories link against
@@ -162,7 +159,7 @@ ENDIF (NOT CMAKE_MODULE_PATH)
 
 SET(EXTRA_COMPONENTS "")
 
-IF (WITH_QT STREQUAL "ON")
+IF (WITH_QT)
     # Prefer modern CMake Qt packages when available.
     FIND_PACKAGE(Qt6 COMPONENTS Core Gui Widgets Network Svg QUIET)
     IF (Qt6_FOUND)
@@ -215,15 +212,13 @@ IF (WITH_QT STREQUAL "ON")
         ENDIF (Qt5_FOUND)
     ENDIF (Qt6_FOUND)
 
-    IF (NOT EXTRA_COMPONENTS)
-        SET (EXTRA_COMPONENTS gui)
-    ELSE ()
+    IF (WITH_QT)        # it is OFF now if there is no Qt
         LIST (APPEND EXTRA_COMPONENTS gui)
     ENDIF()
 ENDIF ()
 
 # Check whether to build open source version of CLEED
-IF (WITH_GSL STREQUAL "ON")
+IF (WITH_GSL)
     set( GSL_FOUND OFF )
     set( GSL_CBLAS_FOUND OFF )
 
@@ -576,28 +571,16 @@ IF (WITH_BLAS)
     ENDIF ()
 ENDIF ()
 
-# check for OpenMP usability
-IF (USE_OPENMP STREQUAL "ON")
-    FIND_PACKAGE(OpenMP)
-    IF (OPENMP_FOUND OR OpenMP_FOUND)
-        SET (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${OpenMP_C_FLAGS}")
-        SET (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${OpenMP_CXX_FLAGS}")
-        SET (CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} ${OpenMP_Fortran_FLAGS}")
-        LIST (REMOVE_DUPLICATES CMAKE_C_FLAGS)
-        LIST (REMOVE_DUPLICATES CMAKE_CXX_FLAGS)
+# OpenMP: only the library leed uses the flags. In CMAKE_EXE_LINKER_FLAGS they would also go to
+# other compilers (Fortran), which may not know them.
+IF (USE_OPENMP)
+    FIND_PACKAGE(OpenMP COMPONENTS C)
+    IF (OpenMP_C_FOUND)
         ADD_DEFINITIONS (-D_USE_OPENMP)
-        # OpenMP flags are compiler flags; passing them to the MSVC linker emits
-        # warnings (e.g. /openmp is not a linker option).
-        IF (NOT MSVC)
-            SET (CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${OpenMP_CXX_FLAGS}")
-            SET (CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} ${OpenMP_CXX_FLAGS}")
-            SET (CMAKE_MODULE_LINKER_FLAGS "${CMAKE_MODULE_LINKER_FLAGS} ${OpenMP_CXX_FLAGS}")
-        ENDIF()
-        SET (USE_OPENMP ON)
-    ELSE (OPENMP_FOUND OR OpenMP_FOUND)
+    ELSE ()
         SET (USE_OPENMP OFF)
-    ENDIF (OPENMP_FOUND OR OpenMP_FOUND)
-ENDIF(USE_OPENMP STREQUAL "ON")
+    ENDIF ()
+ENDIF(USE_OPENMP)
 
 # definitions
 IF( CMAKE_BUILD_TYPE STREQUAL "Debug" OR
@@ -684,14 +667,14 @@ ENDIF (PYTHONLIBS_FOUND)
 IF (CYTHON_EXECUTABLE)
     MESSAGE( STATUS "CYTHON_EXECUTABLE = ${CYTHON_EXECUTABLE}")
 ENDIF (CYTHON_EXECUTABLE)
-IF (WITH_PHASESHIFTS STREQUAL "ON")
+IF (WITH_PHASESHIFTS)
     MESSAGE (STATUS "PYTHON_PIP_EXECUTABLE = ${PYTHON_PIP_EXECUTABLE}" )
-ENDIF (WITH_PHASESHIFTS STREQUAL "ON")
+ENDIF (WITH_PHASESHIFTS)
 IF (F2PY_EXECUTABLE)
     MESSAGE (STATUS "F2PY_EXECUTABLE = ${F2PY_EXECUTABLE}")
 ENDIF (F2PY_EXECUTABLE)
 
-IF (WITH_QT STREQUAL "ON")
+IF (WITH_QT)
     MESSAGE (STATUS "QT_QMAKE_EXECUTABLE = ${QT_QMAKE_EXECUTABLE}")
     IF(CMAKE_BUILD_TYPE STREQUAL "Debug" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
         MESSAGE (STATUS "QT_QTCORE_LIBRARY_DEBUG = ${QT_QTCORE_LIBRARY_DEBUG}" )
@@ -704,16 +687,16 @@ IF (WITH_QT STREQUAL "ON")
     ENDIF()
     #MESSAGE (STATUS "QT_INCLUDES = ${QT_INCLUDES}")
     #MESSAGE (STATUS "QT_LIBRARIES = ${QT_LIBRARIES}")
-ENDIF (WITH_QT STREQUAL "ON")
-IF (USE_OPENMP STREQUAL ON)
-    MESSAGE (STATUS "OPENMP_LINKER_FLAGS = ${OpenMP_CXX_FLAGS}" )
-ENDIF (USE_OPENMP STREQUAL ON)
-IF (WITH_GSL STREQUAL ON)
+ENDIF (WITH_QT)
+IF (USE_OPENMP)
+    MESSAGE (STATUS "OpenMP_C_FLAGS = ${OpenMP_C_FLAGS}" )
+ENDIF (USE_OPENMP)
+IF (WITH_GSL)
     MESSAGE(STATUS "GSL_LIBRARY = ${GSL_LIBRARY}")
     IF (GSL_CBLAS_LIBRARY)
         MESSAGE(STATUS "GSL_CBLAS_LIBRARY = ${GSL_CBLAS_LIBRARY}")
     ENDIF (GSL_CBLAS_LIBRARY)
-ENDIF (WITH_GSL STREQUAL ON)
+ENDIF (WITH_GSL)
 
 MESSAGE( STATUS )
 MESSAGE( STATUS "Change a value with: cmake -D<Variable>=<Value>" )
@@ -733,10 +716,17 @@ ELSEIF (UNIX)
     LIST(PREPEND CMAKE_INSTALL_RPATH "$ORIGIN/../lib")
 ENDIF ()
 
+# commit and date for the files of the programs
+INCLUDE("${PROJECT_SOURCE_DIR}/CMakeModules/CleedRevision.cmake")
+
 ADD_SUBDIRECTORY(src)
 IF (EMSCRIPTEN AND WASM_FOR_WEB)
     # each program has two files, CMake only installs the .js file
-    FOREACH(program cleed cleed_nsym cleed_sym crfac csearch latt ftsmooth debye caoi_leed caoi_rfac)
+    SET(web_programs cleed cleed_nsym cleed_sym crfac csearch latt ftsmooth debye caoi_leed caoi_rfac)
+    IF (BUILD_PATT)
+        LIST(APPEND web_programs patt)
+    ENDIF ()
+    FOREACH(program ${web_programs})
         INSTALL(FILES $<TARGET_FILE_DIR:${program}>/${program}.wasm DESTINATION bin COMPONENT runtime)
     ENDFOREACH()
 ENDIF ()
@@ -755,7 +745,7 @@ IF (USE_PHASESHIFTS STREQUAL "ON")
 ENDIF (USE_PHASESHIFTS STREQUAL "ON")
 
 # install documents
-IF (INSTALL_DOC STREQUAL "ON")
+IF (INSTALL_DOC)
     LIST (APPEND EXTRA_COMPONENTS "documentation")
     FILE(GLOB_RECURSE DOCUMENTS  RELATIVE ${PROJECT_SOURCE_DIR}
         ${PROJECT_SOURCE_DIR}/doc/*.pdf)
@@ -766,7 +756,7 @@ IF (INSTALL_DOC STREQUAL "ON")
     INSTALL(FILES ${MAN_PAGES} DESTINATION man COMPONENT documentation)
 
     SET (CPACK_COMPONENT_DOCUMENTATION_DISPLAY_NAME "Documentation")
-ENDIF (INSTALL_DOC STREQUAL "ON")
+ENDIF (INSTALL_DOC)
 
 IF (WIN32)
     # ============ BUILD SETTINGS FOR WINDOWS ============
@@ -801,7 +791,7 @@ IF (WIN32)
     SET(CPACK_NSIS_INSTALLED_ICON_NAME "bin\\\\cleed_nsym.exe")
     SET(CPACK_NSIS_HELP_LINK "http://www.reading.ac.uk/web/FILES/chemistry/Georg_Held_LEED_Description.pdf")
     SET(CPACK_NSIS_URL_INFO_ABOUT "http://www.reading.ac.uk/web/FILES/chemistry/Georg_Held_LEED_Description.pdf")
-    SET(CPACK_NSIS_CONTACT "g.held@reading.ac.uk or liam.deacon@diamond.ac.uk")
+    SET(CPACK_NSIS_CONTACT "${CPACK_PACKAGE_CONTACT}")
     SET(CPACK_NSIS_MODIFY_PATH ON)
     # SET(CPACK_PACKAGE_EXECUTABLES "cleed-gui;cleed-gui")
     SET(CPACK_GENERATOR "NSIS;ZIP")
@@ -874,7 +864,6 @@ ELSE (WIN32)
                     SET(CPACK_DEBIAN_PACKAGE_NAME ${CPACK_PACKAGE_NAME})
                     SET(CPACK_DEBIAN_PACKAGE_VERSION ${CPACK_PACKAGE_VERSION})
                     SET(CPACK_DEBIAN_PACKAGE_DESCRIPTION ${CPACK_PACKAGE_DESCRIPTION_SUMMARY})
-                    SET(CPACK_DEBIAN_PACKAGE_MAINTAINER "${CPACK_PACKAGE_VENDOR} <${CPACK_PACKAGE_CONTACT}>")
                     SET(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
                     SET(CPACK_DEBIAN_PACKAGE_DEBUG ON)
                     SET(CPACK_DEBIAN_PACKAGE_DEPENDS ${PACKAGE_REQUIRES})
@@ -954,17 +943,18 @@ INSTALL (DIRECTORY "${PROJECT_SOURCE_DIR}/examples" DESTINATION . COMPONENT exam
 INSTALL (DIRECTORY "${PROJECT_SOURCE_DIR}/data/phase" DESTINATION . COMPONENT phaseshifts)
 
 # include source code in package if desired
-IF (PACK_SOURCE STREQUAL ON)
+IF (PACK_SOURCE)
     INSTALL (DIRECTORY "${PROJECT_SOURCE_DIR}/src" DESTINATION . COMPONENT source)
     SET (CPACK_COMPONENT_SOURCE_DISPLAY_NAME "Source Code")
     LIST (APPEND EXTRA_COMPONENTS "source")
-ENDIF (PACK_SOURCE STREQUAL ON)
+ENDIF (PACK_SOURCE)
 
 # specify CPack components
 SET (CPACK_COMPONENTS_ALL 
-    runtime examples phaseshifts libraries headers)
+    runtime applications examples phaseshifts libraries headers)
 SET (CPACK_COMPONENT_RUNTIME_DISPLAY_NAME "CLEED Runtime")
 SET (CPACK_COMPONENT_RUNTIME_REQUIRED ON)
+SET (CPACK_COMPONENT_APPLICATIONS_DISPLAY_NAME "Scripts for the environment")
 SET (CPACK_COMPONENT_HEADERS_DISPLAY_NAME "C/C++ Headers")
 SET (CPACK_COMPONENT_LIBRARIES_DISPLAY_NAME "Static Libraries")
 SET (CPACK_COMPONENT_EXAMPLES_DISPLAY_NAME "Examples")
@@ -975,9 +965,6 @@ SET (CPACK_COMPONENT_GUI_DISPLAY_NAME "GUI (experimental)")
 FOREACH(COMPONENT ${EXTRA_COMPONENTS})
     LIST (APPEND CPACK_COMPONENTS_ALL ${COMPONENT})
 ENDFOREACH()
-IF (UNIX AND NOT APPLE)
-    LIST (APPEND CPACK_COMPONENTS_ALL associations)
-ENDIF (UNIX AND NOT APPLE)
 
 INCLUDE(InstallRequiredSystemLibraries)
 

@@ -21,9 +21,10 @@ and the swarm's best-known position.
 
 **Advantages for LEED-IV:**
 
-* No derivatives required
-* Can find a minimum which is not the nearest one
-* The usual values of the settings work for most problems
+* Simple and intuitive algorithm
+* Few parameters to tune
+* Good balance of exploration and exploitation
+* Naturally parallelizable (:ref:`csearch` calculates one structure after the other)
 
 Mathematical Formulation
 ========================
@@ -66,15 +67,17 @@ To prevent particles from moving too fast, velocities are clamped:
 
    v_{i,j} = \min(\max(v_{i,j}, -v_{max,j}), v_{max,j})
 
-In CLEED :math:`v_{max}` is the same for all parameters (setting ``--pso-vmax``).
+Often :math:`v_{max,j} = k \cdot (x_j^{max} - x_j^{min})` with :math:`k \in [0.1, 0.5]` is used. In :ref:`csearch` the
+parameters have no limits, and :math:`v_{max}` is one number for all of them.
 
 Inertia Weight Strategies
 -------------------------
 
-**Constant inertia**: :math:`w = 0.729`. CLEED uses this one.
+**Constant inertia**: :math:`w = 0.729` (constriction coefficient). This is used in :ref:`csearch`.
 
-**Linear decrease**: :math:`w^{(t)} = w_{max} - \frac{t}{t_{max}}(w_{max} - w_{min})`, for example from 0.9 to 0.4. CLEED does
-not have this.
+**Linear decrease**: :math:`w^{(t)} = w_{max} - \frac{t}{t_{max}}(w_{max} - w_{min})`
+
+Typical values: :math:`w_{max} = 0.9`, :math:`w_{min} = 0.4`
 
 Algorithm Pseudocode
 ====================
@@ -82,10 +85,10 @@ Algorithm Pseudocode
 .. code-block:: text
 
    Algorithm: Particle Swarm Optimization
-   Input: objective function f, v_max, swarm_size, w, c1, c2, max_iter
+   Input: objective function f, swarm_size, w, c1, c2, v_max, max_iter, max_eval
    Output: best solution g, best fitness f(g)
 
-   1. Initialize particle positions x_i randomly in [-v_max, v_max]
+   1. Initialize positions x_i randomly in [-v_max, v_max] (0 is the start geometry)
    2. Initialize velocities v_i randomly in [-v_max, v_max]
    3. Evaluate fitness f(x_i) for all particles
    4. Set personal bests p_i = x_i
@@ -101,64 +104,70 @@ Algorithm Pseudocode
    13.      p_i = x_i
    14.      IF f(x_i) < f(g) THEN g = x_i
    15.    END IF
-   16.  END FOR
-   17.  Stop if the lowest R factor is below 0.0005
-   18. END FOR
-   19. RETURN g, f(g)
+   16.    IF max_eval evaluations are done THEN RETURN g, f(g)
+   17.  END FOR
+   18.  IF f(g) <= 0.0005 THEN RETURN g, f(g)
+   19. END FOR
+   20. RETURN g, f(g)
 
-In CLEED
-========
+Parameter Configuration
+=======================
 
-Start this method with ``csearch -s pso`` (see :ref:`csearch`). The parameters are the changes of the start structure, so the
-start structure is the point 0.
+The defaults of :ref:`csearch` and the options which change them:
 
-.. list-table:: Settings
+.. list-table:: PSO Parameters
    :header-rows: 1
-   :widths: 30 20 50
+   :widths: 20 20 20 40
 
-   * - Setting
-     - Value
-     - Meaning
-   * - ``--pso-swarm``
-     - 10 for each parameter
-     - Number of particles. Each iteration needs so many calculations.
-   * - ``--pso-inertia`` (w)
+   * - Parameter
+     - Option
+     - Default
+     - Description
+   * - Swarm size
+     - ``--pso-swarm``
+     - 10 × parameters
+     - Number of particles.
+   * - Inertia weight w
+     - ``--pso-inertia``
      - 0.729
-     - How much a particle keeps its direction. Smaller values end the search faster.
-   * - ``--pso-c1``
+     - Balances global/local search.
+   * - Cognitive coefficient c1
+     - ``--pso-c1``
      - 1.49445
-     - Attraction by the best place of the particle itself.
-   * - ``--pso-c2``
+     - Personal best attraction. Higher values increase exploration.
+   * - Social coefficient c2
+     - ``--pso-c2``
      - 1.49445
-     - Attraction by the best place of the whole swarm.
-   * - ``--pso-vmax``
-     - value of ``-d`` (0.1 Å)
-     - Largest change of a parameter in one iteration. The first positions are also between -v_max and +v_max. The start
-       structure itself is not one of them.
-   * - ``--max-iters``
+     - Global best attraction. Higher values increase exploitation.
+   * - Largest velocity v_max
+     - ``--pso-vmax``
+     - value of ``-d`` (0.1)
+     - Prevents overshooting. It is also the size of the region of the first positions.
+   * - Iterations max_iter
+     - ``--max-iters``
      - 200
      - Largest number of iterations.
-   * - ``--max-evals``
+   * - Evaluations max_eval
+     - ``--max-evals``
      - 2000
-     - Largest number of evaluations of the R factor.
-   * - ``--seed``
-     - fixed
-     - Start value of the random numbers. The same value gives the same search.
+     - Largest number of calculated structures.
 
-The values of w, c1 and c2 come from the constriction factor of Clerc and Kennedy: with :math:`\phi = 4.1`
+**Constriction Coefficients** (Clerc and Kennedy):
+
+For guaranteed convergence, use :math:`\chi = 0.729` with :math:`c_1 = c_2 = 1.49445`:
 
 .. math::
 
-   \chi = \frac{2}{\left|2 - \phi - \sqrt{\phi^2 - 4\phi}\right|} = 0.7298,
-   \qquad w = \chi, \quad c_1 = c_2 = \chi \, \phi / 2 .
+   \chi = \frac{2}{\left|2 - \phi - \sqrt{\phi^2 - 4\phi}\right|}
+   \quad \text{where } \phi = c_1 + c_2 > 4
 
-- The search practically always runs until one of the two limits is reached. It only ends earlier if the R factor is below
-  0.0005, which does not happen with measured curves. So choose the limits yourself.
-- There are no hard limits for the parameters. The ranges in the input file (``zr:``) and too short distances (``rm:``) add a
-  penalty to the R factor.
-- The structures are calculated one after the other. To use several processors, let ``cleed_nsym`` calculate several
-  energies at the same time (:envvar:`CLEED_THREADS`), or start several searches with different values of ``--seed`` in different folders.
-- The end of the search is not exact. Continue with ``-s simplex`` from the best structure.
+Implementation Notes
+====================
+
+1. **No bounds**: A particle can go anywhere. The limits ``zr:`` and ``rm:`` of the :ref:`input file <inp_search>` only
+   add a penalty to the R-factor.
+2. **Global best**: All particles know the best position of the whole swarm.
+3. **No local search at the end**: Use the simplex method to refine the best structure, see :ref:`algorithm-simplex`.
 
 References
 ==========

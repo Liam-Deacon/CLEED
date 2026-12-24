@@ -30,14 +30,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
 import cleed  # noqa: E402
 
 METHODS = {"simplex": "Simplex", "powell": "Powell", "sa": "Annealing", "pso": "Particle swarm", "de": "Diff. evolution"}
-TEMPERATURES = 31  # of simulated annealing, --max-iters is the limit for each of them
 
 
 def search(structure: Path, method: str, seed: int, evaluations: int, move: float, step: float) -> dict:
     """One search in a copy of the folder."""
     options = ["-d", str(step), "--seed", str(seed), "--max-evals", str(evaluations)]
-    if method == "sa":
-        options += ["--max-iters", str(max(1, evaluations // TEMPERATURES))]
     with tempfile.TemporaryDirectory(prefix="cleed_") as folder:
         for path in structure.parent.iterdir():
             if path.is_file():

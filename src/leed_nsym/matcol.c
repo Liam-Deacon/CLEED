@@ -9,27 +9,31 @@
   GH/23.01.95 - diagonal matrices are implemented.
 
 *********************************************************************/
+/**
+ * @file matcol.c
+ * @brief Matrix: extract one column.
+ */
 #include <math.h>  
 #include <stdio.h>
 #include <stdlib.h>
 #include "mat.h"
 
+/**
+ * @brief Copy one column of a matrix.
+ *
+ * @param[in,out] col  Matrix for the result, or NULL. It must not be the same as
+ *                     @p M.
+ * @param[in] M        Matrix (can be diagonal, or have only one element).
+ * @param[in] col_num  Number of the column, from 1 to M->cols.
+ *
+ * @return Column with M->rows rows. It is not necessarily equal to the first
+ *         argument: use the returned value.
+ * @retval NULL if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *              program ends).
+ *
+ * @ingroup matrix_fn_basic
+ */
 mat matcol(mat col, mat M, int col_num)
-
-/* 
-  Extract a single column (col_num) from a matrix M.
-
-  parameters:
-  col - (output) pointer to the output column, will be created, if NULL.
-  M - input matrix.
-  col_num - (input) number of column.
-
-  RETURN VALUE:  
-  
-    col
-    NULL         if failed (and EXIT_ON_ERROR is not defined)
-*/
-
 {
 real *ptr_r, *ptr_M, *ptr_end;
   
@@ -68,7 +72,8 @@ real *ptr_r, *ptr_M, *ptr_end;
 
  col = matalloc(col, M->rows, 1, M->num_type);
 
- if ( (M->mat_type == MAT_NORMAL) || (M->mat_type == MAT_SQUARE) )
+ if ( (M->mat_type == MAT_NORMAL) || (M->mat_type == MAT_SQUARE) ||
+      (M->mat_type == MAT_SCALAR) )                            /* one beam */
  {
    switch(M->num_type)
    {
@@ -107,7 +112,7 @@ real *ptr_r, *ptr_M, *ptr_end;
    {
      case(NUM_REAL):
      {
-       for ( ptr_r = col->rel + 1, ptr_end = ptr_r + M->rows;
+       for ( ptr_r = col->rel + 1, ptr_end = ptr_r + M->rows - 1;
              ptr_r <= ptr_end; ptr_r ++)
        { *ptr_r = 0.; }
 
@@ -118,14 +123,14 @@ real *ptr_r, *ptr_M, *ptr_end;
      case(NUM_COMPLEX):
      {
      /* first real part */
-       for ( ptr_r = col->rel + 1, ptr_end = ptr_r + M->rows;
+       for ( ptr_r = col->rel + 1, ptr_end = ptr_r + M->rows - 1;
              ptr_r <= ptr_end; ptr_r ++)
        { *ptr_r = 0.; }
 
        *(col->rel + col_num) = *(M->rel + col_num);
 
     /* now imaginary part */
-       for ( ptr_r = col->iel + 1, ptr_end = ptr_r + M->rows;
+       for ( ptr_r = col->iel + 1, ptr_end = ptr_r + M->rows - 1;
              ptr_r <= ptr_end; ptr_r ++)
        { *ptr_r = 0.; }
 

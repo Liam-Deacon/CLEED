@@ -58,7 +58,7 @@ SRLIB  =  sr_alloc.o \
           srde.o \
           sr_vertex_stats.o \
           sr_amoeba.o \
-          sr_amebsa.o \
+          sr_annealing.o \
           sr_powell.o \
           srckgeo.o \
           srckrot.o \

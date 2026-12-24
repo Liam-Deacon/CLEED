@@ -9,6 +9,10 @@
   an error also waits for its turn before it ends the program. Therefore
   the output does not depend on the number of threads.
 *********************************************************************/
+/**
+ * @file lenergies.c
+ * @brief Program: energy loop for one or more threads.
+ */
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -79,12 +83,32 @@ static void wait_for_turn(void)
  UNLOCK(&my_state->lock);
 }
 
+/**
+ * @brief End the program, but keep the results of all lower energies.
+ *
+ * A thread of the energy loop waits first until the results of all lower energies are
+ * written. Then the results file contains the same as in a calculation with one
+ * thread. Outside of the energy loop the function is the same as exit().
+ *
+ * @param[in] status  Exit status of the program.
+ *
+ * @ingroup leed_fn_program
+ */
 void leed_exit(int status)
 {
  if(my_index >= 0) wait_for_turn();
  exit(status);
 }
 
+/**
+ * @brief Number of threads for the energy loop from the environment variable
+ * CLEED_THREADS.
+ *
+ * @return Number between 1 and 256; 1 if the variable is not set. The program ends if
+ *         its value is not valid.
+ *
+ * @ingroup leed_fn_program
+ */
 int leed_energies_threads(void)
 {
  const char *value = getenv("CLEED_THREADS");
@@ -98,6 +122,16 @@ int leed_energies_threads(void)
  return((int)n);
 }
 
+/**
+ * @brief Get the next energy to be calculated by this thread.
+ *
+ * @param[in,out] run  Data of the energy loop.
+ * @param[out] energy  Energy in vacuum (Hartree).
+ *
+ * @return 1 if o.k., 0 if there are no more energies.
+ *
+ * @ingroup leed_fn_program
+ */
 int leed_energies_next(leed_energies_t *run, real *energy)
 {
  struct leed_energies_state *s = run->state;
@@ -111,12 +145,31 @@ int leed_energies_next(leed_energies_t *run, real *energy)
  return(my_index >= 0);
 }
 
+/**
+ * @brief Wait until the results of all lower energies are written.
+ *
+ * @param[in,out] run  Data of the energy loop.
+ *
+ * @return Results file. The thread writes the results of its energy to it, then it
+ *         calls leed_energies_end_output().
+ *
+ * @ingroup leed_fn_program
+ */
 FILE *leed_energies_begin_output(leed_energies_t *run)
 {
  wait_for_turn();
  return(run->state->res_stream);
 }
 
+/**
+ * @brief End the output for this energy. The next energy can then be written.
+ *
+ * The program ends if the results could not be written.
+ *
+ * @param[in,out] run  Data of the energy loop.
+ *
+ * @ingroup leed_fn_program
+ */
 void leed_energies_end_output(leed_energies_t *run)
 {
  struct leed_energies_state *s = run->state;
@@ -142,6 +195,35 @@ static void *start(void *run)
  return(0);
 }
 
+/**
+ * @brief Calculate all energies with one or more threads.
+ *
+ * Each thread calls loop(run) once. This function takes the energies from
+ * leed_energies_next() until there are no more. The results are written in the order
+ * of the energies. Therefore they do not depend on the number of threads.
+ *
+ * @code
+ * while(leed_energies_next(run, &energy))
+ * {
+ *   ...                                         calculate the intensities
+ *   stream = leed_energies_begin_output(run);
+ *   ...                                         write the intensities
+ *   leed_energies_end_output(run);
+ * }
+ * @endcode
+ *
+ * @param[in,out] run     Data of the energy loop. The input data are shared by all
+ *                        threads and must not be changed by them.
+ * @param[in] loop        Function for the calculation.
+ * @param[in] eng         Parameters of the energy loop (Hartree).
+ * @param[in] n_eng       Number of energies, see leed_energy_count().
+ * @param[in] res_stream  Results file.
+ * @param[in] n_threads   Number of threads. It is not greater than the number of
+ *                        energies. If a thread cannot be started, the others do its
+ *                        work.
+ *
+ * @ingroup leed_fn_program
+ */
 void leed_energies_run(leed_energies_t *run, void (*loop)(leed_energies_t *),
                        const leed_energy_t *eng, int n_eng, FILE *res_stream,
                        int n_threads)

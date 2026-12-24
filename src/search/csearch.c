@@ -22,6 +22,7 @@ version 0.1
 #include <errno.h>
 #include <math.h>
 #include "search.h"
+#include "cleed_revision.h"
 #include "search_optimizer.h"
 
 /**********************************************************************/
@@ -130,8 +131,8 @@ int main(int argc, char *argv[])
   Preset program parameters and
   Decode arguments:
 
-    -d <delta> - (optional) first step of the search, for all methods. Will
-                be ignored with -v option.
+    -d <delta> - (optional) first step of the search, for all methods. The
+                simplex method ignores it with the -v option.
     -i <inp_file> - (mandatory input file) overlayer parameters of all 
                     parameters.
     -v <bak_file> - (optional input file) vertex.
@@ -168,46 +169,34 @@ int main(int argc, char *argv[])
     }
 
     /* Read initial displacement */
-    if (strncmp(argv[i_arg], "-d", 2) == 0) {
-      const char *value = argv[i_arg] + 2;
-      if (*value == '\0') {
-        value = sr_consume_arg(argc, argv, &i_arg,
-            "*** error (SEARCH): initial displacement value not given\n");
-      }
+    if (strcmp(argv[i_arg], "-d") == 0) {
+      const char *value = sr_consume_arg(argc, argv, &i_arg,
+          "*** error (SEARCH): initial displacement value not given\n");
       delta = sr_parse_positive_real(value,
           "*** error (SEARCH): the initial displacement (option -d) must be a number above 0\n");
       continue;
     }
 
     /* Read parameter input file */
-    if (strncmp(argv[i_arg], "-i", 2) == 0) {
-      const char *value = argv[i_arg] + 2;
-      if (*value == '\0') {
-        value = sr_consume_arg(argc, argv, &i_arg,
-            "*** error (SEARCH): no input file specified\n");
-      }
+    if (strcmp(argv[i_arg], "-i") == 0) {
+      const char *value = sr_consume_arg(argc, argv, &i_arg,
+          "*** error (SEARCH): no input file specified\n");
       (void)snprintf(inp_file, sizeof(inp_file), "%s", value);
       continue;
     }
 
     /* Read vertex file */
-    if (strncmp(argv[i_arg], "-v", 2) == 0) {
-      const char *value = argv[i_arg] + 2;
-      if (*value == '\0') {
-        value = sr_consume_arg(argc, argv, &i_arg,
-            "*** error (SEARCH): no vertex file specified\n");
-      }
+    if (strcmp(argv[i_arg], "-v") == 0) {
+      const char *value = sr_consume_arg(argc, argv, &i_arg,
+          "*** error (SEARCH): no vertex file specified\n");
       (void)snprintf(bak_file, sizeof(bak_file), "%s", value);
       continue;
     }
 
     /* Read search type */
-    if (strncmp(argv[i_arg], "-s", 2) == 0) {
-      const char *value = argv[i_arg] + 2;
-      if (*value == '\0') {
-        value = sr_consume_arg(argc, argv, &i_arg,
-            "*** error (SEARCH): no search algorithm specified\n");
-      }
+    if (strcmp(argv[i_arg], "-s") == 0) {
+      const char *value = sr_consume_arg(argc, argv, &i_arg,
+          "*** error (SEARCH): no search algorithm specified\n");
       optimizer = sr_optimizer_by_name(value);
       if (!optimizer) {
         #ifdef ERROR
@@ -329,7 +318,11 @@ int main(int argc, char *argv[])
       search_info();
       exit(0);
     }
-  
+
+    #ifdef ERROR
+    fprintf(STDERR, "*** error (SEARCH): unknown option \"%s\", see csearch -h\n", argv[i_arg]);
+    #endif
+    exit(1);
   }  /* for i_arg */
 
 /*********************************************************************
@@ -387,7 +380,8 @@ int main(int argc, char *argv[])
 
   if( (log_stream = fopen(log_file, "w")) == NULL) { OPEN_ERROR(log_file); }
 
-  fprintf(log_stream,"CSEARCH - version %s\n\n", SR_VERSION);
+  fprintf(log_stream,"CSEARCH - version %s\n", SR_VERSION);
+  fprintf(log_stream,"=> Revision: %s\n\n", CLEED_REVISION);
   fprintf(log_stream,"=> Atoms in search:\n\n");
   for(i_atoms = 0; (sr_atoms + i_atoms)->type != I_END_OF_LIST; i_atoms ++)
   {
@@ -404,13 +398,13 @@ int main(int argc, char *argv[])
     if(!sr_search->z_only)
     {
       fprintf(log_stream,"x_par:\t");
-      for(i_par = 1; i_par <= sr_search->n_par; i_par ++)
+      for(i_par = 1; i_par <= sr_search->n_par_geo; i_par ++)
       { 
         fprintf(log_stream,"%.3f ", 
                 (sr_atoms+i_atoms)->x_par[i_par]); 
       }
       fprintf(log_stream,"\ny_par:\t");
-      for(i_par = 1; i_par <= sr_search->n_par; i_par ++)
+      for(i_par = 1; i_par <= sr_search->n_par_geo; i_par ++)
       { 
         fprintf(log_stream,"%.3f ", 
                (sr_atoms+i_atoms)->y_par[i_par]); 
@@ -418,7 +412,7 @@ int main(int argc, char *argv[])
       fprintf(log_stream,"\n");
     }
     fprintf(log_stream,"z_par:\t");
-    for(i_par = 1; i_par <= sr_search->n_par; i_par ++)
+    for(i_par = 1; i_par <= sr_search->n_par_geo; i_par ++)
     { 
       fprintf(log_stream,"%.3f ", 
               (sr_atoms+i_atoms)->z_par[i_par]); 
@@ -449,7 +443,28 @@ int main(int argc, char *argv[])
     #endif
     exit(1);
   }
-  
+
+/***********************************************************************
+  sr_evalrf does not calculate structures with a penalty above 1, except
+  the first two. If no other structure was calculated, *.pmin and *.rmin are
+  one of these.
+***********************************************************************/
+
+  if (sr_search->rgeo_min > 1.)
+  {
+    log_stream = fopen(log_file, "a");
+    if (log_stream == NULL) { OPEN_ERROR(log_file); }
+    fprintf(log_stream, "\n=> No useful result: no geometry inside the limits was found (zr, rm)\n");
+    fclose(log_stream);
+    #ifdef ERROR
+    fprintf(STDERR,
+           "*** error (SEARCH): no geometry inside the limits was found (penalty rg = %.4f of the best structure). "
+           "Check \"zr:\", \"rm:\" and the start positions in \"%s\"\n",
+           sr_search->rgeo_min, inp_file);
+    #endif
+    exit(1);
+  }
+
   return 0;
   
 }  /* end of main */

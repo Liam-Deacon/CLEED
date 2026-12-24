@@ -72,17 +72,31 @@ else()
 endif()
 add_test(NAME search.powell COMMAND test_search_powell)
 
-add_executable(test_search_amebsa
-    test_search_amebsa.c
+add_executable(test_search_annealing
+    test_search_annealing.c
     $<TARGET_OBJECTS:cleed_test_support>
 )
-target_include_directories(test_search_amebsa PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+target_include_directories(test_search_annealing PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
 if (WIN32)
-    target_link_libraries(test_search_amebsa PRIVATE searchStatic m)
+    target_link_libraries(test_search_annealing PRIVATE searchStatic m)
 else()
-    target_link_libraries(test_search_amebsa PRIVATE search m)
+    target_link_libraries(test_search_annealing PRIVATE search m)
 endif()
-add_test(NAME search.amebsa COMMAND test_search_amebsa)
+add_test(NAME search.annealing COMMAND test_search_annealing)
+if (CMAKE_C_COMPILER_ID MATCHES "GNU|Clang") # -ffast-math removes the checks for nan and infinity
+    target_compile_options(test_search_powell PRIVATE -fno-finite-math-only)
+    target_compile_options(test_search_annealing PRIVATE -fno-finite-math-only)
+endif()
+
+# makes the second table of doc/algorithms/simulated_annealing.rst; the test only shows that it still runs
+add_executable(compare_search_methods compare_search_methods.c)
+target_include_directories(compare_search_methods PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+if (WIN32)
+    target_link_libraries(compare_search_methods PRIVATE searchStatic m)
+else()
+    target_link_libraries(compare_search_methods PRIVATE search m)
+endif()
+add_test(NAME search.compare_methods COMMAND compare_search_methods 20 1)
 
 add_executable(test_search_parse
     test_search_parse.c
@@ -95,6 +109,18 @@ else()
     target_link_libraries(test_search_parse PRIVATE search m)
 endif()
 add_test(NAME search.parse COMMAND test_search_parse)
+
+add_executable(test_search_symmetry
+    test_search_symmetry.c
+    $<TARGET_OBJECTS:cleed_test_support>
+)
+target_include_directories(test_search_symmetry PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+if (WIN32)
+    target_link_libraries(test_search_symmetry PRIVATE searchStatic m)
+else()
+    target_link_libraries(test_search_symmetry PRIVATE search m)
+endif()
+add_test(NAME search.symmetry COMMAND test_search_symmetry)
 
 add_executable(test_search_optimizer
     test_search_optimizer.c
@@ -281,6 +307,8 @@ set_tests_properties(latt.minimal_fixture PROPERTIES
 )
 
 # The input file must stay, and an incomplete output is an error.
+add_test(NAME latt.options COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:latt>
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_latt_options.cmake")
 add_test(NAME latt.same_file COMMAND ${CMAKE_COMMAND} "-DLATT=$<TARGET_FILE:latt>"
     "-DINPUT=${PROJECT_SOURCE_DIR}/examples/models/nicu/Ni111_Cu.bul" "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/latt same file"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_latt_same_file.cmake")
@@ -327,6 +355,55 @@ add_test(
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_latt_example.cmake
 )
 
+if (BUILD_PATT)
+    # The spots, compared with an independent calculation (patt_reference.py), and all input files of the
+    # examples. The files of this list are no input files: figures of old versions, a help text and a program.
+    file(GLOB patt_examples ${PROJECT_SOURCE_DIR}/examples/patt/*.patt)
+    set(patt_no_input haitham.patt hcp0001_1x1.patt pattern.2r3.patt pattern.benz.patt pattern.info.patt
+        pattern.os.patt pattern.out.patt pattern.patt pattern.r7.patt test.out.patt)
+    foreach(name ${patt_no_input})
+        list(REMOVE_ITEM patt_examples ${PROJECT_SOURCE_DIR}/examples/patt/${name})
+    endforeach()
+    add_executable(test_patt_pattern
+        test_patt_pattern.c
+        $<TARGET_OBJECTS:patt_core>
+        $<TARGET_OBJECTS:cleed_test_support>
+    )
+    target_include_directories(test_patt_pattern PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+    target_link_libraries(test_patt_pattern PRIVATE m)
+    add_test(NAME patt.spots COMMAND test_patt_pattern ${patt_examples})
+
+    add_executable(test_patt_draw
+        test_patt_draw.c
+        $<TARGET_OBJECTS:patt_core>
+        $<TARGET_OBJECTS:cleed_test_support>
+    )
+    target_include_directories(test_patt_draw PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+    target_link_libraries(test_patt_draw PRIVATE m)
+    add_test(NAME patt.figure COMMAND test_patt_draw ${PROJECT_SOURCE_DIR}/examples/patt)
+
+    if(NOT EMSCRIPTEN)
+        find_program(GHOSTSCRIPT NAMES gs gswin64c gswin32c)
+        mark_as_advanced(GHOSTSCRIPT)
+    endif()
+    add_test(NAME patt.program COMMAND ${CMAKE_COMMAND} "-DPATT=$<TARGET_FILE:patt>"
+        "-DEXAMPLES=${PROJECT_SOURCE_DIR}/examples/patt" "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/patt files"
+        "-DGS=$<$<BOOL:${GHOSTSCRIPT}>:${GHOSTSCRIPT}>" "-DNO_INPUT=${patt_no_input}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_patt.cmake")
+    if(UNIX AND NOT EMSCRIPTEN)
+        foreach(ending ps svg)
+            add_test(NAME patt.full_disk_${ending} COMMAND sh -c
+                "trap '' XFSZ; ulimit -f 1; '$<TARGET_FILE:patt>' -i '${PROJECT_SOURCE_DIR}/examples/patt/fcc111.r3.patt' -o patt_full.${ending}; echo status $?")
+            set_tests_properties(patt.full_disk_${ending} PROPERTIES
+                PASS_REGULAR_EXPRESSION "error [(]patt[)]: .*status 1")
+        endforeach()
+        add_test(NAME patt.full_disk_stdout COMMAND sh -c
+            "trap '' XFSZ; ulimit -f 1; '$<TARGET_FILE:patt>' -i '${PROJECT_SOURCE_DIR}/examples/patt/fcc111.r3.patt' 2>&1 > patt_full.txt; echo status $?")
+        set_tests_properties(patt.full_disk_stdout PROPERTIES
+            PASS_REGULAR_EXPRESSION "error [(]patt[)]: .*status 1")
+    endif()
+endif()
+
 if (BUILD_MKIV)
 add_test(
     NAME mkiv.help
@@ -348,6 +425,26 @@ add_test(
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_mkiv.cmake
 )
 
+add_executable(mkiv_image mkiv_image.c)
+add_test(
+    NAME mkiv.cases
+    COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:mkiv>
+        -DIMAGE=$<TARGET_FILE:mkiv_image>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_mkiv_cases.cmake
+)
+# known spots with different sizes and positions, compared with exact sums
+add_executable(mkiv_exact mkiv_exact.c)
+if(UNIX)
+    target_link_libraries(mkiv_exact m)
+endif()
+add_test(
+    NAME mkiv.exact
+    COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:mkiv>
+        -DEXACT=$<TARGET_FILE:mkiv_exact>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_mkiv_exact.cmake
+)
 add_test(
     NAME mkiv.version
     COMMAND $<TARGET_FILE:mkiv> -V
@@ -368,6 +465,12 @@ else()
     target_link_libraries(test_leed_inputs PRIVATE leed m)
 endif()
 add_test(NAME leed.inputs COMMAND test_leed_inputs)
+# a file which contains only comments
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/only_comments.dat" "# 1 2.\n# text\n")
+add_test(NAME leed.inputs_only_comments
+    COMMAND ${CMAKE_COMMAND} "-DPROGRAM=$<TARGET_FILE:test_leed_inputs>"
+        "-DFLAG=${CMAKE_CURRENT_BINARY_DIR}/only_comments.dat"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_missing_value.cmake")
 
 add_executable(test_leed_lattice_sum
     test_leed_lattice_sum.c
@@ -394,6 +497,35 @@ add_test(
     NAME crfac.curves
     COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:crfac>
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_crfac.cmake
+)
+add_test(
+    NAME cleed.options
+    COMMAND ${CMAKE_COMMAND}
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DSYM=$<TARGET_FILE:cleed_sym>
+        -DAUTO=$<TARGET_FILE:cleed>
+        -DCSEARCH=$<TARGET_FILE:csearch>
+        -DCRFAC=$<TARGET_FILE:crfac>
+        -DEXAMPLE=${PROJECT_SOURCE_DIR}/examples/models/nicu
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_cleed_options.cmake
+)
+add_test(
+    NAME crfac.options
+    COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:crfac> -DDEBUG=$<CONFIG:Debug>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_crfac_options.cmake
+)
+add_test(
+    NAME cleed.revision
+    COMMAND ${CMAKE_COMMAND}
+        -DSCRIPT=${PROJECT_SOURCE_DIR}/CMakeModules/CleedRevision.cmake
+        -DHEADER=${CLEED_REVISION_HEADER}
+        "-DGIT=$<$<BOOL:${CLEED_GIT}>:${CLEED_GIT}>"
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DSYM=$<TARGET_FILE:cleed_sym>
+        -DCRFAC=$<TARGET_FILE:crfac>
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_revision.cmake
 )
 add_test(
     NAME ftsmooth.data
@@ -470,6 +602,15 @@ add_test(
         -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_mirror_planes.cmake
 )
+add_test(
+    NAME leed.close_layers
+    COMMAND ${CMAKE_COMMAND}
+        -DSYM=$<TARGET_FILE:cleed_sym>
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DCOMPARE=$<TARGET_FILE:leed_compare>
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_close_layers.cmake
+)
 # bulk repeat vector with a component parallel to the surface
 add_leed_example(Si111_Er_r1 ${models}/sier/Si111_Er.inp ${models}/sier/Si111_Er_r1.bul)
 # layer across the boundary of the bulk unit cell
@@ -513,6 +654,10 @@ add_executable(test_leed_symmetric_lattice test_leed_symmetric_lattice.c)
 target_include_directories(test_leed_symmetric_lattice PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
 target_link_libraries(test_leed_symmetric_lattice PRIVATE leedStatic m)
 add_test(NAME leed.symmetric_lattice COMMAND test_leed_symmetric_lattice)
+add_executable(test_leed_layers test_leed_layers.c)
+target_include_directories(test_leed_layers PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+target_link_libraries(test_leed_layers PRIVATE leedStatic m)
+add_test(NAME leed.layers COMMAND test_leed_layers)
 add_executable(test_leed_matrix test_leed_matrix.c)
 target_include_directories(test_leed_matrix PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
 target_link_libraries(test_leed_matrix PRIVATE leedStatic m)
@@ -524,6 +669,11 @@ if (NOT MSVC)
     target_compile_options(test_leed_matrix PRIVATE -fno-fast-math)
 endif()
 add_test(NAME leed.matrix COMMAND test_leed_matrix)
+# the programs do not use the function leed_ld_potstep
+add_executable(test_leed_potstep test_leed_potstep.c)
+target_include_directories(test_leed_potstep PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+target_link_libraries(test_leed_potstep PRIVATE leedStatic m)
+add_test(NAME leed.potential_step COMMAND test_leed_potstep)
 if (NOT MSVC)
     # complex numbers of C99
     add_executable(test_leed_single_scattering test_leed_single_scattering.c)
@@ -543,7 +693,7 @@ foreach (program leed_nsym search)
 endforeach()
 if (NOT MSVC)
     # these tests look for NaN, also in a MinSizeRel build
-    foreach (test lattice_basis single_scattering bessel)
+    foreach (test lattice_basis single_scattering bessel potstep)
         target_compile_options(test_leed_${test} PRIVATE -fno-fast-math)
     endforeach()
     foreach (program leed_nsym search)
@@ -638,9 +788,12 @@ add_debye_test(wrong_temperature "error" "-T|-5|-D|343|-M|63.546")
 # An option without its value must give an error message, not a crash.
 # (PASS_REGULAR_EXPRESSION alone would ignore the exit status.)
 if (BUILD_MKIV)
-    set(mkiv_options mkiv:-i mkiv:-o)
+    set(mkiv_options mkiv:-b mkiv:-B mkiv:-i mkiv:-m mkiv:-o mkiv:-p mkiv:-P)
 endif()
-foreach(option ${mkiv_options}
+if (BUILD_PATT)
+    set(patt_options patt:-i patt:-o patt:-f patt:-t patt:-fn patt:--header patt:-e patt:-rg patt:-rs patt:--index)
+endif()
+foreach(option ${mkiv_options} ${patt_options}
     cleed_sym:-b cleed_sym:-i cleed_sym:-o cleed_sym:-r cleed_sym:-w
     cleed_nsym:-b cleed_nsym:-i cleed_nsym:-o
     latt:-a latt:-b latt:-c latt:-d latt:-k latt:-l latt:-n latt:-o latt:-s latt:-t
@@ -678,7 +831,23 @@ foreach(program cleed_sym cleed_nsym)
         COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:${program}> -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
             -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_atom_lines.cmake
     )
+    add_test(
+        NAME leed.keywords_${program}
+        COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:${program}> -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+            -DMODELS=${PROJECT_SOURCE_DIR}/examples/models
+            -DPIPES=$<AND:$<BOOL:${UNIX}>,$<NOT:$<BOOL:${EMSCRIPTEN}>>>
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_keywords.cmake
+    )
 endforeach()
+# RF_HELP_FILE: a text for crfac -h; the built-in help if there is no such file
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/crfac_help.txt" "help of the laboratory: 100%s\n")
+add_test(NAME args.crfac-help-file COMMAND crfac -h)
+add_test(NAME args.crfac-help-no-file COMMAND crfac -h)
+set_tests_properties(args.crfac-help-file PROPERTIES PASS_REGULAR_EXPRESSION "help of the laboratory: 100%s"
+    FAIL_REGULAR_EXPRESSION "SYNTAX:"
+    ENVIRONMENT "RF_HELP_FILE=${CMAKE_CURRENT_BINARY_DIR}/crfac_help.txt")
+set_tests_properties(args.crfac-help-no-file PROPERTIES PASS_REGULAR_EXPRESSION "SYNTAX:"
+    ENVIRONMENT "RF_HELP_FILE=${CMAKE_CURRENT_BINARY_DIR}/no_such_file.txt")
 add_test(
     NAME args.crfac-missing-file
     COMMAND ${CMAKE_COMMAND}
@@ -692,6 +861,7 @@ add_test(
     NAME doc.start_here
     COMMAND ${CMAKE_COMMAND}
         -DPAGE=${PROJECT_SOURCE_DIR}/doc/start_here.rst
+        "-DCONTROL_OUTPUT=$<OR:$<CONFIG:Debug>,$<CONFIG:RelWithDebInfo>>"
         -DEXAMPLE=${PROJECT_SOURCE_DIR}/examples/models/nicu
         -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
         -DCLEED_NSYM=$<TARGET_FILE:cleed_nsym>
@@ -700,11 +870,40 @@ add_test(
 )
 
 add_test(
+    NAME doc.manual_examples
+    COMMAND ${CMAKE_COMMAND}
+        -DMANUAL=${PROJECT_SOURCE_DIR}/doc/manual
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -DSIER=${PROJECT_SOURCE_DIR}/examples/models/sier
+        -DCLEED_NSYM=$<TARGET_FILE:cleed_nsym>
+        -DCLEED_SYM=$<TARGET_FILE:cleed_sym>
+        -DCRFAC=$<TARGET_FILE:crfac>
+        -DCSEARCH=$<TARGET_FILE:csearch>
+        "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/manual examples"
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_manual_examples.cmake
+)
+
+set(contact_programs)
+foreach(program cleed cleed_nsym cleed_sym crfac csearch latt ftsmooth caoi_leed caoi_rfac mkiv)
+    if(TARGET ${program})
+        list(APPEND contact_programs "$<TARGET_FILE:${program}>")
+    endif()
+endforeach()
+add_test(
+    NAME doc.contact
+    COMMAND ${CMAKE_COMMAND}
+        "-DPROGRAMS=${contact_programs}"
+        -DSOURCE=${PROJECT_SOURCE_DIR}
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_contact.cmake
+)
+
+add_test(
     NAME install
     COMMAND ${CMAKE_COMMAND}
         -DBUILD=${CMAKE_BINARY_DIR}
         -DCONFIG=$<CONFIG>
         -DMKIV=${BUILD_MKIV}
+        -DPATT=${BUILD_PATT}
         "-DCC=$<$<NOT:$<OR:$<BOOL:${WIN32}>,$<BOOL:${EMSCRIPTEN}>>>:${CMAKE_C_COMPILER}>"
         "-DCXX=${CMAKE_CXX_COMPILER}"
         "-DCFLAGS=${CMAKE_C_FLAGS}"
@@ -712,6 +911,24 @@ add_test(
         "-DSYSROOT=${CMAKE_OSX_SYSROOT}"
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_install.cmake
 )
+
+if (UNIX AND NOT CMAKE_CROSSCOMPILING)
+    add_test(NAME build.options COMMAND ${CMAKE_COMMAND} "-DSOURCE=${PROJECT_SOURCE_DIR}"
+        "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/options" "-DGENERATOR=${CMAKE_GENERATOR}"
+        "-DMAKE=${CMAKE_MAKE_PROGRAM}" "-DCC=${CMAKE_C_COMPILER}" "-DCXX=${CMAKE_CXX_COMPILER}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_options.cmake")
+endif()
+
+# the scripts which set the environment variables (bash, zsh, csh and Python, as far as they are there)
+if (UNIX)
+    find_program(CLEED_PYTHON3 python3)
+    mark_as_advanced(CLEED_PYTHON3)
+    if (NOT CLEED_PYTHON3)
+        set(CLEED_PYTHON3 "")
+    endif()
+    add_test(NAME scripts.set_env COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/test_set_env.sh"
+        "${PROJECT_SOURCE_DIR}/src/scripts" "${CMAKE_CURRENT_BINARY_DIR}/set env" ${CLEED_PYTHON3})
+endif()
 
 if (EMSCRIPTEN)
     # these need two threads
@@ -868,7 +1085,8 @@ if (WITH_QT AND TARGET Qt6::Widgets AND NOT WIN32)
         "lineModel=Co|dblspin_h=0|dblspin_k=0|dblspin_l=1|doubleSpinBox_a=2.51|doubleSpinBox_c=4.07|comboPacking=hcp|checkBox_Advanced=on"
         "-h|0|-k|0|-l|1|-a|2.51|-c|4.07|-t|hcp|-n|Co" "")
     add_gui_latt_test(input "checkBox_UseInputFile=on|lineInput=${bulk}" "-i|${bulk}" "")
-    add_gui_latt_test(zero "dblspin_l=0" "" "latt could not calculate this lattice.*Miller indices are zero")
+    add_gui_latt_test(zero "dblspin_l=0|doubleSpinBox_a=3.52" "" "latt could not calculate this lattice.*Miller indices are zero")
+    add_gui_latt_test(no_constant "dblspin_l=1" "" "latt could not calculate this lattice.*'0' is not a valid number for -a")
     add_gui_latt_test(same_file "checkBox_UseInputFile=on|lineInput=@DIR@/gui.xyz" "" "The output would replace the input file")
     add_gui_latt_test(same_inf_file "checkBox_UseInputFile=on|lineInput=@DIR@/gui.xyz.inf" "" "The output would replace the input file")
     add_gui_latt_test(inf_is_a_folder "lineModel=Fe|dblspin_h=2|dblspin_k=-1|dblspin_l=1|doubleSpinBox_a=2.87|comboPacking=bcc" "" "The atoms could not be written")

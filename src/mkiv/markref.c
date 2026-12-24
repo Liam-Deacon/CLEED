@@ -120,7 +120,7 @@ char *fname;                             // filename to write output e.g.
     if (*fname == '\0') fname = "ima.byte";
     
     if(ind>=0)
-        if (out_tif(image, fname))
+        if (out_tif(image, fname, MARKED_IMAGE))
             ERR_EXIT(out_tif failed!);
 
     free (coo);

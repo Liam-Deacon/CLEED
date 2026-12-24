@@ -3,7 +3,7 @@ LD/07.03.14
   RFHELP
     
 File contains:
-  file_content(), rf_help()
+  rf_help(), rf_info()
 
 Changes:
   GH/15.02.94 - Creation
@@ -11,36 +11,10 @@ Changes:
 ********************************************************************/
 #include <stdlib.h>
 #include <stdio.h>
-#include <string.h>
 
 #include "rfac.h"
 #include "rfac_ver.h"
-
-char line_buffer[STRSZ*5000] = "";  /* very long string for RF_HELP_FILE */
-
-/* get the content of the file (like 'cat' command) */
-char* file_content(const char* filename)
-{
-    FILE* file;
-    long int size;
-    char* content;
-    
-    file = fopen(filename,"r");
-    
-    if(file == NULL) return NULL;
-
-    fseek(file, 0, SEEK_END);
-    
-    size = ftell(file);
-    rewind(file);
-
-    content = calloc(size + 1, 1);
-
-    fread(content,1,size,file);
-    fclose(file);
-
-    return content;
-}
+#include "cleed_revision.h"
 
 /* print crfac help */
 void rf_help(FILE *output)
@@ -48,12 +22,17 @@ void rf_help(FILE *output)
  Print a short program description explaining all arguments.
 */
 {
-    if (file_content(getenv("RF_HELP_FILE")) != NULL)
-        strcpy(line_buffer, file_content(getenv("RF_HELP_FILE")));
-    else
-        strcpy(line_buffer, ""); 
-        
-    if (line_buffer == NULL || strcmp(line_buffer, "") == 0) /* file not found */
+    const char *name = getenv("RF_HELP_FILE");
+    FILE *file = (name == NULL) ? NULL : fopen(name, "r");
+    int c, shown = 0;
+
+    if (file != NULL)
+    {
+        while ((c = getc(file)) != EOF) { putc(c, output); shown = 1; }
+        fclose(file);
+    }
+
+    if (!shown)                           /* no file or an empty file */
     {
         /* use hard-coded help */
         fprintf(output, "SYNTAX:");
@@ -64,7 +43,8 @@ void rf_help(FILE *output)
         fprintf(output, "\n  ");
         fprintf(output, "\n  --print");
         fprintf(output, "\n  -a <flag> ");
-        fprintf(output, "\n      specify which group ID's appear in output.");
+        fprintf(output, "\n      print only the average R factor, or also the R factors of all");
+        fprintf(output, "\n	  groups of curves with the same number \"id=\" in the control file.");
         fprintf(output, "\n	  arguments: \"all\", \"average\".");
         fprintf(output, "\n	  default: \"average\".");
         fprintf(output, "\n	  note only first two letters are significant.");
@@ -76,12 +56,13 @@ void rf_help(FILE *output)
         fprintf(output, "\n");
         fprintf(output, "\n  --help");
         fprintf(output, "\n  -h ");
-        fprintf(output, "\n        Print help file.");
+        fprintf(output, "\n      print this text, or the text of the file RF_HELP_FILE");
+        fprintf(output, "\n	  (environment variable), and stop.");
         fprintf(output, "\n");
         fprintf(output, "\n  --output");
         fprintf(output, "\n  -o <output file> ");
         fprintf(output, "\n      specify a file name for the r factor output to be written to.");
-        fprintf(output, "\n	  valid arguments: \"stdout\" / \"-\", \"single\", <file name>.");
+        fprintf(output, "\n	  valid arguments: \"stdout\" / \"-\", <file name>.");
         fprintf(output, "\n	  default: \"stdout\".");
         fprintf(output, "\n");
         fprintf(output, "\n  --rfactor");
@@ -104,18 +85,25 @@ void rf_help(FILE *output)
         fprintf(output, "\n  -v <potential>");
         fprintf(output, "\n      imaginary part of optical potential (used for smoothing and for ");
         fprintf(output, "\n      computation of Pendry's and R_S factors).");
-        fprintf(output, "\n	  arguments: floating point number [eV].");
+        fprintf(output, "\n	  arguments: positive floating point number [eV].");
         fprintf(output, "\n	  default: 4.0");
         fprintf(output, "\n");
         fprintf(output, "\n  --write");
         fprintf(output, "\n  -w <filename> ");
-        fprintf(output, "\n      specify file name for iv curves output.");
+        fprintf(output, "\n      specify file name for iv curves output:");
+        fprintf(output, "\n	  <filename>.01e, <filename>.01t, <filename>.02e, ...");
+        fprintf(output, "\n");
+        fprintf(output, "\n  --version");
+        fprintf(output, "\n  -V ");
+        fprintf(output, "\n      print the version of the program and stop.");
+        fprintf(output, "\n");
     }
 }
 
 void rf_info()
 {
     printf("%s - version %s (%s)\n", PROG, PROG_VERSION, PROG_PLAT);
+    printf("Revision: %s\n", CLEED_REVISION);
     printf("%s\n", PROG_SHORTDESC);
     printf("%s\n", PROG_COPYRIGHT);
     printf("%s\n", PROG_LICENSE);

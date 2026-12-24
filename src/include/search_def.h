@@ -106,6 +106,11 @@ struct search_str
 /* R factor */
  char rf_type[16];     /**< R factor type string (e.g., "rp" for Pendry) */
  real rf_range;        /**< Shift range for R factor (eV) */
+
+/* result */
+ real rgeo_min;        /**< Penalty of the best calculated structure (*.pmin, *.rmin), see sr_ckgeo and sr_evalrf */
+ real rtot_min;        /**< R factor + penalty of this structure */
+ real *par_min;        /**< Parameters of this structure (1 ... n_par), or NULL if they are not needed */
 };
 
 /** @} */ /* end of search_config group */
@@ -218,7 +223,8 @@ struct search_str
                                    input geometry (used to set up the vertex
                                    for sr_amoeba) */
 #define MAX_ITER_AMOEBA 2000    /* max. number of iterations in sr_amoeba */
-#define MAX_ITER_SA     200     /* max. iterations per temperature in sr_sa */
+#define MAX_ITER_SA     0       /* max. evaluations per temperature in sr_sa, 0: no limit */
+#define MAX_EVAL_SA     2000    /* number of evaluations in sr_sa */
 #define MAX_ITER_PSO    200     /* max. number of iterations in sr_pso */
 #define MAX_EVAL_PSO    2000    /* max. number of evaluations in sr_pso */
 #define MAX_ITER_DE     200     /* max. number of iterations in sr_de */
@@ -228,19 +234,20 @@ struct search_str
 
 #define FAC_THETA       5.      /* factor for displacement in theta */
 #define FAC_PHI         50.     /* factor for displacement in phi */
+#define MAX_THETA       89.995  /* theta must be smaller, it is written with two decimals and 90.00 is not possible */
 
 /* 
   R-factor parameters  (used in sr_evalrf)
 */
 /*!
     \def RFAC_TYP
-    R factor type used for minimisation.
+    Default of the R factor type used for minimisation (rft in the input file).
     
     \def RFAC_SHIFT_STEP
     Step size in the search for minimum shift (eV).
     
     \def RFAC_SHIFT_RANGE
-    Half of the search range for minimum shift (eV).
+    Default for half of the search range for minimum shift (eV) (rfr in the input file).
     
     \def SR_EVAL_DEF
     Indicates that the above parameters have been defined.

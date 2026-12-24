@@ -20,7 +20,7 @@
 SET(CLEED_NSYM_VERSION_MAJOR "${CPACK_PACKAGE_VERSION_MAJOR}")
 SET(CLEED_NSYM_VERSION_MINOR "${CPACK_PACKAGE_VERSION_MINOR}")
 SET(CLEED_NSYM_VERSION_PATCH "${CPACK_PACKAGE_VERSION_PATCH}")
-SET(CLEED_NSYM_MAINTAINER "${CPACK_PACKAGE_VENDOR} <${CPACK_PACKAGE_CONTACT}>")
+SET(CLEED_NSYM_MAINTAINER "${CPACK_PACKAGE_CONTACT}")
 CONFIGURE_FILE(  "${PROJECT_SOURCE_DIR}/src/include/leed_ver.h.in"
     "${PROJECT_SOURCE_DIR}/src/include/leed_ver.h" IMMEDIATE @ONLY )
 
@@ -232,11 +232,16 @@ SET (cleed_SRCS
 ###############################################################################
 # INSTALL TARGETS
 ###############################################################################
-ADD_LIBRARY(leed SHARED ${leedlib_SRCS})
+ADD_LIBRARY(leed ${leedlib_SRCS})
 ADD_LIBRARY(leedStatic STATIC ${leedlib_SRCS})
+CLEED_USE_REVISION(leed leedStatic)
 FIND_PACKAGE(Threads REQUIRED)
 TARGET_LINK_LIBRARIES(leed Threads::Threads)
 TARGET_LINK_LIBRARIES(leedStatic Threads::Threads)
+IF (USE_OPENMP)
+    TARGET_LINK_LIBRARIES(leed OpenMP::OpenMP_C)
+    TARGET_LINK_LIBRARIES(leedStatic OpenMP::OpenMP_C)
+ENDIF ()
 IF (WITH_BLAS)
     FOREACH (target leed leedStatic)
         TARGET_SOURCES(${target} PRIVATE ${cleed_nsym_SOURCE_DIR}/matblas.c)
@@ -245,7 +250,7 @@ IF (WITH_BLAS)
     ENDFOREACH ()
 ENDIF ()
 
-IF (NOT WIN32 AND NOT EMSCRIPTEN) # both libraries are static there
+IF (BUILD_SHARED_LIBS AND NOT WIN32 AND NOT EMSCRIPTEN) # otherwise both libraries are static, or have a file *.lib
     SET_TARGET_PROPERTIES(leedStatic PROPERTIES OUTPUT_NAME leed)
 ENDIF()
 

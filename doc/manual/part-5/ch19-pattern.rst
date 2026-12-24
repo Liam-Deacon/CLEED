@@ -1,7 +1,11 @@
-Chapter 19: Pattern - LEED Pattern Simulation
-==============================================
+Chapter 19: Patt - LEED Pattern Simulation
+===========================================
 
-The ``pattern`` program simulates LEED diffraction patterns for given surface
+.. note::
+   The printed manual contains only the title of this chapter. The text was written later and
+   compared with the program ``patt`` of December 2026.
+
+The program ``patt`` (in old versions ``pattern``) simulates LEED diffraction patterns for given surface
 structures, allowing visualization of expected spot positions and symmetry
 before performing full I-V calculations.
 
@@ -19,9 +23,9 @@ Before investing computational resources in I-V calculations, it is valuable to:
 3. Understand the relationship between real-space and reciprocal-space
    lattice vectors
 
-The ``pattern`` program calculates spot positions in reciprocal space based on
-the surface unit cell and displays them graphically or outputs coordinates
-for further processing.
+``patt`` calculates the spot positions in reciprocal space from the lattice vectors
+of the surface and from the superstructure matrices of the domains. It draws them
+with their indices into a PostScript or SVG file. It does not calculate intensities.
 
 .. _ch19-theory:
 
@@ -54,45 +58,47 @@ superstructure.
 
 .. code-block:: bash
 
-   pattern -i <input_file> [-o <output_file>] [-e <energy>]
+   patt -i <input_file> [<input_file> ...] [-o <output_file>] [OPTIONS]
 
-**Options**
+The input file has its own format, it is not the input file of the LEED programs. This
+one describes a (√3 × √3)R30° structure on a (111) surface
+(``examples/patt/fcc111.r3.patt``):
 
-``-i <input_file>``
-   Surface structure input file (same format as CLEED input)
+.. code-block:: none
 
-``-o <output_file>``
-   Output file for spot positions (optional)
+   # input file for pattern
+   c (r3 x r3) R30
+   1.0 -1.732     a1
+   1.0  1.732     a2
+   2.5         radius
+   1            No of domains
+     1   2  M1
+    -2  -1  M1
 
-``-e <energy>``
-   Electron energy in eV (affects Ewald sphere radius)
+Rotated and mirrored domains need one line each, for example ``R120`` or ``Sy``.
+:ref:`patt` describes all options and the input file.
 
 .. _ch19-output:
 
-19.4 Output Format
-------------------
+19.4 Output
+-----------
 
-The output lists spot positions in reciprocal-lattice units (h, k) along
-with their Cartesian coordinates on the LEED screen:
+The figure shows all spots inside of the circle with the radius of the input file. The
+unit is the longest reciprocal lattice vector of the substrate. The figure does not
+depend on the energy. On a real screen the spots move to the centre when the energy
+increases, and new spots appear at the edge.
 
-.. code-block:: text
-
-   # LEED Pattern: Surface = c(2x2)
-   # Energy = 100.0 eV
-   # h    k      x(Å⁻¹)    y(Å⁻¹)
-     0    0      0.000     0.000
-     1    0      1.571     0.000
-     0    1      0.000     1.571
-    -1    0     -1.571     0.000
-     0.5  0.5    0.785     0.785
-   ...
+The large spots belong to the substrate. The small spots belong to the superstructure,
+with another symbol and another colour for each domain. Their indices are fractions of
+the substrate vectors, for example ``1/3, 1/3``.
 
 .. _ch19-alternatives:
 
 19.5 Modern Alternatives
 ------------------------
 
-For LEED pattern visualization, the standalone program **LEEDpat** provides
+The graphical program :ref:`patt-gui <graphical_programs>` of CLEED reads the same input
+files and shows the pattern in a window. The standalone program **LEEDpat** provides
 enhanced functionality:
 
 - Interactive graphical display

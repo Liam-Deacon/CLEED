@@ -11,6 +11,56 @@ GH/27.09.00 - version SYM 1.1 / TEMP 0.5
 GH/29.09.00 - remove unused functions.
 *********************************************************************/
 
+/**
+ * @file leed_func.h
+ * @brief Functions of the LEED programs.
+ */
+
+/**
+ * @defgroup leed_fn_program Program and Energy Loop
+ * @ingroup leed_core
+ * @brief Start of the programs, distribution of the energies over the threads, and
+ * end of the program.
+ */
+
+/**
+ * @defgroup leed_fn_input Reading the Input
+ * @ingroup leed_core
+ * @brief Read the bulk, the overlayer, the phase shifts and the parameters of the energy
+ * loop, and sort the atoms into layers.
+ */
+
+/**
+ * @defgroup leed_fn_beams Selection of Beams
+ * @ingroup leed_core
+ * @brief Find the diffracted beams and those which are needed at one energy.
+ */
+
+/**
+ * @defgroup leed_fn_param Parameters and Atomic Scattering
+ * @ingroup leed_core
+ * @brief Values which change with the energy, and the scattering matrices of the atoms
+ * including thermal vibrations.
+ */
+
+/**
+ * @defgroup leed_fn_scatter Multiple Scattering in a Layer
+ * @ingroup leed_core
+ * @brief Transmission and reflection matrices of a single layer.
+ */
+
+/**
+ * @defgroup leed_fn_doubling Layer Doubling
+ * @ingroup leed_core
+ * @brief Put the layers together until the amplitudes outside the crystal are known.
+ */
+
+/**
+ * @defgroup leed_fn_output Output
+ * @ingroup leed_core
+ * @brief Write the list of beams and the intensities to the results file.
+ */
+
 #ifdef __cplusplus /* If this is a C++ compiler, use C linkage */
 extern "C" {
 #endif
@@ -25,6 +75,9 @@ extern "C" {
 int leed_leed_inp_bul_layer(leed_cryst_t *, leed_atom_t *, real *);
 int leed_leed_inp_bul_layer_sym(leed_cryst_t *, leed_atom_t *, real *);
 int leed_inp_bul_layer(leed_cryst_t *, leed_atom_t *, real *);
+int leed_inp_is_split(real distance, real limit);
+real leed_inp_bul_layer_dist(const leed_atom_t *, int, real);
+real leed_inp_check_border(const leed_cryst_t *, const leed_cryst_t *);
 real leed_inp_debye_temp(real , real , real );
 int leed_inp_overlayer(leed_cryst_t *, leed_atom_t *);
 int leed_inp_overlayer_sym(leed_cryst_t *, leed_atom_t *);

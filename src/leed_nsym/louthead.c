@@ -11,39 +11,36 @@ GH/11.08.95
  GH/11.08.95 - Creation
 
 *********************************************************************/
+/**
+ * @file louthead.c
+ * @brief Output: header of the results file.
+ */
 
 #include <stdio.h>
 #include <time.h>
 
 #include "leed.h"
+#include "cleed_revision.h"
 
 #ifndef LEED_VERSION               /* should be defined in leed_def.h */
 #define LEED_VERSION "0.0 (test version GH/11.08.95)"
 #endif
 
+/**
+ * @brief Write version, revision and time to the results file.
+ *
+ * Lines of the output, after a title in lines which start with "# ":
+ * - @c \#vn version number;
+ * - @c \#rv revision of the source code (commit and date);
+ * - @c \#ts date and time of the start.
+ *
+ * @param[in] outfile  Results file.
+ *
+ * @return Always 1.
+ *
+ * @ingroup leed_fn_output
+ */
 int leed_out_head(FILE * outfile)
-
-/************************************************************************
-
- write header information to output file.
- 
- INPUT:
-
-  leed_cryst_t *bulk_par - (input)
-  FILE * outfile - (input) pointer to the output file were the output 
-            is written to.
-
- DESIGN:
-
-  "#vn" No of version.
-  "#ts" start time and date.
-
- RETURN VALUES:
-
-   1   if o.k.
-  -1   if failed
-
-*************************************************************************/
 {
 
 struct tm *l_time;
@@ -58,6 +55,7 @@ time_t t_time;
 ************************************************************************/
 
  fprintf(outfile, "#vn %s\n", LEED_VERSION);
+ fprintf(outfile, "#rv %s\n", CLEED_REVISION);
 
  t_time = time(NULL);
  l_time = localtime(&t_time);

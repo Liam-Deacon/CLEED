@@ -13,7 +13,7 @@ import logging, ntpath, os, platform, sys
 __APP_AUTHOR__ = 'Liam Deacon'
 __APP_COPYRIGHT__ = '\xa9'+'2013 {0}'.format(__APP_AUTHOR__)
 __APP_DESCRIPTION__ = 'A simple Python-based program \nfor LEED-IV data extraction'
-__APP_EMAIL__ = 'liam.m.deacon@gmail.com'
+__APP_CONTACT__ = 'https://github.com/Liam-Deacon/CLEED/issues'
 __APP_LICENSE__ = 'MIT License'
 __APP_NAME__ = 'Extract-PyV'
 __APP_VERSION__ = '0.1-alpha'
@@ -164,7 +164,7 @@ class Main(QtGui.QMainWindow):
     def about(self):
         """Display 'About' dialog"""
         text = __APP_DESCRIPTION__
-        text += '\n\nAuthor: {0} \nEmail: {1}'.format(__APP_AUTHOR__, __APP_EMAIL__)
+        text += '\n\nAuthor: {0} \nContact: {1}'.format(__APP_AUTHOR__, __APP_CONTACT__)
         text += '\n\nApp version: {0}'.format(__APP_VERSION__)
         text += '\n{0}'.format(__APP_COPYRIGHT__)
         text += '\n' + __APP_LICENSE__
@@ -510,9 +510,9 @@ class Main(QtGui.QMainWindow):
         return
 
         
-    # Report bug / email devs
+    # Report bug / contact devs
     def reportBug(self):
-        QtGui.QDesktopServices.openUrl(QUrl(str("mailto: {0}?subject={1} feedback&body=").format(__APP_EMAIL__,__APP_NAME__)))
+        QtGui.QDesktopServices.openUrl(QUrl(__APP_CONTACT__))
                
         
     # Update class elements after loading new sequence of images
