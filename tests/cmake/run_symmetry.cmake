@@ -7,6 +7,7 @@ cmake_minimum_required(VERSION 3.16)
 set(dir "${CMAKE_CURRENT_BINARY_DIR}/symmetry")
 file(REMOVE_RECURSE "${dir}")
 file(MAKE_DIRECTORY "${dir}")
+include("${CMAKE_CURRENT_LIST_DIR}/clean_environment.cmake")
 set(ENV{CLEED_PHASE} "${PHASE}")
 
 # write(name cell super symmetry overlayer bulk): input files; bulk with a3 and atoms
