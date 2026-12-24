@@ -143,8 +143,16 @@ int sr_simplex_build_initial(sr_simplex_buffers *b, real dpos,
   return 0;
 }
 
-int sr_simplex_read_vertex(sr_simplex_buffers *b, const char *bak_file)
+int sr_simplex_read_vertex(sr_simplex_buffers *b, const char *bak_file,
+                           real (*func)(const real *))
 {
-  if (b == NULL || b->p == NULL || b->y == NULL || bak_file == NULL) return -1;
-  return (sr_rdver(bak_file, b->y, b->p, b->ndim) == 1) ? 0 : -1;
+  if (b == NULL || b->p == NULL || b->y == NULL || b->x == NULL || bak_file == NULL || func == NULL) return -1;
+  if (sr_rdver(bak_file, b->y, b->p, b->ndim) != 1) return -1;
+
+  for (int i = 1; i <= b->mpar; i++) {
+    for (int j = 1; j <= b->ndim; j++) b->x[j] = b->p[i][j];
+    b->y[i] = (*func)(b->x);
+  }
+
+  return 0;
 }

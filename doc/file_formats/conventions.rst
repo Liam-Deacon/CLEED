@@ -42,8 +42,9 @@ Each line contains one keyword with a colon and its values, separated by blanks:
 - A line has at most 255 characters.
 - A keyword which a program does not know is ignored with the warning "could not interpret line".
   This is normal, because the same file is read by several programs.
-- A value which is not a number is mostly treated like a missing value, without a message. For the energies this can
-  change the calculation: look at the first lines of the result file.
+- Write numbers as ``0.0001`` or ``1.e-4``. A number which is missing or not complete is an error, for example ``1.d-4``
+  from a Fortran program or ``0,1`` with a comma. Versions until December 2026 used the part which they could read,
+  here 1 and 0, without a message. The lines ``rm``, ``sz``, ``sa``, ``spn`` and ``spp`` are not checked.
 
 Control files (``.ctr``) have other rules, see :ref:`control_file`.
 

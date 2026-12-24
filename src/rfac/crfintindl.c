@@ -7,18 +7,31 @@ GH/30.08.95 - Adaption to CRFAC
 GH/30.08.97 - type = void
 ********************************************************************/
 #include <stdio.h>
-#include <strings.h>    /* for strlen */
+#include <stdlib.h>
 #include <string.h>
 #include <math.h>
 
 #include "crfac.h"       /* rf specific definitions */
+#include "read_number.h"
 
-#ifdef REAL_IS_DOUBLE
-#define REAL_FORM "%lf"
-#endif
-#ifdef REAL_IS_FLOAT
-#define REAL_FORM "%f"
-#endif
+/* Returns 0 if there is no number. */
+static int read_factor(const char **text, real *value)
+{
+ const char *end = read_number(*text, " \t+-*,)", value);
+
+ if (end == NULL) return(0);
+ *text = end;
+ return(1);
+}
+
+/* skip blanks and the character c. Returns 0 if there is another character. */
+static int read_char(const char **text, char c)
+{
+ *text += strspn(*text, " \t");
+ if (**text != c) return(0);
+ (*text)++;
+ return(1);
+}
 
 int cr_intindl( char *command_line, struct rfspot *beam, int n_beam)
 
@@ -30,7 +43,9 @@ A scaling factor will be assigned to beams which should be averaged
 (scaling factor : beam.f_val1).
 
 Syntax:
-   (<index1>,<index2>) {*<scale> +/- (<index1>,<index2>) * <scale> }
+   {<scale>*}(<index1>,<index2>){*<scale>} {+/- ... }
+
+Blanks are allowed everywhere except in numbers.
 
 input: command_line,
        *beam list of beam indices from input file
@@ -39,15 +54,17 @@ input: command_line,
 output: beam.f_val1: scaling factor for averging over beams.
 	Can be 0 (ignore) or a number.
 
-return value: number of beams of the command line which are in the list.
+return value: number of beams of the command line which are in the list,
+              -1 if the command line does not have this syntax.
 
 ********************************************************************/
 {
-int i,j,k;
+int j,k;
 int n_found = 0;
+const char *text = command_line;
 
-real test1, test2;
-real scale;
+real index1, index2;
+real scale, factor;
 real distance, nearest;
 
 /*
@@ -58,58 +75,34 @@ real distance, nearest;
   (beam+j)->f_val1 = 0.;
  }
 
- i = 0;
+/* sign of the first beam */
  scale = 1.0;
- test1 = FEND_OF_LIST;
- test2 = FEND_OF_LIST;
+ if (read_char(&text, '-')) scale = -1.0;
+ else read_char(&text, '+');
 
- do
+ for (;;)
  {
-  while ( (command_line[i] != '(') && (command_line[i] != '\0') )
-	  i++;
-
-/* index */  
-  if(command_line[i] == '(')
+/* scale factor in front of the beam, indices, scale factor behind the beam */
+  if (read_factor(&text, &factor))
   {
-   i++;
-   sscanf(command_line+i, REAL_FORM, &test1);
-   while ( (command_line[i] != ',') && (command_line[i] != '\0') ) i++;
-   if (command_line[i] != '\0') i++;
-   sscanf(command_line+i, REAL_FORM, &test2);
-   while ( (command_line[i] != ')') && (command_line[i] != '\0') ) i++;
-   if (command_line[i] != '\0') i++;
+   scale *= factor;
+   if (!read_char(&text, '*')) return(-1);
   }
-
-  while ( (command_line[i] != '+') && (command_line[i] != '-') &&
-          (command_line[i] != '*') && (command_line[i] != '\0') )
-	  i++;
-
-/* postscript scale factor */  
-  if(command_line[i] == '*')
+  if (!read_char(&text, '(') || !read_factor(&text, &index1) ||
+      !read_char(&text, ',') || !read_factor(&text, &index2) ||
+      !read_char(&text, ')')) return(-1);
+  if (read_char(&text, '*'))
   {
-   i++;
-   if(scale < 0. )
-   {
-    sscanf(command_line+i, REAL_FORM, &scale);
-    scale *= -1.;
-   }
-   else sscanf(command_line+i, REAL_FORM, &scale);
-   /* scip over possible signs of scaling factor */
-   while ( (command_line[i] != '\0') &&
-           ((command_line[i] < '0') || (command_line[i] > '9')) ) i++;
+   if (!read_factor(&text, &factor)) return(-1);
+   scale *= factor;
   }
-
-/* 
- check compatibility with input indices;
- clear scale.
-*/
 
 /* the nearest beam within the tolerance */
   j = n_beam;
   nearest = IND_TOLERANCE;
   for (k=0; k < n_beam; k++)
   {
-   distance = R_fabs( (beam+k)->index1 - test1) + R_fabs( (beam+k)->index2 - test2);
+   distance = R_fabs( (beam+k)->index1 - index1) + R_fabs( (beam+k)->index2 - index2);
    if( (distance < nearest) || ((distance <= nearest) && (j == n_beam)) )
    {
     nearest = distance;
@@ -119,42 +112,22 @@ real distance, nearest;
 
   if (j < n_beam)
   {
-   (beam+j)->f_val1 = scale;
+   (beam+j)->f_val1 += scale;
    n_found ++;
 #ifdef PRINT  /* control output, if required */
    printf(">rf_intindl: beam:(%5.2f,%5.2f) scale: %5.2f\n",
 	  (beam+j)->index1, (beam+j)->index2, (beam+j)->f_val1);
 #endif
   }
-  else if(test1 > FEND_OF_LIST)
+  else
    printf(">rf_intindl: Could not find (%5.2f,%5.2f) in input file\n",
-	     test1, test2);
-  else 
-   printf(">rf_intindl: Error in commandline\n");
+	     index1, index2);
 
-/* reset scale and test1/2 for next beam */
-  test1 = FEND_OF_LIST;
-  test2 = FEND_OF_LIST;
-  scale = 1.0;
+/* sign of the next beam, or the end */
+  if (read_char(&text, '+')) scale = 1.0;
+  else if (read_char(&text, '-')) scale = -1.0;
+  else break;
+ }
 
-  while ( (command_line[i] != '+') && (command_line[i] != '-') 
-       && (command_line[i] != '\0') )
-	  i++;
-
-/* signs */
-  if(command_line[i] == '+')
-  {
-   i++;
-  }
-  if(command_line[i] == '-')
-  {
-   scale = -1.;
-   i++;
-  }
-
- }  /* do */
- while(i < (int) strlen(command_line) );
-
- return(n_found);
-
+ return( (*text == '\0') ? n_found : -1 );   /* read_char has skipped the blanks */
 }

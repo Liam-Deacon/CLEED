@@ -70,7 +70,7 @@ SET (csearch_SRCS csearch.c)
 ADD_LIBRARY(search SHARED ${searchlib_SRCS})
 ADD_LIBRARY(searchStatic STATIC ${searchlib_SRCS})
 
-IF (NOT WIN32)
+IF (NOT WIN32 AND NOT EMSCRIPTEN) # both libraries are static there
     SET_TARGET_PROPERTIES(searchStatic PROPERTIES OUTPUT_NAME search)
 ENDIF()
 

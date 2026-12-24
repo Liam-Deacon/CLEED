@@ -20,6 +20,7 @@ GH/25.08.95 - return type is struct crelist *
 #include <malloc.h>
 
 #include "crfac.h"       /* rf specific definitions */
+#include "read_number.h"
 
 struct crelist *cr_rdexpt( struct crivcur *iv_cur, char *filename )
 
@@ -111,6 +112,17 @@ struct crelist *list;
 #endif
     
    {
+    real value;
+    const char *text = read_number(line_buffer, " \t", &value);
+    if ((text == NULL) || (read_number(text, " \t#,;", &value) == NULL))
+    {
+#ifdef ERROR
+     fprintf(STDERR,"*** error (cr_rdexpt): a number is not complete in file \"%s\": %s\n",
+             filename, line_buffer);
+#endif
+     exit(1);
+    }
+
  /* search for max. intensity */
     if(list[i].intens > max_int) max_int = list[i].intens;
 
