@@ -51,13 +51,7 @@ real *old;
  range = vi * R_sqrt(1./EPSILON - 1.);
 
  old = (real *)malloc(leng * sizeof(real));
- if(old == NULL)
- {
-#ifdef ERROR
-   fprintf(STDERR,"*** error (cr_lorentz): allocation error\n");
-#endif
-   return(I_NO_MEMORY);
- }
+ if(old == NULL) return(I_NO_MEMORY);
  for(i = 0; i < leng; i++) old[i] = list[i].intens;
 
  for(i = 0; i < leng; i++)

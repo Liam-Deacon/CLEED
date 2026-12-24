@@ -11,6 +11,14 @@
 
 #include <stddef.h>
 
+/**
+ * @brief The number of the binary interface.
+ *
+ * It changes if programs must be compiled again: if a structure, a number or a function in this file has changed. New
+ * functions do not change it. cleed_core_abi() gives the number of the library which is really used.
+ */
+#define CLEED_CORE_ABI 1
+
 #if defined(_WIN32) && defined(CLEED_CORE_BUILD)
 #define CLEED_API __declspec(dllexport)
 #elif defined(__GNUC__) && defined(CLEED_CORE_BUILD)
@@ -33,13 +41,22 @@ extern "C" {
 #define CLEED_ERROR_FILE (-5)     /**< the file cannot be read, or a line does not have two numbers */
 /**@}*/
 
-/** @brief A short text for a return value, never NULL. */
+/** @brief A short text for a return value, never NULL. Do not free it. */
 CLEED_API const char *cleed_error_text(int error);
 
-/** @brief The version of CLEED, for example "0.1.0". */
+/** @brief The version of CLEED, for example "0.1.0". Do not free it. */
 CLEED_API const char *cleed_core_version(void);
 
-/** @brief One I(V) curve: n energies in eV, in increasing order, with their intensities (in any unit). */
+/** @brief CLEED_CORE_ABI of the library. */
+CLEED_API int cleed_core_abi(void);
+
+/**
+ * @brief One I(V) curve: n energies in eV, in increasing order, with their intensities.
+ *
+ * Either the functions below allocate the memory, then call cleed_curve_free once for each of them. An assignment
+ * `a = b` copies only the pointers, use cleed_curve_copy for a second curve. Or set the three members to arrays of your
+ * own program. Then do not call cleed_curve_free.
+ */
 typedef struct cleed_curve {
   size_t n;
   double *energy;
@@ -58,8 +75,9 @@ CLEED_API int cleed_curve_copy(cleed_curve *copy, const cleed_curve *curve);
 /**
  * @brief Read a file with two columns, energy and intensity, like the experimental files of crfac.
  *
- * Text behind the two numbers, empty lines, and lines beginning with "#" are ignored. The points are sorted. Like
- * cleed_curve_alloc, the function does not free the old content of `curve`, which is empty after an error.
+ * Text behind the two numbers, empty lines, and lines beginning with "#" are ignored. The points are sorted. One point is
+ * enough here, and equal energies are kept, but cleed_rfactor does not accept such curves. Like cleed_curve_alloc, the
+ * function does not free the old content of `curve`, which is empty after an error.
  */
 CLEED_API int cleed_curve_read(cleed_curve *curve, const char *file);
 
@@ -73,19 +91,20 @@ CLEED_API double cleed_curve_interp(const cleed_curve *curve, double energy);
 /** @brief The R factors, see the documentation of crfac. */
 typedef enum cleed_rfactor_type {
   CLEED_RP = 1, /**< Pendry */
-  CLEED_R1 = 2, /**< mean difference */
-  CLEED_R2 = 3, /**< mean square difference */
+  CLEED_R1 = 2, /**< sum of the differences, divided by the variation of the theory */
+  CLEED_R2 = 3, /**< the same with squares, and the square root of the result */
   CLEED_RB = 4, /**< Rb1 */
   CLEED_RS = 5  /**< smooth variant of Pendry's R factor */
 } cleed_rfactor_type;
 
 typedef struct cleed_rfactor_options {
   int type;           /**< one of cleed_rfactor_type */
-  double vi;          /**< imaginary part of the potential in eV, larger than 0. The curves are smoothed with vi/2, but
-                           not below 0.2 eV */
-  double shift_first; /**< the energies of the theory are moved by first, first + step, ... last (eV) */
-  double shift_last;
-  double shift_step;  /**< larger than 0. This is also the energy step for the comparison of the curves */
+  double vi;          /**< imaginary part of the potential in eV, larger than 0 (up to 1000). The curves are smoothed
+                           with vi/2, but not if vi is below 0.2 eV */
+  double shift_first; /**< the energies of the theory are moved by first, first + step, ... in eV */
+  double shift_last;  /**< no shift is larger than this. It is used itself if last - first is a multiple of the step */
+  double shift_step;  /**< larger than 0. This is also the largest energy step for the comparison of the curves: the
+                           common range is divided into equal steps. At most 1,000,000 steps are possible */
 } cleed_rfactor_options;
 
 /** @brief The values which crfac uses without options: Rp, vi = 4 eV, shifts from -10 to 10 eV in steps of 0.5 eV. */
@@ -102,15 +121,17 @@ typedef struct cleed_rfactor_result {
   double value;  /**< the smallest R factor of all shifts */
   double error;  /**< its relative error RR = sqrt(8 vi / range) */
   double shift;  /**< the shift for this R factor in eV */
-  double range;  /**< sum of the compared energy ranges in eV */
+  double range;  /**< sum of the compared energy ranges in eV, without the weights */
   size_t curves; /**< how many of the pairs were compared at this shift */
 } cleed_rfactor_result;
 
 /**
  * @brief Compare calculated with measured curves. The result is the same as that of crfac.
  *
- * Intensities of 0 at the beginning of a theoretical curve, where the beam does not exist yet, are left out. Pairs
- * without common energies or without structure are left out too, so compare `result->curves` with n.
+ * Each curve needs two or more points with increasing energies from 0 to 1,000,000 eV, and intensities up to 1e30.
+ * Intensities below 1e-10 at the beginning of a theoretical curve are left out, because the beam does not exist yet
+ * there. So do not use a unit which makes the theory extremely small. Pairs without common energies or without structure
+ * are left out too, so compare `result->curves` with n. Unlike crfac, the function refuses weights of 0 and less.
  *
  * @param pairs one pair for each beam
  * @param n number of pairs

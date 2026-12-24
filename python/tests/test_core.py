@@ -1,6 +1,7 @@
 """Tests of the library cleed_core. Its folder is CLEED_BIN or beside crfac in PATH."""
 
 import re
+import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -45,6 +46,66 @@ def test_same_result_as_crfac(kind, vi, shift, curves, pairs):
     crfac = cleed.r_factor(NICU / "Ni111_Cu.ctr", curves, kind=kind, options=options)
     np.testing.assert_allclose(core.r_factor(pairs, kind, vi, shift), crfac, atol=0.0051, rtol=0)
     np.testing.assert_allclose(core.r_factor(pairs, kind, vi, shift)[:2], crfac[:2], atol=3e-6, rtol=0)
+
+
+def random_curve(random, energy, first=0):
+    """Some peaks. The beam appears at the point ``first``, before it are zeros or tiny numbers of both signs."""
+    where, width, height = random.uniform(energy[0], energy[-1], 6), random.uniform(3, 15, 6), random.uniform(0, 1, 6)
+    values = 0.02 + sum(h * np.exp(-(((energy - w) / b) ** 2)) for w, b, h in zip(where, width, height))
+    values[:first] = random.choice([0.0, 5.82e-11, -1e-9, 3e-11], first)
+    return values * random.choice([1.0, 1e-3])
+
+
+def crfac(folder, pairs, kind, vi, shift):
+    """The result of the program for curves in memory, None if it stops with an error."""
+    lines = []
+    for number, (experiment, _, weight) in enumerate(pairs):
+        np.savetxt(folder / f"{number}.txt", np.transpose(experiment), fmt="%.17g")
+        lines.append(f"ef={number}.txt:ti=({number},0):id={number}:wt={weight!r}")
+    (folder / "all.ctr").write_text("\n".join(lines) + "\n")
+    beams = [(float(number), 0.0) for number in range(len(pairs))]
+    theory = cleed.Curves(pairs[0][1][0], beams, np.transpose([theory[1] for _, theory, _ in pairs]))
+    try:
+        return cleed.r_factor(folder / "all.ctr", theory, kind=kind, options=["-v", str(vi), "-s", ",".join(map(str, shift))])
+    except cleed.CleedError:
+        return None
+
+
+@pytest.mark.filterwarnings("ignore::cleed.CleedWarning")
+@pytest.mark.parametrize("seed", range(25))
+def test_same_result_as_crfac_for_random_curves(seed, tmp_path):
+    random = np.random.default_rng(seed)
+    count = random.integers(5, 80)
+    energy = 50 + np.cumsum(random.choice([1.0, 2.0, 3.5], count))
+    pairs = []
+    for _ in range(random.integers(1, 4)):
+        measured = random.uniform(20, 120) + np.cumsum(random.uniform(0.5, 4, random.integers(2, 90)))
+        zeros = random.integers(0, len(measured) // 2 + 1)
+        theory = random_curve(random, energy, random.integers(0, count // 2) if random.random() < 0.5 else 0)
+        pairs.append(((measured, random_curve(random, measured, zeros)), (energy, theory), float(random.uniform(0.1, 5))))
+    vi, shift = float(random.choice([0.1, 3, 5])), (-float(random.integers(0, 9)), float(random.integers(0, 9)), 0.5)
+    for kind in core.KINDS:
+        expected = crfac(tmp_path, pairs, kind, vi, shift)
+        if expected is None:
+            with pytest.raises(cleed.CleedError, match="nothing to compare"):
+                core.r_factor(pairs, kind, vi, shift)
+        else:
+            result = core.r_factor(pairs, kind, vi, shift)
+            np.testing.assert_allclose(result[:2], expected[:2], atol=3e-6, rtol=1e-6)
+            np.testing.assert_allclose(result[2:], expected[2:], atol=0.0051, rtol=0)
+
+
+def test_flat_curves_in_crfac(tmp_path):
+    """One pair without structure does not spoil the others, and large values are possible."""
+    energy = np.arange(50.0, 53)
+    good, flat = (energy, np.array([1.0, 5, 2])), (energy, np.array([3.0, 3, 3]))
+    for kind in ("r1", "r2"):
+        with pytest.warns(cleed.CleedWarning):
+            assert crfac(tmp_path, [(good, good, 1.0), (good, flat, 1.0)], kind, 0.1, (0, 0, 1))[::3] == (0, 2)
+        assert crfac(tmp_path, [(good, flat, 1.0)], kind, 0.1, (0, 0, 1)) is None
+    assert crfac(tmp_path, [(good, good, 0.0)], "rp", 4, (0, 0, 1)) is None
+    nearly = (energy, np.array([1.0, 1.001, 1]))
+    assert crfac(tmp_path, [((energy, np.array([1.0, 100, 1])), nearly, 1.0)], "r1", 0.1, (0, 0, 1)).value > 2911
 
 
 def test_default_values(curves, pairs):
@@ -121,24 +182,47 @@ def test_missing_library(monkeypatch, tmp_path):
     monkeypatch.setenv("CLEED_BIN", str(tmp_path))
     with pytest.raises(cleed.CleedError, match="cleed_core was not found"):
         core.version()
+    library = tmp_path / Path(LIBRARY).name
+    library.write_text("this is not a library")
+    with pytest.raises(cleed.CleedError, match="cannot be used"):
+        core.version()
 
 
-def test_installed_library(monkeypatch, tmp_path):
-    """bin/crfac and lib/libcleed_core.so, with CLEED_BIN or PATH."""
-    library = Path(core.find_library())
-    for folder in ("bin", "lib"):
-        (tmp_path / folder).mkdir()
-    copy = tmp_path / "lib" / library.name
-    copy.write_bytes(library.read_bytes())
-    program = tmp_path / "bin" / Path(cleed.find_program("crfac")).name
+def test_other_interface(monkeypatch):
+    monkeypatch.setattr(core, "ABI", core.ABI + 1)
+    core._library.cache_clear()
+    with pytest.raises(cleed.CleedError, match="does not fit to this version"):
+        core.version()
+
+
+LIBRARY = core.find_library()
+
+
+@pytest.mark.parametrize("place", ["lib", "bin", "src/cleed_core", "src/cleed_core/Release"])
+def test_where_the_library_is(place, monkeypatch, tmp_path):
+    """Installed or in a build folder, with CLEED_BIN or PATH."""
+    built = place.startswith("src")
+    programs = tmp_path / ("src/rfac" if built else "bin")
+    for folder in (programs, tmp_path / place):
+        folder.mkdir(parents=True, exist_ok=True)
+    copy = tmp_path / place / Path(LIBRARY).name
+    shutil.copyfile(LIBRARY, copy)
+    program = programs / Path(cleed.find_program("crfac")).name
     program.write_text("")
     program.chmod(0o755)
-    monkeypatch.setenv("CLEED_BIN", str(tmp_path / "bin"))
-    assert core.find_library() == str(copy)
+    (tmp_path / "src").mkdir(exist_ok=True)
+    for folder in (programs, copy, *([tmp_path, tmp_path / "src"] if built else [])):
+        monkeypatch.setenv("CLEED_BIN", str(folder))
+        assert Path(core.find_library()).samefile(copy)
+        assert core.version() == cleed_version()
     monkeypatch.delenv("CLEED_BIN")
-    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
-    assert core.find_library() == str(copy.resolve())
+    monkeypatch.setenv("PATH", str(programs))
+    assert Path(core.find_library()).samefile(copy)
+
+
+def cleed_version():
+    return (ROOT / "VERSION").read_text().strip()
 
 
 def test_version():
-    assert re.fullmatch(r"\d+\.\d+\.\d+", core.version())
+    assert core.version() == cleed_version()

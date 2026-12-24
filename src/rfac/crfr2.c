@@ -44,7 +44,7 @@ DESIGN:
 
 RETURN VALUE: 
                R2-factor, if successful.
-	       F_FAIL, if failed.
+               F_FAIL, if the theor. curve is constant or the expt. curve is 0.
 ********************************************************************/
 {
 int i_eng, n_eng;
@@ -70,6 +70,7 @@ real norm_te, the_avg, aux;
  n_eng = i_eng;
 
  the_avg /= n_eng;
+ if(exp_sq_sum == 0.) return(F_FAIL);
  norm_te = R_sqrt(the_sq_sum/exp_sq_sum);
 
 #ifdef CONTROL
@@ -92,11 +93,7 @@ real norm_te, the_avg, aux;
   norm_sum += SQUARE(aux);
  }
 
-#ifdef ERROR /* print error output if required */
-  if (norm_sum < 0.)
-   printf("*** error (cr_r2): norm_sum is negative: %e\n",(float)norm_sum);
-#endif
-
+ if( !(norm_sum > SQUARE(I_ROUND) * the_sq_sum) ) return(F_FAIL);
 
  aux = R_sqrt(rf_sum/norm_sum);
  return (aux);

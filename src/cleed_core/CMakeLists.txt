@@ -4,10 +4,15 @@ foreach(_file crflorentz crfmklide crfmklist crfr1 crfr2 crfrb crfrmin crfrp crf
     list(APPEND core_SRCS "${PROJECT_SOURCE_DIR}/src/rfac/${_file}.c")
 endforeach()
 
+file(STRINGS "${PROJECT_SOURCE_DIR}/src/include/cleed_core.h" _abi REGEX "^#define CLEED_CORE_ABI [0-9]+$")
+string(REGEX REPLACE ".* " "" _abi "${_abi}")
+
 set(_targets cleed_coreStatic)
-if(NOT EMSCRIPTEN)  # no shared libraries there
+if(BUILD_SHARED_LIBS AND NOT EMSCRIPTEN)  # no shared libraries there
     list(APPEND _targets cleed_core)
     add_library(cleed_core SHARED ${core_SRCS})
+    target_compile_definitions(cleed_core PRIVATE CLEED_CORE_BUILD)
+    set_target_properties(cleed_core PROPERTIES VERSION "${_abi}.${PROJECT_VERSION}" SOVERSION "${_abi}")
 endif()
 add_library(cleed_coreStatic STATIC ${core_SRCS})
 if(NOT WIN32)
@@ -15,7 +20,10 @@ if(NOT WIN32)
 endif()
 
 foreach(_target ${_targets})
-    target_compile_definitions(${_target} PRIVATE CLEED_CORE_BUILD CLEED_CORE_VERSION="${PROJECT_VERSION}")
+    target_compile_definitions(${_target} PRIVATE CLEED_CORE_VERSION="${PROJECT_VERSION}")
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")  # -ffast-math removes the checks for nan
+        target_compile_options(${_target} PRIVATE -fno-fast-math)
+    endif()
     target_include_directories(${_target} PUBLIC
         "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/src/include>" "$<INSTALL_INTERFACE:include>")
     set_target_properties(${_target} PROPERTIES C_VISIBILITY_PRESET hidden)

@@ -75,6 +75,22 @@ static int cr_max_overlap_length(const struct crivcur *iv_cur, int n_list,
   return n_leng + 3;        /* both ends of the range, end of the list */
 }
 
+/********************************************************************
+ Leave out the energies at the beginning of a theoretical curve, where the
+ beam does not exist yet: call this function for all intensities one after
+ the other, with *sum = 0. at the beginning.
+
+RETURN VALUE:
+  1, if the energy is used, 0 if not.
+********************************************************************/
+int cr_beam_exists( real *sum, real intens)
+{
+  *sum += intens;
+  if (*sum > ZERO_TOLERANCE) return 1;
+  *sum = 0.;
+  return 0;
+}
+
 static int cr_build_overlap(real *eng, real *e_int, real *t_int, real shift,
                             const struct crargs *args,
                             const struct crivcur *curve)
@@ -131,7 +147,7 @@ static void cr_compute_rfactor(const struct crargs *args, const real *eng,
   }
 }
 
-/* The sums over all curves for one shift. Returns the number of curves which are used. */
+/* The sums over all curves for one shift. Returns the number of curves which are used, -1: not enough memory */
 static int cr_accumulate_shift(const struct crargs *args,
                                const struct crivcur *iv_cur, int n_list,
                                real shift, real *eng, real *e_int,
@@ -154,6 +170,7 @@ static int cr_accumulate_shift(const struct crargs *args,
       real r_single = 0.0;
 
       cr_compute_rfactor(args, eng, e_int, t_int, &r_single, NULL);
+      if (r_single == F_NO_MEMORY) return -1;
       if (r_single == F_FAIL) {
         if (warnings != NULL)
           fprintf(warnings,
@@ -174,7 +191,7 @@ static int cr_accumulate_shift(const struct crargs *args,
   return n_curves;
 }
 
-/* Returns the number of curves which are used for the best shift, 0: there is nothing to compare */
+/* Returns the number of curves which are used for the best shift, 0: there is nothing to compare, -1: not enough memory */
 static int cr_find_best_shift(const struct crargs *args,
                               const struct crivcur *iv_cur, int n_list,
                               real *eng, real *e_int, real *t_int,
@@ -186,7 +203,7 @@ static int cr_find_best_shift(const struct crargs *args,
   real shift_norm;
   real shift_range;
 
-  *p_r_min = 100.;
+  *p_r_min = *p_s_min = *p_e_range = 0.;
 
   /* number of steps; the last shift is included in spite of rounding errors */
   int n_shift = 0, n_best = 0;
@@ -199,7 +216,8 @@ static int cr_find_best_shift(const struct crargs *args,
     const int n_curves = cr_accumulate_shift(args, iv_cur, n_list, shift, eng, e_int, t_int,
                                              &shift_rfac, &shift_norm, &shift_range, warnings);
 
-    if(IS_EQUAL_REAL(shift_norm, 0.)) continue;       /* no curves to compare */
+    if(n_curves < 0) return -1;
+    if(shift_norm == 0.) continue;                    /* no curves to compare */
 
     shift_rfac /= shift_norm;
 
@@ -208,7 +226,7 @@ static int cr_find_best_shift(const struct crargs *args,
             shift, shift_rfac, shift_norm);
 #endif
 
-    if(shift_rfac < *p_r_min)
+    if(n_best == 0 || shift_rfac < *p_r_min)
     {
       *p_r_min = shift_rfac;
       *p_s_min = shift;
@@ -351,6 +369,7 @@ real cr_rmin( struct crivcur *iv_cur, const struct crargs *args,
 
 int n_list;
 int n_leng;
+int n_curves;
 FILE *warnings = NULL;
 
 real *eng, *e_int, *t_int;
@@ -370,8 +389,17 @@ real *eng, *e_int, *t_int;
  eng   = (real *)malloc( n_leng * sizeof(real)*13);
  e_int = (real *)malloc( n_leng * sizeof(real)*13);
  t_int = (real *)malloc( n_leng * sizeof(real)*13);
- if(cr_find_best_shift(args, iv_cur, n_list, eng, e_int, t_int,
-                       p_r_min, p_s_min, p_e_range, warnings) == 0)
+ n_curves = (eng == NULL || e_int == NULL || t_int == NULL) ? -1 :
+            cr_find_best_shift(args, iv_cur, n_list, eng, e_int, t_int,
+                               p_r_min, p_s_min, p_e_range, warnings);
+ if(n_curves < 0)
+ {
+#ifdef ERROR
+   fprintf(STDERR, "*** error (cr_rmin): not enough memory\n");
+#endif
+   exit(1);
+ }
+ if(n_curves == 0)
  {
 #ifdef ERROR
    fprintf(STDERR,

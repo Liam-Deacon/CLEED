@@ -66,6 +66,7 @@ real cr_rp( real *, real *, real *, real );     /* Pendry's R factor */
 real cr_rs( const real *, const real *, const real *, real );     /* R_S factor */
 
 real cr_rmin( struct crivcur *, const struct crargs *, real *, real *, real *);
+int  cr_beam_exists( real *, real );            /* leave out energies below the threshold */
 int  cr_best_shift( const struct crivcur *, const struct crargs *, FILE *, real *, real *, real *);
 
 
