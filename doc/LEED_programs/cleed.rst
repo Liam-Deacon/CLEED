@@ -146,15 +146,17 @@ Options
      - file
      - :file:`leed.res`
      - :ref:`Result file <result_file>` with the intensities. An old file is
-       overwritten at the start of the program.
+       overwritten at the start of the program, but only if all options are right.
    * - ``-w``
      - file
      - none
-     - ``cleed_sym`` only: write the reflection matrices of the bulk.
+     - ``cleed_sym`` only: write the reflection matrices of the bulk. An old file is overwritten when the input files
+       were read without an error. Not with ``-e``: there are no matrices then, this is an error.
    * - ``-r``
      - file
      - none
-     - ``cleed_sym`` only: read the reflection matrices of the bulk. ``-r`` and ``-w`` together are an error.
+     - ``cleed_sym`` only: read the reflection matrices of the bulk. ``-r`` and ``-w`` together are an error, also with
+       the same file.
    * - ``-e``
      - none
      - off

@@ -1,7 +1,7 @@
 .\" Process this file with 'groff -man -Tascii crfac.1'
 .\" man page author: Liam Deacon (liam.deacon@diamond.ac.uk)
 .\"
-.TH crfac 1 "MARCH 2014" CLEED User Manuals
+.TH crfac 1 "MARCH 2014" CLEED "User Manuals"
 .\"===================================================================
 
 .SH NAME
@@ -52,16 +52,16 @@ specifies the output file where the R factor values are written to (default: sta
 .RS
 specifies the R factor type to be calculated. Valid arguments are:
 .br
-'r1' : calculate $R sub 1$
+\&'r1' : calculate $R sub 1$
 .br
-'r2' : calculate the mean-square displacement $R sub 2 = {sum {(c I sub expt - I sub theory)} sup 2} / sum I sub theory sup 2$, where $c$ is a scaling factor.
+\&'r2' : calculate the mean-square displacement $R sub 2 = {sum {(c I sub expt - I sub theory)} sup 2} / sum I sub theory sup 2$, where $c$ is a scaling factor.
 .br
-'rb' : (calculates $R sub B1$ and $R sub B2$)
+\&'rb' : (calculates $R sub B1$ and $R sub B2$)
 .br
-'rp' : calculates the Pendry R factor $R sub p$. This provides the level of agreement on shape of curves, not the intensity by comparing logarithmic derivatives, $R sub p = {1 over I(E)} * {delta I(E) over delta E}$, and is the standard in I(V) analysis. The Pendry R factor is problematic with experimental noise as it is sensitive to positions of peaks, not intensity and therefore noisy data will result in extra 'peaks'. The workaround for this is to smooth or average the experimental data using a tool such as 
+\&'rp' : calculates the Pendry R factor $R sub p$. This provides the level of agreement on shape of curves, not the intensity by comparing logarithmic derivatives, $R sub p = {1 over I(E)} * {delta I(E) over delta E}$, and is the standard in I(V) analysis. The Pendry R factor is problematic with experimental noise as it is sensitive to positions of peaks, not intensity and therefore noisy data will result in extra 'peaks'. The workaround for this is to smooth or average the experimental data using a tool such as 
 .B ftsmooth
 .br
-'rs' : calculates the improved reliability factor $R sub s$ (Imre et al., 2025), which smooths the Pendry-style $Y$ function at intensity minima.
+\&'rs' : calculates the improved reliability factor $R sub s$ (Imre et al., 2025), which smooths the Pendry-style $Y$ function at intensity minima.
 .RE
 .IP -s
 .I <shift1,shift2,shift3>

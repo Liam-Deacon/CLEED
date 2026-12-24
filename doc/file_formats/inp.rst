@@ -35,10 +35,9 @@ Lattice and atoms
      - Lattice vectors of the (1×1) surface unit cell.
    * - ``m1:``, ``m2:``
      - two numbers each
-     - ``.bul`` file
-     - Superstructure matrix, see :ref:`file_format_conventions`. One of the two files must contain ``m1`` and ``m2`` (or
-       ``b1`` and ``b2``) if ``sr`` is used, also for (1×1). Otherwise the program stops: "number of atoms does not match
-       with symmetry".
+     - ``.bul`` file, or ``1 0`` and ``0 1``
+     - Superstructure matrix, see :ref:`file_format_conventions`. Without these lines in both files the cell is (1×1),
+       as in the LEED program. The LEED program only reads them from the :file:`*.bul` file.
    * - ``b1:``, ``b2:``
      - x y, in Å
      - from ``m1``, ``m2``
@@ -50,7 +49,7 @@ Lattice and atoms
        in Å, and optionally ``dr1``, ``dr3`` or ``dmt`` with their values, see
        :ref:`displacements`. ``dr3`` and ``dmt`` are converted to ``dr1``. The search does not vary the
        displacements. If the phase shift file does not exist, the LEED program stops, and so does the
-       search.
+       search. The name can have at most 255 characters.
 
 .. _inp_search:
 
@@ -71,7 +70,7 @@ Settings of the search
      - Range of z for the atoms in ``po``. The line is **mandatory**, without it the program stops. An atom out of the
        range increases the R factor by :math:`(10\, d / z_\mathrm{limit})^2 / N`, where *d* is the distance to the
        limit and *N* the number of atoms in ``po``. So 0 as a limit is a hard wall. The start positions must be in the
-       range or near to it. If the best structure of the search is still far outside, the program stops with an error,
+       range or near to it. If the search finds no geometry inside the limits, the program stops with an error,
        see :ref:`search_files`.
    * - ``rm:``
      - name r, in Å
@@ -90,7 +89,9 @@ Settings of the search
      - Rotation axis: *n* is 1 (no axis), 2, 3, 4 or 6, x and y are its position in Å. Atoms which are equivalent by
        this axis are moved together. Atoms on an axis are only moved along z. This is also true for the other axes of
        the cell, for example the twofold axis in the middle between two fourfold axes. All equivalent
-       atoms must be in the file, otherwise the program stops: "number of atoms does not match with symmetry".
+       atoms must be in the file, otherwise the program stops: "number of atoms does not match with symmetry". The
+       message contains the number of the atom and the position where its partner is missing. See
+       :ref:`inp_accuracy` for the number of decimals.
    * - ``sm:``
      - four numbers
      - none
@@ -105,13 +106,13 @@ Settings of the search
      - degrees
      - ``.bul`` file, 0
      - Angles of incidence for the LEED calculation. They replace those of the :file:`*.bul` file, also without
-       ``sa: 1``, and are rounded to 0.01. With ``sa: 1`` they are the start values. If they are not 0, the
-       :file:`*.bul` file must have the lines ``it:`` and ``ip:``.
+       ``sa: 1``, and are rounded to 0.01. With ``sa: 1`` they are the start values. ``it`` must be between -90 and 90,
+       and ``ip`` between -3600 and 3600. See :ref:`inp_angles` for the lines of the :file:`*.bul` file.
    * - ``spn:``
      - integer
      - none
-     - Number of parameters which are chosen by hand with ``spp:``. Then ``sr``, ``sm`` and ``sz`` are
-       ignored. It must be before the first ``spp:`` line. 0 is the same as no line.
+     - Number of parameters which are chosen by hand with ``spp:``, at most 1000. Then ``sr``, ``sm`` and ``sz`` are
+       ignored. It must be before the first ``spp:`` line. 0 is the same as no line, but then ``spp:`` is an error.
    * - ``spp:``
      - atom x|y|z c1 c2 ...
      - 0
@@ -122,18 +123,62 @@ Settings of the search
    * - ``rft:``
      - ``r1``, ``r2``, ``rb``, ``rp`` or ``rs``
      - ``rp``
-     - Type of the R factor, see :ref:`crfac_options`. Another text is an error.
+     - Type of the R factor, see :ref:`crfac_types`. Capital letters are allowed, and only the first two characters are
+       used, as for ``crfac -r``: ``rpe`` means ``rp``. Another text is an error.
    * - ``rfr:``
      - number, in eV
      - 10
      - Largest energy shift between the curves in both directions. ``rfr: 7`` means shifts from -7 to 7 eV. The step is
-       always 0.25 eV.
+       always 0.25 eV, and the shifts are multiples of it: ``rfr: 7.1`` also means -7 to 7 eV. With a value below 0.25
+       the curves are only compared without a shift.
 
 Other keys (for example ``a3``, ``c``, ``vr``) are ignored with a warning. The keys ``il``, ``nl`` and
 ``uc`` are for :ref:`latt`.
 
 The step of the first simplex, the method and the number of evaluations are not in this file but in
 the :ref:`options <csearch_options>`.
+
+.. _inp_accuracy:
+
+Accuracy of the positions
+-------------------------
+
+With ``sr:`` the program rotates each atom and looks for the nearest atom with the same name and the same z (to 0.001 Å).
+This one may be 0.03 Å away from the exact position. The same limit decides if an atom is on an axis. So two decimals are
+enough for the positions and the lattice vectors: for these the distance was at most 0.0304 Å in a test with 240000 pairs
+of equivalent atoms, in more than 99.9 % of the cases less than 0.025 Å. If the superstructure matrix has large numbers,
+the rounding errors of ``a1`` and ``a2`` are multiplied by them. Then write more decimals.
+
+The search moves equivalent atoms by exactly equivalent steps. It does not correct the start positions, so better values
+in the file are also better for the result.
+
+Two atoms with the same name which are less than 0.06 Å apart, also in the next cell, are an error, with or without
+``sr:``. Usually an atom was written twice.
+
+.. _inp_angles:
+
+Lines of the bulk file for the angles
+-------------------------------------
+
+The search writes the angles into the lines ``it:`` and ``ip:`` of the :file:`*.bul` file. A line which does not exist there
+cannot be changed, so the program stops if a necessary line is missing:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 70 30
+
+   * - Angles in the :file:`*.inp` file (or in the :file:`*.bul` file)
+     - Necessary line in :file:`*.bul`
+   * - Both are 0
+     - none
+   * - ``it`` is not 0
+     - ``it:``
+   * - ``ip`` is not 0
+     - ``ip:``
+   * - ``it`` is negative. The search writes the positive angle and adds 180 degrees to ``ip``.
+     - ``it:`` and ``ip:``
+   * - ``sa: 1``
+     - ``it:`` and ``ip:``
 
 Examples
 ========

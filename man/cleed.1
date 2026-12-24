@@ -20,9 +20,10 @@ cleed \- calculate LEED intensities, with or without the symmetry of the surface
 ] [
 .BI "\-o " <result_file>
 ] [
-.BR \-e " ] ["
-.BI "\-r " <matrix_file>
+.B \-e
 ] [
+.BI "\-r " <matrix_file>
+|
 .BI "\-w " <matrix_file>
 ]
 
@@ -44,7 +45,7 @@ Parameter file with the atoms of the overlayer (*.inp). This option is mandatory
 Bulk file (*.bul). The default is the file of \-i.
 .TP
 .BI "\-o " <result_file>
-Result file with the intensities (*.res). The default is leed.res. An old file is overwritten.
+Result file with the intensities (*.res). The default is leed.res. An old file is overwritten, but only if all options are right.
 .TP
 .B \-\-auto
 Select the calculation from the input files (default): the symmetrised calculation if there is a line sr: or sm:, normal incidence, and no nd3. The bulk file is checked before the parameter file.
@@ -56,7 +57,7 @@ Always use the symmetrised calculation.
 Always use the calculation without symmetry.
 .TP
 .BI "\-w " <matrix_file>
-Only for the symmetrised calculation. Write the reflection matrices of the bulk. They can be used for other overlayers on the same bulk.
+Only for the symmetrised calculation. Write the reflection matrices of the bulk. They can be used for other overlayers on the same bulk. Not together with \-e, because there are no matrices then.
 .TP
 .BI "\-r " <matrix_file>
 Only for the symmetrised calculation. Read the reflection matrices which were written with \-w. All parameters must be given as usual. The options \-r and \-w cannot be used together.
