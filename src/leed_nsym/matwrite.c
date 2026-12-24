@@ -8,6 +8,10 @@
 GH/07.08.95 - Creation (copy from matext)
   
 *********************************************************************/
+/**
+ * @file matwrite.c
+ * @brief Matrix: write to a binary file.
+ */
 
 #include <stdio.h>
 #include <string.h>
@@ -18,21 +22,23 @@ GH/07.08.95 - Creation (copy from matext)
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Write a matrix to a binary file.
+ *
+ * The file contains the header, the real and, for a complex matrix, the imaginary
+ * parts of the elements as they are stored in the memory. It can only be read with
+ * matread() on the same type of computer.
+ *
+ * @param[in] M     Matrix. Diagonal matrices (MAT_DIAG) are not implemented.
+ * @param[in] file  File, open for writing in binary mode.
+ *
+ * @return Total number of bytes.
+ * @retval -1 if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *            program ends).
+ *
+ * @ingroup matrix_fn_io
+ */
 int matwrite(mat M, FILE *file)
-
-/*********************************************************************
-
-  write matrix to a file.
-  
-  INPUT
-    mat M  - input matrix
-    FILE * file - (input) pointer to output file.
-
-  RETURN VALUE: 
-    total number of bytes if successful
-   -1 if not
-
-*********************************************************************/
 {
 unsigned int n_el;
 int tot_size;

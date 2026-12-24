@@ -273,7 +273,7 @@ Something does not work?
    * - ``csearch`` stops immediately
      - ``CSEARCH_LEED`` and ``CSEARCH_RFAC`` need complete paths of the programs.
 
-There is more in :ref:`troubleshooting`.
+There is more in :ref:`troubleshooting`. If you have results of an older version, read :ref:`corrections`.
 
 How to continue
 ===============

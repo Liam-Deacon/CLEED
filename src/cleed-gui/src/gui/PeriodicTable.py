@@ -5,7 +5,7 @@ atorb.py
 
 @author: Liam Deacon
 
-@contact: liam.m.deacon@gmail.com
+@contact: https://github.com/Liam-Deacon/CLEED/issues
 
 @copyright: Copyright (C) 2014 Liam Deacon
 
@@ -26,7 +26,7 @@ import sys
 __APP_AUTHOR__ = 'Liam Deacon'
 __APP_COPYRIGHT__ = '\xa9'+'2013 {0}'.format(__APP_AUTHOR__)
 __APP_DESCRIPTION__ = 'A simple Python-based program \nfor LEED-IV data extraction'
-__APP_EMAIL__ = 'liam.m.deacon@gmail.com'
+__APP_EMAIL__ = 'https://github.com/Liam-Deacon/CLEED/issues'
 __APP_LICENSE__ = 'MIT License'
 __APP_NAME__ = 'Peridic Table'
 __APP_VERSION__ = '0.1-alpha'

@@ -8,6 +8,10 @@
   GH/20.01.95 - Creation
   
 *********************************************************************/
+/**
+ * @file matshowpar.c
+ * @brief Matrix: print the parameters.
+ */
 #include <math.h>  
 #include <stdio.h>
 
@@ -16,16 +20,16 @@
 
 /*======================================================================*/
 
+/**
+ * @brief Print the parameters in the header of a matrix to STDOUT (for tests).
+ *
+ * @param[in] M  Matrix.
+ *
+ * @return 1 if o.k., 0 if failed.
+ *
+ * @ingroup matrix_fn_io
+ */
 int matshowpar(mat M)
-/*********************************************************************
-
- Show the header elements of a matrix (STDOUT).
-
- RETURN VALUES: 
-   1, if o.k.
-   0, if failed.
-
-*********************************************************************/
 {
   
  if (matcheck(M) < 1)
@@ -43,8 +47,8 @@ int matshowpar(mat M)
  fprintf(STDOUT,"\t(int) num_type = 0x%4x\n", M->num_type);
  fprintf(STDOUT,"\t(int) rows     =   %4d\n", M->rows);
  fprintf(STDOUT,"\t(int) cols     =   %4d\n", M->cols);
- fprintf(STDOUT,"\t(real *) rel   = 0x%x\n",  (unsigned int)M->rel);
- fprintf(STDOUT,"\t(real *) iel   = 0x%x\n",  (unsigned int)M->iel);
+ fprintf(STDOUT,"\t(real *) rel   = %p\n",  (void *)M->rel);
+ fprintf(STDOUT,"\t(real *) iel   = %p\n",  (void *)M->iel);
 
  return(1);
 }  /* end of function matshowpar */

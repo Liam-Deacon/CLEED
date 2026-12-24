@@ -8,6 +8,10 @@ read matrix elements which are specified through their (lm) quantum
 numbers and store in natural order.
 
 **************************************************************/
+/**
+ * @file linpmatlm.c
+ * @brief Input: read a scattering matrix which is not diagonal.
+ */
 #include<stdio.h>
 #include<string.h>
 #include<malloc.h>
@@ -18,40 +22,43 @@ numbers and store in natural order.
 
 /********************************************************************/
 
-   mat leed_inp_mat_lm(mat Mat, int l_max, const char *filename)
-
-/***********************************************************************
-   Read in an arry of non diagonal scattering matrices for a singel atom
-   or a complex of atoms for each energy.
-   These non diagonal t-matrices discribes anisotropic vibritonal
-   amplitudes of the atoms.
-
-   input:    l_max        max l quantum number
-             *filename    file name of the stored matrix
-
-   output:   Mat          non diagonal T-matrix
-
-
-   Format of input file:
-
-#
-# (optional leading comment lines)
-#
-<l_max> <energy>
-l1 m1 l2 m2 i1 i2  <real part> <imag. part>
-l1 m1 l2 m2 i1 i2  <real part> <imag. part>
-l1 m1 l2 m2 i1 i2  <real part> <imag. part>
-l1 m1 l2 m2 i1 i2  <real part> <imag. part>
-l1 m1 l2 m2 i1 i2  <real part> <imag. part>
-
-  .
-  .
-  .
-  .
-
-
-***********************************************************************/
-
+   /**
+ * @brief Read matrix elements which are given by their quantum numbers (l,m) and
+ * store them in the natural order.
+ *
+ * This is a scattering matrix of a single atom or a complex of atoms which is not
+ * diagonal, for example because the vibrations are anisotropic. Format of the
+ * file:
+ *
+ * @code{.txt}
+ * #
+ * # (optional leading comment lines)
+ * #
+ * <l_max> <energy>
+ * l1 m1 l2 m2 i1 i2  <real part> <imag. part>
+ * l1 m1 l2 m2 i1 i2  <real part> <imag. part>
+ *   .
+ *   .
+ * @endcode
+ *
+ * The energy is given in Hartree. Each element is multiplied with
+ * @f$ \sqrt{2 E} @f$. The element (l1,m1;l2,m2) is stored in row
+ * l1*(l1+1) + m1 + 1 and column l2*(l2+1) + m2 + 1.
+ *
+ * @param[in,out] Mat    Matrix for the result, or NULL.
+ * @param[in] l_max      Largest quantum number l of the result. Elements of the
+ *                       file with a larger l are not used, missing elements are 0.
+ * @param[in] filename   Name of the file.
+ *
+ * @return Complex square matrix with (l_max+1)^2 rows. It is not necessarily equal
+ *         to the first argument: use the returned value.
+ *
+ * @note The function is only used in lpcmktlnd_read.c, which is not part of the
+ *       programs. The program ends if the file cannot be read.
+ *
+ * @ingroup leed_fn_input
+ */
+mat leed_inp_mat_lm(mat Mat, int l_max, const char *filename)
 {
 
 int iaux, iaux1, iaux2;
@@ -84,9 +91,12 @@ FILE *inp_stream;
   energie and the maximum l quantum number (lmax).
 ********************************************************************/
 
- while( *fgets(linebuffer, STRSZ, inp_stream) == '#');
+ do
+ {
+   if( fgets(linebuffer, STRSZ, inp_stream) == NULL) *linebuffer = '\0';
+ } while( *linebuffer == '#');
 
- if ( linebuffer == NULL)     /* EOF found */
+ if ( *linebuffer == '\0')     /* EOF found */
  {
 #ifdef ERROR
    fprintf(STDERR, "\n*** error (leed_inp_mat_lm): unexpected EOF found while reading file \"%s\"\n", filename);

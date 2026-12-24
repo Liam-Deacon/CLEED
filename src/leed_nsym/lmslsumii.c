@@ -9,6 +9,10 @@ Changes:
  GH/23.08.94 - Creation
 
 *********************************************************************/
+/**
+ * @file lmslsumii.c
+ * @brief Multiple scattering: lattice sum within a periodic plane of atoms.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -31,93 +35,58 @@ static int l_max_y = -1;       /* maximum l for the above arrays */
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Calculate the lattice sum L(l,m) for a periodic plane of atoms.
+ *
+ * leed_ms_tmat_ii() multiplies it with Clebsch-Gordan coefficients. This gives the
+ * Green's function for the waves from all other atoms of the plane:
+ *
+ * @f[ L_{lm} = (-1)^m \, 4 \pi \, Y_{lm}(\cos \theta = 0, \phi = 0)
+ *     \sum_{\mathbf{R} \ne 0} h_l(k |\mathbf{R}|) \,
+ *     e^{i ( \mathbf{k}_{in} \mathbf{R} - m \phi(\mathbf{R}) )} @f]
+ *
+ * with the lattice vectors R, the spherical Hankel functions of the first kind
+ * @f$ h_l @f$ and the complex k = k_r + i k_i. L(l,m) is 0 for odd l + m, because
+ * @f$ Y_{lm} @f$ is 0 in the plane.
+ *
+ * <b>Radius of the summation:</b> The sum ends where the amplitude of the waves is
+ * smaller than epsilon: @f$ r_m = - \ln(\epsilon) / k_i @f$. All lattice points
+ * @f$ n_1 \mathbf{a}_1 + n_2 \mathbf{a}_2 @f$ up to this radius fulfil
+ *
+ * @f[ r_m^2 \ge n_1^2 f_1 + 2 n_1 n_2 f_{12} + n_2^2 f_2, \quad
+ *     f_1 = |\mathbf{a}_1|^2, \; f_2 = |\mathbf{a}_2|^2, \;
+ *     f_{12} = \mathbf{a}_1 \mathbf{a}_2 @f]
+ *
+ * The solution of this quadratic equation gives the limits for @f$ n_2 @f$. The
+ * argument of the square root must be positive, which gives the limits for
+ * @f$ n_1 @f$:
+ *
+ * @f[ n_2 = - n_1 \frac{f_{12}}{f_2} \pm
+ *     \sqrt{ n_1^2 \frac{f_{12}^2 - f_1 f_2}{f_2^2} + \frac{r_m^2}{f_2} }, \quad
+ *     n_1^2 \le \frac{r_m^2 f_2}{f_1 f_2 - f_{12}^2} @f]
+ *
+ * @param[in,out] Llm  Matrix for the result, or NULL.
+ * @param[in] k_r      Real part of k in 1/Bohr.
+ * @param[in] k_i      Imaginary part of k (damping) in 1/Bohr, must be positive.
+ * @param[in] k_in     Parallel component of the beam: k_in[1] = x, k_in[2] = y. Any
+ *                     beam of the current beam set gives the same result.
+ * @param[in] a        Lattice vectors of the plane in Bohr: a[1] = a1_x,
+ *                     a[2] = a2_x, a[3] = a1_y, a[4] = a2_y.
+ * @param[in] l_max    Largest l of the lattice sum. This is twice the largest l of
+ *                     the scattering matrix.
+ * @param[in] epsilon  If less than 1: smallest amplitude of the waves, see above.
+ *                     Otherwise: radius of the summation in Bohr.
+ *
+ * @return Column with (l_max+1)^2 elements in the natural order, i.e.
+ *         index(l,m) = l*(l+1) + m + 1, see c_ylm(). It is not necessarily equal to
+ *         the first argument: use the returned value.
+ * @retval NULL if k_i is not positive (only if EXIT_ON_ERROR is not defined;
+ *              otherwise the program ends).
+ *
+ * @ingroup leed_fn_scatter
+ */
 mat leed_ms_lsum_ii ( mat Llm, real k_r, real k_i, real *k_in, real *a,
                  int l_max, real epsilon )
-
-/************************************************************************
-
- Calculate the lattice sum Llm for a periodic plane of scatterers.
-
- INPUT:
-
-   mat Llm 
-   real k_r, k_i
-   real k_in   Incident k-vector: k_in[1] = k_in_x, k_in[2] = k_in_y.
-   real *a[5]  Basis vectors of the real 2-dim unit cell:
-               a[1] = a1_x, a[2] = a2_x, a[3] = a1_y, a[4] = a2_y;
-   int l_max
-   real epsilon - defines the radius of summation:
-               if epsilon < 1. : cut off value for the amplitude of the
-                                 wave function.
-               if epsilon >= 1.: radius.
-
- DESIGN:
-
-   * General *
-
-   Calculate the factor Llm which is to be multiplied with the Clebsh-Gordan
-   coefficients in order to get the matrix elements of the Greens function
-   Gii for a single periodic plane of scatterers.
-
-     Llm =  (-1)^m * 4 PI * Ylm (cos(theta) = 0, phi = 0) * 
-            * sum(R) [ H(1)l(k*|R|) * exp( i(kin*R - m*phi(R)) ) ]
-
-     k =   k_r (length of the electron wave vector) +
-         i*k_i (damping constant, must be > 0.).
-     kin = k-vector of the incoming wave.
-
-     H(1)l Hankel function of the first kind.
-     R =   lattice vector (runs over all positions in the plane, 
-           i.e. Rz = 0.).
-
-   Ylm(0,0) is zero for even (l+m), therefore also Llm is zero for these
-   (l,m)-pairs.
- 
-   * Radius of the summation: *
-   
-   The radius up to which the lattice points are summed up is determined
-   from the damping constant k_i and a lower boundary for the modulus
-   of the Hankle function epsilon:
-
-     r_m = - ln(epsilon) / k_i or epsilon (see above)
-
-   r_max be the square of the maximum radius r_m, then for all lattice 
-   points within this radius the equation holds:
-  
-     r_max > (n1*a1_x + n2*a2_x)^2 + (n1*a1_y + n2*a2_y)^2 =
-             n1^2 * f1 + 2n1*n2 * f12 + n2^2 * f2
-
-   where
-
-     f1  = (a1_x^2 + a1_y^2);
-     f2  = (a2_x^2 + a2_y^2);
-     f12 = (a1_x*a2_x + a1_y*a2_y).
-
-   The solution of the quadratic equation for n2 is:
- 
-     n2_min = -n1*f12/f2 - R_sqrt( n1^2*(f12^2 - f2f1)/f2^2 + r_max/f2 )
-     n2_max = -n1*f12/f2 - R_sqrt( n1^2*(f12^2 - f2f1)/f2^2 + r_max/f2 )
-
-   The boundaries for n1 are given by the condition that the argument of
-   the square root must be positive:
-     
-     n1^2   <  r_max*f2 / (f1f2 - f2^2)
-
- RETURN VALUES:
-
-   NULL if failed (and EXIT_ON_ERROR is not defined)
-
-   Llm (may be different from input parameter). The storage scheme for 
-   Llm is in the natural order:
-
-   l      0  1  1  1  2  2  2  2  2  3  3  3  3  3  3  3  4  4 ...
-   m      0 -1  0  1 -2 -1  0  1  2 -3 -2 -1  0  1  2  3 -4 -3 ...
-   index  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 ...
- 
-   I.e. index(l,m) = l*(l+1) + m + 1. Note that, like usually for matrices,
-   the first array element Llm[0] is not occupied.
-
-*************************************************************************/
 {
 int l,m;                       /* quantum numbers l,m */
 int off;                       /* offset in the arrays Ylm and Llm */

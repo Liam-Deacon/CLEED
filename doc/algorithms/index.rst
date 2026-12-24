@@ -20,10 +20,37 @@ the discrepancy (R-factor) between experimental and calculated I(V) curves.
 CLEED implements several optimization algorithms suitable for this multi-dimensional,
 non-convex optimization problem.
 
-Which method?
-=============
+Algorithm Selection Guide
+=========================
 
-@@GUIDE@@
+.. list-table:: Algorithm Selection Criteria
+   :header-rows: 1
+   :widths: 20 20 20 40
+
+   * - Scenario
+     - Recommended
+     - Alternative
+     - Notes
+   * - Initial exploration
+     - DE, PSO
+     - SA, or several simplex searches
+     - Global methods explore parameter space
+   * - Near-optimal refinement
+     - Simplex
+     - Powell
+     - Local methods converge quickly
+   * - Few parameters (<10)
+     - Simplex
+     - Powell, DE
+     - Low dimensional problems
+   * - Many parameters (>20)
+     - DE, PSO
+     - SA
+     - Population methods scale better
+   * - Noisy objective
+     - DE, SA
+     - PSO
+     - Stochastic methods handle noise
 
 Algorithm Documentation
 =======================
@@ -52,28 +79,27 @@ experimental and theoretical LEED I(V) curves. The Pendry R-factor
 
    R_P = \frac{\int (Y_{exp} - Y_{th})^2 \, dE}{\int (Y_{exp}^2 + Y_{th}^2) \, dE}
 
-with the function
+with
 
 .. math::
 
-   Y = \frac{L^{-1}}{L^{-2} + V_{0i}^2}, \qquad L = \frac{1}{I} \frac{dI}{dE}
+   Y = \frac{L^{-1}}{L^{-2} + V_i^2}, \qquad L = \frac{1}{I} \frac{dI}{dE}
 
-where :math:`V_{0i}` is the imaginary part of the inner potential. :ref:`crfac` calculates this and other R factors.
-``csearch`` adds a penalty to it, see below.
+:math:`L` is the logarithmic derivative of the intensity :math:`I`, and :math:`V_i` is the imaginary part of the inner
+potential.
 
 Parameter Bounds
 ----------------
 
-No method has hard limits for the parameters. Instead, the R factor gets a penalty if an atom leaves its range in the
-input file (``zr:``), or if two atoms are nearer than the sum of their radii (``rm:``). Structures with a large penalty are
-not calculated. See :ref:`csearch`.
+There are no hard limits for the parameters. The ranges in the input file (``zr:``) and too short distances (``rm:``)
+add a penalty to the R factor, for all methods. If the penalty is larger than 1, no intensities are calculated.
+Only the first two structures of a search are always calculated.
 
-End of the Search
------------------
+Convergence Criteria
+--------------------
 
-- The simplex method and Powell's method end if the R factor does not change any more (tolerance 0.0005).
-- Particle swarm and differential evolution run until a limit is reached (``--max-iters``, ``--max-evals``).
-- No method knows if there is a deeper minimum elsewhere. Start several searches from different structures.
+Each method has its own rules, see the table of the methods in :ref:`csearch`. All of them stop after ``--max-evals``
+evaluations. For simulated annealing there is only this limit and ``--max-iters``.
 
 
 References

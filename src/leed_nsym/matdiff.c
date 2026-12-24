@@ -9,26 +9,35 @@
   GH/18.01.95 - diagonal matrices are not implemented!
 
 *********************************************************************/
+/**
+ * @file matdiff.c
+ * @brief Matrix: difference between two matrices.
+ */
 #include <math.h>  
 #include <stdio.h>
 #include <stdlib.h>
 #include "mat.h"
 
+/**
+ * @brief Difference between two square matrices: sum over the moduli of the
+ * differences between their elements.
+ *
+ * For complex matrices, the moduli of the real and the imaginary parts are added.
+ *
+ * @param[in] M1  First matrix. Diagonal matrices (MAT_DIAG) are not implemented.
+ * @param[in] M2  Second matrix with the same dimensions and the same type of elements
+ *                (real or complex). The type is not checked.
+ *
+ * @return Difference.
+ * @retval -1 if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *            program ends).
+ *
+ * @note The number of elements is calculated as cols * cols. Therefore the result is
+ *       only correct for square matrices.
+ *
+ * @ingroup matrix_fn_arith
+ */
 real matdiff(mat M1, mat M2)
-
-/* 
-  Calculate the difference between two matrices i.e. the sum of the
-  moduli of the difference between the matrix elements.
-
-  parameters:
-  M1,M2 - input matrices (must have the same dimensions)
-
-  RETURN VALUE:  
-  
-    difference
-    -1.         if failed (and EXIT_ON_ERROR is not defined)
-*/
-
 {
 real diff;
 real *ptr_1, *ptr_2, *ptr_end;

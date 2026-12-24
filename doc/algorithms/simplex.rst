@@ -30,7 +30,7 @@ move toward the optimum.
 **Limitations:**
 
 * Local optimizer (may get stuck in local minima)
-* It needs many more calculations if there are many parameters
+* Performance degrades in high dimensions (>20 parameters)
 
 Mathematical Formulation
 ========================
@@ -69,9 +69,8 @@ where :math:`\gamma = 2` is the expansion coefficient.
 
    \mathbf{x}_c = \bar{\mathbf{x}} + \rho (\mathbf{x}_{n+1} - \bar{\mathbf{x}})
 
-If the reflected point is better than the worst one, it takes the place of :math:`\mathbf{x}_{n+1}` in this formula.
-
-where :math:`\rho = 0.5` is the contraction coefficient.
+where :math:`\rho = 0.5` is the contraction coefficient. If the reflected point is better than the worst vertex,
+:math:`\mathbf{x}_r` is used in place of :math:`\mathbf{x}_{n+1}`.
 
 **Shrinkage**: If contraction fails, shrink toward the best vertex:
 
@@ -102,7 +101,7 @@ Algorithm Pseudocode
    10.  ELSE IF f(x_r) < f(x_n) THEN
    11.    Replace x_{n+1} with x_r
    12.  ELSE
-   13.    Contract the better of x_r and x_{n+1} toward the centroid -> x_c
+   13.    Contract toward centroid -> x_c
    14.    IF f(x_c) < f(x_{n+1}) THEN
    15.      Replace x_{n+1} with x_c
    16.    ELSE
@@ -115,61 +114,75 @@ Algorithm Pseudocode
 .. mermaid::
 
    flowchart TD
-       A["Order vertices by R factor"] --> C["Centroid of all but the worst"]
-       C --> D["Reflect the worst vertex"]
-       D --> E{"Better than the best?"}
-       E -->|Yes| F["Try expansion"]
-       F --> G{"Expansion better?"}
-       G -->|Yes| H["Accept expansion"]
-       G -->|No| I["Accept reflection"]
-       E -->|No| J{"Better than the second worst?"}
+       A[Start Iteration] --> B[Order vertices by f value]
+       B --> C[Compute centroid]
+       C --> D[Reflect worst vertex]
+       D --> E{f_r < f_1?}
+       E -->|Yes| F[Try Expansion]
+       F --> G{f_e < f_r?}
+       G -->|Yes| H[Accept expansion]
+       G -->|No| I[Accept reflection]
+       E -->|No| J{f_r < f_n?}
        J -->|Yes| I
-       J -->|No| K["Contract"]
-       K --> L{"Better than the worst?"}
-       L -->|Yes| M["Accept contraction"]
-       L -->|No| N["Shrink the simplex toward the best"]
-       H --> O["Next iteration"]
+       J -->|No| K[Contract]
+       K --> L{f_c < f_{n+1}?}
+       L -->|Yes| M[Accept contraction]
+       L -->|No| N[Shrink simplex]
+       H --> O[Next iteration]
        I --> O
        M --> O
        N --> O
 
-In CLEED
-========
+Parameter Configuration
+=======================
 
-``csearch`` uses this method if no other is chosen (``-s simplex``, see :ref:`csearch`). The parameters are the changes of
-the start structure in Å (and of the angles in degrees), so the start structure is the point 0.
-
-.. list-table:: Settings
+.. list-table:: Simplex Parameters
    :header-rows: 1
-   :widths: 30 20 50
+   :widths: 20 15 15 50
 
-   * - Setting
-     - Value
-     - Meaning
-   * - ``-d``
-     - 0.1 Å
-     - Size of the first simplex: the start structure, and for each parameter one structure in which this parameter is
-       larger by ``-d``.
-   * - ``-v``
-     - none
-     - Continues a search from the simplex in a :file:`.ver` file. The program writes this file after each step.
-   * - :math:`\alpha, \gamma, \rho, \sigma`
-     - 1, 2, 0.5, 0.5
-     - Factors for reflection, expansion, contraction and shrinkage. They are fixed.
-   * - Tolerance of the R factor
-     - 0.0005
-     - The search ends if the R factors of the best and of the worst structure of the simplex differ by less than this. The
-       size of the simplex is not checked.
-   * - ``--max-evals``
-     - 2000
-     - Largest number of evaluations of the R factor. The program looks at it after each step, so there can be some more.
+   * - Parameter
+     - Symbol
+     - Default
+     - Description
+   * - Reflection
+     - :math:`\alpha`
+     - 1.0
+     - Reflection coefficient
+   * - Expansion
+     - :math:`\gamma`
+     - 2.0
+     - Expansion coefficient
+   * - Contraction
+     - :math:`\rho`
+     - 0.5
+     - Contraction coefficient
+   * - Shrinkage
+     - :math:`\sigma`
+     - 0.5
+     - Shrinkage coefficient
+   * - Tolerance
+     - :math:`\epsilon`
+     - 5e-4
+     - Tolerance for the R factors of the vertices, see below
 
-There are no hard limits for the parameters. The ranges in the input file (``zr:``) and too short distances (``rm:``)
-add a penalty to the R factor. The program does not start again by itself after the end.
+Convergence Criteria
+--------------------
 
-.. tip::
-   Start the search a second time from the result with a new simplex (without ``-v``). If the simplex became flat before it
-   reached the minimum, the second search goes on. If the result does not change, it is a minimum in the neighbourhood.
+The search stops if one of these is true:
+
+1. The values of the vertices are nearly equal: :math:`\max_i f(\mathbf{x}_i) - \min_i f(\mathbf{x}_i) < \epsilon`. The
+   size of the simplex is not tested.
+2. The number of evaluations has reached ``--max-evals`` (default: 2000). See :ref:`csearch` for the details.
+
+Implementation Notes
+====================
+
+* The first simplex is the start structure, and one more vertex for each parameter, which is changed by ``-d``.
+* The coefficients and the tolerance are fixed.
+* There are no hard limits for the parameters. The ranges in the input file (``zr:``) and too short distances (``rm:``)
+  add a penalty to the R factor.
+* The program does not start again by itself. After each step it writes the simplex to the vertex file
+  (:file:`*.ver`). Use ``-v`` to go on from there, or start again from the new structure with another ``-d``.
 
 References
 ==========

@@ -190,8 +190,6 @@ suppress_warnings = [
     'bibtex.duplicate_label',
     # Undefined reference warnings from Breathe/Doxygen (external symbols, structs)
     'ref.ref',
-    # Unknown documents (manual chapters that don't exist yet)
-    'ref.doc',
 ]
 
 
@@ -460,17 +458,11 @@ nitpick_ignore = [
     ("cpp:identifier", "sr_optimizer_run_fn"),
     ("cpp:identifier", "sratom_str"),
     ("cpp:identifier", "search_str"),
-    ("cpp:identifier", "basis_vector_t"),
-    ("cpp:identifier", "matrix_2x2_t"),
-    ("cpp:identifier", "patt_color_rgb_t"),
+    ("cpp:identifier", "leed_energies_state"),
     # Project macros (defined in headers)
     ("cpp:identifier", "STRSZ"),
     ("cpp:identifier", "STRSIZE"),
-    ("cpp:identifier", "MAX_INPUT_FILES"),
     ("cpp:identifier", "PATH_MAX"),
-    ("cpp:identifier", "NUM_COLORS"),
-    ("cpp:identifier", "NUM_GRAYS"),
-    ("cpp:identifier", "NUM_SUBS"),
     ("cpp:identifier", "INP_MAX"),
     ("cpp:identifier", "VAR_MAX"),
     ("cpp:identifier", "VFF_DEP_IEEEORDER"),
@@ -486,9 +478,6 @@ nitpick_ignore_regex = [
     (r"ref\.ref", r"lattice_8h.*"),
     # Ignore Doxygen struct/type references
     (r"ref\.ref", r"struct.*"),
-    # Ignore document references to manual chapters not yet created
-    (r"ref\.doc", r"ch\d+.*"),
-    (r"ref\.doc", r"\.\./part-\d+/ch\d+.*"),
 ]
 
 

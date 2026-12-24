@@ -15,6 +15,7 @@ GH/09.08.04 - Copy bulk parameters (except angles from *.bul and write to *.bsr
 
 ***********************************************************************/
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -124,8 +125,7 @@ FILE *iv_bul_out;
  
 
 /*  Confine the phi angle between 0 and 360 degrees: */
- while(phi > 360.) { phi=phi-360.; }
- while(phi < 0.)   { phi=phi+360.; }
+ if( (phi > 360.) || (phi < 0.) ) phi -= 360. * floor(phi / 360.);
 
 
 /**********************************************************************/
@@ -136,16 +136,16 @@ FILE *iv_bul_out;
    fprintf(STDCTR,"%s", line_buffer);
 #endif
    /* find first non blank character */
-   for( i_str = 0;  *(line_buffer+i_str) == ' '; i_str ++);
+   i_str = strspn(line_buffer, " \t");
    
    if( !strncasecmp(line_buffer+i_str,"ip:",3) )
    {
-     fprintf(iv_bul_out,"ip: %.2f\n", phi);
+     fprintf(iv_bul_out,"ip: %.6f\n", phi);
    }
 
    else if( !strncasecmp(line_buffer+i_str,"it:",3) )
    {
-     fprintf(iv_bul_out,"it: %.2f\n", theta);
+     fprintf(iv_bul_out,"it: %.6f\n", theta);
    }
    else
    {

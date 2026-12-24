@@ -6,6 +6,10 @@
   matline
 
 *********************************************************************/
+/**
+ * @file matnattovht.c
+ * @brief Matrix: output in the order of Van Hove and Tong (for tests).
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -16,13 +20,24 @@
 /*======================================================================*/
 /*======================================================================*/
 
-int matnattovht (mat Mbg, int l_max, int n_atoms ) 
-
-/************************************************************************
-
-  Print a matrix in the same order as VHT 
-
-*************************************************************************/
+/**
+ * @brief Print a matrix in the same order of (l,m) as the programs of Van Hove and
+ * Tong.
+ *
+ * The matrix has the natural order of (l,m) for each atom: index l(l+1) + m + 1. The
+ * output goes to STDOUT. Its order of the rows and columns is, for each atom,
+ * - l + m = even: first all even l, then all odd l;
+ * - l + m = odd: first all odd l, then all even l.
+ *
+ * @param[in] Mbg      Square complex matrix with n_atoms * (l_max+1)^2 rows.
+ * @param[in] l_max    Largest quantum number l.
+ * @param[in] n_atoms  Number of atoms.
+ *
+ * @return Always 0.
+ *
+ * @ingroup matrix_fn_io
+ */
+int matnattovht (mat Mbg, int l_max, int n_atoms )
 {
 
 int l_max_2;
@@ -87,6 +102,20 @@ l_max_2 = (l_max + 1)*(l_max + 1);
 } /* end of function matnattovht */
 /*======================================================================*/
 
+/**
+ * @brief Print one row of a matrix in the order of Van Hove and Tong, see
+ * matnattovht().
+ *
+ * @param[in] Mbg      Matrix.
+ * @param[in] i1       Number of the row in the natural order.
+ * @param[in] l_max    Largest quantum number l.
+ * @param[in] l_max_2  (l_max+1)^2.
+ * @param[in] n_atoms  Number of atoms.
+ *
+ * @return Always 0.
+ *
+ * @ingroup matrix_fn_io
+ */
 int matline( mat Mbg, int i1, int l_max, int l_max_2, int n_atoms)
 
 {

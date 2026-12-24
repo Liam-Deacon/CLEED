@@ -9,7 +9,10 @@ c: <model_name>
 #    a1: <a1_x>  <a1_y>   <a1_z>   -> a1 basis vector of unit cell in Angstroms
 #    a2: <a2_x>  <a2_y>   <a2_z>   -> a2 basic vector of unit cell in Angstroms
 #    a3: <a3_x>  <a3_y>   <a3_z>   -> a3 basic vector of unit cell in Angstroms
-#    pb: <phaseshift_file> <x> <y> <z> dr1 <Debye-Waller_factor> -> bulk atom
+#    m1:  <M11>  <M12>             -> superstructure matrix elements
+#    m2:  <M21>  <M22>             -> e.g. 1 0 | 0 1 corresponds to 1x1
+#    pb: <phaseshift_file> <x> <y> <z> dr1 <r.m.s. displacement in Angstroms>
+#                    -> bulk atom, one line for each
 #    ip: <phi>       -> Azimuthal angle of incidence with respect to x-axis
 #    it: <theta>     -> Polar angle of incidence with respect to surface normal
 #    ep: <epsilon>   -> convergence criterion of lattice sums & layer doubling
@@ -42,6 +45,11 @@ c: <model_name>
 a1:
 a2:
 a3:
+# superstructure matrix (cleed only reads it from this file, not from *.inp)
+m1: 1  0
+m2: 0  1
+# bulk atoms
+pb:
 
 #****************************
 #    LEED theory options    *
@@ -57,7 +65,7 @@ es:
 lm: 8
 
 #****************************
-#      SEARCH options       *
+#    Angles and accuracy     *
 #****************************
 it: 0.
 ip: 0.

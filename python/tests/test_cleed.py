@@ -7,6 +7,7 @@ import signal
 import subprocess
 import sys
 import textwrap
+import warnings
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -56,9 +57,10 @@ def test_letters_which_are_not_ascii(tmp_path):
 
 def test_atoms_of_overlayer_and_bulk_in_one_file():
     both = cleed.InputFile("pb: Ni 0 0 0\npo: Cu 0 0 2\n\tpo: Cu 0 0 3\n")
-    assert [atom.name for atom in both.atoms] == ["Cu"]
+    assert [(atom.name, atom.z) for atom in both.atoms] == [("Cu", 2), ("Cu", 3)]
     both.move(0, z=2.5)
-    assert both.lines[1] == "po: Cu 0 0 2.5"
+    both.move(1, z=3.5)
+    assert both.lines[1:] == ["po: Cu 0 0 2.5", "\tpo: Cu 0 0 3.5"]
     assert [atom.name for atom in cleed.InputFile("pb: Ni 0 0 0\n").atoms] == ["Ni"]
 
 
@@ -122,12 +124,28 @@ def test_incomplete_atom(line, bulk):
 
 
 def test_parameters_are_read_like_the_programs_do(bulk):
-    bulk.lines += ["Ef: 158 # comment", "\tef: 111"]
-    assert bulk["ef"] == "158"
-    assert cleed.calculate(NICU / "Ni111_Cu.inp", bulk).energy[-1] == 158
+    for line in ("Ef: 158 # comment", " \tEF: 154"):
+        bulk.lines.append(line)
+        value = int(line.split()[1])
+        assert float(bulk["ef"].split()[0]) == value
+        assert cleed.calculate(NICU / "Ni111_Cu.inp", bulk).energy[-1] == value
     search = cleed.InputFile("spn: 1\n")
     search["spn"] = 2
     assert search.lines == ["spn: 2"]
+
+
+@pytest.mark.parametrize("wrong, bulk_file, message", [
+    ("pp: Cu_BVH 0 0 6.09", False, "unknown keyword"),
+    ("pb: Cu_BVH 0 0 6.09", False, "an atom \"pb:\" in the file .* of the overlayer is not used"),
+    ("lx: 5", True, "unknown keyword"),
+    ("po: Cu_BVH 0 0 6.09", True, "an atom \"po:\" in the file .* of the bulk is not used"),
+])
+def test_line_without_effect(wrong, bulk_file, message, bulk):
+    surface = cleed.InputFile.read(NICU / "Ni111_Cu.inp")
+    (bulk if bulk_file else surface).lines.append(wrong)
+    with pytest.warns(cleed.CleedWarning, match=f"{message}.*: {wrong}") as record:
+        cleed.calculate(surface, bulk)
+    assert len(record) == 1
 
 
 def test_parameters():
@@ -288,6 +306,35 @@ def test_search(bulk, tmp_path):
     assert value == pytest.approx(result.r_factors.min(), abs=1e-3)
 
 
+def test_search_with_another_r_factor(bulk, tmp_path):
+    """The lines rft and rfr of the input file: type of the R factor and largest shift."""
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    with open(tmp_path / "Ni111_Cu.inp", "a", encoding="utf-8") as file:
+        file.write("rft: r2\nrfr: 2.5\n")
+    result = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "2"])
+    value = cleed.r_factor(
+        tmp_path / "Ni111_Cu.ctr", result.curves, kind="r2", options=["-s", "-2.5,2.5,0.25"]
+    )
+    assert value.value == pytest.approx(result.r_factors.min(), abs=1e-3)
+    assert abs(value.shift) <= 2.5
+
+
+def test_search_far_from_the_range_of_z(bulk, tmp_path):
+    """Only the first two structures are calculated: this is an error, not a result."""
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    text = (tmp_path / "Ni111_Cu.inp").read_text("latin-1")
+    (tmp_path / "Ni111_Cu.inp").write_text(re.sub("(?m)^zr:.*$", "zr: 50. 60.", text), "latin-1")
+    with pytest.raises(cleed.CleedError, match="no geometry inside the limits"):
+        cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "2"])
+    (tmp_path / "Ni111_Cu.inp").write_text(re.sub("(?m)^zr:.*$", "", text), "latin-1")
+    with pytest.raises(cleed.CleedError, match='"zr: <z_min> <z_max>".*missing'):
+        cleed.search(tmp_path / "Ni111_Cu.inp")
+
+
 def test_examples_of_the_manual(tmp_path, monkeypatch, capsys):
     """Run the Python code of doc/python_package.rst, except plots and the long search."""
     page = (ROOT / "doc" / "python_package.rst").read_text("utf-8")
@@ -382,6 +429,47 @@ def test_end_of_powell(options, text, bulk, tmp_path):
     assert (f"largest number of {text}" in log) if text else ("has stopped" not in log)
 
 
+def parameters_of_the_search(folder):
+    """The three parameters of each calculation, from the log file."""
+    log = (folder / "Ni111_Cu.log").read_text("latin-1")
+    lines = re.findall(r"^#\s*\d+ par:(.*?) rf:", log, re.M)
+    return np.array([[float(word) for word in line.split()] for line in lines]), log
+
+
+def test_simulated_annealing(bulk, tmp_path):
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    surface = tmp_path / "Ni111_Cu.inp"
+    options = ["-d", "0.05", "--max-evals", "50", "--seed", "3"]
+    result = cleed.search(surface, method="sa", options=options)
+    parameters, log = parameters_of_the_search(tmp_path)
+    assert parameters.shape == (50, 3) and len(result.r_factors) == 50
+    assert "=> Best parameter set:" in log and "=> First temperature:" in log
+
+    # the start, then two steps of 0.05 along each parameter: each from one of the points before
+    assert np.all(parameters[0] == 0)
+    for number in range(1, 7):
+        steps = np.abs(parameters[:number] - parameters[number])
+        expected = np.where(np.arange(3) == (number - 1) % 3, 0.05, 0)
+        assert np.any(np.all(np.abs(steps - expected) < 1.1e-3, axis=1)), number
+
+    # better than the start, and the files belong to the best geometry
+    assert result.r_factors.min() < 0.8 * result.r_factors[0]
+    value = cleed.r_factor(tmp_path / "Ni111_Cu.ctr", result.curves).value
+    assert value == pytest.approx(result.r_factors.min(), abs=1e-3)
+    curves = cleed.calculate(result.surface, result.bulk)
+    np.testing.assert_allclose(curves[1, 0], result.curves[1, 0], rtol=1e-2, atol=1e-6)
+
+    # the seed decides
+    again = cleed.search(surface, method="sa", options=[*options[:3], "8", "--seed", "3"])
+    same = cleed.search(surface, method="sa", options=[*options[:3], "8", "--seed", "3"])
+    assert len(again.r_factors) == 8 and list(again.r_factors) == list(same.r_factors)
+    np.testing.assert_array_equal(parameters_of_the_search(tmp_path)[0][:7], parameters[:7])
+    other = cleed.search(surface, method="sa", options=[*options[:3], "8", "--seed", "4"])
+    assert list(other.r_factors) != list(same.r_factors)
+
+
 @pytest.mark.parametrize("step", ["0", "-0.1", "0,1", "text", "nan"])
 def test_wrong_first_step(step, bulk, tmp_path):
     for path in NICU.iterdir():
@@ -416,6 +504,47 @@ def test_no_warnings_for_the_example(curves, recwarn):
     cleed.calculate(NICU / "Ni111_Cu.inp", NICU / "Ni111_Cu.bul")
     cleed.r_factor(NICU / "Ni111_Cu.ctr", curves)
     assert [str(item.message) for item in recwarn] == []
+
+
+def test_overlayer_close_to_the_bulk(bulk):
+    """The warning of the program with its advice arrives in Python."""
+    text = (NICU / "Ni111_Cu.inp").read_text("latin-1")
+    line = next(line for line in text.splitlines() if line.startswith("po:"))
+    words = line.split()
+    words[4] = "1.2"
+    surface = cleed.InputFile(text.replace(line, " ".join(words)))
+    with pytest.warns(cleed.CleedWarning, match="only 1.20 A above the highest bulk atom.* Copy the upper bulk atoms .* 1.50 A or more"):
+        cleed.calculate(surface, bulk)
+
+
+@pytest.mark.parametrize("height, step, number", [(1.3, 0.05, 1), (1.45, 0.6, 0)])
+def test_search_close_to_the_bulk(height, step, number, bulk, tmp_path, monkeypatch):
+    """The program warns for each trial structure, the search only if the best one is too close to the bulk."""
+    messages = []
+    run = cleed.programs._run
+
+    def record_messages(*arguments, **options):
+        output, errors = run(*arguments, **options)
+        messages.extend(re.findall(r"lowest overlayer atom is only ([\d.]+) A above", errors))
+        return output, errors
+
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    surface = cleed.InputFile.read(NICU / "Ni111_Cu.inp")
+    surface.lines[:] = [line.replace("zr: 1.60", "zr: 0.50") for line in surface.lines]
+    atom = surface.atoms[-1]
+    surface.move(len(surface.atoms) - 1, atom.x, atom.y, height)
+    surface.write(tmp_path / "Ni111_Cu.inp")
+    monkeypatch.setattr("cleed.programs._run", record_messages)
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        result = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "12", "-d", str(step)])
+    assert len(messages) > 1  # several trial structures
+    texts = [str(item.message) for item in record if "lowest overlayer atom" in str(item.message)]
+    assert len(texts) == number
+    if number:
+        assert f"only {result.surface.atoms[-1].z:.2f} A above" in texts[0]
 
 
 def test_wrong_vibrations(bulk):

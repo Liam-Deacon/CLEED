@@ -24,10 +24,16 @@ Lines which start with ``#`` are the header, all other lines are data.
      - Meaning
    * - ``#pn``
      - text
-     - Name of the program. ``cleed_sym`` also writes ``CLEED_NSYM``.
+     - Name of the program. Only ``cleed_sym`` writes this line, with ``CLEED_SYM``. In versions until December 2026
+       the name was ``CLEED_NSYM``.
    * - ``#vn``
      - text
-     - Version.
+     - Program and version.
+   * - ``#rv``
+     - text
+     - Commit of the source from which the program was built, and the date of this commit. ``+changes`` means that the
+       source was changed, ``unknown`` that it is not known. Older files do not have this line, see
+       :ref:`file_versions`.
    * - ``#ts``
      - text
      - Date and time of the start.
@@ -45,18 +51,19 @@ Lines which start with ``#`` are the header, all other lines are data.
 
 Each data line contains the energy in eV (in the vacuum) and then the intensities of all beams in the
 sequence of the ``#bi`` lines. The intensity is relative to the intensity of the incident beam. It is 0 if the
-beam does not exist at this energy, and also if it is smaller than 1e-10.
+beam does not exist at this energy, and also if it is smaller than about 1e-10.
 
 With symmetry (``cleed_sym``) only one beam of each group of equivalent beams is in the file.
 
 Example
 =======
 
-The start of a file (the data lines are shortened)::
+The start of a file of ``cleed_sym`` (the data lines are shortened)::
 
-    #pn CLEED_NSYM
-    #vn cleed_nsym (0.1.0 - )
-    #ts Thu Dec 24 08:49:15 2026
+    #pn CLEED_SYM
+    #vn cleed_sym - version 1.1 (0.1.0 - )
+    #rv 0123456789ab 2026-12-27
+    #ts Sun Dec 27 08:49:15 2026
     #
     #en 21 70.000000 150.000000 4.000000
     #bn 19

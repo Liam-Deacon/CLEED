@@ -287,7 +287,7 @@ CS/23.8.93
 	    k_10*H2M/sqrt(en_old), radius);
      VPRINT("spots: %d\n", nspot);
 
-     quicksort(spot,spot+ nspot -1);
+     sort_spots(spot, nspot);
 
 /* Hier fehlt ein Teil, der die Indizes ausgedruckt hat */
      
@@ -367,7 +367,7 @@ loop:
 		  k_10*H2M/sqrt(energy), radius);
  
 /* Sort the table in increasing order of k_par */
-        QQ quicksort(spot,spot+ nspot -1);
+        QQ sort_spots(spot, nspot);
   
 /* Set the spot.control bits according to the lists desi,ref */
 	setcontrol(nspot,spot, ndesi,desi, nref,ref);

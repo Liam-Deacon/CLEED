@@ -20,6 +20,11 @@
                ms_partinv instead of matinv).
 
 *********************************************************************/
+/**
+ * @file lmscompl.c
+ * @brief Multiple scattering: diffraction matrices of a composite layer, only diagonal
+ * atomic scattering matrices (not part of the programs).
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -48,6 +53,25 @@
 /*======================================================================*/
 
 
+/**
+ * @brief Calculate the diffraction matrices of a layer with several atoms per unit
+ * cell (isotropic vibrations only).
+ *
+ * The programs use the file of the same name in leed_sym instead of this one. For
+ * the description see leed_ms_compl_nd().
+ *
+ * @param[in,out] p_Tpp  Matrix Tpp.
+ * @param[in,out] p_Tmm  Matrix Tmm.
+ * @param[in,out] p_Rpm  Matrix Rpm.
+ * @param[in,out] p_Rmp  Matrix Rmp.
+ * @param[in] v_par      Parameters which change during the energy loop.
+ * @param[in] layer      Layer.
+ * @param[in] beams      Beams of the current beam set.
+ *
+ * @retval 1  if o.k.
+ * @retval -1 if failed (only if EXIT_ON_ERROR is not defined; otherwise the program
+ *            ends).
+ */
 int leed_ms_compl ( mat *p_Tpp, mat *p_Tmm, mat *p_Rpm, mat *p_Rmp,
                leed_var_t *v_par, 
                leed_layer_t * layer,
@@ -239,7 +263,6 @@ fprintf(STDERR," *** error (leed_ms_compl): invalid input matrix (4th argument)\
 /* 
    (i) Copy layer->atoms to atoms, 
        find max number of atom types and outer-most z coordinates 
-       find maximum l necessary for all atom types
 */
 
  n_atoms = layer->natoms;
@@ -247,7 +270,10 @@ fprintf(STDERR," *** error (leed_ms_compl): invalid input matrix (4th argument)\
 
  n_type = (atoms+0)->type;;
  z_min = z_max = (atoms+0)->pos[3];
- l_max = 1;
+/* All partial waves up to the largest l of the input (lm:). Waves with a small
+   scattering factor add up between close atoms: without those below epsilon the
+   intensities were wrong by up to several percent. */
+ l_max = v_par->l_max;
 
 #ifdef CONTROL
  fprintf(STDCTR,"(leed_ms_compl): z_min = z_max =%f n_atoms = %d\n",
@@ -273,15 +299,6 @@ fprintf(STDERR," *** error (leed_ms_compl): invalid input matrix (4th argument)\
    z_max = MAX( (atoms+i_atoms)->pos[3], z_max);
    z_min = MIN( (atoms+i_atoms)->pos[3], z_min);
 
-/* Find maximum l necessary */
-   i_type = (atoms+i_atoms)->type;
-   for( iaux = v_par->l_max;
-        (cri_abs( (v_par->p_tl[i_type])->rel[iaux+1],
-                  (v_par->p_tl[i_type])->iel[iaux+1] )
-        < v_par->epsilon ) && (iaux > 1);
-        iaux --)
-   {;}
-   l_max = MAX(l_max, iaux);
  }
 
 #ifdef CONTROL
@@ -292,10 +309,6 @@ fprintf(STDERR," *** error (leed_ms_compl): invalid input matrix (4th argument)\
  (atoms+n_atoms)->type = I_END_OF_LIST;   /* terminate list atoms */
  n_type ++;                               /* n_type = number of types */
 
-/* this would reset l_max to its maximum value */
-/*
- l_max = v_par->l_max;
-*/
  l_max_2 = (l_max+1)*(l_max+1);
 
 #ifdef CONTROL

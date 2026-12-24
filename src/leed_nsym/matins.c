@@ -7,6 +7,10 @@
   Changes:
   
 *********************************************************************/
+/**
+ * @file matins.c
+ * @brief Matrix: insert a matrix into a larger one.
+ */
 
 #include <stdio.h>
 #include <string.h>
@@ -19,22 +23,27 @@
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Copy a matrix into a part of a larger one.
+ *
+ * @param[in,out] Mbg  Larger matrix. The other elements are not changed. If it is
+ *                     NULL, a new matrix with zeros is allocated and a warning is
+ *                     printed. It has (off_row + Msm->rows) rows and
+ *                     (off_col + Msm->cols) columns, one more than necessary.
+ * @param[in] Msm      Matrix to be inserted. It must have the same type of elements
+ *                     (real or complex). Diagonal matrices (MAT_DIAG) are not
+ *                     implemented.
+ * @param[in] off_row  Row of @p Mbg for element (1,1) of @p Msm (from 1).
+ * @param[in] off_col  Column of @p Mbg for element (1,1) of @p Msm (from 1).
+ *
+ * @return The larger matrix. It is not equal to the first argument if this was NULL:
+ *         use the returned value.
+ * @retval NULL if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *              program ends).
+ *
+ * @ingroup matrix_fn_basic
+ */
 mat matins(mat Mbg, mat Msm, int off_row, int off_col)
-/*********************************************************************
-
-  Transpose a matrix
-  
-  INPUT
-    mat Mbg  - (output) pointer to the result
-    mat Msm  - input matrix
-    int off_row, off_col position of the (1,1) element of matrix Msm in
-               Mbg.
-
-  RETURN VALUE: 
-    Mbg: pointer to the matrix (mat) (if successful)
-    NULL if failed (and EXIT_ON_ERROR is not defined)
-
-*********************************************************************/
 {
 int size;
 register real *ptr_bg, *ptr_sm;

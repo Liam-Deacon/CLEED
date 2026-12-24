@@ -14,6 +14,10 @@ GH/04.05.00 - bug fixed in the summation of l3 (fac_l3)
 GH/19.09.00 - change definition of dr2: mean square displacement.
 
 *********************************************************************/
+/**
+ * @file lpctemtl.c
+ * @brief Parameters: atomic scattering factors with isotropic vibrations.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -23,50 +27,43 @@ GH/19.09.00 - change definition of dr2: mean square displacement.
 #include "leed.h"
 
 
+/**
+ * @brief Calculate atomic scattering factors which depend on the temperature
+ * (isotropic vibrations).
+ *
+ * Formula 23 on page 29 of Van Hove and Tong, "Surface Crystallography by LEED":
+ *
+ * @f[ t_{l_1}(T) = \sum_{l_2, l_3} i^{l_3} e^{-4 a E} j_{l_3}(-4 i a E) \;
+ *     t_{l_2}(0) \sqrt{ \frac{4 \pi (2 l_2 + 1)(2 l_3 + 1)}{2 l_1 + 1} } \;
+ *     C(l_3,0; l_2,0; l_1,0) @f]
+ *
+ * with @f$ a = \langle r^2 \rangle / 6 @f$, the kinetic energy E inside the
+ * crystal, the spherical Bessel functions @f$ j_l @f$ of c_bess() and the
+ * coefficients C of cg(). The amplitude of the atom for the scattering from
+ * @f$ \mathbf{k} @f$ to @f$ \mathbf{k}' @f$ is then multiplied by
+ * @f$ \exp( -\frac{1}{2} \langle ((\mathbf{k}' - \mathbf{k}) \cdot
+ * \mathbf{r})^2 \rangle ) @f$ (see tests/test_leed_single_scattering.c).
+ *
+ * @param[in,out] tl_t  Matrix for the result, or NULL.
+ * @param[in] tl_0      Scattering factors @f$ \sin \delta_l \, e^{i \delta_l} @f$
+ *                      for T = 0 as a column; index l + 1. It is copied first,
+ *                      therefore it can be the same as @p tl_t.
+ * @param[in] dr2       Mean square displacement in Bohr^2 (not its square root):
+ *                      @f$ \langle r^2 \rangle = \langle x^2 \rangle +
+ *                      \langle y^2 \rangle + \langle z^2 \rangle =
+ *                      3 \langle x^2 \rangle @f$.
+ * @param[in] energy    Energy in the crystal, real part (Hartree).
+ * @param[in] l_max_t   Largest l of the result (output).
+ * @param[in] l_max_0   Largest l of @p tl_0 (input). Values of @p tl_0 above
+ *                      @p l_max_t are not used.
+ *
+ * @return Scattering factors as a column with (l_max_t+1) elements. The matrix is
+ *         not necessarily equal to the first argument: use the returned value.
+ *
+ * @ingroup leed_fn_param
+ */
 mat leed_par_temp_tl(mat tl_t, mat tl_0, 
              real dr2, real energy, int l_max_t, int l_max_0)
-
-/************************************************************************
-
- Calculate an array of temperature dependent atomic scattering factors.
- 
- INPUT:
-
-  mat tl_t - (input) The function writes the output temperature dependent
-           scattering factors into its first argument. If tl is NULL,
-           the structure will be created.
-  mat tl_0 - (input) array containing scattering factors for T = 0. tl_0 
-           will be stored before tl_t is calculated, therefore tl_0 can
-           be equal to tl_t.
-           
-  real dr2 - (input) mean square displacement (not isotropic vibrational 
-           amplitude) at the given temperature: 
-           <(dr)^2>(T) = ux^2 + uy^2 + uz^2 = 3ux^2 
-           (since ux^2 = uy^2 = uz^2).
-  real energy - (input) energy (real part).
-
-  int l_max_0 - (input) max l quantum number of input scattering factors.
-  int l_max_t - (input) max required l quantum number of output scattering 
-           factors.
-
- RETURN VALUES:
-
-  mat tl_t - set of temperature dependent scattering factors
-  NULL  if any error occured (and EXIT_ON_ERROR is not defined)
-
- DESIGN:
-
-  According to formula (23/p. 29) in VHT:
-
-  t(l1,T) = sum(l2,l3) { i^l3 * exp(-4aE) * J(l3)(-4iaE) * t(l2,0) *
-                         sqrt[ 4pi (2*l2+1) * (2*l3+1) / (2*ll+1) ] *
-                         cg(l3,0; l2,0; l1,0) }
-
-  a = 1/6 <(dr)^2>(T).
-  E = E_vac - V0 (kinetic energy inside the crystal).
-  J(l2) = bessel function.
-
-*************************************************************************/
 {
 
 int l1, l2, l3;

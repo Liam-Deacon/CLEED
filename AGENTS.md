@@ -13,6 +13,7 @@ humans and coding agents. [CONTRIBUTING.md](CONTRIBUTING.md) explains the first 
 4. **Prefer root-cause fixes**; avoid shortcuts and keep changes minimal and focused on the underlying problem.
 5. **Keep generated artifacts out of commits** (no `build/`, `CMakeFiles/`, `config.log`, etc.).
 6. **Document decisions in the PR.** Reference issues and permalinks so reviewers understand the context.
+7. **Record every correction which can change a result** in [doc/corrections.rst](doc/corrections.rst), in the same PR: which input, how large, since when, and what to calculate again. [CONTRIBUTING.md](CONTRIBUTING.md#corrections-which-change-results) has the details. Check "since when" in the history and measure the size, do not guess.
 
 ## Workflow (required)
 

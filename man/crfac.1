@@ -1,7 +1,7 @@
 .\" Process this file with 'groff -man -Tascii crfac.1'
 .\" man page author: Liam Deacon (liam.deacon@diamond.ac.uk)
 .\"
-.TH crfac 1 "MARCH 2014" CLEED User Manuals
+.TH crfac 1 "MARCH 2014" CLEED "User Manuals"
 .\"===================================================================
 
 .SH NAME
@@ -30,7 +30,7 @@ program. In this way, one dimension is eliminated from the search parameter spac
 .IP -a
 .I <ID_flag>
 .RS
-defines whether only the average R factor is calculated (argument 'average' is the default) or partial R factors for each subset of IV curves sharing a common ID number (argument 'all'). Only the first two characters are significant.
+defines whether only the average R factor is calculated (argument 'average' is the default) or also the partial R factors for each subset of IV curves sharing a common ID number (argument 'all'). All of them belong to the shift of the best average R factor. Only the first two characters are significant.
 .RE
 .IP -c
 .I <control_file>
@@ -40,33 +40,33 @@ specifies the control file which defines the correlation between experimental an
 .RE
 .IP -h 
 .RS 
-causes the program to show a short list of arguments. 
+causes the program to show a short list of arguments and to stop.
 .RE
 .IP -o
 .I <output_file>
 .RS
-specifies the output file where the R factor values are written to (default: standard output).
+specifies the output file where the R factor values are written to (default: standard output). '\-' and 'stdout' mean the standard output. The name of an input file is an error.
 .RE
 .IP -r
 .I <R_factor>
 .RS
 specifies the R factor type to be calculated. Valid arguments are:
 .br
-'r1' : calculate $R sub 1$
+\&'r1' : calculate $R sub 1$
 .br
-'r2' : calculate the mean-square displacement $R sub 2 = {sum {(c I sub expt - I sub theory)} sup 2} / sum I sub theory sup 2$, where $c$ is a scaling factor.
+\&'r2' : calculate the mean-square displacement $R sub 2 = {sum {(c I sub expt - I sub theory)} sup 2} / sum I sub theory sup 2$, where $c$ is a scaling factor.
 .br
-'rb' : (calculates $R sub B1$ and $R sub B2$)
+\&'rb' : (calculates $R sub B1$ and $R sub B2$)
 .br
-'rp' : calculates the Pendry R factor $R sub p$. This provides the level of agreement on shape of curves, not the intensity by comparing logarithmic derivatives, $R sub p = {1 over I(E)} * {delta I(E) over delta E}$, and is the standard in I(V) analysis. The Pendry R factor is problematic with experimental noise as it is sensitive to positions of peaks, not intensity and therefore noisy data will result in extra 'peaks'. The workaround for this is to smooth or average the experimental data using a tool such as 
+\&'rp' : calculates the Pendry R factor $R sub p$. This provides the level of agreement on shape of curves, not the intensity by comparing logarithmic derivatives, $R sub p = {1 over I(E)} * {delta I(E) over delta E}$, and is the standard in I(V) analysis. The Pendry R factor is problematic with experimental noise as it is sensitive to positions of peaks, not intensity and therefore noisy data will result in extra 'peaks'. The workaround for this is to smooth or average the experimental data using a tool such as 
 .B ftsmooth
 .br
-'rs' : calculates the improved reliability factor $R sub s$ (Imre et al., 2025), which smooths the Pendry-style $Y$ function at intensity minima.
+\&'rs' : calculates the improved reliability factor $R sub s$ (Imre et al., 2025), which smooths the Pendry-style $Y$ function at intensity minima.
 .RE
 .IP -s
 .I <shift1,shift2,shift3>
 .RS
-defines the range (shift1 and shift2) and step width (shift3) of the energy shifts between the experimental and theoretical curves.
+defines the range (shift1 and shift2) and step width (shift3) of the energy shifts between the experimental and theoretical curves. The default is \-10,10,0.5. One number is one shift. The default of the step width is 0.5.
 .RE
 .IP -t
 .I <theoretical_file>
@@ -80,7 +80,7 @@ for more information.
 .IP -v 
 .I <optical_potential>
 .RS 
-specifies the value of the optical potential $V sub i$ (in eV) used in the evaluation of Pendry's R-factor ($R sub p$). $2 V sub i$ determines smallest resolvable features in the IV curves. The default is 4 eV, however in situations where the interlayer spacings are very small, such as for intermetallic compounds, $V sub i$ may need to be increased (but should remain <5eV). 
+specifies the value of the optical potential $V sub i$ (in eV) used in the evaluation of Pendry's R-factor ($R sub p$). $2 V sub i$ determines smallest resolvable features in the IV curves. The default is 4 eV, however in situations where the interlayer spacings are very small, such as for intermetallic compounds, $V sub i$ may need to be increased (but should remain <5eV). With values below 0.2 eV the curves are not smoothed.
 .RE
 .IP -V 
 .RS 
@@ -89,7 +89,7 @@ give version and additional information about this program.
 .IP -w
 .I <IV_output_prefix>
 .RS
-causes the program to write all normalised IV curves as energy/intensity pairs to separate files so that they can be plotted. <IV_output_prefix> specifies the base filename to which the letters 'e' (experimental) or 't' (theoretical) as well as the number of the pair of curves is appended.
+causes the program to write all normalised IV curves as energy/intensity pairs to separate files so that they can be plotted. <IV_output_prefix> specifies the base filename to which a dot, the number of the pair of curves and the letter 'e' (experimental) or 't' (theoretical) are appended, for example iv.01e and iv.01t.
 .RE
 
 .SH ENVIRONMENT
@@ -110,12 +110,12 @@ UNIX commands, respectively, before the program is called for the first time.
 .SH EXAMPLES
 .B crfac -w "iv" -c *.ctr -t *.res
 .RS
-Creates a list of experimental and theoretical IV curve files matching the regex pattern 'iv_[et]_[0-9]+?[0-9]+?[0-9]'. This command is valid if there is only one *.ctr and *.res file within the directory (otherwise the full filenames are required). The IV files can then plotted using a graphing package such as gnuplot, qtiplot, veusz or xmgrace.
+Creates the experimental and theoretical IV curve files iv.01e, iv.01t, iv.02e, and so on. This command is valid if there is only one *.ctr and *.res file within the directory (otherwise the full filenames are required). The IV files can then plotted using a graphing package such as gnuplot, qtiplot, veusz or xmgrace.
 .RE
 .PP
 .B crfac -c *.ctr -t *.res -a all
 .RS
-Prints a list of the individual R factors. Output can be redirected to a file (e.g. by appending '>rfac.txt' to the command) for a permanent record.
+Prints the average R factor and the R factor of each group of curves with the same ID number. The option '\-o rfac.txt' writes them to a file for a permanent record.
 .RE
 .PP
 .B crfac -c *.ctr -t *.res 
@@ -155,7 +155,7 @@ Theoretical Index: Specifies the Miller indices of the spot in terms of h and k.
 .RE
 .IP id=
 .RS
-Identification: Sets a unique index (the <ID_number>) for each curve and is used primarily to help the user track the curves produced using the 'crfac -w' command. If none of the lines contain id=<ID_number> then the <ID_number> will be in the order in which the curves appear in the control file.
+Identification: Curves with the same <ID_number> (an integer, default 1) are a group. The option '\-a all' prints the R factor of each group.
 .RE
 .IP wt=
 .RS
@@ -186,7 +186,7 @@ OUTPUT FILES:
 .RS
 Generated using the '-w' option in the 
 .B crfac
-command. Experimental and theoretical curves are indicated with '_e' and '_t', respectively. The number specified by the 'id=' argument will be appended to the filename of each output curve for identification.
+command. The names of experimental and theoretical curves end with 'e' and 't', respectively. The number in the name is that of the line in the control file, without comments and blank lines.
 .RE
 
 .SH AUTHOR
@@ -195,7 +195,8 @@ Georg Held <g.held@reading.ac.uk>.
 
 .SH CONTACT
 
-Please email questions, bug fixes or any suggestions to either Georg Held, Jacopo Ardini <j.ardini@pgr.reading.ac.uk> or Liam Deacon <liam.deacon@diamond.ac.uk>.
+Please send questions, error reports, corrections or any suggestions to the issue page:
+https://github.com/Liam-Deacon/CLEED/issues
 
 .\"Document here things that work as designed but which may be unclear or surprising to the user. (This is the System V replacement for the BUGS category; you too can pretend your product has no bugs!)
 .SH CAVEATS

@@ -106,9 +106,13 @@ static FILE *sr_rdver_open(const char *ver_file)
 static int sr_rdver_read_header(FILE *ver_stream, const char *ver_file,
                                 int ndim_in, int *out_ndim, int *out_mpar)
 {
-  char linebuffer[STRSZ];
+  char linebuffer[STRSZ] = "";
   while (fgets(linebuffer, (int)sizeof(linebuffer), ver_stream) != NULL) {
     if (linebuffer[0] != '#') break;
+  }
+  if (linebuffer[0] == '\0' || linebuffer[0] == '#') {
+    SR_RDVER_ERROR(" *** error (sr_rdver): \"%s\" is empty or has only comments\n", ver_file);
+    return -1;
   }
 
   int file_ndim = 0;
@@ -253,6 +257,7 @@ int m_par = 0;
 
  if (sr_rdver_read_vertices(ver_stream, ver_file, y, p, ndim, m_par) != 0)
  {
+   SR_RDVER_ERROR(" *** error (sr_rdver): \"%s\" must have %d complete vertices\n", ver_file, m_par);
    fclose(ver_stream);
    SR_RDVER_BAIL();
  }

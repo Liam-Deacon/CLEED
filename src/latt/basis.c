@@ -68,7 +68,7 @@ void basis_copy(basis_t *dst, const basis_t *src)
 
 size_t basis_get_allocated_size(const basis_t *basis)
 {
-	return (sizeof(basis)/sizeof(basis_t));
+	return (sizeof(*basis)/sizeof(basis_t));
 }
 
 void basis_get_vectors(const basis_t *basis, coord_t *a1, 
@@ -178,7 +178,7 @@ double **normal_get_rotation_matrix(const coord_t *normal)
 
  faux_x = sqrt(normal->x*normal->x + normal->y*normal->y);
  
- if (fabs(faux_x) > TOLERANCE)
+ if (faux_x > 1e-10 * normal_len)
  {
    cos_p = normal->x / faux_x;
    sin_p = normal->y / faux_x;

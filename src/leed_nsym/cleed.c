@@ -1,6 +1,10 @@
 /*********************************************************************
   Unified CLEED entry point with symmetry auto-detection.
 *********************************************************************/
+/**
+ * @file cleed.c
+ * @brief Program cleed: calls cleed_sym or cleed_nsym, with or without the use of symmetry.
+ */
 
 // cppcheck-suppress missingIncludeSystem
 #include <stdio.h>
@@ -25,9 +29,9 @@ static void cleed_usage(FILE *output)
   fprintf(output, "  -i <par_file>        : filepath to parameter input file\n");
   fprintf(output, "  -o <res_file>        : filepath to output file\n");
   fprintf(output, "  -b <bul_file>        : filepath to bulk parameter file\n");
-  fprintf(output, "  -r <pro_name>        : (sym only) read project file\n");
-  fprintf(output, "  -w <pro_name>        : (sym only) write project file\n");
-  fprintf(output, "  -e                   : (nsym only) early return option\n");
+  fprintf(output, "  -r <pro_name>        : (sym only) read the bulk matrices saved with -w\n");
+  fprintf(output, "  -w <pro_name>        : (sym only) save the bulk matrices\n");
+  fprintf(output, "  -e                   : only read the input files, no calculation\n");
   fprintf(output, "  -h --help            : print help and exit\n");
   fprintf(output, "  -V --version         : print version from selected backend\n");
   fprintf(output, "\n");
@@ -281,6 +285,24 @@ static int cleed_strip_mode_flags(int argc, char *argv[])
   return out_argc;
 }
 
+/**
+ * @brief Select the calculation with or without symmetry and start it.
+ *
+ * The options `--auto`, `--sym` and `--nsym` have priority, then the environment variable
+ * CLEED_SYM (see cleed_parse_mode_value()). The default is "auto":
+ * -# without symmetry if the input files need this, see
+ *    cleed_detect_nsym_only_file();
+ * -# with symmetry if the input files contain symmetry elements, see
+ *    cleed_detect_symmetry_file();
+ * -# otherwise without symmetry.
+ *
+ * All other arguments are passed to cleed_sym_main() or cleed_nsym_main().
+ *
+ * @param[in] argc  Number of arguments.
+ * @param[in] argv  Arguments of the command line.
+ *
+ * @return 0 if o.k., 1 after an error.
+ */
 int main(int argc, char *argv[])
 {
   cleed_mode_t mode = CLEED_MODE_AUTO;

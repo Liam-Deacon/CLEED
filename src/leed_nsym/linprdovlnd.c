@@ -16,6 +16,10 @@ GH/03.05.00 - read parameters for non-diagonal t matrix
 GH/29.09.00 - calculate dr2 for dmt input in function leed_inp_debye_temp
 
 *********************************************************************/
+/**
+ * @file linprdovlnd.c
+ * @brief Input: read the overlayer parameters.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -40,36 +44,47 @@ GH/29.09.00 - calculate dr2 for dmt input in function leed_inp_debye_temp
 
 /********************************************************************/
 
+/**
+ * @brief Read the overlayer parameters, which can change during a search.
+ *
+ * Identifiers which are recognised in the file:
+ *
+ * - @c c: comment;
+ * - @c po: phase shifts, position and vibrations of an overlayer atom, in the same
+ *   format as @c pb in leed_inp_read_bul_nd();
+ * - @c vr: real part of the optical potential in eV.
+ *
+ * Lines which start with a, b, m, e, f, i or l belong to the other input functions and are
+ * ignored here, as well as @c pb, @c vi, empty lines and lines which start with "#".
+ *
+ * The overlayer gets the unit cells and the other general parameters of the bulk. Only
+ * its temperature @c temp is always DEF_TEMP (300 K). The temperature of a line with
+ * @c dmt is stored in the bulk parameters.
+ * The atoms are moved into one unit cell of the superstructure, put in the order of
+ * increasing z and distributed to layers with leed_inp_overlayer(). A file without
+ * overlayer atoms is allowed here; the number of layers is then 0.
+ *
+ * @param[in,out] p_over_par    Overlayer parameters, which are allocated here.
+ *                              *p_over_par must be NULL.
+ * @param[in,out] p_phs_shifts  List of phase shifts. The sets of the overlayer
+ *                              atoms are added.
+ * @param[in,out] bulk_par      Bulk parameters from leed_inp_read_bul_nd(). They
+ *                              are also changed: @c dmin (smallest distance
+ *                              between layers including the overlayer), @c vr,
+ *                              @c ntypes, @c n_rot and @c temp.
+ * @param[in] filename          Name of the file.
+ *
+ * @retval 1  if o.k.
+ * @retval -1 if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *            program ends). The program always ends if a number in the file is missing
+ *            or not complete.
+ *
+ * @ingroup leed_fn_input
+ */
 int leed_read_overlayer_nd (leed_cryst_t **p_over_par, 
                   leed_phs_t **p_phs_shifts,
                   leed_cryst_t *bulk_par,
                   char *filename)
-/*********************************************************************
-  Read all the overlayer parameters that do change during a search
-
-  DESIGN
-
-  Letters 'e' - 'l' are reserved as identifiers for parameter input 
-  through function leed_inp_leed_read_par
-
-  currently recognized identifier:
-  
-  'c': comment
-  'po': postion and type of overlayer atoms.
-
-  The atoms are in order of increasing z before they enter leed_inp_overlayer.
-
-  FUNCTION CALLS
-
-   - leed_leed_inp_phase_nd
-   - leed_inp_overlayer
-
-  RETURN VALUES
-
-    1 if ok.
-   -1 if failed (and EXIT_ON_ERROR is not defined)
-
-*********************************************************************/
 {
 FILE *inp_stream;
 
@@ -150,14 +165,13 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
 #ifdef CONTROL
  fprintf(STDCTR,"(leed_read_overlayer): Reading file \"%s\"\n",filename);
 #endif
- while ( fgets(linebuffer, STRSZ, inp_stream) != NULL) 
+ while ( next_input_line(linebuffer, STRSZ, inp_stream, filename) != NULL) 
  {
 #ifdef CONTROL_X
    fprintf(STDCTR,"(leed_read_overlayer): %s", linebuffer);
 #endif
    /* find first non blank character */
-   for( i_str = 0;  *(linebuffer+i_str) == ' '; i_str ++);
-   check_input_line(linebuffer+i_str);
+   i_str = 0;
    switch( *(linebuffer+i_str) )
    {
      case ('c'): case ('C'):
@@ -458,8 +472,7 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
 */
    over_par->dmin = bulk_par->dmin;
 
-   faux = R_fabs( over_par->layers[0].vec_from_last[3] + 
-                  bulk_par->layers[bulk_par->nlayers-1].vec_to_next[3] );
+   faux = R_fabs( leed_inp_check_border(bulk_par, over_par) );
    over_par->dmin = MIN(over_par->dmin, faux);
 
 #ifdef CONTROL
@@ -520,8 +533,9 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
    }
  }
 
- printf("\n->\tvec: (%7.4f  %7.4f  %7.4f) A\n\n", 
-          over_par->layers[over_par->nlayers-1].vec_to_next[1]*BOHR,
+ if (over_par->nlayers > 0)
+  printf("\n->\tvec: (%7.4f  %7.4f  %7.4f) A\n\n", 
+           over_par->layers[over_par->nlayers-1].vec_to_next[1]*BOHR,
           over_par->layers[over_par->nlayers-1].vec_to_next[2]*BOHR, 
           over_par->layers[over_par->nlayers-1].vec_to_next[3]*BOHR );
 

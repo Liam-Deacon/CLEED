@@ -11,6 +11,9 @@ Set them before the program is started::
     setenv CLEED_PHASE $HOME/cleed/phase        # csh, tcsh
     set CLEED_PHASE=C:\cleed\phase              # Windows, this window only
 
+:ref:`set_env` describes scripts which set the variables of an installation:
+``source <folder of CLEED>/bin/set_env.sh``.
+
 .. list-table:: Overview
    :header-rows: 1
    :widths: 26 26 24 24
@@ -57,7 +60,7 @@ Set them before the program is started::
      - built-in help
      - none
    * - :envvar:`CLEED_HOME`
-     - ``set_env`` scripts
+     - :ref:`set_env` scripts
      - set by the scripts
      - none
 
@@ -120,7 +123,7 @@ Search
 
    The program for the R factor in :ref:`csearch`: ``crfac`` or ``caoi_rfac``. The
    same rules as for :envvar:`CSEARCH_LEED` are valid. :ref:`csearch_rfactor` shows
-   how to use another R factor.
+   how to change the R factor.
 
 The following variables set the default of an option of :ref:`csearch`. The option
 has priority. A variable with a text or a number out of the range is ignored without a message, whereas
@@ -128,14 +131,14 @@ this is an error for an option. Text behind the number of a variable is not noti
 
 .. envvar:: CSEARCH_MAX_EVALS
 
-   Same as ``--max-evals``. Integer greater than 0. Default: 2000 for simplex,
-   particle swarm and differential evolution, no limit for Powell and simulated annealing.
+   Same as ``--max-evals``. Integer greater than 0. Default: 2000 for simplex (with the first simplex), simulated
+   annealing, particle swarm and differential evolution, no limit for Powell.
 
 .. envvar:: CSEARCH_MAX_ITERS
 
    Same as ``--max-iters``. Integer greater than 0. Default: 100 for Powell, 200 for
-   simulated annealing (at each temperature), particle swarm and differential
-   evolution. Not used by simplex.
+   particle swarm and differential evolution. For simulated annealing it is the largest
+   number of evaluations at each of the 30 temperatures, default: no limit. Not used by simplex.
 
 .. envvar:: CSEARCH_SEED
 
@@ -198,13 +201,12 @@ Other variables
 
 .. envvar:: RF_HELP_FILE
 
-   Path of a text file for ``crfac -h``. At present the file is read, but not
-   shown: the help is empty if the variable is the name of a file which can be read.
-   Do not set it.
+   Path of a text file which ``crfac -h`` shows instead of the built-in help. If the
+   file cannot be read or is empty, the built-in help is shown.
 
 .. envvar:: CLEED_HOME
 
-   Parent directory of the CLEED distribution. It is used by the ``set_env``
+   Parent directory of the CLEED distribution. It is used by the :ref:`set_env`
    scripts only. The compiled programs do not read it.
 
 .. envvar:: PATH

@@ -12,6 +12,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "same_file.h"
+
 /*********************************************************************
   Copy the value following option argv[*i_arg] to dest and advance
   *i_arg. Exits with an error message if the value is missing (nothing or
@@ -37,6 +39,22 @@ static void leed_arg_value(char *dest, size_t size, int argc, char *argv[],
    exit(1);
  }
  strcpy(dest, argv[*i_arg]);
+}
+
+/*********************************************************************
+  Exits with an error message if the output file of the option is also
+  one of the files other_1 and other_2: this file would be lost.
+*********************************************************************/
+static void leed_arg_output(const char *name, const char *option, const char *other_1,
+                            const char *other_2, const char *prog)
+{
+ if( (strcmp(name, other_1) == 0) || (strcmp(name, other_2) == 0) ||
+     same_file(name, other_1) || same_file(name, other_2) )
+ {
+   fprintf(stderr, "*** error (%s): the file \"%s\" of the option %s is also used for another option\n",
+           prog, name, option);
+   exit(1);
+ }
 }
 
 #endif /* LEED_ARGS_H */

@@ -1,3 +1,7 @@
+/**
+ * @file float_equal.c
+ * @brief Comparison of floating point numbers (not part of the programs).
+ */
 #include <math.h>
 #include <float.h>
 

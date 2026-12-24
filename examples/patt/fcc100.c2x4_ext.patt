@@ -1,5 +1,5 @@
 # input file for pattern
-c fcc(100) c(4x4)
+c fcc(100) c(2x4) + c(4x4)
 1.0  0.0       a1
 0.0  1.0       a2
 1.1          radius
@@ -9,4 +9,4 @@ c fcc(100) c(4x4)
 R90
   2  -2  M1
   2   2  M1
-R120
+#R120

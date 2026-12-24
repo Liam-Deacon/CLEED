@@ -22,10 +22,10 @@ LD/28.02.14
 #define    RNDUP(x)        (int)( (x) + 1. )
 #define    NAT(x)          ( fabs((x) - RND(x)) < DBL_EPSILON )
 #ifndef    MIN
-#define    MIN(x,y)        ((x) < (y)) ? (x) : (y)
+#define    MIN(x,y)        (((x) < (y)) ? (x) : (y))
 #endif
 #ifndef    MAX
-#define    MAX(x,y)        ((x) > (y)) ? (x) : (y)
+#define    MAX(x,y)        (((x) > (y)) ? (x) : (y))
 #endif
 #ifndef    YES
 #define    YES             1
@@ -48,12 +48,12 @@ LD/28.02.14
 if (i+1 < argc && strlen(argv[i+1]) >= (size_t)(size)) {                    \
   fprintf(stderr, "***error (mkiv_main): argument to %s is too long\n",     \
           argv[i]);                                                         \
-  exit(-1);                                                                 \
+  exit(1);                                                                  \
 }                                                                           \
 else if (i+1 < argc) {i++; strcpy(x, argv[i]);}                             \
 else {                                                                      \
   fprintf(stderr, "***error (mkiv_main): no argument to %s\n", argv[i]);    \
-  exit(-1);                                                                 \
+  exit(1);                                                                  \
 }
 
 #define FLOAT_ARG(x)                                                        \
@@ -178,9 +178,6 @@ typedef struct _tifvalues
     unsigned short resolutionunit;
 
     char *buf;
-
-    int ENERGY;
-    int CURRENT;
 } tifvalues;
 
 #endif /* MKIV_DEF_H */

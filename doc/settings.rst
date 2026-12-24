@@ -17,6 +17,8 @@ This page says where each setting of CLEED is made. If you are new to CLEED, rea
 If an option and an environment variable exist for the same setting, the option
 has priority. See :ref:`environment` for the details.
 
+Some settings gave wrong results in older versions, see :ref:`corrections`.
+
 Where do I set ...?
 ===================
 
@@ -72,14 +74,14 @@ Where do I set ...?
      - :ref:`inp_search`
    * - 9
      - Type of the R factor
-     - ``crfac -r r1|r2|rb|rp|rs``, default ``rp``. :ref:`csearch` always asks for
-       ``rp``. A small script changes this.
+     - ``crfac -r r1|r2|rb|rp|rs``, default ``rp``. For a search: ``rft:`` in the :file:`*.inp` file.
      - :ref:`crfac_options`, :ref:`csearch_rfactor`
    * - 10
      - Energy shift between experiment and theory
      - ``crfac -s <first>,<last>,<step>`` in eV, default ``-10,10,0.5``.
-       :ref:`csearch` always uses ``-10,10,0.25``.
-     - :ref:`crfac_options`
+       For a search: ``rfr: <last>`` in the :file:`*.inp` file, default 10, always with the step 0.25. It is rounded
+       to a multiple of the step.
+     - :ref:`crfac_options`, :ref:`csearch_rfactor`
    * - 11
      - Optical potential
      - For LEED: ``vr:`` (negative) and ``vi:`` (positive) in the bulk file, in eV.
@@ -89,8 +91,9 @@ Where do I set ...?
    * - 12
      - Accuracy
      - ``ep:`` (a smaller value gives more beams) and ``lm:`` (largest angular
-       momentum) in the bulk file.
-     - :ref:`bul_accuracy`
+       momentum) in the bulk file. The border between bulk and overlayer file
+       should be in a gap of more than 1.5 Å.
+     - :ref:`bul_accuracy`, :ref:`close_layers`
    * - 13
      - Search method
      - ``csearch -s simplex|powell|annealing|pso|de``, default ``simplex``.
@@ -161,7 +164,7 @@ All tables
    * - ``debye``
      - :ref:`debye_options`
      - none
-   * - ``set_env.py``
+   * - ``set_env.sh``, ``set_env.py``
      - :ref:`set_env_options`
      - :file:`cleed.ini`
 
@@ -180,9 +183,12 @@ These options belong to the command ``cmake -S . -B build``, for example ``-DWIT
    * - ``CMAKE_BUILD_TYPE``
      - ``Release``
      - ``Debug`` and ``RelWithDebInfo`` keep the symbols for a debugger. With them, some programs print more. Visual Studio and Xcode choose the type with ``--config`` instead.
+   * - ``CMAKE_INSTALL_PREFIX``
+     - of CMake
+     - Folder of the installation. The default is :file:`/usr/local` on Linux and macOS. ``cmake --install build --prefix <folder>`` has priority.
    * - ``USE_OPENMP``
      - ``ON``
-     - Compile with the flags for OpenMP, if the compiler has it. The threads of :envvar:`CLEED_THREADS` do not need it.
+     - Compile the library ``leed`` with the flags for OpenMP, if the compiler has it. CLEED does not use OpenMP at present, and the threads of :envvar:`CLEED_THREADS` do not need it.
    * - ``WITH_BLAS``
      - ``OFF``
      - Use a BLAS library (for example Accelerate or OpenBLAS) for the products of large matrices. ``BLA_VENDOR`` or ``BLAS_LIBRARIES`` choose the library.
@@ -208,19 +214,19 @@ These options belong to the command ``cmake -S . -B build``, for example ``-DWIT
      - ``OFF``
      - Build the :ref:`graphical programs <graphical_programs>`. Needs Qt.
    * - ``BUILD_PATT``
-     - ``OFF``
-     - Build :ref:`patt`. It does not compile at present.
+     - ``ON``
+     - Build :ref:`patt`.
    * - ``BUILD_SET_ENV``
      - ``OFF``
-     - Build the old program ``set_env``.
+     - Build the old program ``set_env``. It needs Python 2 and does not compile with Python 3. Use the scripts :ref:`set_env` instead.
    * - ``PACK_SOURCE``
      - ``OFF``
      - Put the source code into the package of ``cpack``.
    * - ``BUILD_SHARED_LIBS``
      - ``ON``
-     - Has no effect: shared and static libraries are always built.
+     - Build shared libraries (:file:`lib*.so`, :file:`*.dylib`, :file:`*.dll`), too. With ``OFF``, all libraries of CLEED are static, and the programs do not need the folder :file:`lib`. Most of them are then there twice with the same content, for example :file:`libleed.a` and :file:`libleedStatic.a`. The option is only for the libraries of CLEED: ``mkiv`` may still use a shared libtiff. The Python module :ref:`cleed.core <python_core>` needs ``ON``.
 
-Write ``ON`` or ``OFF`` in capital letters. The commands for an installation are in :ref:`Installation`.
+``ON``, ``YES``, ``TRUE`` and ``1`` mean the same, and also ``OFF``, ``NO``, ``FALSE`` and ``0``. The commands for an installation are in :ref:`Installation`.
 
 .. _settings_no_effect:
 
@@ -236,26 +242,15 @@ not use them.
 
    * - Setting
      - What happens
-   * - ``rft:`` and ``rfr:`` in the :file:`*.inp` file
-     - :ref:`csearch` always uses the R factor ``rp`` and shifts from -10 to 10 eV.
-       See :ref:`csearch_rfactor`.
    * - ``sm:`` in the :file:`*.inp` file
      - Read by :ref:`csearch`, but mirror planes do not reduce the number of
        parameters.
    * - ``vr:`` in the :file:`*.inp` file
      - Only changes the printed value if there is a bulk file (``-b``). ``vr:`` belongs to the bulk file.
-   * - ``crfac -a all``
-     - The output is the same as with ``average``.
-   * - ``crfac -o <file>``
-     - The output always goes to the standard output.
-   * - ``id=`` and ``e0=`` in the control file
+   * - ``e0=`` in the control file
      - Read, not used.
-   * - ``cleed_sym -e``
-     - Ignored, the calculation is made.
    * - :envvar:`CLEED_HOME`
      - Not read by the compiled programs.
-   * - ``mkiv -P <file>``
-     - The positions are always read from :file:`mkiv.pos`.
 
-Many programs also ignore unknown options without a message, for example
-``cleed_nsym -z``. Check the spelling if an option seems to have no effect.
+:ref:`ftsmooth` and :ref:`debye` also ignore unknown options without a message. Check the spelling if an option seems
+to have no effect.

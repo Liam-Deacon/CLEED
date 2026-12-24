@@ -11,10 +11,20 @@ LD/24.04.14
 Changes:
 
 *********************************************************************/
+/**
+ * @file lhelp.c
+ * @brief Program cleed_nsym: help and version.
+ */
 
 #include "leed_ver.h"
+#include "cleed_revision.h"
 #include "proghelp.h"
 
+/**
+ * @brief Print the options and files of the program.
+ *
+ * @param[in] output  Stream for the output.
+ */
 void usage(FILE *output) {
     fprintf(output,"\tusage: \t%s -i <par_file> -o <res_file>", PROG);
     fprintf(output," [-b <bul_file> -e]\n"); 
@@ -22,7 +32,7 @@ void usage(FILE *output) {
     fprintf(output, "  -i <par_file>        : filepath to parameter input file\n");
     fprintf(output, "  -o <res_file>        : filepath to output file\n");
     fprintf(output, "  -b <bul_file>        : filepath to bulk parameter file\n");
-    fprintf(output, "  -e                   : early return option\n");
+    fprintf(output, "  -e                   : only read the input files, no calculation\n");
     fprintf(output, "  -h --help            : print help and exit\n");
     fprintf(output, "  -V --version         : print version and information about this program\n");
     fprintf(output, "\n");
@@ -40,11 +50,14 @@ void usage(FILE *output) {
             " used for the R factor program\n");
 }
 
+/**
+ * @brief Print the version and information about the program to STDOUT.
+ */
 void info()
 {
     printf("%s - version %s (%s)\n", PROG, PROG_VERSION, PROG_PLAT);
+    printf("Revision: %s\n", CLEED_REVISION);
     printf("\n%s\n", PROG_SHORTDESC);
     printf("\n%s\n%s\n", PROG_COPYRIGHT, PROG_LICENSE);
-    printf("\nContact either Georg Held (g.held@reading.ac.uk) " 
-        "or %s for reporting bugs or submitting fixes.\n", PROG_MAINTAINER);
+    printf("\nQuestions, error reports and corrections: %s\n", PROG_MAINTAINER);
 }
