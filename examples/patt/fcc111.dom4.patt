@@ -1,6 +1,6 @@
 # input file for pattern
-# 3 domains of (4 0 / 1 2)
-c 3 domains of (4 0 / 1 2)
+# 3 domains of (4 0 / 1 2) and 3 domains of (2 0 / 1 2)
+c 3 domains of (4 0 / 1 2) + 3 domains of (2 0 / 1 2)
 1.0 -1.732       a1
 1.0  1.732       a2
 1.1           radius

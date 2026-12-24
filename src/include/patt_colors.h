@@ -1,63 +1,63 @@
+/*********************************************************************
+ *                       PATT_COLORS.H
+ *
+ *  Copyright 2013-2014 Liam Deacon
+ *
+ *  Licensed under GNU General Public License 3.0 or later.
+ *  Some rights reserved. See COPYING, AUTHORS.
+ *
+ * @license GPL-3.0+ <http://spdx.org/licenses/GPL-3.0+>
+ *********************************************************************/
+
+/*!
+ * \file
+ * \brief Colours of the spots in the figures of patt.
+ */
+
 #ifndef PATT_COLORS_H
 #define PATT_COLORS_H
+
+#include "spots.h"
 
 #ifdef __cplusplus /* If this is a C++ compiler, use C linkage */
 extern "C" {
 #endif
 
-
-#define NUM_COLORS 6
-#define NUM_GRAYS 9
-
-/**
- * @brief RGB color structure.
- */
-typedef struct patt_color_rgb_t
+/*! \brief Colour with fractions of red, green and blue from 0 to 1. */
+typedef struct patt_color_t
 {
-  double red;           /*!< fractional amount of red color */
-  double green;         /*!< fractional amount of green color */
-  double blue;          /*!< fractional amount of blue color */
-} patt_color_rgb_t;
+  double red;           /*!< fraction of red */
+  double green;         /*!< fraction of green */
+  double blue;          /*!< fraction of blue */
+} patt_color_t;
 
-extern const char colors[NUM_COLORS][2][30];
-extern const patt_color_rgb_t grays[NUM_GRAYS];
+/*! \brief Selection of colours. */
+typedef enum {
+  PATT_COLOR_SCHEME = 0,      /*!< colours */
+  PATT_GRAYSCALE_SCHEME,      /*!< shades of grey */
+  PATT_MONOCHROME_SCHEME      /*!< everything black */
+} patt_scheme_t;
 
-const patt_color_rgb_t PATT_BLACK = {0, 0, 0};         
-const patt_color_rgb_t PATT_RED = {1, 0, 0};
-const patt_color_rgb_t PATT_BLUE = {0, 1, 0}; 
-const patt_color_rgb_t PATT_GREEN = {0, 1, 0}; 
-const patt_color_rgb_t PATT_MAGENTA = {1, 0, 1};
-const patt_color_rgb_t PATT_LIGHT_BLUE = {0, 1, 1}; 
-const patt_color_rgb_t PATT_ORANGE = {1, 0.7, 0};
-const patt_color_rgb_t PATT_CYAN = {0.08, 0.92, 0.92};
-const patt_color_rgb_t PATT_YELLOW = {1, 1, 0};
-const patt_color_rgb_t PATT_PURPLE = {0.7, 0.3, 1};
-const patt_color_rgb_t PATT_GRAY = {0.5, 0.5, 0.5};
-const patt_color_rgb_t PATT_DARK_RED = {0.7, 0.1, 0};
-const patt_color_rgb_t PATT_DARK_CYAN = {0, 0.67, 0.67};
-const patt_color_rgb_t PATT_DARK_GRAY = {0.25, 0.25, 0.25};
-const patt_color_rgb_t PATT_DARK_GREEN = {0, 0.5, 0};
-const patt_color_rgb_t PATT_DARK_ORANGE = {1, 0.7, 0};
-const patt_color_rgb_t PATT_GOLD = {0.83, 0.83, 0.17};
-const patt_color_rgb_t PATT_BROWN = {0.7, 0.3, 0};
-const patt_color_rgb_t PATT_WHITE = {1, 1, 1};
+extern const patt_color_t PATT_BLACK;         /*!< text and electron gun */
+extern const patt_color_t PATT_SCREEN_EDGE;   /*!< edge of the screen */
+extern const patt_color_t PATT_SCREEN_FILL;   /*!< area of the screen */
 
-/*! \fn patt_color_rgb_t *patt_get_enum_color(int color);
- *  \brief Retrieve a color from a given enum value.
- *  \param color The color from an enum value.
- *  \return patt_color_rgb_t* Pointer to color struct.
+/*!
+ * \brief Colour of a group of spots.
+ *
+ * With one input file each domain has its own colour. With several files each file has its own.
+ *
+ * \param scheme selection of colours
+ * \param type spots of the substrate or of the superstructure
+ * \param i_file number of the file, from 0
+ * \param n_files number of files
+ * \param i_domain number of the domain, from 0
+ * \return colour
  */
-patt_color_rgb_t *patt_get_enum_color(int color);
-
-/*! \fn patt_color_rgb_t *patt_get_named_color(char *color)
- *  \brief retrieve a color from a given color name string.
- *  \param *color the color name string.
- *  \return patt_color_rgb_t* pointer to color struct.
- */
-patt_color_rgb_t *patt_get_named_color(char *color);
+patt_color_t patt_spot_color(patt_scheme_t scheme, spot_type_t type, int i_file, int n_files, size_t i_domain);
 
 #ifdef __cplusplus /* If this is a C++ compiler, use C linkage */
 } /* extern "C"  */
 #endif
 
-#endif
+#endif /* PATT_COLORS_H */
