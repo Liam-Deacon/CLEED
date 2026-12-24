@@ -349,7 +349,8 @@ int parse_patt_args(int argc, char *argv[],
              *format = PATT_SVG;    
          #endif
          
-         #endif
+         #endif /* CAIRO_HAS_IMAGE_SURFACE */
+         #endif /* _USE_CAIRO */
          
          else
          {
