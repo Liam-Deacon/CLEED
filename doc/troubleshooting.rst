@@ -59,7 +59,7 @@ Symptoms::
     * warning (check_input_files): unknown keyword in the file "Ni111.inp", the line is not used: pp: Cu_BVH 0. 0. 6.09
     * warning (check_input_files): an atom "pb:" in the file "Ni111.inp" of the overlayer is not used: pb: Cu_BVH 0. 0. 6.09
 
-The line is probably a typing error (here ``pp:`` for ``po:``), or the colon is missing. The calculation goes on without
+The line is probably a typing error (here ``pp:`` for ``po:``). The calculation goes on without
 it: an atom is missing, or a parameter has its default value. Correct the file and calculate again. Write ``#`` in front
 of comments. See :ref:`keyword_files` for all keywords and their files.
 

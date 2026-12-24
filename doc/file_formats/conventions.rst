@@ -29,20 +29,21 @@ Each line contains one keyword with a colon and its values, separated by blanks:
     ei: 70.0
     pb: Ni_BVH  0.0000  0.0000  0.0000  dr1 0.0433
 
-- Blanks and tabs before the keyword are allowed, but no blank between keyword and colon: ``ei :`` is an error.
+- Blanks and tabs before the keyword are allowed. The colon must follow directly: ``ei : 70`` and ``ei 70`` are errors.
+  Versions until December 2026 of the LEED programs also used lines without a colon.
 - Capital letters are allowed (``EI:``). Only ``latt`` needs small letters, and no blanks before the keyword.
 - Versions until December 2026 of the LEED programs ignored ``EI``, ``EF``, ``ES``, ``EP``, ``IT``, ``IP``, ``LM`` and
   ``VE`` in capital letters without a message, and all lines beginning with a tab.
-- Lines beginning with ``#`` are comments. The LEED programs copy lines with ``c:`` to the result file. Text behind the
-  values is ignored.
+- Lines beginning with ``#`` or ``c:`` are comments. The LEED programs print the comments with ``c:`` on the screen, but
+  not into the result file. Text behind the values is ignored.
 - The sequence of the lines is arbitrary, with two exceptions: ``spn:`` must be before ``spp:``, and ``dmt`` without a
   temperature takes the one of the line before. If a keyword occurs several times, the last one is
   used. Atoms (``pb:``, ``po:``), mirror planes (``sm:``), radii (``rm:``) and ``spp:`` are lists:
   all lines are used.
-- A line has at most 255 characters, only comments can be longer.
+- A line has at most 255 characters. Only comments, blanks at the end, and ``spp:`` (1023 characters) can be longer.
 - If a program does not use a line, it can give the warning "could not interpret line". This is normal, because the
   same file is read by several programs.
-- A line without a known keyword, for example ``lx: 8`` instead of ``lm: 8`` or ``po; O 0 0 1.2``, has no effect. The
+- A line without a known keyword, for example ``lx: 8`` instead of ``lm: 8``, has no effect. The
   LEED programs and :ref:`csearch` give the warning "unknown keyword", see :ref:`unknown_keyword`. They also give a
   warning for atoms in the wrong file: ``pb:`` in the file of ``-i``, or ``po:`` in the one of ``-b``.
 - Write numbers as ``0.0001`` or ``1.e-4``. A number which is missing or not complete is an error, for example ``1.d-4``

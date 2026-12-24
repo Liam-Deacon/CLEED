@@ -13,10 +13,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
+#include <strings.h>
 
 #include "gh_stddef.h"
 #include "real.h"
+#include "same_file.h"
 
 /* Read the number behind the blanks at text. One of the characters of "followers", or the end of the text,
    must follow. Returns the position behind the number, or NULL if there is no such number. */
@@ -62,22 +63,33 @@ static inline int count_numbers(const char **text, int n)
 }
 
 /* Check the numbers of one line of the input files for the LEED programs and the search, for example
-   "ei: 70." or "po: Ni_BVH 0. 0. 1.5 dr1 0.05". Stops the program if a number is missing or not complete. */
+   "ei: 70." or "po: Ni_BVH 0. 0. 1.5 dr1 0.05". Stops the program if the colon or a number is missing, or if a number
+   is not complete. */
 static inline void check_input_line(const char *line)
 {
  /* keywords which are followed by at most one, two and three numbers */
  static const char *const keys[3] = { "ei ef es ep it ip lm ve vi vr ", "b1 b2 m1 m2 sm zr ", "a1 a2 a3 sr " };
  const char *text = line + strspn(line, " \t");
  char key[4] = "   ";
- int needed, found, most;
+ int needed, found, most, atom;
 
  if (strlen(text) < 2) return;
  key[0] = (char)tolower((unsigned char)text[0]);
  key[1] = (char)tolower((unsigned char)text[1]);
 
- if ( !strcmp(key, "po ") || !strcmp(key, "pb ") )
+ for (most = 0; (most < 3) && (strstr(keys[most], key) == NULL); most++) { ; }
+ atom = !strcmp(key, "po ") || !strcmp(key, "pb ");
+ if ( isalnum((unsigned char)text[2]) || (!atom && (most == 3)) ) return;       /* a word, or another keyword */
+
+ if (text[2] != ':')
  {
-  text += (text[2] == '\0') ? 2 : 3;
+  fprintf(STDERR, "*** error: the colon behind the keyword \"%.2s\" is missing: %s\n", text, line);
+  exit(1);
+ }
+ text += 3;
+
+ if (atom)
+ {
   text += strspn(text, " \t");              /* name of the phase shifts */
   text += strcspn(text, " \t\r\n");
   needed = 3;
@@ -95,10 +107,6 @@ static inline void check_input_line(const char *line)
  }
  else
  {
-  if (isalnum((unsigned char)text[2])) return;          /* a word */
-  text += (text[2] == '\0') ? 2 : 3;        /* the last line can end behind the keyword */
-  for (most = 0; (most < 3) && (strstr(keys[most], key) == NULL); most++) { ; }
-  if (most == 3) return;
   needed = 1;
   found = count_numbers(&text, most + 1);
  }
@@ -114,8 +122,8 @@ static inline void check_input_line(const char *line)
  }
 }
 
-/* Does the line begin with a keyword and a colon, or is it a comment for the result file ("c: ...")? Keywords of
-   all programs which read these files are known. "lx: 8", "po; Ni 0. 0. 2." and other text have no keyword. */
+/* Does the line begin with a keyword and a colon, or is it a comment ("c: ...")? Keywords of all programs which read
+   these files are known. "lx: 8", "po; Ni 0. 0. 2." and other text have no keyword. */
 static inline int has_keyword(const char *line)
 {
  static const char known[] = " c a1 a2 a3 b1 b2 m1 m2 pb po vr vi ve ei ef es ep it ip lm sr sm"  /* LEED programs */
@@ -134,7 +142,7 @@ static inline int has_keyword(const char *line)
 }
 
 /* Read one line without the blanks in front of it. Returns NULL at the end of the file. The program stops if the line
-   is too long, except for comments, which are cut. */
+   is too long. Only comments and blanks at the end are cut, and "spp:", which only csearch uses (with longer lines). */
 static inline char *read_input_line(char *line, int size, FILE *file)
 {
  size_t length;
@@ -145,10 +153,12 @@ static inline char *read_input_line(char *line, int size, FILE *file)
  length = strlen(line);
  if ( (length + 1 == (size_t)size) && (line[length-1] != '\n') )
  {
+  const char *text = line + strspn(line, " \t");
   int more = 0;
 
-  while ( ((c = getc(file)) != EOF) && (c != '\n') ) { more |= (c != '\r'); }
-  if ( more && (strchr(line, '#') == NULL) && (tolower((unsigned char)line[strspn(line, " \t")]) != 'c') )
+  while ( ((c = getc(file)) != EOF) && (c != '\n') ) { more |= !isspace(c); }
+  if ( more && (strchr(line, '#') == NULL) && (tolower((unsigned char)text[0]) != 'c') &&
+       ((size > 256) || strncasecmp(text, "spp:", 4)) )
   {
    fprintf(STDERR, "*** error (read_input_line): a line has more than %d characters: %s\n", size - 1, line);
    exit(1);
@@ -158,45 +168,62 @@ static inline char *read_input_line(char *line, int size, FILE *file)
  return(line);
 }
 
-/* Read the next line with a keyword, see has_keyword(), and check its numbers. */
-static inline char *next_input_line(char *line, int size, FILE *file)
+/* Give a warning if no program uses this line because of its keyword. */
+static inline void check_keyword(const char *line, const char *name)
 {
+ const int length = (int)strcspn(line, "\r\n");
+
+ if ( (length > 0) && (line[0] != '#') && !has_keyword(line) )
+  fprintf(STDWAR, "* warning (check_input_files): unknown keyword in the file \"%s\", "
+                  "the line is not used: %.*s\n", name, length, line);
+}
+
+/* Can check_input_files() read this file before the programs do it? A pipe can only be read once, and all programs
+   which read "/dev/stdin" can share one position in the file. */
+static inline int can_read_twice(const char *name)
+{
+ struct stat about;
+
+ return( strncmp(name, "/dev/", 5) && (stat(name, &about) == 0) && ((about.st_mode & S_IFMT) == S_IFREG) );
+}
+
+/* Read the next line with a keyword, see has_keyword(), and check its numbers. */
+static inline char *next_input_line(char *line, int size, FILE *file, const char *name)
+{
+ const int warn = !can_read_twice(name);
+
  while (read_input_line(line, size, file) != NULL)
  {
   check_input_line(line);
   if (has_keyword(line)) return(line);
+  if (warn) check_keyword(line, name);
  }
  return(NULL);
 }
 
 /* Give a warning for each line which no program uses because of its keyword, and for atoms in the wrong file:
-   the programs use default values then, or an atom is missing. Both files can be the same. */
-static inline void check_input_files(const char *bulk, const char *overlayer)
+   the programs use default values then, or an atom is missing. Both files can be the same.
+   size: of the buffer for one line in the program, at most 1024 */
+static inline void check_input_files(const char *bulk, const char *overlayer, int size)
 {
  const char *const names[2] = { bulk, overlayer };
- const int n_files = strcmp(bulk, overlayer) ? 2 : 1;
+ const int n_files = (!strcmp(bulk, overlayer) || same_file(bulk, overlayer)) ? 1 : 2;
  char line[1024];
  int i;
 
  for (i = 0; i < n_files; i++)
  {
-  struct stat about;
-  FILE *file;
+  FILE *file = can_read_twice(names[i]) ? fopen(names[i], "r") : NULL;
 
-  /* a pipe can only be read once. For errors there is a message when the file is really read. */
-  if ( (stat(names[i], &about) != 0) || ((about.st_mode & S_IFMT) != S_IFREG) ) continue;
-  if ( (file = fopen(names[i], "r")) == NULL ) continue;
-  while (read_input_line(line, (int)sizeof(line), file) != NULL)
+  if (file == NULL) continue;               /* there is an error message when the program reads the file */
+  while (read_input_line(line, size, file) != NULL)
   {
-   line[strcspn(line, "\r\n")] = '\0';
-   if ( (line[0] == '\0') || (line[0] == '#') ) continue;
-   if (!has_keyword(line))
-    fprintf(STDWAR, "* warning (check_input_files): unknown keyword in the file \"%s\", "
-                    "the line is not used: %s\n", names[i], line);
-   else if ( (n_files == 2) && (tolower((unsigned char)line[0]) == 'p') &&
-             (tolower((unsigned char)line[1]) == (i ? 'b' : 'o')) )
+   check_keyword(line, names[i]);
+   if ( (n_files == 2) && has_keyword(line) && (tolower((unsigned char)line[0]) == 'p') &&
+        (tolower((unsigned char)line[1]) == (i ? 'b' : 'o')) )
     fprintf(STDWAR, "* warning (check_input_files): an atom \"%.2s:\" in the file \"%s\" of the %s "
-                    "is not used: %s\n", line, names[i], i ? "overlayer" : "bulk", line);
+                    "is not used: %.*s\n", line, names[i], i ? "overlayer" : "bulk",
+            (int)strcspn(line, "\r\n"), line);
   }
   fclose(file);
  }

@@ -289,7 +289,7 @@ FILE *res_stream;
   Read input parameters
 *********************************************************************/
 
- check_input_files(bul_file, par_file);
+ check_input_files(bul_file, par_file, STRSZ);
  leed_inp_read_bul_sym(&bulk, &phs_shifts, bul_file);
  leed_inp_leed_read_par(&v_par, &eng, bulk, bul_file);
  if(R_fabs(R_sin(v_par->theta)) > 1.e-6)

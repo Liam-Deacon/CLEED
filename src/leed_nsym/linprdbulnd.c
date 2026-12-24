@@ -74,7 +74,7 @@ GH/29.09.00 - calculate dr2 for dmt input in function leed_inp_debye_temp
  *
  * Lines which start with e, f, i or l belong to leed_inp_leed_read_par(), those which
  * start with @c po to leed_read_overlayer_nd(). They are ignored here, like empty lines
- * and lines which start with "#". For other lines the function prints a warning.
+ * and lines which start with "#". Lines without a known keyword are not used, see check_input_files().
  *
  * The function converts lengths to Bohr and energies to Hartree. It makes
  * @c vi positive and @c vr negative. If necessary, a3 is turned to point into
@@ -204,7 +204,7 @@ leed_atom_t * atoms_rd;   /* this vector of structure atom_str is
 #ifdef CONTROL
  fprintf(STDCTR,"(leed_inp_read_bul): Reading file \"%s\"\n",filename);
 #endif
- while ( next_input_line(linebuffer, STRSZ, inp_stream) != NULL) 
+ while ( next_input_line(linebuffer, STRSZ, inp_stream, filename) != NULL) 
  {
 #ifdef CONTROL_X
    fprintf(STDCTR,"%s", linebuffer);
