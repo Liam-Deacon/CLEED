@@ -444,6 +444,15 @@ foreach (program leed_nsym search)
     target_link_libraries(test_debye_${program} PRIVATE leedStatic m)
     add_test(NAME leed.debye_${program} COMMAND test_debye_${program})
 endforeach()
+if (NOT MSVC)
+    # these tests look for NaN, also in a MinSizeRel build
+    foreach (test lattice_basis single_scattering bessel)
+        target_compile_options(test_leed_${test} PRIVATE -fno-fast-math)
+    endforeach()
+    foreach (program leed_nsym search)
+        target_compile_options(test_debye_${program} PRIVATE -fno-fast-math)
+    endforeach()
+endif()
 add_test(
     NAME leed.energies
     COMMAND ${CMAKE_COMMAND}
@@ -476,6 +485,7 @@ add_test(
     COMMAND ${CMAKE_COMMAND}
         -DNSYM=$<TARGET_FILE:cleed_nsym>
         -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -DFAST_MATH=$<CONFIG:MinSizeRel>
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_beam_list.cmake
 )
 
@@ -488,9 +498,11 @@ set_tests_properties(debye.temperature PROPERTIES PASS_REGULAR_EXPRESSION "^0[.]
 add_test(NAME debye.zero COMMAND debye -T 0 -D 343 -M 63.546)
 set_tests_properties(debye.zero PROPERTIES PASS_REGULAR_EXPRESSION "^0[.]0707")
 if(UNIX)
-    add_test(NAME debye.input COMMAND sh -c "printf '63.546\\n293\\n343 \\n' | $<TARGET_FILE:debye>")
+    add_test(NAME debye.input COMMAND sh -c "printf '63.546\\n293\\n343 \\n' | \"$<TARGET_FILE:debye>\"")
     set_tests_properties(debye.input PROPERTIES PASS_REGULAR_EXPRESSION "0[.]1332")
 endif()
+add_test(NAME debye.wrong_mass COMMAND debye -D 343 -M x)
+set_tests_properties(debye.wrong_mass PROPERTIES PASS_REGULAR_EXPRESSION "Wrong mass")
 add_test(NAME debye.kilograms COMMAND debye --kg -T 1000 -D 343 -M 1.055206e-25)
 set_tests_properties(debye.kilograms PROPERTIES PASS_REGULAR_EXPRESSION "^0[.]2420")
 add_test(NAME debye.kilograms_last COMMAND debye -T 1000 -D 343 -M 1.055206e-25 --kg)

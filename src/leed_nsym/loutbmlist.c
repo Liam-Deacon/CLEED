@@ -183,7 +183,7 @@ leed_beam_t *beams_out;
 #ifdef EXIT_ON_ERROR
    exit(1);
 #else
-   return(-1)
+   return(-1);
 #endif
  }
 

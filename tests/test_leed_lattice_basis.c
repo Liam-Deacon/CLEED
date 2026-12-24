@@ -73,8 +73,9 @@ int main(void)
         for (n = 0; n < 5; n++) a[n] = lattice[j][n];
         sum = leed_ms_lsum_ii(NULL, k_r, k_i, k, a, L_MAX, epsilon);
         for (n = 1; n <= sum->rows * sum->cols; n++) {
-            difference = fmax(difference, hypot(sum->rel[n] - reference->rel[n],
-                                                sum->iel[n] - reference->iel[n]));
+            const double error = hypot(sum->rel[n] - reference->rel[n],
+                                       sum->iel[n] - reference->iel[n]);
+            if (!(error <= difference)) difference = error; /* also NaN, which stays */
             size = fmax(size, hypot(reference->rel[n], reference->iel[n]));
         }
         printf("k_in %d, lattice %d: relative difference %.1e\n", i, j, difference / size);

@@ -2,7 +2,7 @@
 # parallel component k of the incoming wave vector. The intensities must not depend
 # on the range of energies or on the description of the lattice.
 #
-# Variables: NSYM (program), PHASE (directory)
+# Variables: NSYM (program), PHASE (directory), FAST_MATH (built with -ffast-math)
 cmake_minimum_required(VERSION 3.16)
 
 set(dir "${CMAKE_CURRENT_BINARY_DIR}/beam_list")
@@ -114,12 +114,15 @@ if(NOT "${t84_all}" STREQUAL "${t86_all}")
 endif()
 
 # The cutoff ep was chosen such that beams are exactly at the limit for 50 eV.
-calculate(l50 "${square}" "1. 0." "0. 1." 45. 50. 0. 0.06844734570101274 0.5)
-calculate(l501 "${square}" "1. 0." "0. 1." 45. 50.1 0. 0.06844734570101274 0.5)
-file(STRINGS "${dir}/l50.res" l50 REGEX "^ *50[.]00 ")
-file(STRINGS "${dir}/l501.res" l501 REGEX "^ *50[.]00 ")
-if(NOT l50 STREQUAL l501)
-    message(SEND_ERROR "50 eV: ${l50}\n${l501}")
+# With -ffast-math (MinSizeRel), the rounding at the limit is not defined.
+if(NOT FAST_MATH)
+    calculate(l50 "${square}" "1. 0." "0. 1." 45. 50. 0. 0.06844734570101274 0.5)
+    calculate(l501 "${square}" "1. 0." "0. 1." 45. 50.1 0. 0.06844734570101274 0.5)
+    file(STRINGS "${dir}/l50.res" l50 REGEX "^ *50[.]00 ")
+    file(STRINGS "${dir}/l501.res" l501 REGEX "^ *50[.]00 ")
+    if(NOT l50 STREQUAL l501)
+        message(SEND_ERROR "50 eV: ${l50}\n${l501}")
+    endif()
 endif()
 
 # the same superstructure with other vectors: m1 + 3 m2 instead of m1

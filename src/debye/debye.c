@@ -113,12 +113,20 @@ int main(int argc, char *argv[]) {
 	  if (strcmp(argv[i],"-D") == 0) {
 	    strcpy(debye_str,argv[i+1]);
         debye_temp = read_number(debye_str);
+        if (debye_temp <= 0.0) {
+          fprintf(stderr, "Wrong Debye temperature: '%s'\n", debye_str);
+          return 1;
+        }
         i++;
 	  }
 	  
 	  if (strcmp(argv[i],"-M") == 0) {
 	    strcpy(amu_str, argv[i+1]);
         amu = read_number(amu_str);
+        if (amu <= 0.0) {
+          fprintf(stderr, "Wrong mass: '%s'\n", amu_str);
+          return 1;
+        }
         i++;
 	  }
 	  
@@ -142,7 +150,7 @@ int main(int argc, char *argv[]) {
     }
   }
   
-  if (!temp_given && debye_temp > 0.0 && (mass > 0.0 || amu > 0.0)) {
+  if (!temp_given && debye_temp > 0.0 && amu > 0.0) {
     temp = 293.0;
     temp_given = 1;
   }
