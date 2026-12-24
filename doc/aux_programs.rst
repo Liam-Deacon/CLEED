@@ -12,3 +12,4 @@ Auxiliary Programs
    aux_programs/patt
    aux_programs/mkiv
    aux_programs/phsh
+   aux_programs/graphical_programs

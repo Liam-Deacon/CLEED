@@ -80,191 +80,91 @@ void lattMainWindow::checkLimitUC() {
     lattui.doubleSpinBox_d->setEnabled(lattui.checkBox_d->isChecked());
 }
 
+/* Keep the place of the program latt for the next start. */
+void lattMainWindow::keepLattPath() {
+    QSettings settings;
+    settings.beginGroup("EXTERNAL_PATHS");
+    settings.setValue("lattExePath", lattExePath);
+    settings.endGroup();
+}
+
+/* Find the program latt: the place chosen earlier, beside this program, or on the search path. */
+bool lattMainWindow::findLatt() {
+    if (QFileInfo(lattExePath).isExecutable() && !QFileInfo(lattExePath).isDir()) {
+        return true;
+    }
+    lattExePath = QStandardPaths::findExecutable("latt", QStringList(QCoreApplication::applicationDirPath()));
+    if (lattExePath.isEmpty()) {
+        lattExePath = QStandardPaths::findExecutable("latt");
+    }
+    if (lattExePath.isEmpty()) {
+        lattExePath = QFileDialog::getOpenFileName(this, tr("Where is the program latt?"),
+                                                   QCoreApplication::applicationDirPath());
+        if (lattExePath.isEmpty()) {
+            return false;
+        }
+        keepLattPath();
+    }
+    return true;
+}
+
 int lattMainWindow::Go() {
-    QString command;
+    /* latt -h <h> -k <k> -l <l> -a <a> -c <c> -t <type> [-d <radius>] [-n <atom>] -o <output>
+     * latt -i <input> -o <output>
+     * QProcess passes each argument as it is, blanks included.
+     */
+    const QString input = lattui.lineInput->text();
+    const QString output = lattui.lineOutput->text();
     QStringList args;
 
-    /* arguments grabbed from ui */
-    /* usage: latt
-            -h <h> \t-k <k> \t-l <l>
-            -a <latt const. a>
-            -c <latt const. c>
-            -n <name of atom>
-            -d <max displacement: d*a>
-            -t <lattice type: fcc, bcc, hcp, dia>
-            -i <input of basis vectors>
-            -o <output>
-     */
-
-    QIcon winIcon(":/lattice.ico");
-    QMessageBox msgBox;
-    QString infoString = "Do you want to save your changes?";
-    QFileInfo fi(lattExePath);
-    if (!fi.exists()) {
-
-        // Path not found or not executable
-        // ask user for path to latt
-        QFileDialog dialog;
-        QString path;
-        while (!fi.isExecutable()) {
-            if (!fi.exists()) {
-               path = QCoreApplication::applicationDirPath();
-            } else if (!fi.isDir()) {
-                path = fi.absoluteDir().path();
-            } else {
-                path = lattExePath;
-            }
-            lattExePath = dialog.getOpenFileName(0,
-                                                 "Specify path to latt executable...",
-                                                 path,
-                                                 "All Files (*);; Exe Files (*.exe)");
-            fi.setFile(lattExePath);
-            path = fi.absoluteDir().path();
-        }
-
-        // ask user to keep path
-        infoString.append("\n\n(It can always be manually changed \nlater in the ").append(
-                    QCoreApplication::applicationName()).append(" .ini file)\n");
-        msgBox.setText("Lattice executable path has been modified");
-        msgBox.setInformativeText(infoString);
-        msgBox.setStandardButtons(QMessageBox::Save | QMessageBox::Ignore);
-        msgBox.setDefaultButton(QMessageBox::Save);
-        msgBox.setIconPixmap(QPixmap(":/dialog-question.png"));
-        msgBox.setWindowIcon(winIcon);
-        msgBox.setWindowTitle(QCoreApplication::applicationName());
-        int ret = msgBox.exec();
-
-        // save if user wanted it so
-        if (ret == QMessageBox::Save) {
-            QSettings settings(QCoreApplication::organizationName(),QCoreApplication::applicationName());
-            settings.setFallbacksEnabled(FALLBACK_SETTING);
-            settings.setDefaultFormat(QSettings::IniFormat);
-            settings.beginGroup("PATHS");
-            settings.setValue("Latt_exe",lattExePath);
-            settings.endGroup();
-        }
+    if (output.isEmpty() || !QFileInfo(output).dir().exists()) {
+        QMessageBox::warning(this, tr("Lattice GUI"),
+                             output.isEmpty() ? tr("Please choose an output file.")
+                                              : tr("The folder of the output file does not exist:\n%1").arg(output));
+        return -2;
     }
 
     if (lattui.checkBox_UseInputFile->isChecked()) {
-        //use input file only (plus d)
-        QFileInfo inp(lattui.lineInput->text());
-        if (!inp.exists()) {
-            QString info = "Please check input filename and try again";
-            info.append("\n(or use user specified settings to generate output)");
-            msgBox.setText("Error: Input file does not exist!");
-            msgBox.setInformativeText(info);
-            msgBox.setStandardButtons(QMessageBox::Ok);
-            msgBox.setDefaultButton(QMessageBox::Ok);
-            msgBox.setIconPixmap(QPixmap(":/dialog-question.png"));
-            msgBox.setWindowIcon(winIcon);
-            msgBox.setWindowTitle(QCoreApplication::applicationName());
-            msgBox.exec();
-            return -1; //input path doesn't exist
-        }
-        QString input = lattui.lineInput->text();
-        if (input.contains(" ") && !input.startsWith("\"")) {
-            input.prepend("\"");
-        }
-        if (input.contains(" ") && !input.endsWith("\"")) {
-            input.append("\"");
+        if (!QFileInfo(input).isFile()) {
+            QMessageBox::warning(this, tr("Lattice GUI"), tr("The input file does not exist:\n%1").arg(input));
+            return -1;
         }
         args << "-i" << input;
     } else {
-        // use user specified controls
         args << "-h" << QString::number(lattui.dblspin_h->value());
         args << "-k" << QString::number(lattui.dblspin_k->value());
         args << "-l" << QString::number(lattui.dblspin_l->value());
-
         args << "-a" << QString::number(lattui.doubleSpinBox_a->value());
         args << "-c" << QString::number(lattui.doubleSpinBox_c->value());
-
-        if (lattui.checkBox_d->isChecked()) {
-            args << "-d" << QString::number(lattui.doubleSpinBox_d->value());
-        }
-
         args << "-t" << lattui.comboPacking->currentText();
-        args << "-n" << lattui.lineModel->text().replace(" ", "_");
-
-        QString output = lattui.lineOutput->text();
-        QDir of(output);
-        QFileInfo out(of.path());
-        QFileInfo outDir(out.path());
-        qDebug() << "Raw output string: " << output;
-        qDebug() << "Output directory: " << out.path();
-        if (!outDir.exists()) {
-            QString info = "Please check output filename and try again\n";
-            msgBox.setText("Error: Output directory does not exist!");
-            info.append(out.path());
-            msgBox.setInformativeText(info);
-            msgBox.setStandardButtons(QMessageBox::Ok);
-            msgBox.setDefaultButton(QMessageBox::Ok);
-            msgBox.setIconPixmap(QPixmap(":/dialog-question.png"));
-            msgBox.setWindowIcon(winIcon);
-            msgBox.setWindowTitle(QCoreApplication::applicationName());
-            msgBox.exec();
-            return -2; //input path doesn't exist
-        }
-
-        // manage output
-        if (!output.startsWith("\"") && output.contains(" ")) {
-            output.prepend("\"");
-        }
-
-        if (!output.endsWith("\"") && output.contains(" ")) {
-            output.append("\"");
-        }
-
-        args << "-o" << output;
-    //    args << "&& pause";
-
-    }
-
-    // add script
-    if (lattui.checkBox_Advanced->isChecked()) {
-        QString script = advancedText;
-//        QString keyword = "jmolscript";
-        if (!script.isEmpty() && !script.isNull()) {
-            if (script.startsWith("\"")) {
-                if (!script.startsWith("\"jmolscript:")) {
-                    script.prepend("\"jmolscript:");
-                }
-            } else {
-                if (!script.startsWith("jmolscript:")) {
-                    script.prepend("\"jmolscript:");
-                } else {
-                    script.prepend("\"");
-                }
-            }
-            if (!script.endsWith("\"")) {
-                script.append("\"");
-            }
-            args << "-s" << script;
+        if (!lattui.lineModel->text().trimmed().isEmpty()) {
+            args << "-n" << lattui.lineModel->text().trimmed().replace(" ", "_");
         }
     }
+    if (lattui.checkBox_d->isChecked()) {
+        args << "-d" << QString::number(lattui.doubleSpinBox_d->value());
+    }
+    args << "-o" << output;
 
-    command = lattExePath;
-    if (!command.startsWith("\"") && command.contains(" ")) {
-        command.prepend("\"");
+    // script for Jmol, written to the comment line of the output
+    if (lattui.checkBox_Advanced->isChecked() && !advancedText.isEmpty()) {
+        args << "-s" << (advancedText.startsWith("jmolscript:") ? advancedText : "jmolscript:" + advancedText);
     }
-    if (!command.endsWith("\"") && command.contains(" ")) {
-        command.append("\"");
+
+    if (!findLatt()) {
+        return -4;
     }
-    qDebug() << "Command: " << command << args;
 
     QProcess latt;
-    latt.startDetached(command, args);
-    latt.waitForFinished(-1);
-    QString stdOut = latt.readAllStandardOutput();
-    QString stdErr = latt.readAllStandardError();
-    if (!stdOut.isEmpty() && !stdOut.isNull()) {
-        qDebug() << "stdout: " << stdOut;
+    latt.start(lattExePath, args);
+    if (!latt.waitForFinished(-1) || latt.exitStatus() != QProcess::NormalExit || latt.exitCode() != 0) {
+        QString reason = QString::fromLocal8Bit(latt.readAllStandardError()).trimmed();
+        QMessageBox::warning(this, tr("Lattice GUI"),
+                             tr("latt could not calculate this lattice.\n%1")
+                             .arg(reason.isEmpty() ? latt.errorString() : reason));
+        return -3;
     }
-    if (!stdErr.isEmpty() && !stdErr.isNull()) {
-        // error occurred
-        qDebug() << "Error calling latt:\n*** " << stdErr << "\n";
-        return -3; //error during latt execution
-    }
-
+    lattui.statusBar->showMessage(tr("Written: %1").arg(output));
     return 0;
 }
 
@@ -276,10 +176,8 @@ void lattMainWindow::initGui() {
 }
 
 void lattMainWindow::loadSettings() {
-    QSettings settings(QCoreApplication::organizationName(),
-                       QCoreApplication::applicationName());
+    QSettings settings;
     settings.setFallbacksEnabled(FALLBACK_SETTING);
-    settings.setDefaultFormat(QSettings::IniFormat);
 
     settings.beginGroup("MAIN_WINDOW");
     restoreGeometry(settings.value("mainWindowGeometry").toByteArray());
@@ -310,9 +208,8 @@ void lattMainWindow::loadSettings() {
 }
 
 void lattMainWindow::saveSettings() {
-    QSettings settings(QCoreApplication::organizationName(),QCoreApplication::applicationName());
+    QSettings settings;
     settings.setFallbacksEnabled(FALLBACK_SETTING);
-    settings.setDefaultFormat(QSettings::IniFormat);
 
     settings.beginGroup("MAIN_WINDOW");
     settings.setValue("mainWindowGeometry", saveGeometry());
@@ -409,46 +306,14 @@ QString lattMainWindow::AdvancedXYZ() {
     return "#";
 }
 
+/* Choose the program latt. */
 QString lattMainWindow::pressedAdvancedBtn() {
-    QIcon winIcon(":/lattice.ico");
-    QMessageBox msgBox;
-    QString info = "Do you want to save your changes?";
-    QFileInfo fi(lattExePath);
-    QString path;
-    QFileDialog dialog;
-
-    if (!fi.exists()) {
-       path = QCoreApplication::applicationDirPath();
-    } else if (!fi.isDir()) {
-        path = fi.absoluteDir().path();
-    } else {
-        path = lattExePath;
-    }
-    lattExePath = dialog.getOpenFileName(0, "Specify path to latt executable...",
-                                         path, "All Files (*);; Exe Files (*.exe)");
-    fi.setFile(lattExePath);
-    path = fi.absoluteDir().path();
-
-    // ask user to keep path
-    info.append("\n\n(It can always be manually changed \nlater in the ").append(
-                QCoreApplication::applicationName()).append(" .ini file)\n");
-    msgBox.setText("Lattice executable path has been modified");
-    msgBox.setInformativeText(info);
-    msgBox.setStandardButtons(QMessageBox::Save | QMessageBox::Ignore);
-    msgBox.setDefaultButton(QMessageBox::Save);
-    msgBox.setIconPixmap(QPixmap(":/dialog-question.png"));
-    msgBox.setWindowIcon(winIcon);
-    msgBox.setWindowTitle(QCoreApplication::applicationName());
-    int ret = msgBox.exec();
-
-    // save if user wanted it so
-    if (ret == QMessageBox::Save) {
-        QSettings settings(QCoreApplication::organizationName(),QCoreApplication::applicationName());
-        settings.setFallbacksEnabled(FALLBACK_SETTING);
-        settings.setDefaultFormat(QSettings::IniFormat);
-        settings.beginGroup("PATHS");
-        settings.setValue("Latt_exe",lattExePath);
-        settings.endGroup();
+    const QString path = QFileDialog::getOpenFileName(this, tr("Where is the program latt?"),
+                                                      lattExePath.isEmpty() ? QCoreApplication::applicationDirPath()
+                                                                            : lattExePath);
+    if (!path.isEmpty()) {
+        lattExePath = path;
+        keepLattPath();
     }
     return "#";
 }

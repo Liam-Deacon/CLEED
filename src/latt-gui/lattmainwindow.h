@@ -36,6 +36,8 @@ public:
     void loadSettings();
     void saveSettings();
     QString AdvancedScript(QString rawScript);
+    bool findLatt();
+    void keepLattPath();
     void addScript(QString script, QString filePath);
 
     //variables

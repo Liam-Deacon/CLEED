@@ -20,6 +20,9 @@
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QMenu>
+#include <QImageWriter>
+#include <QPageSize>
+#include <QPdfWriter>
 #include <QSettings>
 // cppcheck-suppress missingIncludeSystem
 #include <QStandardPaths>
@@ -129,16 +132,7 @@ void MainWindow::actionContact()
 
 void MainWindow::actionCopy()
 {
-//    QGraphicsScene scene(ui->graphicsView->scene());
-//    scene.clearSelection();                                                  // Selections would also render to the file
-//    scene.setSceneRect(scene.itemsBoundingRect());                          // Re-shrink the scene to it's bounding contents
-//    QImage image(scene.sceneRect().size().toSize(), QImage::Format_ARGB32);  // Create the image with the exact size of the shrunk scene
-//    image.fill(Qt::transparent);                                              // Start all pixels transparent
-
-//    QPainter painter(&image);
-//    scene.render(&painter);
-//    image.save("C:\\Users\\Liam\\Desktop\\file_name.png");
-    //QClipboard().setImage(ui->graphicsView);
+    QGuiApplication::clipboard()->setPixmap(ui->graphicsView->viewport()->grab());
 }
 
 
@@ -179,33 +173,64 @@ int MainWindow::actionSave()
     );
 
 
-    //render output based on format chosen in fileDialog
-    int format = -1;
+    if (fileName.isEmpty())
+        return 0;
+    return savePicture(fileName) ? 0 : -1;
+}
 
-    QSvgGenerator svgGen;
-    QPainter painter(&svgGen);
 
+/* Write the visible part of the pattern. The ending of the name selects the format. */
+bool MainWindow::savePicture(const QString &fileName)
+{
+    QGraphicsView *view = ui->graphicsView;
+    const QSize size = view->viewport()->size();
+    const QString ending = QFileInfo(fileName).suffix().toLower();
+    bool written = false;
 
-    switch(format)
+    if (ending == "svg")
     {
-        case FMT_SVG:
-
-            svgGen.setFileName(fileName);
-            svgGen.setSize(QSize(200, 200));
-            svgGen.setViewBox(QRect(0, 0, 200, 200));
-            svgGen.setTitle(tr("SVG Generator Example Drawing"));
-            svgGen.setDescription(tr("An SVG drawing created by the SVG Generator "
-                                        "Example provided with Qt."));
-            ui->graphicsView->scene()->render(&painter);
-
-        break;
-
-        default:
-            break;
+        QSvgGenerator svg;
+        svg.setFileName(fileName);
+        svg.setSize(size);
+        svg.setViewBox(QRect(QPoint(0, 0), size));
+        svg.setTitle(QFileInfo(curFile).fileName());
+        QPainter painter;
+        if (painter.begin(&svg))
+        {
+            view->render(&painter);
+            written = painter.end();
+        }
+    }
+    else if (ending == "pdf")
+    {
+        QPdfWriter pdf(fileName);
+        pdf.setPageSize(QPageSize(size, QPageSize::Point));
+        pdf.setPageMargins(QMarginsF(0, 0, 0, 0));
+        QPainter painter;
+        if (painter.begin(&pdf))
+        {
+            view->render(&painter);
+            written = painter.end();
+        }
+    }
+    else if (QImageWriter::supportedImageFormats().contains(ending.toUtf8()))
+    {
+        QImage image(2 * size, QImage::Format_RGB32);
+        image.fill(Qt::white);
+        QPainter painter(&image);
+        painter.setRenderHint(QPainter::Antialiasing);
+        view->render(&painter);
+        painter.end();
+        written = image.save(fileName);
     }
 
-
-    return 0; //save successful
+    if (written)
+        ui->statusBar->showMessage(tr("Saved \"%1\"").arg(QFileInfo(fileName).fileName()), 2000);
+    else
+        QMessageBox::warning(this, tr("Save As"),
+                             tr("Cannot write \"%1\".\nPossible endings are bmp, jpg, pdf, png, svg and tif.")
+                             .arg(fileName));
+    return written;
 }
 
 
@@ -461,10 +486,8 @@ void MainWindow::loadFile(const QString &fileName)
 }
 
 void MainWindow::loadSettings() {
-    QSettings settings(QCoreApplication::organizationName(),
-                       QCoreApplication::applicationName());
+    QSettings settings;
     settings.setFallbacksEnabled(true);
-    settings.setDefaultFormat(QSettings::IniFormat);
 
     settings.beginGroup("MAIN_WINDOW");
     restoreGeometry(settings.value("WindowGeometry").toByteArray());
@@ -531,9 +554,8 @@ void MainWindow::saveFile(const QString &fileName)
 
 
 void MainWindow::saveSettings() {
-    QSettings settings(QCoreApplication::organizationName(), QCoreApplication::applicationName());
+    QSettings settings;
     settings.setFallbacksEnabled(true);
-    settings.setDefaultFormat(QSettings::IniFormat);
 
     settings.beginGroup("MAIN_WINDOW");
     settings.setValue("WindowGeometry", saveGeometry());
@@ -598,10 +620,8 @@ void MainWindow::setCurrentFile(const QString &fileName)
     curFile = fileName;
     setWindowFilePath(curFile);
 
-    QSettings settings(QCoreApplication::organizationName(),
-                       QCoreApplication::applicationName());
+    QSettings settings;
     settings.setFallbacksEnabled(true);
-    settings.setDefaultFormat(QSettings::IniFormat);
 
     QStringList files = settings.value("recentFileList").toStringList();
     files.removeAll(fileName);
@@ -628,10 +648,8 @@ inline QString MainWindow::strippedName(const QString &fullFileName)
 void MainWindow::updateRecentFileActions()
 {
     /* update the recent files list in menu bar */
-    QSettings settings(QCoreApplication::organizationName(),
-                       QCoreApplication::applicationName());
+    QSettings settings;
     settings.setFallbacksEnabled(true);
-    settings.setDefaultFormat(QSettings::IniFormat);
 
     QStringList files = settings.value("recentFileList").toStringList();
 
@@ -1116,6 +1134,8 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
 
     scene->addItem(indices);
     scene->addItem(spots);
+    ui->graphicsView->setSceneRect(scene->itemsBoundingRect());
+    ui->graphicsView->centerOn(0, 0);
 
 
 //    PaintDialog *pd = new PaintDialog;
