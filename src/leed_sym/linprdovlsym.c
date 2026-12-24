@@ -488,8 +488,7 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
 */
    over_par->dmin = bulk_par->dmin;
 
-   faux = R_fabs( over_par->layers[0].vec_from_last[3] + 
-                  bulk_par->layers[bulk_par->nlayers-1].vec_to_next[3] );
+   faux = R_fabs( leed_inp_check_border(bulk_par, over_par) );
    over_par->dmin = MIN(over_par->dmin, faux);
 #ifdef CONTROL
    fprintf(STDCTR, "(leed_read_overlayer): bulk - overlayer distance = %5.2f\n", 

@@ -79,8 +79,23 @@ extern "C" {
 /* Threshold values */
 /*! \def MIN_DIST
  *
- * Minimum distance for Layer Doubling in BOHR (0.8 A) */
+ * Minimum distance for Layer Doubling in BOHR (0.8 A). A crystal without a larger
+ * distance between its layers cannot be calculated. */
 #define MIN_DIST 1.5
+
+/*! \def LAYER_DIST
+ *
+ * Atoms with a smaller vertical distance in BOHR (1.5 A) are put into one composite layer.
+ * Layer doubling describes the waves between two layers by a limited number of beams. This
+ * is inaccurate for small distances, whereas a composite layer is not, but it takes more
+ * time if it has many atoms. */
+#define LAYER_DIST 2.835
+
+/*! \def NARROW_DIST
+ *
+ * There is a warning if no distance in the bulk is larger than this value in BOHR (1.1 A).
+ * Then the intensities can be wrong by 10 % and more, and a smaller ep does not help. */
+#define NARROW_DIST 2.079
 
 /*! \def VI_START
  * 

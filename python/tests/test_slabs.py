@@ -1,5 +1,6 @@
 """Slabs of ASE and files of CLEED. The intensities of the real programs decide what is right."""
 
+import re
 import warnings
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from ase.build import add_adsorbate, bcc110, fcc100, fcc110, fcc111, hcp0001, su
 from ase.build import bulk as crystal  # noqa: E402
 from ase.build import make_supercell  # noqa: E402
 from ase.io import read  # noqa: E402
+from cleed import slabs  # noqa: E402
 from cleed.__main__ import main  # noqa: E402
 
 ROOT = Path(__file__).parents[2]
@@ -439,13 +441,66 @@ def test_adsorbate_near_the_highest_bulk_layer():
 
 @pytest.mark.parametrize("move", [0, 0.3])
 def test_layer_between_the_bulk_layers(move):
-    """Oxygen below the surface: everything above it belongs to the overlayer."""
+    """Oxygen 1 angstrom above a layer: this layer and everything above it belong to the overlayer."""
     slab = fcc111("Ni", (1, 1, 6), a=3.52, vacuum=10)
     slab += Atoms("O", positions=[slab.positions[3] + (0, 0, 1.0)])
     slab.positions[4:6, 2] += move
     overlayer, bulk = cleed.from_slab(slab)
-    assert [atom.name for atom in overlayer.atoms] == ["Ni", "Ni", "O"]
+    assert [atom.name for atom in overlayer.atoms] == ["Ni", "Ni", "O", "Ni"]
     assert [atom.name for atom in bulk.atoms] == ["Ni"]
+    assert_same_atoms(slab, overlayer, bulk)
+
+
+@pytest.mark.parametrize("height, count", [(1.45, 2), (1.55, 1)])
+def test_border_is_in_a_wide_gap(height, count):
+    """Layers which are nearer than 1.5 angstrom are in the same file, because CLEED treats them together."""
+    slab = fcc111("Ni", (1, 1, 6), a=3.52, vacuum=10)
+    add_adsorbate(slab, "O", height, "fcc")
+    overlayer, bulk = cleed.from_slab(slab)
+    assert len(overlayer.atoms) == count
+    assert_same_atoms(slab, overlayer, bulk)
+
+
+def test_limits_are_those_of_the_programs():
+    """A gap which is wide enough here must be wide enough for the programs, too: rounded numbers must not matter."""
+    header = (ROOT / "src" / "include" / "leed_def.h").read_text("latin-1")
+    value = {name: float(re.search(rf"#define\s+{name}\s+([\d.e-]+)", header)[1])
+             for name in ("BOHR", "MIN_DIST", "LAYER_DIST", "GEO_TOLERANCE")}
+    for limit, name in ((slabs._LAYER, "MIN_DIST"), (slabs._WIDE, "LAYER_DIST")):
+        smallest = (value[name] - value["GEO_TOLERANCE"]) * value["BOHR"]
+        assert smallest < limit <= value[name] * value["BOHR"]
+
+
+@pytest.mark.parametrize("narrow, wide, border", [(1.40, 1.55, 1.55), (1.40, 1.502, 1.502), (1.30, 1.45, 1.40), (1.40, 1.30, 1.40)])
+def test_border_with_two_different_gaps(narrow, wide, border):
+    """The border is in a gap of more than 1.5 angstrom, or in one of at least 90 % of the largest one."""
+    z = np.cumsum([0] + [narrow, wide] * 4)[:-1]
+    atoms = [(1.25 * (i % 2), 1.25 * (i % 2), height) for i, height in enumerate(z)]
+    slab = Atoms(["Ni", "Cu"] * 4 + ["O"], [*atoms, (0, 0, z[-1] + 1.40)], cell=(2.5, 2.5, 30), pbc=True)
+    overlayer, bulk = cleed.from_slab(slab, repeat=(0, 0, narrow + wide))
+    assert min(heights(overlayer)) == pytest.approx(border, abs=1e-6)
+    assert_same_atoms(slab, overlayer, bulk)
+
+
+def test_smallest_gap():
+    """The programs calculate a crystal with equal gaps of 0.794 angstrom, but none with 0.79 angstrom."""
+    for gap, possible in ((0.794, True), (0.79, False)):
+        slab = Atoms("Ni8", [(1.7 * (i % 2), 1.7 * (i % 2), gap * i) for i in range(8)], cell=(3.4, 3.4, 20), pbc=True)
+        if possible:
+            surface_file, bulk = cleed.from_slab(slab, names=NAMES, parameters=FAST)
+            with pytest.warns(cleed.CleedWarning, match="largest distance between the bulk layers is only 0.79 A"):
+                cleed.calculate(surface_file, bulk)
+        else:
+            with pytest.raises(ValueError, match="needs a gap of 0.79 angstrom"):
+                cleed.from_slab(slab)
+
+
+def test_border_without_a_wide_gap():
+    """All layers of Ni(110) have a distance of 1.24 angstrom. The border is above the bulk, not near the oxygen."""
+    slab = fcc110("Ni", (1, 1, 8), a=3.52, vacuum=10)
+    add_adsorbate(slab, "O", 0.9, "hollow")
+    overlayer, bulk = cleed.from_slab(slab)
+    assert [atom.name for atom in overlayer.atoms] == ["O", "Ni"]
     assert_same_atoms(slab, overlayer, bulk)
 
 
@@ -711,14 +766,16 @@ def test_long_cells_and_steps():
         cleed.from_slab(slab)
 
 
+@pytest.mark.parametrize("height", [1.2, 1.8])
 @pytest.mark.parametrize("size, atoms, matrix", [((2, 2), 1, [2, 0, 0, 2]), ((3, 1), 1, [3, 0, 1, 1])])
-def test_superstructure(size, atoms, matrix):
+def test_superstructure(size, atoms, matrix, height):
     slab = fcc111("Ni", (*size, 4), a=3.52, vacuum=10)
-    add_adsorbate(slab, "O", 1.2, "fcc")
+    add_adsorbate(slab, "O", height, "fcc")
     overlayer, bulk = cleed.from_slab(slab)
     assert numbers(bulk, "m1") + numbers(bulk, "m2") == matrix
     assert len(bulk.atoms) == atoms
-    assert len(overlayer.atoms) == 1
+    # with the highest layer of the crystal if the oxygen is close to it
+    assert len(overlayer.atoms) == (1 if height > 1.5 else 1 + size[0] * size[1])
 
 
 def test_root_three_structure():

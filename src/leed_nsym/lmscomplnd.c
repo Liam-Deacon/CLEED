@@ -87,8 +87,9 @@
  * - The large matrix has natoms * (l_max+1)^2 rows. It is inverted with
  *   ms_partinv(). This is faster if many atoms are in the same plane. Therefore the
  *   atoms of the plane with the most atoms are the first ones.
- * - l_max is reduced to the largest l for which an element of the scattering factors
- *   is at least epsilon, but not below 1. This is not done for non-diagonal matrices.
+ * - All partial waves up to l_max are used. Until December 2026, those with a scattering
+ *   factor below epsilon at the end of the list were left out. This was a large error for
+ *   close atoms.
  * - F moves the origin of the waves: @f$ \mathbf{r}_1 = (0, 0, z_{min}) @f$ below the
  *   layer and @f$ \mathbf{r}_N = (0, 0, z_{max}) @f$ above it. z_min is the smallest and
  *   z_max the largest value of the z coordinates of all atoms AND of 0. Therefore z = 0
@@ -113,8 +114,7 @@
  * @param[in,out] p_Rmp  Matrix Rmp.
  * @param[in] v_par      Parameters which change during the energy loop. Used:
  *                       @c l_max (largest l), @c p_tl (atomic scattering matrices)
- *                       and @c epsilon (smallest amplitude for the lattice sums and
- *                       for the scattering factors).
+ *                       and @c epsilon (smallest amplitude for the lattice sums).
  * @param[in] layer      Layer. Used: @c natoms, @c atoms (positions in Bohr, type and
  *                       @c t_type), @c a_lat (lattice vectors a1_x, a2_x, a1_y, a2_y
  *                       with the index 1 to 4, in Bohr) and @c rel_area (area of the
@@ -242,7 +242,6 @@ fprintf(STDERR," *** error (leed_ms_compl_nd): invalid input matrix (4th argumen
 /* 
    (i) Copy layer->atoms to atoms, 
        find max number of atom types and outer-most z coordinates 
-       find maximum l necessary for all atom types
 */
 
  n_atoms = layer->natoms;
@@ -250,7 +249,10 @@ fprintf(STDERR," *** error (leed_ms_compl_nd): invalid input matrix (4th argumen
 
  n_type = (atoms+0)->type;;
  z_min = z_max = (atoms+0)->pos[3];
- l_max = 1;
+/* All partial waves up to the largest l of the input (lm:). Waves with a small
+   scattering factor add up between close atoms: without those below epsilon the
+   intensities were wrong by up to several percent. */
+ l_max = v_par->l_max;
 
 #ifdef CONTROL
  fprintf(STDCTR,"(leed_ms_compl_nd): z_min = z_max =%f n_atoms = %d\n",
@@ -273,23 +275,6 @@ fprintf(STDERR," *** error (leed_ms_compl_nd): invalid input matrix (4th argumen
    z_max = MAX( (atoms+i_atoms)->pos[3], z_max);
    z_min = MIN( (atoms+i_atoms)->pos[3], z_min);
 
-/* Find maximum l necessary */
-   i_type = (atoms+i_atoms)->type;
-   t_type = (atoms+i_atoms)->t_type;
-   if(t_type == T_DIAG)
-   {
-     for( iaux = v_par->l_max;
-          (cri_abs( (v_par->p_tl[i_type])->rel[iaux+1],
-                    (v_par->p_tl[i_type])->iel[iaux+1] )
-          < v_par->epsilon ) && (iaux > 1);
-          iaux --)
-     {;}
-   }
-   else 
-   {
-     iaux = v_par->l_max;
-   }
-   l_max = MAX(l_max, iaux);
  }
 
 #ifdef CONTROL
@@ -300,10 +285,6 @@ fprintf(STDERR," *** error (leed_ms_compl_nd): invalid input matrix (4th argumen
  (atoms+n_atoms)->type = I_END_OF_LIST;   /* terminate list atoms */
  n_type ++;                               /* n_type = number of types */
 
-/* this would reset l_max to its maximum value */
-/*
- l_max = v_par->l_max;
-*/
  l_max_2 = (l_max+1)*(l_max+1);
 
 #ifdef CONTROL
