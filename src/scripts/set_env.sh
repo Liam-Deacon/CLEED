@@ -3,7 +3,7 @@
 ##############################################################################
 # Author: Liam Deacon                                                        #
 #                                                                            #
-# Contact: liam.deacon@diamond.ac.uk                                         #
+# Contact: https://github.com/Liam-Deacon/CLEED/issues                       #
 #                                                                            #
 # Created on 9 May 2014                                                      #
 #                                                                            #
@@ -52,7 +52,22 @@ if [ -n "${ZSH_VERSION:-}" ] || [ "${BASH_SOURCE:-$0}" != "$0" ]; then
     return 1
 fi
 
-usage="usage: source set_env.sh [-h] [-c] [-x <ext> [<ext> ...]] [-e <env> [<env> ...]]
+__date__='2014-05-09'
+__contact__='https://github.com/Liam-Deacon/CLEED/issues'
+
+usage="Created by Liam Deacon on $__date__.
+Copyright 2014 Diamond Light Source Ltd. All rights reserved.
+
+Licensed under the Apache License 2.0
+http://www.apache.org/licenses/LICENSE-2.0
+
+Distributed on an \"AS IS\" basis without warranties
+or conditions of any kind, either express or implied.
+
+Please send your feedback, including bug notifications 
+and fixes to: $__contact__
+
+usage: source set_env.sh [-h] [-c] [-x <ext> [<ext> ...]] [-e <env> [<env> ...]]
                   [--leed <LEED>] [--sym <LEED_SYM>] [--rfac <RFAC>]
                   [--aoi-leed <AOI_LEED>] [--aoi-rfac <AOI_RFAC>]
                   [--search <SEARCH>] [--phsh <PHSH>] [-V]

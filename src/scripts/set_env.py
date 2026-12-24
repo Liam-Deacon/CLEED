@@ -4,7 +4,7 @@
 ##############################################################################
 # Author: Liam Deacon                                                        #
 #                                                                            #
-# Contact: liam.deacon@diamond.ac.uk                                         #
+# Contact: https://github.com/Liam-Deacon/CLEED/issues                       #
 #                                                                            #
 # Created on 9 May 2014                                                      #
 #                                                                            #
