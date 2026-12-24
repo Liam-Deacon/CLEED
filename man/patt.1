@@ -71,7 +71,7 @@ radius of the substrate spots (default: 10 divided by the radius in the input fi
 radius of the superstructure spots (default: 5 divided by the radius in the input file)
 .TP
 .BR \-ns ", " \-\-no\-symbols
-circles for all domains
+circles for all domains, smaller ones for the later domains if several of them have a spot at the same place
 .TP
 .B \-\-rgb
 colours (default)
@@ -94,7 +94,7 @@ draw the superstructure spots over the substrate spots
 .SS Other parts
 .TP
 .BR \-c ", " \-\-clip
-draw nothing outside of the screen
+cut off the spots and indices at the edge of the screen, but not the vectors, the electron gun and the texts
 .TP
 .BR \-s ", " \-\-screen
 draw the LEED screen
@@ -124,14 +124,16 @@ Lattice vector a1 of the substrate: two numbers x and y.
 .IP 3. 4
 Lattice vector a2.
 .IP 4. 4
-Radius of the pattern, in units of the longest reciprocal lattice vector of the substrate.
+Radius of the pattern, in units of the longest reciprocal lattice vector of the substrate. Spots up to 0.1 % outside of this circle are also drawn.
 .IP 5. 4
 Number of domains. 0 gives the pattern of the clean surface.
 .IP 6. 4
 For each domain: two lines with the superstructure matrix, or R<angle> (the domain before, rotated by this angle in degrees), or Sx or Sy (the domain before, mirrored at the x or y axis).
 
 .PP
-If all numbers of the matrix are whole numbers, the superstructure is commensurate and the indices are fractions. Otherwise the indices are decimal numbers, and the spots of multiple scattering are drawn without indices.
+If all numbers of the matrix are whole numbers (within 0.01), they are rounded, the superstructure is commensurate and the indices are fractions. This is also checked for the matrix of a rotated or mirrored domain. Otherwise the indices are decimal numbers, and the spots of multiple scattering are drawn without indices: the sums of a substrate beam in the figure and any reciprocal lattice vector of the superstructure, if the sum is in the circle.
+.PP
+An index which several domains share is written once, in the colour of the first of them.
 
 .SH EXIT STATUS
 
