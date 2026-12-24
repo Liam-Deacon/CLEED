@@ -13,6 +13,10 @@ Changes:
  GH/15.03.95 - Creation
 
 *********************************************************************/
+/**
+ * @file lldpotstep0.c
+ * @brief Amplitudes of the beams outside the crystal without reflection at the surface.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -24,47 +28,49 @@ Changes:
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Calculate the amplitudes of the beams outside the crystal. Reflection at
+ * the potential step is ignored.
+ *
+ * The result belongs to the first column of the reflection matrix (+-), which
+ * contains the amplitudes of the backscattered beams for the incoming (00) beam.
+ * "a" is the complete crystal. The potential step lies @p vec_ab above it. This
+ * gives the same output as the package of Van Hove and Tong.
+ *
+ * The first column of @p Rpm_a is multiplied with the propagator of the (00) beam
+ * towards layer "a" (-) and with those of the scattered beams away from it (+).
+ * A factor for the direction of the beams makes the square of the modulus
+ * equal to the intensity:
+ *
+ * @f[ A_g = \sqrt{\frac{k_{z,g}^{vac}}{k_{z,00}^{vac}}} \;
+ *     e^{i ( \mathbf{k}_g - \mathbf{k}_{00} )_\parallel \cdot \mathbf{v}
+ *        + i ( k_{z,g} + k_{z,00} ) v_z } \; R^{+-}_{g,00} @f]
+ *
+ * Here v = @p vec_ab, @f$ k_{z,g} @f$ is the complex z component inside the
+ * crystal and @f$ k_{z,g}^{vac} = \sqrt{2 E_{vac} - k_{\parallel,g}^2} @f$.
+ *
+ * @param[out] Rpm1_ab  Amplitudes of the beams. It can be NULL.
+ * @param[in]  Rpm_a    Reflection matrix (+-) of the crystal "a" (n x n for n
+ *                      beams).
+ * @param[in]  beams    Beams of the matrix, in the same order. The first one must
+ *                      be the (00) beam. Used: @c k_r and @c k_i (in 1/Bohr).
+ * @param[in]  eng_vac  Energy in vacuum (Hartree).
+ * @param[in]  vec_ab   Vector from the origin of layer "a" to the potential step
+ *                      in Bohr; x = 1, y = 2, z = 3. @p vec_ab[3] must not be
+ *                      negative.
+ *
+ * @return Amplitudes of the n beams (n x 1). The matrix is not necessarily equal
+ *         to the first argument: use the returned value.
+ *
+ * @note The amplitude of an evanescent beam is not a useful number, because its
+ *       square root is not real. leed_output_int() writes 0 for such beams.
+ *
+ * @see leed_ld_potstep() with reflection at the potential step.
+ *
+ * @ingroup leed_fn_doubling
+ */
 mat leed_ld_potstep0 ( mat Rpm1_ab, mat Rpm_a,
                 leed_beam_t *beams, real eng_vac, real *vec_ab )
-
-/************************************************************************
-
-   Calculate only the first column of the reflection matrix R+- (i.e. the
-   amplitudes of the backscattered beams) for a (super) layer "a" (can be 
-   the complete bulk) vec_ab away from a square potential step 
-   (z(a) < z(pot. step)) - Reflection at the potential step is ignored!
-
-   This will produce output like in the VHT package.
-
-   
-
- INPUT:
-
-   mat Rpm1 - (output) fist column of the reflection matrix (+-)
-
-   mat Rpm_a - (input) reflection matrix (+-) of the "lower" layer "a".
-
-   beam_str *beams - (input) information about beams.
-                  used: k_r, k_i, k_par.
-   real eng_vac - vacuum energy (just for compatibility with leed_ld_potstep).
-   real *vec_ab - (input) vector pointing from the origin of layer a to
-                  the potential step. The usual convention for vectors is 
-                  used (x = 1, y = 2, z = 3).
-
-   z(a) < z(b) => vec_ab[3] > 0 (otherwise no convergence!)
-
- DESIGN:
-
-   The first column of Rpm_a is multiplied with the propagator for
-   the (00) beam towards the layer a (-) and the respective propagators
-   away from the layer after scattering (+).
-
- RETURN VALUES:
-
-   mat Rpm1 - fist column of the reflection matrix (+-) (not necessarily 
-              equal to the first argument).
-
-*************************************************************************/
 {
 int k,l;
 int n_beams;                       /* total number of beams */

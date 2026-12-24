@@ -12,6 +12,12 @@
   with the size of the rows, LAPACK does not and fails for some matrices without
   a message.
 *********************************************************************/
+/**
+ * @file matblas.c
+ * @brief Matrix: product of complex matrices with a BLAS library.
+ *
+ * Only used with the CMake option WITH_BLAS.
+ */
 #if ! defined(_WIN32) && ! defined(__EMSCRIPTEN__)
 #define FIND_BLAS_FUNCTIONS
 #ifndef _GNU_SOURCE
@@ -28,6 +34,17 @@ enum { ROW_MAJOR = 101, NO_TRANS = 111 };                  /* values of CBLAS */
 void cblas_dgemm(int, int, int, int, int, int, double, const double *, int,
                  const double *, int, double, double *, int);
 
+/**
+ * @brief Use only one thread within the BLAS library.
+ *
+ * The threads of the energy loop are enough, and the last digits do not depend on
+ * the number of threads. The main thread has to call the function first, then each
+ * other thread (Accelerate has a separate setting for each of them).
+ *
+ * @return 1 if o.k., 0 if this is not possible for this library.
+ *
+ * @ingroup matrix_fn_arith
+ */
 int mat_blas_one_thread(void)
 {
  int found = 0;
@@ -55,6 +72,25 @@ int mat_blas_one_thread(void)
  return(found);
 }
 
+/**
+ * @brief Matrix product C = A * B with the BLAS library.
+ *
+ * The elements are stored by rows, the first index is 0. C must be another matrix
+ * than A and B. matmul() calls this function if each dimension is at least
+ * MAT_BLAS_MIN.
+ *
+ * @param[out] c_r  Real part of C (rows x cols).
+ * @param[out] c_i  Imaginary part of C.
+ * @param[in] a_r   Real part of A (rows x len).
+ * @param[in] a_i   Imaginary part of A.
+ * @param[in] b_r   Real part of B (len x cols).
+ * @param[in] b_i   Imaginary part of B.
+ * @param[in] rows  Number of rows of A and C.
+ * @param[in] len   Number of columns of A and rows of B.
+ * @param[in] cols  Number of columns of B and C.
+ *
+ * @ingroup matrix_fn_arith
+ */
 void mat_blas_product(real *c_r, real *c_i, const real *a_r, const real *a_i,
                       const real *b_r, const real *b_i, int rows, int len, int cols)
 {

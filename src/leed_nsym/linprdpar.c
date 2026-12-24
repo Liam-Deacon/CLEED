@@ -12,6 +12,10 @@ CHANGES:
   GH/28.07.95 - complete redesign.
 
 *********************************************************************/
+/**
+ * @file linprdpar.c
+ * @brief Input: read the parameters which control the program.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -33,62 +37,58 @@ CHANGES:
 
 /********************************************************************/
 
+/**
+ * @brief Read the energies, the angles of incidence and other parameters which
+ * control the program.
+ *
+ * Identifiers which are read here:
+ *
+ * | Input   | Element           | Meaning                                        |
+ * |---------|-------------------|------------------------------------------------|
+ * | @c ei   | eng_par->ini      | first energy (eV); must be given               |
+ * | @c ef   | eng_par->fin      | last energy (eV), default: first energy        |
+ * | @c es   | eng_par->stp      | energy step (eV), default 4 eV                 |
+ * | @c it   | var_par->theta    | polar angle of incidence (degrees), default 0  |
+ * | @c ip   | var_par->phi      | azimuth angle of incidence (degrees), default 0|
+ * | @c ep   | var_par->epsilon  | smallest wave amplitude, default 1.e-4         |
+ * | @c lm   | var_par->l_max    | largest quantum number l                       |
+ * | @c ve   | var_par->vi_exp   | exponent of the imaginary potential, default 0 |
+ *
+ * The energies are converted to Hartree and the angles to radian. Without @c lm,
+ * the value is calculated from the last energy:
+ *
+ * @f[ l_{max} = R \sqrt{2 E_{fin}} @f]
+ *
+ * with R = R_FOR_LMAX = 2 Bohr, rounded to the nearest integer, but at least 1.
+ *
+ * If @c ef is less than @c ei, only the first energy is calculated. If @c es is not
+ * greater than 0, the step is the difference between @c ef and @c ei; then only these two
+ * energies are calculated. The value of @c ep must be greater than 0 and less than 1,
+ * otherwise the program ends.
+ *
+ * The other elements of the structure get these values: @c vr and @c vi_pre from
+ * the bulk parameters; @c eng_r, @c eng_i, @c eng_v and @c k_in are 0; @c p_tl is
+ * NULL.
+ *
+ * @param[in,out] p_var_par  Parameters which change during the energy loop.
+ *                           Allocated if it is NULL.
+ * @param[in,out] p_eng_par  Parameters of the energy loop. Allocated if it is NULL.
+ * @param[in] bulk_par       Bulk parameters with valid values of @c vr and @c vi:
+ *                           leed_inp_read_bul_nd() (or leed_inp_read_bul_sym())
+ *                           must be called first.
+ * @param[in] in_file        Name of the file.
+ *
+ * @retval 1  if o.k.
+ * @retval 0  if the file cannot be opened (only if EXIT_ON_ERROR is not defined;
+ *            otherwise the program ends).
+ * @retval -1 if there is no first energy (as above).
+ *
+ * @ingroup leed_fn_input
+ */
 int leed_inp_leed_read_par(leed_var_t ** p_var_par,
               leed_energy_t ** p_eng_par, 
               leed_cryst_t * bulk_par,
               char *in_file)
-/*********************************************************************
-  Read most of the parameters necessary to control the program.
-
-  INPUT:
- 
-  leed_var_t ** p_var_par 
-  leed_energy_t ** p_eng_list 
-  leed_cryst_t * bulk_par  bulk crystal parameters (must contain
-            valid values for vr and vi). Function leed_inp_read_bul must be
-            called before leed_inp_leed_read_par.
-  char *in_file - input file
-
-  DESIGN:
-
-  Letters 'e' - 'l' ans 've' are reserved as identifiers for parameter input 
-  through function leed_inp_leed_read_par.
-
-  This function currently reads from input file:
-
-  ei: eng_par->ini = initial energy
-  ef: eng_par->fin = final energy
-  es: eng_par->stp = energy step
-
-  it: var_par->theta = polar angle of incidence (default: 0.).
-  ip: var_par->phi   = azimuthal angle of incidence (default: 0.).
-  ep: var_par->epsilon = convergence criterion for wave functions (default:
-                     WAVE_TOLERANCE, typically 1.e-4)
-  lm: var_par->l_max = max. l quantum number to be used in the program. If
-                     no value is provided, the function calculates a value
-                     from the largest energy according to:
-                       l_max = R * k_max
-
-  ve: var_par->vi_exp = exponent for the imag. part of opt. potential.
-
-  The other values of the structure var_par are preset as follows:
- 
-    real eng_r;   ->  0.
-    real eng_i;   ->  0.
-    real eng_v;   ->  0.
-    real vr;      ->  bulk_par->vr
-    real vi_pre;  ->  bulk_par->vi
-    real vi_exp;  ->  (set in leed_inp_leed_read_par)
-    real theta;   ->  (set in leed_inp_leed_read_par)
-    real phi;     ->  (set in leed_inp_leed_read_par)
-    real k_in[3]; ->  0., 0., 0., 0.
-    real epsilon; ->  (set in leed_inp_leed_read_par)
-    int  l_max;   ->  (set in leed_inp_leed_read_par)
-    mat  p_tl;    ->  NULL
-
-  Function calls:
-
-*********************************************************************/
 {
 leed_var_t *var_par;
 leed_energy_t *eng_par;

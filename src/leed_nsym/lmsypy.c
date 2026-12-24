@@ -19,6 +19,10 @@ GH/22-24.08.94 - Creation
 GH/10.04.95 - correction in leed_ms_yp_ym (remove offm)
 
 *********************************************************************/
+/**
+ * @file lmsypy.c
+ * @brief Multiple scattering: transposed and conjugated matrices of the spherical harmonics.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -31,45 +35,35 @@ GH/10.04.95 - correction in leed_ms_yp_ym (remove offm)
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Calculate the matrix which transforms plane waves in the direction of +z into
+ * spherical waves: @f$ Y^*_{lm}(\mathbf{k}^+) @f$.
+ *
+ * The function uses
+ *
+ * @f[ Y^*_{lm}(\mathbf{k}^+) = (-1)^m Y_{l,-m}(\mathbf{k}^+) @f]
+ *
+ * instead of a real conjugation. So @f$ \cos \theta @f$ is not conjugated, which is
+ * complex because of the damping.
+ *
+ * Each row belongs to a pair (l,m) in the natural order, each column to a beam:
+ *
+ * | (l,m) / k | k1         | k2         | ... |
+ * |-----------|------------|------------|-----|
+ * | (0,0)     | Y*00(k1)   | Y*00(k2)   | ... |
+ * | (1,-1)    | Y*1-1(k1)  | Y*1-1(k2)  | ... |
+ * | (1,0)     | Y*10(k1)   | Y*10(k2)   | ... |
+ * | ...       |            |            |     |
+ *
+ * @param[in,out] Yxmat  Matrix for the result, or NULL.
+ * @param[in] Ymat       Matrix @f$ Y_{lm}(\mathbf{k}^+) @f$ from leed_ms_ymat().
+ *
+ * @return Matrix with (l_max+1)^2 rows and one column for each beam. It is not
+ *         necessarily equal to the first argument: use the returned value.
+ *
+ * @ingroup leed_fn_scatter
+ */
 mat leed_ms_yp_yxp ( mat Yxmat, mat Ymat)
-
-/************************************************************************
-
- Create the transformation matrix from k-space into angular momentum 
- space: Y*lm(k).
-
- INPUT:
-
-   mat Yxmat - (output) conjugate and transposed matrix to Ymat: Y*lm(k+).
-   mat Ymat - (input) transformation matrix from angular momentum space
-              into k-space: Ylm(k+).
- DESIGN:
-
-   Use the formula: 
-
-     Y*lm(k+) -> (-1)^m * Yl-m(k+)
-
-   instead of a real conjugation.
-
- RETURN VALUES:
-
-   NULL if failed (and EXIT_ON_ERROR is not defined)
-
-   Yxmat (may be different from input parameter).
-
-   The order of Ymat is:
-
-   (l,m) / k    k1        k2        k3          ki
-
-    (0,0)     Y00(k1)   Y00(k2)   Y00(k3) 
-   (-1,1)    Y-11(k1)  Y-11(k2)  Y-11(k3) 
-    (0,1)     Y01(k1) 
-
-    (l,m)                                     Y(l,m)(ki) 
-
-   
-
-*************************************************************************/
 {
 int l,m;                       /* l,m quantum numbers */
 int l_max;
@@ -147,46 +141,23 @@ real *ptr, *ptr_end;
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Calculate the matrix which transforms plane waves in the direction of -z into
+ * spherical waves: @f$ Y^*_{lm}(\mathbf{k}^-) @f$.
+ *
+ * As leed_ms_yp_yxp(), but with
+ *
+ * @f[ Y^*_{lm}(\mathbf{k}^-) = (-1)^l Y_{l,-m}(\mathbf{k}^+) @f]
+ *
+ * @param[in,out] Yxmat  Matrix for the result, or NULL.
+ * @param[in] Ymat       Matrix @f$ Y_{lm}(\mathbf{k}^+) @f$ from leed_ms_ymat().
+ *
+ * @return Matrix with (l_max+1)^2 rows and one column for each beam. It is not
+ *         necessarily equal to the first argument: use the returned value.
+ *
+ * @ingroup leed_fn_scatter
+ */
 mat leed_ms_yp_yxm ( mat Yxmat, mat Ymat)
-
-/************************************************************************
-
- Create the transformation matrix from k-space into angular momentum 
- space: Y*lm(k-).
-
- INPUT:
-
-   mat Yxmat - (output) conjugate and transposed matrix to Ymat(k): 
-               Y*lm(k-).
-   mat Ymat - (input) transformation matrix from angular momentum space
-              into k-space: Ylm(k+).
- DESIGN:
-
-   Use the formula: 
-
-     Y*lm(k-) -> (-1)^l * Yl-m(k+)
-
-   instead of a real conjugation.
-
- RETURN VALUES:
-
-   NULL if failed (and EXIT_ON_ERROR is not defined)
-
-   Yxmat (may be different from input parameter).
-
-   The order of Ymat is:
-
-   (l,m) / k    k1-       k2-       k3-         ki-
-
-    (0,0)     Y00(k1-)   Y00(k2-)   Y00(k3-) 
-   (-1,1)    Y-11(k1-)  Y-11(k2-)  Y-11(k3-) 
-    (0,1)     Y01(k1-) 
-
-    (l,m)                                     Y(l,m)(ki-) 
-
-   
-
-*************************************************************************/
 {
 int l,m;                       /* l,m quantum numbers */
 int l_max;
@@ -265,44 +236,22 @@ real *ptr, *ptr_end;
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Calculate the matrix which transforms spherical waves into plane waves in the
+ * direction of -z: @f$ Y_{lm}(\mathbf{k}^-) @f$.
+ *
+ * @f[ Y_{lm}(\mathbf{k}^-) = (-1)^{l+m} \, Y_{lm}(\mathbf{k}^+) @f]
+ *
+ * @param[in,out] Ymmat  Matrix for the result, or NULL.
+ * @param[in] Ypmat      Matrix @f$ Y_{lm}(\mathbf{k}^+) @f$ from leed_ms_ymat().
+ *
+ * @return Matrix with one row for each beam and (l_max+1)^2 columns, see
+ *         leed_ms_ymat(). It is not necessarily equal to the first argument: use the
+ *         returned value.
+ *
+ * @ingroup leed_fn_scatter
+ */
 mat leed_ms_yp_ym ( mat Ymmat, mat Ypmat)
-
-/************************************************************************
-
- Create the transformation matrix from from angular momentum space into
- k-space: Ylm(k-).
-
- INPUT:
-
-   mat Ymmat - (output) transformation matrix for negative k_z: Y*lm(k-).
-   mat Ypmat - (input) transformation matrix from angular momentum space
-              into k-space: Ylm(k+).
- DESIGN:
-
-   Use the formula: 
-
-     Ylm(k-) = (-1)^(l+m) Ylm(k+)
-
-
- RETURN VALUES:
-
-   NULL if failed (and EXIT_ON_ERROR is not defined)
-
-   Ymmat (may be different from input parameter).
-
-   The order of Ymmat is:
-
-   k / (l,m) (0,0)      (-1,1)     (0,1)        (l,m)
-
-   k1-      Y00(k1-)   Y-11(k1-)  Y01(k1-) 
-   k2-      Y00(k2-)   Y-11(k2-)  Y01(k2-) 
-   k3-      Y00(k3-) 
-
-   ki-                                       Y(l,m)(ki-)
-
-   
-
-*************************************************************************/
 {
 int l,m;                       /* l,m quantum numbers */
 int l_max;

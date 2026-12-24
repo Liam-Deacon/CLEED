@@ -17,6 +17,10 @@ LD/02.04.14 - added '--help', '-h' & '-V' options for usage and info,
               respectively (added functions usage() & info() )
 
 *********************************************************************/
+/**
+ * @file cleed_nsym.c
+ * @brief Program cleed_nsym: LEED calculation without the use of symmetry.
+ */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -47,16 +51,31 @@ LD/02.04.14 - added '--help', '-h' & '-V' options for usage and info,
 
 static void cleed_nsym_energies(leed_energies_t *);
 
+/**
+ * @brief LEED calculation without the use of symmetry, for example for oblique
+ * incidence or anisotropic vibrations.
+ *
+ * The function reads the input files, sets up the list of beams, writes the header of
+ * the results file, and calculates all energies (leed_energies_run()).
+ *
+ * | Option        | Meaning                                                       |
+ * |---------------|---------------------------------------------------------------|
+ * | -i file       | parameters of the overlayer (necessary)                       |
+ * | -b file       | parameters of the bulk; default: the file of the option -i    |
+ * | -o file       | results; default: leed.res                                    |
+ * | -e            | stop after the input files are read (test of the input)       |
+ * | -h, `--help`    | print the options                                             |
+ * | -V, `--version` | print the version                                             |
+ *
+ * @param[in] argc  Number of arguments.
+ * @param[in] argv  Arguments of the command line.
+ *
+ * @return The function does not return. It ends the program with the status 0, or 1
+ *         after an error.
+ *
+ * @ingroup leed_fn_program
+ */
 int cleed_nsym_main(int argc, char *argv[])
-
-/*********************************************************************
- Perform a LEED calculation for anisotropic vibrations a general case
- 
- INPUT:
-
- DESIGN:
- 
-*********************************************************************/
 {
 leed_cryst_t *bulk;
 leed_cryst_t *over;
@@ -325,12 +344,27 @@ FILE *res_stream;
 
 /*======================================================================*/
 
+/**
+ * @brief Calculate the intensities for all energies which this thread gets from
+ * leed_energies_next().
+ *
+ * Steps for each energy:
+ * -# leed_par_update_nd(): energy inside the crystal, incoming beam and atomic
+ *    scattering matrices.
+ * -# leed_beam_get_selection(): beams for this energy.
+ * -# Bulk, for each beam set (leed_beam_set()):
+ *    - leed_ms_nd() or leed_ms_compl_nd(): matrices of each layer;
+ *    - leed_ld_2lay(): the layers of one period;
+ *    - leed_ld_2n(): infinite stack of periods;
+ *    - leed_ld_2lay_rpm(): a topmost layer which does not belong to the period.
+ * -# Overlayer, for all beams together: leed_ms_nd() or leed_ms_compl_nd() and
+ *    leed_ld_2lay_rpm() for one layer after the other.
+ * -# leed_ld_potstep0(): surface, amplitudes of the beams in vacuum.
+ * -# leed_output_int(): intensities.
+ *
+ * @param[in,out] run  Data of the energy loop.
+ */
 static void cleed_nsym_energies(leed_energies_t *run)
-
-/*********************************************************************
- Energy loop. May run in several threads at the same time, therefore
- everything which is changed here belongs to this thread.
-*********************************************************************/
 {
 leed_cryst_t *bulk = run->bulk;
 leed_cryst_t *over = run->over;
@@ -668,6 +702,14 @@ FILE *res_stream;
 } /* end of cleed_nsym_energies */
 
 #ifndef CLEED_NO_MAIN
+/**
+ * @brief Main function of the program cleed_nsym, see cleed_nsym_main().
+ *
+ * @param[in] argc  Number of arguments.
+ * @param[in] argv  Arguments of the command line.
+ *
+ * @return See cleed_nsym_main().
+ */
 int main(int argc, char *argv[])
 {
   return cleed_nsym_main(argc, argv);

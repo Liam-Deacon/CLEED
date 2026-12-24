@@ -17,6 +17,10 @@ GH/03.10.00 - bug fix in set up of T_n (T=0): use RMATEL, IMATEL
 GH/11.07.03 - bug fix in output of T_mat for T=0: multiply with (-kappa)
 
 *********************************************************************/
+/**
+ * @file lpccumtl.c
+ * @brief Parameters: atomic scattering matrix with anisotropic vibrations.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -38,48 +42,51 @@ static LEED_THREAD_LOCAL int last_l = -1;
 static LEED_THREAD_LOCAL mat Mx = NULL,   My = NULL,   Mz = NULL;
 static LEED_THREAD_LOCAL mat MxMx = NULL, MyMy = NULL, MzMz = NULL;
 
+/**
+ * @brief Calculate an atomic scattering matrix which depends on the temperature for
+ * anisotropic vibrations. It is not diagonal.
+ *
+ * The function uses the cumulant expansion of P. de Andres and D. A. King,
+ * Anisotropic and Anharmonic effects through the t-matrix for Low-Energy Electron
+ * Diffraction (TMAT V1.1), Comp. Phys. Comm., section 2.4. The numbers of equations
+ * in the code refer to this paper. With @f$ \kappa = \sqrt{2 E} @f$:
+ *
+ * @f[ T^{(0)} = - \frac{1}{\kappa} \sin \delta_l \, e^{i \delta_l}, \quad
+ *     T^{(n+1)} = - \frac{\kappa^2}{2 (n+1)} \sum_{a = x,y,z} u_a^2
+ *     \left( M_a^2 T^{(n)} + T^{(n)} M_a^2 - 2 M_a T^{(n)} M_a \right) @f]
+ *
+ * The matrices @f$ M_a @f$ are those of pc_mk_ms(). The sum over n ends when the
+ * contributions are negligible. The result is @f$ - \kappa \sum_n T^{(n)} @f$. So
+ * it has the same definition as the factors @f$ \sin \delta_l \, e^{i \delta_l} @f$.
+ *
+ * For isotropic vibrations it is diagonal and agrees approximately with the result of
+ * leed_par_temp_tl(). The difference is larger for the largest l, because the elements
+ * with l_max_t + 1 are missing in the products of the matrices @f$ M_a @f$.
+ *
+ * If all displacements are less than GEO_TOLERANCE, the result is that for T = 0.
+ *
+ * @param[in,out] Tmat  Matrix for the result, or NULL.
+ * @param[in] tl_0      Scattering factors @f$ \sin \delta_l \, e^{i \delta_l} @f$
+ *                      for T = 0 as a column; index l + 1. It is copied first,
+ *                      therefore it can be the same as @p Tmat.
+ * @param[in] ux        ROOT mean square displacement in x at the given temperature,
+ *                      @f$ \sqrt{\langle x^2 \rangle} @f$, in Bohr.
+ * @param[in] uy        The same in y.
+ * @param[in] uz        The same in z.
+ * @param[in] energy    Energy in the crystal, real part (Hartree).
+ * @param[in] l_max_t   Largest l of the result (output).
+ * @param[in] l_max_0   Largest l of @p tl_0 (input). Values of @p tl_0 above
+ *                      @p l_max_t are not used.
+ *
+ * @return Square matrix with (l_max_t+1)^2 rows in the natural order of (l,m). It is
+ *         not necessarily equal to the first argument: use the returned value.
+ * @retval NULL if there is no convergence (only if EXIT_ON_ERROR is not defined;
+ *              otherwise the program ends).
+ *
+ * @ingroup leed_fn_param
+ */
 mat leed_par_cumulative_tl(mat Tmat, mat tl_0, real ux, real uy, real uz, 
              real energy, int l_max_t, int l_max_0)
-
-/************************************************************************
-
- Calculate non-diagonal temperature dependent atomic scattering matrix
- according to the cumulants expansion (P. de Andres).
- 
- INPUT:
-
-  mat Tmat - (input) The function writes the output nondiagonal temperature
-           dependent scattering matrix into its first argument. 
-           If Tmat is NULL, the structure will be created.
-
-  mat tl_0 - (input) array containing scattering factors 
-           sin(delta_l) * exp( i* delta_l) for T = 0. tl_0 will be stored 
-           before Tmat is calculated, therefore tl_0 and Tmat can be equal.
-           
-  real ux, uy, uz - (input) root mean square of the anisotropic vibrational 
-           displacements at the given temperature: <(dx)^2>(T).
-  real energy - (input) energy (real part) in atomic units.
-
-  int l_max_0 - (input) max l quantum number of input scattering factors.
-  int l_max_t - (input) max required l quantum number of output scattering 
-           matrix.
-
- RETURN VALUES:
-
-  mat Tmat - non-diagonal temperature dependent scattering matrix multiplied
-        with kappa (see below).
-  NULL  if any error occured (and EXIT_ON_ERROR is not defined)
-
- DESIGN:
-
- see: P. de Andres, D. A. King, "Anisotropic and Anharmonic effects through
-      the t-matrix for Low-Energy Electron Diffraction (TMAT V1.1)",
-      Comp. Phys. Comm., sect. 2.4. the equation numbers refer to this paper.
-      
-      The output matrix (Tmat) is the one described in the above paper
-      multiplied by kappa = sqrt(2E)
-
-*************************************************************************/
 {
 
 int l1, l2, m1, m2, lm1, lm2;

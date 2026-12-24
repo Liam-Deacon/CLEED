@@ -101,17 +101,25 @@ static inline sr_amebsa_func sr_amebsa_cfg_get_funk(const sr_amebsa_cfg *cfg)
 int sr_amebsa(real **p, real *y, int ndim, real *pb, real *yb,
               const sr_amebsa_cfg *cfg, int *iter);
 
+#define SR_POWELL_MAX_EVALS 1
+#define SR_POWELL_MAX_ITERS 2
+
 /**
  * @brief Powell direction-set minimiser.
+ *
+ * It stops after `sr_eval_limit` calls of the function if this is not 0.
  *
  * @param p In/out point vector (`1..n`).
  * @param xi In/out direction matrix (`[1..n][1..n]`), columns are directions.
  * @param n Dimensionality of the parameter vector.
- * @param ftol Termination tolerance.
- * @param iter In/out iteration budget (legacy API).
+ * @param ftol Termination tolerance of the function. A search along a line ends if the position is known to
+ *             sqrt(ftol) of the step (the length of the direction, or the way from p if this is longer), or
+ *             if the best three points have the same value.
+ * @param iter Output number of iterations.
  * @param fret Output best function value.
  * @param func Objective function.
- * @return 0 on success, non-zero on failure.
+ * @return 0 if the last iteration has improved the value by less than ftol / 2, SR_POWELL_MAX_EVALS or SR_POWELL_MAX_ITERS if it has stopped
+ *         at a limit, or a negative number for an error (also if the function had no value anywhere).
  */
 int sr_powell(real *p, real **xi, int n, real ftol, int *iter, real *fret,
               real (*func)(const real *));
@@ -269,12 +277,13 @@ void sr_sx(int ndim, real dpos, const char *bak_file, const char *log_file);
 /**
  * @brief Powell's direction-set search driver.
  * @param ndim Number of search dimensions.
+ * @param dpos First step along each parameter.
  * @param bak_file Backup file path for checkpointing.
  * @param log_file Log file path for progress output.
  * @see sr_powell
  * @note Based on Powell (1964).
  */
-void sr_po(int ndim, const char *bak_file, const char *log_file);
+void sr_po(int ndim, real dpos, const char *bak_file, const char *log_file);
 
 /**
  * @brief Particle swarm optimization search driver.

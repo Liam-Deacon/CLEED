@@ -206,9 +206,6 @@ struct search_str
     \def MAX_ITER_POWELL
     Maximum number of iterations in sr_powell().
     
-    \def BRENT_TOLERANCE
-    Tolerance criterion in function brent().
-     
     \def FAC_THETA
     Factor for displacement in theta.
     
@@ -228,8 +225,6 @@ struct search_str
 #define MAX_EVAL_DE     2000    /* max. number of evaluations in sr_de */
 
 #define MAX_ITER_POWELL 100     /* max. number of iterations in sr_powell */
-#define BRENT_TOLERANCE 2.0e-2  /* tolerance criterion in function brent 
-                                   (used in linmin) */
 
 #define FAC_THETA       5.      /* factor for displacement in theta */
 #define FAC_PHI         50.     /* factor for displacement in phi */
