@@ -141,7 +141,7 @@ C  DOWN:
   IF ALL A(i_r,i_r).EQ.ZERO THEN A IS SINGULAR
 */
 #ifdef ERROR
-     fprintf(STDERR," *** error (ludcmp): Singular matrix \n");
+     fprintf(STDERR," *** error (matgausinv): Singular matrix \n");
 #endif
      return(NULL);
    }
@@ -220,7 +220,7 @@ C  DOWN:
   IF UPWARDS A(i_r,i_r).EQ.ZERO THEN A IS SINGULAR
 */
 #ifdef ERROR
-     fprintf(STDERR," *** error (ludcmp): Singular matrix \n");
+     fprintf(STDERR," *** error (matgausinv): Singular matrix \n");
 #endif
      return(NULL);
    }

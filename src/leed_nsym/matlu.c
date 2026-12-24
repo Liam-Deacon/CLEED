@@ -18,6 +18,7 @@
   the inverse can be completely wrong.
 *********************************************************************/
 
+#include <float.h>
 #include <math.h>
 #include <stdlib.h>
 
@@ -237,8 +238,8 @@ int mat_inverse(real *inv_r, real *inv_i, real *a_r, real *a_i, int n)
       if(element > largest) largest = element;
     }
     order[row] = row;
-    scale[row] = 1. / largest;
-    if(largest == 0.) ok = 0;
+    if(largest < 1. / DBL_MAX) ok = 0;      /* 0, or too small to divide by it */
+    else scale[row] = 1. / largest;
   }
 
   if(ok) ok = decompose(a, n, 0, n, scale, order);
