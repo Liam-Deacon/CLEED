@@ -83,7 +83,7 @@ MATOBJ =  matabs.o      \
           matarrfree.o  \
           matcgau.o     \
           matcheck.o    \
-          matclu.o      \
+          matlu.o       \
           matcol.o      \
           matconj.o     \
           matcop.o      \
@@ -96,7 +96,6 @@ MATOBJ =  matabs.o      \
           matmul.o      \
           matnattovht.o \
           matread.o     \
-          matrlu.o      \
           matrow.o      \
           matrm.o       \
           matscal.o     \
