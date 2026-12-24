@@ -15,7 +15,8 @@ PathType = Union[str, "PathLike[str]"]
 # Like the C code: blanks (no tabs) before the key, upper or lower case, and no blank is
 # needed between numbers with a sign.
 _ATOM = re.compile(r" *(p[ob]):\s*(\S+)\s+", re.IGNORECASE | re.ASCII)
-_NUMBER = re.compile(r"\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)")
+# like the programs: "1.d-4" and "0,1" are errors, but "0.0-1.5" are two numbers
+_NUMBER = re.compile(r"\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)(?=[\s+#-]|$)")
 _KEY = re.compile(r" *([A-Za-z]\w*):([^#]*)")
 _SAME_BEAM = 0.02  # tolerance of crfac for the sum of both differences
 
