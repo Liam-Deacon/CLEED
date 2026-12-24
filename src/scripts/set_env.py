@@ -150,10 +150,17 @@ def shell_command(name, value):
     return 'export %s=%s' % (name, shlex.quote(value))
 
 
+class Parser(ArgumentParser):
+    '''Writes the help and the version to the standard error too'''
+
+    def _print_message(self, message, file=None):
+        super()._print_message(message, sys.stderr)
+
+
 def parse_arguments(argv):
     '''Command line options'''
     exe = '.exe' if WINDOWS else ''
-    parser = ArgumentParser(
+    parser = Parser(
         prog='set_env.py', formatter_class=RawDescriptionHelpFormatter,
         description=__doc__ + '''
   Created by Liam Deacon on %s.
