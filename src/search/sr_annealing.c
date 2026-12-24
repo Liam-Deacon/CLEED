@@ -12,6 +12,10 @@
  * @file sr_annealing.c
  * @brief Adaptive simulated annealing used by SEARCH.
  *
+ * This is a heuristic for a small number of evaluations. It uses the rule of
+ * Metropolis, but a step and the step back are not equally probable, so there
+ * is no detailed balance.
+ *
  * Written from the descriptions in these papers:
  * - S. Kirkpatrick, C. D. Gelatt, M. P. Vecchi, Science 220 (1983) 671:
  *   steps to a worse point are accepted with the probability exp(-df/T) of
@@ -20,6 +24,7 @@
  *   13 (1987) 262: steps along one parameter after the other, each with its
  *   own length, which follows the ratio of accepted steps. After each
  *   temperature the search goes on from the best point.
+ * Inspired by these papers:
  * - R. Hooke, T. A. Jeeves, J. ACM 8 (1961) 212: after a step which has not found
  *   a better point the next step of this parameter goes to the other side.
  * - W. R. Gilks, G. O. Roberts, E. I. George, The Statistician 43 (1994) 179:
@@ -87,7 +92,7 @@ typedef struct sr_sa_state {
   real temp_start;
   real temp_max;
   real temp_end;
-  int temp_from;      /* evaluations before the first temperature */
+  int temp_from;      /* evaluations before the cooling */
   int temp_index;
   int max_iters;
   real *difference;   /* half of each of the first differences of function values */
@@ -180,13 +185,17 @@ static void sr_sa_first_temperature(sr_sa_state *s, real difference)
   }
 }
 
-/** @brief The next temperature, if it is time. The search goes on from the best point then. */
+/** @brief The next temperature, if it is time and the first steps are done. Then go on from the best point. */
 static void sr_sa_cool(sr_sa_state *s)
 {
   const double done = (double)(s->used - s->temp_from) / (double)(s->limit - s->temp_from);
   int index = (int)(done * SA_TEMPERATURES);
   if (index > SA_TEMPERATURES - 1) index = SA_TEMPERATURES - 1;
   if (index == s->temp_index) return;
+  if (s->used <= 2 * s->ndim + 1) {    /* the start and the first steps, which do not use the temperature */
+    s->temp_from = s->used;
+    return;
+  }
 
   s->temp_index = index;
   s->temp = s->temp_start * (real)pow((double)(s->temp_end / s->temp_start), index / (SA_TEMPERATURES - 1.0));
