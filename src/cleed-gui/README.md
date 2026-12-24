@@ -33,7 +33,7 @@ python setup.py
 This project has been released under the GNU Public License Version 3.0 with the aim 
 of producing key open source tools and encouraging collaboration within LEED-IV community. 
 If you wish to be involved, whether it be huge code contributions or filing bug reports, 
-please email the developers using the contact information below - Thanks!
+please tell the developers, see the contact information below - Thanks!
 
          
 ## Acknowledgements ##
@@ -63,10 +63,10 @@ GUI front end.
 ## Contact ##
 
 This package is developed/maintained in my spare time so any bug reports, patches, 
-or other feedback are very welcome and should be sent to: liam.deacon@diamond.ac.uk
+or other feedback are very welcome and should be sent to: https://github.com/Liam-Deacon/CLEED/issues
 
 The project is in the early developmental stages and so anyone who wishes to get 
-involved are most welcome (simply contact me using the email above).
+involved are most welcome (simply open an issue on the page above).
 
 ## To do ##
 

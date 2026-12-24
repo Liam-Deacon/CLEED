@@ -246,9 +246,8 @@ Georg Held <g.held@reading.ac.uk>.
 
 Contact
 =======
-Please email questions, bug fixes or any suggestions to either Georg 
-Held, Jacopo Ardini <j.ardini@pgr.reading.ac.uk> or Liam Deacon 
-<liam.deacon@diamond.ac.uk>.
+Please send questions, error reports, corrections or any suggestions to the issue page:
+https://github.com/Liam-Deacon/CLEED/issues
 
 
 Caveats

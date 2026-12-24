@@ -3,7 +3,7 @@ LD/07.03.14
   RFHELP
     
 File contains:
-  file_content(), rf_help()
+  rf_help(), rf_info()
 
 Changes:
   GH/15.02.94 - Creation
@@ -11,37 +11,10 @@ Changes:
 ********************************************************************/
 #include <stdlib.h>
 #include <stdio.h>
-#include <string.h>
 
 #include "rfac.h"
 #include "rfac_ver.h"
 #include "cleed_revision.h"
-
-char line_buffer[STRSZ*5000] = "";  /* very long string for RF_HELP_FILE */
-
-/* get the content of the file (like 'cat' command) */
-char* file_content(const char* filename)
-{
-    FILE* file;
-    long int size;
-    char* content;
-    
-    file = fopen(filename,"r");
-    
-    if(file == NULL) return NULL;
-
-    fseek(file, 0, SEEK_END);
-    
-    size = ftell(file);
-    rewind(file);
-
-    content = calloc(size + 1, 1);
-
-    fread(content,1,size,file);
-    fclose(file);
-
-    return content;
-}
 
 /* print crfac help */
 void rf_help(FILE *output)
@@ -49,12 +22,17 @@ void rf_help(FILE *output)
  Print a short program description explaining all arguments.
 */
 {
-    if (file_content(getenv("RF_HELP_FILE")) != NULL)
-        strcpy(line_buffer, file_content(getenv("RF_HELP_FILE")));
-    else
-        strcpy(line_buffer, ""); 
-        
-    if (line_buffer == NULL || strcmp(line_buffer, "") == 0) /* file not found */
+    const char *name = getenv("RF_HELP_FILE");
+    FILE *file = (name == NULL) ? NULL : fopen(name, "r");
+    int c, shown = 0;
+
+    if (file != NULL)
+    {
+        while ((c = getc(file)) != EOF) { putc(c, output); shown = 1; }
+        fclose(file);
+    }
+
+    if (!shown)                           /* no file or an empty file */
     {
         /* use hard-coded help */
         fprintf(output, "SYNTAX:");

@@ -20,7 +20,7 @@
 SET(FTSMOOTH_VERSION_MAJOR "${CPACK_PACKAGE_VERSION_MAJOR}")
 SET(FTSMOOTH_VERSION_MINOR "${CPACK_PACKAGE_VERSION_MINOR}")
 SET(FTSMOOTH_VERSION_PATCH "${CPACK_PACKAGE_VERSION_PATCH}")
-SET(FTSMOOTH_MAINTAINER "${CPACK_PACKAGE_VENDOR} <${CPACK_PACKAGE_CONTACT}>")
+SET(FTSMOOTH_MAINTAINER "${CPACK_PACKAGE_CONTACT}")
 CONFIGURE_FILE( "${PROJECT_SOURCE_DIR}/src/include/ftsmooth.h.in"
    "${PROJECT_SOURCE_DIR}/src/include/ftsmooth.h" IMMEDIATE @ONLY )
 
@@ -46,11 +46,11 @@ SET (ftsmooth_SRCS ftsmooth_main.c)
 ###############################################################################
 # INSTALL TARGETS
 ###############################################################################
-ADD_LIBRARY(ftsmoothLib SHARED ${ftsmoothlib_SRCS})
+ADD_LIBRARY(ftsmoothLib ${ftsmoothlib_SRCS})
 ADD_LIBRARY(ftsmoothLibStatic STATIC ${ftsmoothlib_SRCS})
 
 SET_TARGET_PROPERTIES(ftsmoothLib PROPERTIES OUTPUT_NAME ftsmooth)
-IF (NOT WIN32 AND NOT EMSCRIPTEN) # both libraries are static there
+IF (BUILD_SHARED_LIBS AND NOT WIN32 AND NOT EMSCRIPTEN) # otherwise both libraries are static, or have a file *.lib
     SET_TARGET_PROPERTIES(ftsmoothLibStatic PROPERTIES OUTPUT_NAME ftsmooth)
 ENDIF()
 

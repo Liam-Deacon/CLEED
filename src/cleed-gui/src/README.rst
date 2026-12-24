@@ -89,14 +89,25 @@ have helped guide the development of both the core CLEED package and this
 GUI front end.
 
 
+Log file
+========
+
+The program writes its messages to the file ``CLEED-IV.log`` in the folder of the user for log
+files. If it cannot write there, it shows a warning and works without a log file. The folder is
+
+ - Windows: ``%LOCALAPPDATA%\CLEED-IV\Logs``
+ - macOS: ``~/Library/Logs/CLEED-IV``
+ - other systems: ``$XDG_STATE_HOME/CLEED-IV/log``, by default ``~/.local/state/CLEED-IV/log``
+
+
 Contact
 =======
 
 This package is developed/maintained in my spare time so any bug reports, patches, 
-or other feedback are very welcome and should be sent to: liam.deacon@diamond.ac.uk
+or other feedback are very welcome and should be sent to: https://github.com/Liam-Deacon/CLEED/issues
 
 The project is in the early developmental stages and so anyone who wishes to get 
-involved are most welcome (simply contact me using the email above).
+involved are most welcome (simply open an issue on the page above).
 
 To do
 =====
