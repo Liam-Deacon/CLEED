@@ -171,5 +171,5 @@ See :ref:`bul_accuracy` for the keywords ``lm:`` and ``ep:``.
 References
 ----------
 
-.. [4] J. B. Pendry, "Low Energy Electron Diffraction", Academic Press, London, 1974.
-.. [5] M. A. Van Hove and S. Y. Tong, "Surface Crystallography by LEED", Springer, Berlin, 1979.
+.. [4] \J. B. Pendry, "Low Energy Electron Diffraction", Academic Press, London, 1974.
+.. [5] \M. A. Van Hove and S. Y. Tong, "Surface Crystallography by LEED", Springer, Berlin, 1979.

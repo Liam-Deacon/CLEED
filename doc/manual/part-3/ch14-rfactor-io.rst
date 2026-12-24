@@ -37,8 +37,8 @@ The general form is:
 
 The intensities are added with these factors, they are not divided by the number of beams. This makes no difference
 for the R factor, because all types of R factors are independent of a common factor. The indices must be in the results
-file of the LEED program. A beam which is not there is left out with the message "Could not find". For
-``cleed_sym`` use the indices which this program has selected for each group of equivalent beams.
+file of the LEED program. A beam which is not there is left out with the message "Could not find". If none
+of the beams of a list is there, ``crfac`` stops with an error. For ``cleed_sym`` use the indices which this program has selected for each group of equivalent beams.
 
 ``<ID number>`` is an integer number attached to this pair of IV curves. It has no effect at present. (In
 the printed manual, the option ``-a all`` calculates partial R factors for all groups of IV curves
