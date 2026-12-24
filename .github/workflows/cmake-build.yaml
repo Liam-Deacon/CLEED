@@ -112,3 +112,18 @@ jobs:
         nm "$(find build-tsan -name 'libleed.so*' -type f | head -n 1)" | grep __tsan_func_entry
         TSAN_OPTIONS="exitcode=66 report_thread_leaks=0" \
           ctest --test-dir build-tsan -R "^leed\.(threads|energies|layer_cache)" --output-on-failure
+
+    - name: BLAS library (OpenBLAS on Linux, Accelerate on macOS)
+      if: runner.os != 'Windows'
+      run: |
+        if [ "$RUNNER_OS" = Linux ]; then
+          sudo apt-get install -y libopenblas-dev
+          vendor=OpenBLAS
+        else
+          vendor=Apple
+        fi
+        cmake -S . -B build-blas -DCMAKE_BUILD_TYPE=Release -DWITH_BLAS=ON \
+          -DBLA_VENDOR=$vendor -DWITH_QT=OFF -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF \
+          -DBUILD_TESTING=ON
+        cmake --build build-blas --parallel
+        ctest --test-dir build-blas -R "leed|sym" --output-on-failure
