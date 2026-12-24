@@ -83,7 +83,7 @@ int l_max;
 int l, m;
 int iaux, i_c, i_r;
 
-real pref_i, faux_r, faux_i;
+real pref_r, pref_i, faux_r, faux_i;
 real *ptr_r, *ptr_i;
 
 mat Llm, Gii;
@@ -225,7 +225,8 @@ fprintf(STDCTR, "No of beams = %d, atom type = %d\n", n_beams, a_type);
     - i_beams is (row number - 1) and equal to the index of exit beams 
   **********************************************************************/
 
-   pref_i = 8.*PI*PI / (beams->k_r[0] * layer->rel_area);
+   /* i 8 PI^2 / (k A), k is complex as in the lattice sum */
+   cri_div(&pref_r, &pref_i, 0., 8.*PI*PI / layer->rel_area, beams->k_r[0], beams->k_i[0]);
 
    ptr_r = Yout->rel + 1;
    ptr_i = Yout->iel + 1;
@@ -233,7 +234,7 @@ fprintf(STDCTR, "No of beams = %d, atom type = %d\n", n_beams, a_type);
    if(l_type == BULK)
      for(i_beams = 0; i_beams < Yout->rows; i_beams ++)
      {
-       cri_mul(&faux_r, &faux_i, 0., pref_i, 
+       cri_mul(&faux_r, &faux_i, pref_r, pref_i, 
                (beams+i_beams)->Akz_r, (beams+i_beams)->Akz_i);
        cri_mul(&faux_r, &faux_i, faux_r, faux_i,
                *((beams+i_beams)->eout_b_r+i_layer), 
@@ -246,7 +247,7 @@ fprintf(STDCTR, "No of beams = %d, atom type = %d\n", n_beams, a_type);
    else
      for(i_beams = 0; i_beams < Yout->rows; i_beams ++)
      {
-       cri_mul(&faux_r, &faux_i, 0., pref_i,
+       cri_mul(&faux_r, &faux_i, pref_r, pref_i,
                (beams+i_beams)->Akz_r, (beams+i_beams)->Akz_i);
        cri_mul(&faux_r, &faux_i, faux_r, faux_i,
                *((beams+i_beams)->eout_s_r+i_layer),

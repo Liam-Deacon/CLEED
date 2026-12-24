@@ -12,17 +12,23 @@ Contents:
 
 .. toctree::
    :maxdepth: 2
-   
+
    introduction
+   start_here
+   notebooks
    background
    manual/index
+   settings
    environment
    algorithms/index
    api/index
+   python_package
    file_formats
    LEED_programs
    aux_programs
    downloads
+   troubleshooting
+   references
    changelog
    FAQ
    authors

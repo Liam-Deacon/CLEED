@@ -44,7 +44,7 @@ Options
 :code:`-g`
 
 :code:`--generate-only`
-  Generate phase shifts, but do not launch :envvar:`PHASHSHIFTS_LEED` 
+  Generate phase shifts, but do not launch :envvar:`PHASESHIFTS_LEED` 
   sub-process.
     
 :code:`-t <temp_dir>`
@@ -86,7 +86,7 @@ during a geometry search for the CLEED package. In this manner phase shifts
 will be generated at the beginning of each cycle of the search.
 
 For this to work, the environment variable :envvar:`CSEARCH_LEED` must point to the 
-:code:`phsh.py` script, which will invoke the LEED program in :envvar:`PHASESHIFT_LEED`
+:code:`phsh.py` script, which will invoke the LEED program in :envvar:`PHASESHIFTS_LEED`
 after execution. When operating in this mode, the following assumptions are made:
 
  1. :code:`-b <bulk_file>` option not needed and the filename is assumed by 
@@ -98,7 +98,7 @@ after execution. When operating in this mode, the following assumptions are made
     :file:`\*.inp` file.
 
 .. note::
-  If the :envvar:`PHASESHIFT_LEED` environment variable is not found, but 
+  If the :envvar:`PHASESHIFTS_LEED` environment variable is not found, but 
   :envvar:`CLEED_PHASE` is, however, found then the program will place the 
   generated files in this directory unless a specific `-S <subdir>` is provided.
   

@@ -82,7 +82,7 @@ int i_c, i_r;
 real *ptr_r, * ptr_i;
 
 real faux_r, faux_i;
-real pref_i;
+real pref_r, pref_i;
 
 /********************************************************************** 
  - Check the validity of the input matrices Mkk, Mlm, Ylm, Yxlm
@@ -174,13 +174,14 @@ real pref_i;
   - i_r is (row number - 1) and equal to the index of exit beams 
 **********************************************************************/
 
- pref_i = 8.*PI*PI / (beams->k_r[0] * rel_area);
+ /* i 8 PI^2 / (k A), k is complex as in the lattice sum */
+ cri_div(&pref_r, &pref_i, 0., 8.*PI*PI / rel_area, beams->k_r[0], beams->k_i[0]);
 
  ptr_r = Mkk->rel + 1;
  ptr_i = Mkk->iel + 1;
  for(i_r = 0; i_r < Mkk->rows; i_r ++)
  {
-   cri_mul(&faux_r, &faux_i, 0., pref_i, 
+   cri_mul(&faux_r, &faux_i, pref_r, pref_i, 
            (beams+i_r)->Akz_r, (beams+i_r)->Akz_i);
    for(i_c = 0; i_c < Mkk->cols; i_c ++, ptr_r ++, ptr_i ++ )
    {

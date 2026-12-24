@@ -43,11 +43,12 @@ return value: number of beams of the command line which are in the list.
 
 ********************************************************************/
 {
-int i,j;
+int i,j,k;
 int n_found = 0;
 
 real test1, test2;
 real scale;
+real distance, nearest;
 
 /*
  reset all scaling factors in list beam
@@ -103,9 +104,18 @@ real scale;
  clear scale.
 */
 
-  for (j=0; ( ( R_fabs( (beam+j)->index1 - test1) + 
-                R_fabs( (beam+j)->index2 - test2) ) > IND_TOLERANCE) 
-	    && (j < n_beam); j++)   ;
+/* the nearest beam within the tolerance */
+  j = n_beam;
+  nearest = IND_TOLERANCE;
+  for (k=0; k < n_beam; k++)
+  {
+   distance = R_fabs( (beam+k)->index1 - test1) + R_fabs( (beam+k)->index2 - test2);
+   if( (distance < nearest) || ((distance <= nearest) && (j == n_beam)) )
+   {
+    nearest = distance;
+    j = k;
+   }
+  }
 
   if (j < n_beam)
   {

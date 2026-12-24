@@ -13,12 +13,13 @@
 # serve to show the default.
 
 import os
+import shutil
 import sys
 
 # If extensions (or modules to document with autodoc) are in another directory,
 # add these directories to sys.path here. If the directory is relative to the
 # documentation root, use os.path.abspath to make it absolute, like shown here.
-#sys.path.insert(0, os.path.abspath('.'))
+sys.path.insert(0, os.path.abspath('../python'))
 
 # -- General configuration ------------------------------------------------
 
@@ -45,7 +46,23 @@ extensions = [
     'sphinxcontrib.mermaid',
     # Usability
     'sphinx_copybutton',
+    # Jupyter notebooks
+    'myst_nb',
 ]
+
+# The notebooks belong to the examples and are shown with their saved results.
+# doc/tools/run_notebooks.py runs them.
+nb_execution_mode = 'off'
+myst_enable_extensions = ['dollarmath']
+_here = os.path.dirname(os.path.abspath(__file__))
+_copies = os.path.join(_here, 'generated_notebooks')  # made new with each build
+shutil.rmtree(_copies, ignore_errors=True)
+shutil.copytree(os.path.join(_here, '..', 'examples', 'notebooks'), _copies,
+                ignore=shutil.ignore_patterns('.*'))
+
+# The Python package is documented without its dependencies
+autodoc_mock_imports = ['numpy']
+autodoc_typehints = 'none'
 
 # -- Todo Extension Configuration ------------------------------------------
 # Show TODOs in output (useful for tracking documentation work)
@@ -57,6 +74,7 @@ templates_path = ['_templates']
 # The suffix of source filenames.
 source_suffix = {
     ".rst": "restructuredtext",
+    ".ipynb": "myst-nb",
 }
 
 # The encoding of source files.
@@ -99,7 +117,7 @@ else:
 
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
-exclude_patterns = ['_build']
+exclude_patterns = ['_build', 'AGENTS.md', '**/README.md']
 
 # The reST default role (used for this markup: `text`) to use for all
 # documents.
@@ -150,6 +168,7 @@ bibtex_reference_style = 'label'  # Use citation keys as labels to avoid duplica
 # Diagrams and flowcharts
 
 mermaid_version = "10.6.1"
+mermaid_height = "auto"  # as high as the diagram, not always 500 pixels
 mermaid_init_js = "mermaid.initialize({startOnLoad:true, theme:'neutral'});"
 
 
@@ -210,6 +229,7 @@ html_favicon = "CLEED_logo.ico"
 # relative to this directory. They are copied after the builtin static files,
 # so a file named "default.css" will overwrite the builtin "default.css".
 html_static_path = ['_static']
+html_css_files = ['cleed.css']
 
 # Add any extra paths that contain custom files (such as robots.txt or
 # .htaccess) here, relative to this directory. These files are copied

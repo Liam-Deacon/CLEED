@@ -78,16 +78,8 @@ mat matrdlm (mat , int, const char *);
 /*********************************************************************
 lower level functions
 *********************************************************************/
-  /* LU decomposition in file ludcmp.c */
-int  ludcmp( real *, int *, int);
-  /* LU decomposition (real) in file matrlu.c */
-int  r_ludcmp( real *, int *, int);
-int  r_luinv( real *, real *, int *, int);
-real *r_lubksb( real *, int *, real *, int);
-  /* LU decomposition (complex) in file matclu.c */
-int  c_ludcmp( real *, real *, int *, int);
-int  c_luinv( real *, real *, real *, real *, int *, int);
-int  c_lubksb( real *, real *, int *, real *, real *, int);
+  /* inverse of a complex matrix by LU decomposition in file matlu.c */
+int  mat_inverse( real *, real *, real *, real *, int);
   /* matrix multiplication for square mat. in file matrm.c */
 real * r_sqmul( real *, real *, real *, int);
 

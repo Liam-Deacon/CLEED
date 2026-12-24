@@ -789,6 +789,20 @@ leed_atom_t * atoms_rd;   /* this vector of structure atom_str is
  }
 
 /*
+   Lattice vectors b1/b2 in the input file have few digits. Use the integers and the
+   vectors which belong to them. Otherwise the fractional order beams are inaccurate,
+   and leed_beam_gen could choose a wrong set of them.
+*/
+ for(i = 1; i <= 4; i ++) bulk_par->m_super[i] = R_nint(bulk_par->m_super[i]);
+ for(i = 1; i <= 2; i ++)
+ {
+   bulk_par->b[i]   = bulk_par->m_super[2*i-1] * bulk_par->a[1] +
+                      bulk_par->m_super[2*i]   * bulk_par->a[2];
+   bulk_par->b[i+2] = bulk_par->m_super[2*i-1] * bulk_par->a[3] +
+                      bulk_par->m_super[2*i]   * bulk_par->a[4];
+ }
+
+/*
    Check the angle between b1 and b2 (2: must be < pi, i.e. b1*b2 > 0)
    if not: exchange b1 and b2 and modify transformation matrix.
 */
