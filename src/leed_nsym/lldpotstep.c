@@ -64,11 +64,6 @@ Changes:
  * @return Amplitudes of the n beams (n x 1). The matrix is not necessarily equal
  *         to the first argument: use the returned value.
  *
- * @warning Do not use this function before its code is corrected. The code calculates
- *          @f$ \left( I + R_b^{-+} P^+ R_a^{+-} P^- \right)^{-1} @f$ at present: the sign
- *          of the multiple reflection between the crystal and the step is wrong. The
- *          formula above is the correct one. The programs do not call this function.
- *
  * @note The programs use leed_ld_potstep0(), which has no reflection at the
  *       step. Its factor for the direction of the beams is not included here.
  *
@@ -162,7 +157,7 @@ mat Res;                           /* result will be copied to Rpm_ab */
 
 /*************************************************************************
   Calculate I - (Rb-+ P+ Ra+- P-) (-> Maux_b):
-  Multiply the k-th row of Maux_a with the k-th element of P+ and Rpot
+  Multiply the k-th row of Maux_a with the k-th element of P+ and -Rpot
    R = (kc - kv) / (kc + kv)
   and add unity (I).
 *************************************************************************/
@@ -172,7 +167,7 @@ mat Res;                           /* result will be copied to Rpm_ab */
  for(k = 1; k <= n_beams; k ++)
  {
    cri_div(&faux_r, &faux_i, 
-         (beams+k-1)->k_r[3] - kv->rel[k], (beams+k-1)->k_i[3] - kv->iel[k],
+         kv->rel[k] - (beams+k-1)->k_r[3], kv->iel[k] - (beams+k-1)->k_i[3],
          (beams+k-1)->k_r[3] + kv->rel[k], (beams+k-1)->k_i[3] + kv->iel[k]);
    cri_mul(&faux_r, &faux_i, Pp->rel[k], Pp->iel[k], faux_r, faux_i);
 
