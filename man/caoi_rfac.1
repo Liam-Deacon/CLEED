@@ -27,11 +27,6 @@ for more information.
 
 .SH OPTIONS
 
-.IP -a
-.I <ID_flag>
-.RS
-defines whether only the average R factor is calculated (argument 'average' is the default) or partial R factors for each subset of IV curves sharing a common ID number (argument 'all'). Only the first two characters are significant.
-.RE
 .IP -c
 .I <control_file>
 .RS 
@@ -41,11 +36,6 @@ specifies the control file which defines the correlation between experimental an
 .IP -h 
 .RS 
 causes the program to show a short list of arguments. 
-.RE
-.IP -o
-.I <output_file>
-.RS
-specifies the output file where the R factor values are written to (default: standard output).
 .RE
 .IP -r
 .I <R_factor>
@@ -66,16 +56,16 @@ specifies the R factor type to be calculated. Valid arguments are:
 .IP -s
 .I <shift1,shift2,shift3>
 .RS
-defines the range (shift1 and shift2) and step width (shift3) of the energy shifts between the experimental and theoretical curves.
+defines the range (shift1 and shift2) and step width (shift3) of the energy shifts between the experimental and theoretical curves. One number is one shift. The default is -10,10,0.5.
 .RE
 .IP -t
 .I <theoretical_file>
 .RS
-specifies the file containing the theoretical IV curves. This is the CLEED 
-.B *.res
-results file from the csearch program. See 
-.I csearch(1)
-for more information. 
+specifies the file with the theoretical IV curves of all angles, which is written by
+.B caoi_leed(1).
+The *.rmin file of
+.B csearch(1)
+is possible, too.
 .RE
 .IP -v 
 .I <optical_potential>
@@ -86,12 +76,6 @@ specifies the value of the optical potential $V sub i$ (in eV) used in the evalu
 .RS 
 give version and additional information about this program. 
 .RE
-.IP -w
-.I <IV_output_prefix>
-.RS
-causes the program to write all normalised IV curves as energy/intensity pairs to separate files so that they can be plotted. <IV_output_prefix> specifies the base filename to which the letters 'e' (experimental) or 't' (theoretical) as well as the number of the pair of curves is appended.
-.RE
-
 .SH ENVIRONMENT
 The program has been developed in a UNIX environment and uses a few UNIX specific features. The most important is the use of environment variables.
 .PP
