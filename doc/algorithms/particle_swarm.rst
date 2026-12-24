@@ -24,7 +24,7 @@ and the swarm's best-known position.
 * Simple and intuitive algorithm
 * Few parameters to tune
 * Good balance of exploration and exploitation
-* Naturally parallelizable
+* Naturally parallelizable (:ref:`csearch` calculates one structure after the other)
 
 Mathematical Formulation
 ========================
@@ -67,12 +67,13 @@ To prevent particles from moving too fast, velocities are clamped:
 
    v_{i,j} = \min(\max(v_{i,j}, -v_{max,j}), v_{max,j})
 
-where :math:`v_{max,j} = k \cdot (x_j^{max} - x_j^{min})` with :math:`k \in [0.1, 0.5]`.
+Often :math:`v_{max,j} = k \cdot (x_j^{max} - x_j^{min})` with :math:`k \in [0.1, 0.5]` is used. In :ref:`csearch` the
+parameters have no limits, and :math:`v_{max}` is one number for all of them.
 
 Inertia Weight Strategies
 -------------------------
 
-**Constant inertia**: :math:`w = 0.729` (constriction coefficient)
+**Constant inertia**: :math:`w = 0.729` (constriction coefficient). This is used in :ref:`csearch`.
 
 **Linear decrease**: :math:`w^{(t)} = w_{max} - \frac{t}{t_{max}}(w_{max} - w_{min})`
 
@@ -84,11 +85,11 @@ Algorithm Pseudocode
 .. code-block:: text
 
    Algorithm: Particle Swarm Optimization
-   Input: objective function f, bounds [lb, ub], swarm_size, w, c1, c2, max_iter
+   Input: objective function f, swarm_size, w, c1, c2, v_max, max_iter, max_eval
    Output: best solution g, best fitness f(g)
 
-   1. Initialize particle positions x_i randomly in bounds
-   2. Initialize velocities v_i = 0 (or small random values)
+   1. Initialize positions x_i randomly in [-v_max, v_max] (0 is the start geometry)
+   2. Initialize velocities v_i randomly in [-v_max, v_max]
    3. Evaluate fitness f(x_i) for all particles
    4. Set personal bests p_i = x_i
    5. Set global best g = argmin_i f(p_i)
@@ -98,49 +99,58 @@ Algorithm Pseudocode
             v_i = w*v_i + c1*r1*(p_i - x_i) + c2*r2*(g - x_i)
    9.     Clamp velocity to [-v_max, v_max]
    10.    Update position: x_i = x_i + v_i
-   11.    Apply bounds constraints
-   12.    Evaluate f(x_i)
-   13.    IF f(x_i) < f(p_i) THEN
-   14.      p_i = x_i
-   15.      IF f(x_i) < f(g) THEN g = x_i
-   16.    END IF
+   11.    Evaluate f(x_i)
+   12.    IF f(x_i) < f(p_i) THEN
+   13.      p_i = x_i
+   14.      IF f(x_i) < f(g) THEN g = x_i
+   15.    END IF
+   16.    IF max_eval evaluations are done THEN RETURN g, f(g)
    17.  END FOR
-   18.  Update inertia weight w (if adaptive)
-   19.  Check convergence criteria
-   20. END FOR
-   21. RETURN g, f(g)
+   18.  IF f(g) <= 0.0005 THEN RETURN g, f(g)
+   19. END FOR
+   20. RETURN g, f(g)
 
 Parameter Configuration
 =======================
 
+The defaults of :ref:`csearch` and the options which change them:
+
 .. list-table:: PSO Parameters
    :header-rows: 1
-   :widths: 20 15 15 50
+   :widths: 20 20 20 40
 
    * - Parameter
-     - Symbol
+     - Option
      - Default
      - Description
    * - Swarm size
-     - N
-     - 30
-     - Number of particles. 20-50 typical for most problems.
-   * - Inertia weight
-     - w
+     - ``--pso-swarm``
+     - 10 × parameters
+     - Number of particles.
+   * - Inertia weight w
+     - ``--pso-inertia``
      - 0.729
-     - Balances global/local search. Decrease over time for convergence.
-   * - Cognitive coefficient
-     - c1
-     - 1.49
+     - Balances global/local search.
+   * - Cognitive coefficient c1
+     - ``--pso-c1``
+     - 1.49445
      - Personal best attraction. Higher values increase exploration.
-   * - Social coefficient
-     - c2
-     - 1.49
+   * - Social coefficient c2
+     - ``--pso-c2``
+     - 1.49445
      - Global best attraction. Higher values increase exploitation.
-   * - Velocity max factor
-     - k
-     - 0.2
-     - v_max = k * (ub - lb). Prevents overshooting.
+   * - Largest velocity v_max
+     - ``--pso-vmax``
+     - value of ``-d`` (0.1)
+     - Prevents overshooting. It is also the size of the region of the first positions.
+   * - Iterations max_iter
+     - ``--max-iters``
+     - 200
+     - Largest number of iterations.
+   * - Evaluations max_eval
+     - ``--max-evals``
+     - 2000
+     - Largest number of calculated structures.
 
 **Constriction Coefficients** (Clerc and Kennedy):
 
@@ -154,12 +164,10 @@ For guaranteed convergence, use :math:`\chi = 0.729` with :math:`c_1 = c_2 = 1.4
 Implementation Notes
 ====================
 
-The CLEED implementation includes:
-
-1. **Bound handling**: Positions reflected at boundaries
-2. **Local best topology**: Optional ring topology instead of global best
-3. **Velocity reinitialization**: Reset particles stuck at boundaries
-4. **Hybrid approach**: Can switch to local optimizer near convergence
+1. **No bounds**: A particle can go anywhere. The limits ``zr:`` and ``rm:`` of the :ref:`input file <inp_search>` only
+   add a penalty to the R-factor.
+2. **Global best**: All particles know the best position of the whole swarm.
+3. **No local search at the end**: Use the simplex method to refine the best structure, see :ref:`algorithm-simplex`.
 
 References
 ==========
