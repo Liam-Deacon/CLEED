@@ -96,16 +96,36 @@ jobs:
       # See https://cmake.org/cmake/help/latest/manual/ctest.1.html for more detail
       run: ctest -C ${{env.BUILD_TYPE}} --output-on-failure
 
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Python package
+      shell: bash
+      env:
+        CLEED_BIN: ${{ github.workspace }}/build/src
+      run: |
+        python -m pip install ".[test]"
+        python -m cleed
+        python -m pytest -v
+
+    - name: Notebooks (Linux)
+      if: runner.os == 'Linux'
+      env:
+        CLEED_BIN: ${{ github.workspace }}/build/src
+        CLEED_PHASE: ${{ github.workspace }}/data/phase
+      run: |
+        python -m pip install matplotlib nbclient ipykernel ipywidgets
+        python doc/tools/run_notebooks.py --check
+
     - name: Data races between threads (Linux)
       if: runner.os == 'Linux'
       # ThreadSanitizer needs a smaller address space randomisation than the default
       run: |
         sudo sysctl vm.mmap_rnd_bits=28
-        # CMakeLists.txt replaces CMAKE_C_FLAGS, therefore a compiler with this option
-        printf '#!/bin/sh\nexec cc -O1 -g -fsanitize=thread "$@"\n' > "$RUNNER_TEMP/tsan-cc"
-        chmod +x "$RUNNER_TEMP/tsan-cc"
         cmake -S . -B build-tsan -DCMAKE_BUILD_TYPE=Release \
-          -DCMAKE_C_COMPILER="$RUNNER_TEMP/tsan-cc" -DUSE_OPENMP=OFF -DWITH_QT=OFF \
+          -DCMAKE_C_FLAGS=-fsanitize=thread -DCMAKE_C_FLAGS_RELEASE="-O1 -g" \
+          -DUSE_OPENMP=OFF -DWITH_QT=OFF \
           -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
         cmake --build build-tsan --parallel
         # the test is worth nothing without the instrumentation

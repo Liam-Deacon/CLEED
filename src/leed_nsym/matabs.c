@@ -58,7 +58,8 @@ long int nn;
 
  mabs = 0.;
 
- if ( (M->mat_type == MAT_NORMAL) || (M->mat_type == MAT_SQUARE) )
+ if ( (M->mat_type == MAT_NORMAL) || (M->mat_type == MAT_SQUARE) ||
+      (M->mat_type == MAT_SCALAR) )                            /* one beam */
  {
    nn = M->cols * M->cols;
    switch(M->num_type)

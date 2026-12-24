@@ -52,8 +52,7 @@ ELSE (WIN32)
     
         IF(APPLE)
         
-            ADD_EXECUTABLE(cleed_sym MACOSX_BUNDLE ${cleed_sym_SRCS})
-            INSTALL(TARGETS cleed_sym BUNDLE DESTINATION ../Applications)
+            ADD_EXECUTABLE(cleed_sym ${cleed_sym_SRCS})
             
             TARGET_LINK_LIBRARIES(cleed_sym leed m)
             
@@ -70,6 +69,5 @@ ENDIF (WIN32)
 
 INSTALL (TARGETS cleed_sym
     COMPONENT runtime
-    BUNDLE DESTINATION ../Applications
     RUNTIME DESTINATION bin
 )

@@ -64,7 +64,7 @@ jobs:
           if (-not (Test-Path "$vcpkgRoot/vcpkg.exe")) {
             & "$vcpkgRoot/bootstrap-vcpkg.bat"
           }
-          & "$vcpkgRoot/vcpkg.exe" install tiff:x64-windows
+          & "$vcpkgRoot/vcpkg.exe" install --triplet x64-windows
 
       - name: Install NSIS (Windows)
         if: runner.os == 'Windows'
