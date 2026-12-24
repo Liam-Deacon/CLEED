@@ -28,9 +28,9 @@ extern "C" {
 /* define version information */
 #define VERSION 1.2
 #define VERSION_INFO "FTSMOOTH - version 1.2 LD/18.06.13"
-#define NOTES "ftsmooth is part of the CLEED package by Georg Held\n\t(contact g.held@reading.ac.uk)"
+#define NOTES "ftsmooth is part of the CLEED package by Georg Held"
 #ifndef BUG_CONTACT 
-#define BUG_CONTACT "Liam Deacon (liam.deacon@diamond.ac.uk)"
+#define BUG_CONTACT "https://github.com/Liam-Deacon/CLEED/issues"
 #endif
 
 #define PROG "ftsmooth"

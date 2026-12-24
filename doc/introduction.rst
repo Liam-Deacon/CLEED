@@ -14,8 +14,8 @@ experimental IV data curves with those simulated by the :ref:`cleed` program and
 with the R-Factor program :ref:`crfac`. Optimisation of the input parameters is performed by :ref:`csearch`.
 
 A (still rather incomplete) documentation of the program package can be found 
-in the :download:`manual <CLEED_Manual.pdf>`, but it is probably best to send me an email, with all 
-input files, to <g.held@reading.ac.uk> when you encounter any problems (I am sure you will ...)
+in the :download:`manual <CLEED_Manual.pdf>`, but it is probably best to open an issue, with all 
+input files, on `the issue page <https://github.com/Liam-Deacon/CLEED/issues>`_ when you encounter any problems (I am sure you will ...)
 
 .. _Installation:
 
@@ -109,12 +109,10 @@ Before starting any program 3 environment variables have to be set:
 - :envvar:`CSEARCH_LEED` (path to executable LEED-IV program: normally cleed_nsym)
 - :envvar:`CSEARCH_RFAC` (path to executable R factor program: crfac)
 
-A shell script doing this can be found in 'bin/set_env' (again, the directory path
-of the parent directory must be changed in this file). For users with a Python 
-interpreter installed, the script 'set_env.py' allows much more sophisticated setups,
-for more details see: ::
-    
-    set_env.py --help
+The script :file:`bin/set_env.sh` in the folder of the installation does this. The shell must read it, see
+:ref:`set_env`: ::
+
+    source <folder of CLEED>/bin/set_env.sh
 
 The search is started by: ::
 
