@@ -83,6 +83,20 @@ else()
     target_link_libraries(test_search_annealing PRIVATE search m)
 endif()
 add_test(NAME search.annealing COMMAND test_search_annealing)
+if (CMAKE_C_COMPILER_ID MATCHES "GNU|Clang") # -ffast-math removes the checks for nan and infinity
+    target_compile_options(test_search_powell PRIVATE -fno-finite-math-only)
+    target_compile_options(test_search_annealing PRIVATE -fno-finite-math-only)
+endif()
+
+# makes the second table of doc/algorithms/simulated_annealing.rst; the test only shows that it still runs
+add_executable(compare_search_methods compare_search_methods.c)
+target_include_directories(compare_search_methods PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+if (WIN32)
+    target_link_libraries(compare_search_methods PRIVATE searchStatic m)
+else()
+    target_link_libraries(compare_search_methods PRIVATE search m)
+endif()
+add_test(NAME search.compare_methods COMMAND compare_search_methods 20 1)
 
 add_executable(test_search_parse
     test_search_parse.c

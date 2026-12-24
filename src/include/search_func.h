@@ -87,7 +87,7 @@ int sr_powell(real *p, real **xi, int n, real ftol, int *iter, real *fret,
  */
 typedef struct sr_sa_cfg {
   // cppcheck-suppress unusedStructMember
-  int max_evals;  /**< Number of evaluations, all of them are used (default: 2000) */
+  int max_evals;  /**< Number of evaluations, all of them are used without max_iters (default: 2000) */
   // cppcheck-suppress unusedStructMember
   int max_iters;  /**< Largest number of evaluations at each of the 30 temperatures (default: 0, no limit) */
   // cppcheck-suppress unusedStructMember

@@ -19,6 +19,8 @@ GH/29.12.95 - insert dpos in parameter list: initial displacement
  */
 
 // cppcheck-suppress missingIncludeSystem
+#include <math.h>
+// cppcheck-suppress missingIncludeSystem
 #include <stdio.h>
 // cppcheck-suppress missingIncludeSystem
 #include <stdlib.h>
@@ -58,7 +60,7 @@ static int sr_sa_read_start(const char *bak_file, int ndim, real *x)
   if (rc == 1) {
     int best = 1;
     for (int i = 2; i <= b.mpar; i++) {
-      if (!(b.y[i] >= b.y[best])) best = i;
+      if (b.y[i] < b.y[best] || isnan(b.y[best])) best = i;
     }
     sr_simplex_copy_point(x, b.p[best], ndim);
   }
