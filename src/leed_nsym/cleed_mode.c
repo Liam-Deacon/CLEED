@@ -5,7 +5,11 @@
 // cppcheck-suppress missingIncludeSystem
 #include <ctype.h>
 // cppcheck-suppress missingIncludeSystem
+#include <math.h>
+// cppcheck-suppress missingIncludeSystem
 #include <stdio.h>
+// cppcheck-suppress missingIncludeSystem
+#include <stdlib.h>
 // cppcheck-suppress missingIncludeSystem
 #include <string.h>
 
@@ -185,5 +189,56 @@ int cleed_detect_symmetry_file(const char *path, int *has_symmetry)
     *has_symmetry = found;
   }
 
+  return 0;
+}
+
+/* Does the line describe an atom which vibrates differently in each direction? */
+static int cleed_line_has_nd3(const unsigned char *p)
+{
+  if (tolower(p[0]) != 'p' || (tolower(p[1]) != 'b' && tolower(p[1]) != 'o'))
+  {
+    return 0;
+  }
+
+  for (; *p != '\0'; p++)
+  {
+    if (isspace(*p) && strncmp((const char *)p + 1, "nd3", 3) == 0)
+    {
+      return 1;
+    }
+  }
+
+  return 0;
+}
+
+int cleed_detect_nsym_only_file(const char *path, int *nsym_only)
+{
+  char line[CLEED_SYM_LINE_MAX];
+  FILE *stream;
+  double angle = 0.;
+  int nd3 = 0;
+
+  *nsym_only = 0;
+
+  stream = (path == NULL) ? NULL : cleed_open_symmetry_stream(path);
+  if (stream == NULL)
+  {
+    return -1;
+  }
+
+  while (fgets(line, sizeof(line), stream) != NULL)
+  {
+    const unsigned char *p = cleed_skip_ws((const unsigned char *)line);
+
+    /* the last value counts */
+    if (tolower(p[0]) == 'i' && tolower(p[1]) == 't' && p[2] == ':')
+    {
+      angle = strtod((const char *)p + 3, NULL);
+    }
+    nd3 = nd3 || cleed_line_has_nd3(p);
+  }
+
+  fclose(stream);
+  *nsym_only = nd3 || fabs(angle) > 1.e-6;
   return 0;
 }

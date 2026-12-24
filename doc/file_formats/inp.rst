@@ -97,10 +97,13 @@ Displacement tokens for ``po``
 
 ``po`` lines accept optional displacement specifiers after the coordinates:
 
-- ``dr1 <rms>``: isotropic root-mean-square displacement.
+- ``dr1 <rms>``: isotropic root-mean-square displacement (radial, :math:`\sqrt{3}`
+  times that of each direction).
 - ``dr3 <dx> <dy> <dz>``: directional RMS displacements.
 - ``dmt <theta_D> <mass> [temperature]``: Debye temperature, atomic mass, and
   optional temperature.
+
+Displacements which were fitted before 2027 need a correction, see :ref:`bulk_file`.
 
 Surface and overlayer overview (schematic)
 ==========================================

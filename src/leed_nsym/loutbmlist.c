@@ -53,9 +53,33 @@ real range;
 
 /*======================================================================*/
 
+real leed_energy_last(const leed_energy_t *eng)
+
+/************************************************************************
+
+ RETURN VALUE:
+
+  the last energy or eng->fin, whichever is higher (the last energy can be
+  above eng->fin by E_TOLERANCE).
+
+*************************************************************************/
+{
+int i, n_eng;
+real last;
+
+/* sum as in leed_energies_next, otherwise the last digit can be different */
+ n_eng = leed_energy_count(eng);
+ for(i = 1, last = eng->ini; i < n_eng; i ++) last += eng->stp;
+
+ return( (last > eng->fin) ? last : eng->fin );
+} /* end of function leed_energy_last */
+
+/*======================================================================*/
+
 int leed_output_beam_list(leed_beam_t ** p_beams_out, 
                leed_beam_t *beams_all, 
                leed_energy_t *eng, 
+               leed_var_t *v_par,
                FILE * outfile)
 
 /************************************************************************
@@ -77,15 +101,17 @@ int leed_output_beam_list(leed_beam_t ** p_beams_out,
             NOTE:
 
             All structure elements of this list will be copied if they
-            are non-evanescent at energy eng->fin.
-            It is assumed, that the elements beams_all->k_par contain the
-            SQUARE OF THE PARALLEL MOMENTUM as created in function 
-            leed_beam_gen.
+            are non-evanescent at the last energy.
+            It is assumed, that the elements beams_all->k_r[1/2] contain the
+            reciprocal lattice vector and k_par the square of its length, as
+            created in function leed_beam_gen.
 
   sruct eng_str *eng - (input) control parameters for energy loop:
             eng->ini = first energy,
             eng->fin = last energy,
             eng->stp = energy step.
+
+  leed_var_t *v_par - (input) angles of incidence v_par->theta and v_par->phi.
         
   FILE * outfile - (input) pointer to the output file were the intensities 
             are written to.
@@ -94,13 +120,14 @@ int leed_output_beam_list(leed_beam_t ** p_beams_out,
 
  *Create list beams_out*
 
-  First find the maximum parallel vector component of non-evanescent wave
-  vectors at eng->fin.
- 
-  k_max = sqrt(2 * eng->fin)
+  All beams with |k_in + g|^2 < 2 * E are included in list beams_out, where g is
+  the reciprocal lattice vector, E = leed_energy_last(eng), and k_in the parallel
+  component of the incoming wave vector at E. If a beam is not evanescent at any
+  lower energy, this is also true at E.
 
-  All beams with parallel momentum < k_max (i.e. k_par < k_max ^2) are 
-  included in list beams_out.
+  Beams with |g|^2 < 2 * E are included as well, for which this is only true at
+  normal incidence. Their intensities are 0. A search for the angle of incidence
+  needs them, because the beams must not disappear while the angle changes.
 
   n_beams is then set to number of output beams.
 
@@ -123,7 +150,7 @@ int leed_output_beam_list(leed_beam_t ** p_beams_out,
 int n_beams, n_eng;
 int i_bm_all, i_bm_out;
 
-real k_max;
+real k_max, k_in, k_x, k_y;
 
 leed_beam_t *beams_out;
 
@@ -156,23 +183,27 @@ leed_beam_t *beams_out;
 #ifdef EXIT_ON_ERROR
    exit(1);
 #else
-   return(-1)
+   return(-1);
 #endif
  }
 
 /************************************************************************
   Write appropriate beams to beams_out
   
-  k_max is the square of the maximum pareallel vector component of 
-        non-evanescent wave vectors at eng->fin.
+  k_max is the square of the maximum parallel vector component of 
+        non-evanescent wave vectors at the last energy.
+  k_in  is the parallel component of the incoming wave vector at this energy.
   n_beams is set to number of output beams afterwards.
 ************************************************************************/
 
- k_max =  2. * eng->fin;
+ k_max =  2. * leed_energy_last(eng);
+ k_in = R_sin(v_par->theta) * R_sqrt(k_max);
 
  for(i_bm_all = 0, i_bm_out = 0; i_bm_all < n_beams; i_bm_all ++)
  {
-   if( (beams_all + i_bm_all)->k_par <= k_max )
+   k_x = (beams_all + i_bm_all)->k_r[1] + k_in * R_cos(v_par->phi);
+   k_y = (beams_all + i_bm_all)->k_r[2] + k_in * R_sin(v_par->phi);
+   if( (SQUARE(k_x) + SQUARE(k_y) <= k_max) || ((beams_all + i_bm_all)->k_par <= k_max) )
    {
      memcpy( beams_out + i_bm_out, 
              beams_all + i_bm_all, 

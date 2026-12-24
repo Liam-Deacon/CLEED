@@ -110,6 +110,11 @@ foreach(beam "(9.00,0.00)" "typo")
 endforeach()
 r_same("one of two beams" "${res}" "ef=same.dat:ti=(0.00,0.00)+(9.00,0.00):id=1:wt=1.\n")
 
+# two beams of a large superstructure: the nearest one is used, not the first one
+string(REGEX REPLACE "#bn 2\n.*(#en )" "#bn 3\n#bi 0 0.0098 0.0 0\n#bi 1 0.0 0.0 0\n#bi 2 1.0 0.0 0\n\\1" near "${res}")
+string(REGEX REPLACE "\n([0-9.]+) ([^ \n]+) ([^ \n]+)" "\n\\1 \\3 \\2 \\3" near "${near}")
+r_same("nearest beam" "${near}" "${curve_1}")
+
 # line ends of Windows
 file(WRITE "${dir}/unix.res" "${res}")
 configure_file("${dir}/unix.res" "${dir}/t.res" NEWLINE_STYLE DOS)

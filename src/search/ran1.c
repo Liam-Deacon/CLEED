@@ -43,13 +43,10 @@ real ran1(long *idum)
 
 /************************************************************************
 
- Minimal random number generator by Park and Miller with Bays-Durham
- shuffle and added safeguards. Returns a uniform random deviate between
- 0.0 and 1.0 (exclusive of the endpointvalues).
+ Random number between 0 and 1 (both excluded) with equal probability.
 
- Call with idum a negative integer to initialize; thereafter do not
- alter idum inbetween successive deviates in a sequence. RNMX should
- approximate the largest floating value that is less than 1.0.
+ A negative *idum is a new seed; it is replaced by its absolute value. Without a
+ seed, the first call uses *idum. Later calls do not use a positive *idum.
 
 ************************************************************************/
 {

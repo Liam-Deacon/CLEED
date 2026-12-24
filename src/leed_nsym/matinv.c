@@ -7,6 +7,7 @@
 Changes
 GH/08.06.94 - Creation
 GH/20.07.95 - Change call of function c_luinv
+LD/24.12.26 - Use mat_inverse (file matlu.c) for real and complex matrices
 
 *********************************************************************/
 
@@ -20,7 +21,7 @@ GH/20.07.95 - Change call of function c_luinv
 mat matinv( mat A_1, mat A)
 
 /*********************************************************************
-  Invert a matrix by LU decomposition (real or complex).
+  Invert a matrix by LU decomposition (real or complex, file matlu.c).
 
   parameters:
   A_1- input: pointer to the inverse matrix.
@@ -32,8 +33,8 @@ mat matinv( mat A_1, mat A)
 *********************************************************************/
 
 {
-int i, d, n;
-int *indx;
+int n, ok;
+real *im;                 /* imaginary parts of a real matrix and its inverse */
 
 mat Alu;
 
@@ -98,99 +99,29 @@ mat Alu;
   NON-DIAGONAL MATRIX
 *********************************************************************/
 
- indx = (int *)calloc( (n+1), sizeof(int));
-
- switch(Alu->num_type)
+ if(Alu->num_type == NUM_COMPLEX)
+   ok = mat_inverse(A_1->rel + 1, A_1->iel + 1, Alu->rel + 1, Alu->iel + 1, n);
+ else
  {
-                    /*******************************
-                         Real matrix (NUM_REAL)
-                    *******************************/
-   case (NUM_REAL):
-   { 
-     if( (d = r_ludcmp(Alu->rel, indx, n)) == 0)
-     {
+   im = (real *)calloc( 2 * (size_t)n * n, sizeof(real) );
+   ok = (im != NULL) &&
+        mat_inverse(A_1->rel + 1, im, Alu->rel + 1, im + (size_t)n * n, n);
+   free(im);
+ }
+ matfree(Alu);
+
+ if( !ok )
+ {
 #ifdef ERROR
-       fprintf(STDERR,
-          " *** error (matinv): LU decomposition (r_ludcmp)\n");
+   fprintf(STDERR," *** error (matinv): singular matrix or allocation error\n");
 #endif
-       matfree(A_1);
-       matfree(Alu);
 #ifdef EXIT_ON_ERROR
-       leed_exit(1);      /* the callers use the result without a check */
+   leed_exit(1);      /* the callers use the result without a check */
 #else
-       return(NULL);
+   matfree(A_1);
+   return(NULL);
 #endif
-     }
-#ifdef CONTROL
-     fprintf(STDCTR, " (matinv) indx: ");
-     for (i=1; i<=n; i++) fprintf(STDCTR," %d", indx[i]);
-     fprintf(STDCTR,"\n");
-#endif
-
-     if( r_luinv (A_1->rel, Alu->rel, indx, n) == 0)
-     {
-#ifdef ERROR
-       fprintf(STDERR,
-          " *** error (matinv): LU backsubstitution r1 (r_luinv)\n");
-#endif
-       matfree(Alu);
-#ifdef EXIT_ON_ERROR
-       leed_exit(1);      /* the callers use the result without a check */
-#else
-       return(NULL);
-#endif
-     }
-     matfree(Alu);
-     break;
-   }  /* REAL */
-
-                    /*******************************
-                       Complex matrix (NUM_COMPLEX)
-                    *******************************/
-
-   case (NUM_COMPLEX):
-   {
-     if( (d = c_ludcmp(Alu->rel, Alu->iel, indx, n)) == 0)
-     {
-#ifdef ERROR
-       fprintf(STDERR,
-          " *** error (matinv): LU decomposition (r_ludcmp)\n");
-#endif
-       matfree(A_1);
-       matfree(Alu);
-#ifdef EXIT_ON_ERROR
-       leed_exit(1);      /* the callers use the result without a check */
-#else
-       return(NULL);
-#endif
-     }
-#ifdef CONTROL
-     fprintf(STDCTR, " (matinv) indx: ");
-     for (i=1; i<=n; i++) fprintf(STDCTR," %d", indx[i]);
-     fprintf(STDCTR,"\n");
-#endif
-
-
-     if( c_luinv (A_1->rel, A_1->iel, Alu->rel, Alu->iel, indx, n) == 0 )
-     {
-#ifdef ERROR
-       fprintf(STDERR,
-          " *** error (matinv): LU backsubstitution r1 (r_luinv)\n");
-#endif
-       matfree(Alu);
-#ifdef EXIT_ON_ERROR
-       leed_exit(1);      /* the callers use the result without a check */
-#else
-       return(NULL);
-#endif
-     }
-
-     matfree(Alu);
-     break;
-   }  /* COMPLEX */
-
- }   /* switch num_type */ 
- free(indx);
+ }
  return(A_1);
 }
 /********************************************************************/
