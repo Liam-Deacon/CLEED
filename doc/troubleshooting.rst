@@ -66,6 +66,10 @@ versions accepted.
 - "is not a grey image": convert the image to grey, without a colour table, 8 or 16 bit.
 - "do not give two basis vectors": choose reference spots which are not in one line, and not close
   to each other.
+- "cannot be ... at the same time": two files have the same name, for example the mask and the image
+  with the marked spots (:file:`ima.byte`). Give one of them another name.
+- "is larger than the image": a value of ``RANGE``, ``RANGE_MIN``, ``SCALE_A``, ``SCALE_B``, ``SCALE_MIN`` or
+  ``VERH`` in :file:`mkiv.var` is too large.
 
 All intensities of mkiv have a wrong factor
 ===========================================

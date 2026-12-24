@@ -8,16 +8,18 @@ int calca(float *kappa, float *en_old, float energy,
       Vector a[], float *range, float range_min, float rel_range, 
       Vector *scale, float scale_min, Vector rel_scale);
                
-int calcoi(int nspot, Spot spot[], float range, ImageMatrix *image);
+int calcoi(int nspot, Spot spot[], float range, ImageMatrix *image,
+           ImageMatrix *imask);
 
-short calcbase(int naux, Spot aux[], Vector a[],
+int calcbase(int naux, Spot aux[], Vector a[],
                float ratio, int distance, int trip_max, float cor);
                
 int calcspotpos(Vector a[], int ndom, Domain superl[], 
                 int spot_max, int *nspot, Spot spot[], 
                 int nexcl, Lindex excl[], ImageMatrix *imask, 
                 float router, float rinner, float *radius, 
-                float energy, float ratio, float k_10);   
+                float energy, float ratio, float k_10, Vector *scale,
+                float angle, float verh, float acci, float accb);
   
 int conv_tif2mat(tifvalues *tifval, ImageMatrix *mat_image);
 
@@ -33,7 +35,8 @@ int drawgrid(ImageMatrix *image, int write, char *fname);
 
 char *filename(char *name, size_t size, const char *ref_name, int n);
 
-int fimax4(int nspot, Spot spot[], int step, float range, ImageMatrix *image);
+int fimax4(int nspot, Spot spot[], int step, float range, ImageMatrix *image,
+           ImageMatrix *imask);
 
 int getdomain (const char *path, const char *buffer, struct domain *superlat);
 
@@ -57,10 +60,13 @@ void mkiv_error(const char *format, ...);
 int mkmask(ImageMatrix *mask, const ImageMatrix *image, const Coord *center,
            float router, float rinner);
 
-int out_tif(ImageMatrix *image, char *filename);
+/* text in the files with the marked spots, by which they are recognised */
+#define MARKED_IMAGE "CLEED mkiv: marked spots"
+int out_tif(ImageMatrix *image, char *filename, const char *software);
 
 int plot_indices(ImageMatrix *image, int nspot, struct spot * spot);
 
+#define PIXELS_MAX 100000000 /* max. number of pixels of an image */
 int readinp(int verb, char *inp_path, char *param_path, char *ref_name, 
             char *mask_name, int *nstart, int *nstop, int *n_step, 
             struct coord *cen, float *router, float *rinner, int *bg, 
@@ -84,12 +90,15 @@ int ref_inp(int *naux, struct spot *aux, int verb, const char *pos_path);
 int setcontrol(int nspot, Spot spot[], int ndesi, Lindex desi[], 
                int nref, Lindex ref[]);
 
+int spot_visible(float xx, float yy, ImageMatrix *imask, Vector *scale,
+                 float angle, float verh, float acci, float accb);
+
 int sign(ImageMatrix *image, unsigned char chr, int xx, int yy, unsigned short value);
                
 void sort_spots(struct spot spot[], int nspot);
 
 const char *timestamp();
 
-int writetif (tifvalues *tifimage, char *v_output);
+int writetif (tifvalues *tifimage, char *v_output, const char *software);
             
 #endif /* MKIV_FUNCS_H */

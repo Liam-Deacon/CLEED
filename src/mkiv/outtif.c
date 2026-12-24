@@ -22,7 +22,7 @@ Return value: 0, or 1 if the file cannot be written
 
 /**************************************************************************/
 
-int out_tif(ImageMatrix *mat_image, char *filename)
+int out_tif(ImageMatrix *mat_image, char *filename, const char *software)
 {
 
     tifvalues *tif_image;
@@ -40,7 +40,7 @@ int out_tif(ImageMatrix *mat_image, char *filename)
     conv_mat2tif(mat_image, tif_image);
 
     /* Write the 8 bit TIFF to a file */
-    failed = writetif(tif_image, filename);
+    failed = writetif(tif_image, filename, software);
 
     free(tif_image->buf);
     free(tif_image);

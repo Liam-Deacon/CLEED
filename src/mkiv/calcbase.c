@@ -9,7 +9,7 @@
 #include "mkiv.h"
 /***********************************************************************/
 
-short calcbase(int naux, struct spot aux[], struct vector a[],
+int calcbase(int naux, struct spot aux[], struct vector a[],
                float ratio, int distance, int trip_max, float cor)
 
 /************************************************************************ 
@@ -25,6 +25,7 @@ short calcbase(int naux, struct spot aux[], struct vector a[],
    a[0]          position of (0,0)-reflex
    ratio         ratio between screen radius and camera distance
    distance      minimum distance for spots used for recalibration
+   trip_max      not more than this number of triples is used
    cor           cor > 0 : used as recorrection factor
 		 cor < 0 : no recorrection, no input-origin
 		 cor = 0 : recorrection with spot.cos_th
@@ -74,7 +75,7 @@ short calcbase(int naux, struct spot aux[], struct vector a[],
 	   dind1[1] = aux[j].lind1 - aux[i].lind1;
 	   dind2[1] = aux[j].lind2 - aux[i].lind2;
 
-	   for (k=j+1; k<naux; k++)
+	   for (k=j+1; k<naux && ntrip<trip_max; k++)
 	   {
 	      dposh[2] = aux[k].xx - aux[i].xx;
 	      dposv[2] = aux[k].yy - aux[i].yy;

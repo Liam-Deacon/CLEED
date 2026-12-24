@@ -70,13 +70,42 @@ static void read_image(const ImageMatrix *mask, char *fname,
                    (unsigned)mask->rows, (unsigned)mask->cols);
 }
 
+/* true if the file is an image with marked spots from this program */
+static int is_marked_image(const char *name)
+{
+    char *software = NULL;
+    TIFFErrorHandler error = TIFFSetErrorHandler(NULL), warning = TIFFSetWarningHandler(NULL);
+    TIFF *file = file_exists(name) ? (TIFF *)TIFFOpen(name, "r") : NULL;
+    int marked = (file != NULL && TIFFGetField(file, TIFFTAG_SOFTWARE, &software) &&
+                  software != NULL && strcmp(software, MARKED_IMAGE) == 0);
+
+    if (file != NULL) TIFFClose(file);
+    TIFFSetErrorHandler(error);
+    TIFFSetWarningHandler(warning);
+    return marked;
+}
+
 /* Name of the file for the image with the marked spots: one file for all images
-   (the last one remains), or one for each image (save) */
+   (the last one remains), or one for each image (save). Another file with this
+   name is kept. */
 static void marked_image(char *name, size_t size, const char *image, int save)
 {
     if (snprintf(name, size, "%s", "ima.byte") >= (int)size ||
         (save && snprintf(name, size, "%s.byte", image) >= (int)size))
         mkiv_error("name of the image '%s' is too long", image);
+    use_file(name, "image with marked spots", 1);
+    if (!is_marked_image(name)) file_backup(name);
+}
+
+/* The areas around a spot must not be larger than the image */
+static void check_size(const ImageMatrix *image, float range, const struct vector *scale, float verh)
+{
+    double size = hypot((double)image->rows, (double)image->cols);
+
+    if (!(range <= size && verh * scale->xx <= size && verh * scale->yy <= size))
+        mkiv_error("the search area (radius %.0f) or the background (%.0f, %.0f) is larger than the image: "
+                   "see RANGE, RANGE_MIN, SCALE_A, SCALE_B, SCALE_MIN and VERH",
+                   range, verh * scale->xx, verh * scale->yy);
 }
 
 /**************************************************************************/
@@ -316,6 +345,15 @@ char *argv[];
         strcpy(fname_mkiv_pos, pos_arg);
     }
 
+/* Nothing is written if a file has two purposes; readinp adds the images and the mask */
+    use_file(fname_mkiv_inp, "input file", 0);
+    use_file(fname_mkiv_var, "variable file", 0);
+    use_file(fname_mkiv_pos, "position file", 0);
+    use_file(fname_mkiv_par, "list of parameters", 1);
+    use_file(fname_mkiv_dat, "file with the IV curves", 1);
+    use_file(fname_beam_raw, "file with the beam current", 1);
+    use_file(fname_beam_smo, "file with the smoothed beam current", 1);
+
 /* Some necessary inputs and inversion of superlattice matrix */
 
     screen = readinp(verb,
@@ -390,10 +428,17 @@ char *argv[];
     {
         if (maskname[0] == '\0') strcpy(maskname, "mask.byte");
         fprintf(stdout, "write mask to '%s'\n", maskname);
+        use_file(maskname, "mask", 1);
         file_backup(maskname);
-        if (out_tif(mat_mask, maskname)) mkiv_error("cannot write '%s'", maskname);
+        if (out_tif(mat_mask, maskname, NULL)) mkiv_error("cannot write '%s'", maskname);
     }
 
+/* all names of the images with marked spots, before the first one is written */
+    for (numb = nstart; save_intermediates && ((n_step > 0) ? (numb <= nstop) : (numb >= nstop));
+         numb += n_step) {
+        if (!file_exists(filename(fname2, STRSZ, fname, numb))) break;
+        marked_image(fname_mkiv_ima, FILENAME_MAX, fname2, 1);
+    }
     marked_image(fname_mkiv_ima, FILENAME_MAX, fname, save_intermediates);
 
 /* draw the mask or rinner, router and the center of the image and display */
@@ -446,6 +491,7 @@ char *argv[];
 
     calca(&kappa, &en_old, en_ref, a, 
           &range, 0., rel_range, &scale, 0., rel_scale);
+    check_size(mat_image, range, &scale, verh);
 
     fprintf(stdout,"orig: %.0f,%.0f ,", a[0].yy, a[0].xx);
     fprintf(stdout,"a1:%.0f,%.0f ,a2:%.0f,%.0f\n", 
@@ -455,14 +501,15 @@ char *argv[];
    indices, positions, k-value, cos_th */
     fprintf(stdout, "compute reciprocal lattice\n");
     calcspotpos(a, ndom, superl, spot_max, &nspot, spot, nexcl, excl,
-                mat_mask, router, 0., &radius, en_old, ratio, k_10);
+                mat_mask, router, 0., &radius, en_old, ratio, k_10,
+                &scale, angle, verh, acci, accb);
     fprintf(stdout, "New lattice - sin: %6.4f, radius:%7.1f, \n",
             k_10*H2M/sqrt(en_old), radius);
     fprintf(stderr, "spots: %d\n", nspot);
 
 /* Set the spot.control bits according to the lists desi,ref */
      fprintf(stderr, "set control according to desi,ref \n");
-     QQ setcontrol(nspot, spot, ndesi,desi, nref, ref); 
+     setcontrol(nspot, spot, ndesi,desi, nref, ref);
 
 /* Mark measurable reflexes */
     fprintf(stderr,"draw circles around spots\n");
@@ -514,7 +561,7 @@ char *argv[];
         /* Read image and convert tifvalues to ImageMatrix */
 
         filename(fname2, STRSZ, fname, numb);
-        marked_image(fname_mkiv_ima, FILENAME_MAX, fname2, save_intermediates);
+        if (save_intermediates) snprintf(fname_mkiv_ima, FILENAME_MAX, "%s.byte", fname2);
         fprintf(stderr, "read data from file \"%s\" and convert \n", 
                 fname2);
 
@@ -526,6 +573,7 @@ char *argv[];
         /* Compute contraction of new basic vectors, range and scale */
         calca(&kappa, &en_old, energy, a, 
               &range, range_min, rel_range, &scale, scale_min, rel_scale);
+        check_size(mat_image, range, &scale, verh);
 
         printf("\n\n");
         QQ printf("#####################################################\n");
@@ -542,12 +590,14 @@ char *argv[];
         /* Compute new reciprocal lattice */
         calcspotpos(a, ndom, superl, spot_max, &nspot, spot, nexcl, excl,
                     mat_mask, router+range, rinner-range,
-                    &radius, energy, ratio, k_10);
+                    &radius, energy, ratio, k_10,
+                    &scale, angle, verh, acci, accb);
         QQ printf("New lattice : sin: %6.4f, radius:%7.1f, \n",
                   k_10*H2M/sqrt(energy), radius);
 
-        /* Sort the table in increasing order of k_par */
-        QQ sort_spots(spot, nspot);
+        /* Sort the table in increasing order of k_par: the first spots are used
+           for the new basis if there are more than TRIP_MAX triples */
+        sort_spots(spot, nspot);
 
         /* Set the spot.control bits according to the lists desi,ref */
         setcontrol(nspot, spot, ndesi, desi, nref, ref);
@@ -567,13 +617,15 @@ char *argv[];
         VPRINT("find maximum \n");
         fimax4(nspot, spot,       /* number and list of measurable spots */
                step,              /* step size for max search */
-               range, mat_image); /* range for max search, LEED image */
+               range,             /* range for max search */
+               mat_image, mat_mask); /* LEED image, mask */
 
         /* Find the exact positions 
            (i.e. center of gravity method) of all wanted spots*/
         VPRINT("calculate center of intensity \n");
         calcoi(nspot, spot,       /* number and list of measurable spots */
-               range, mat_image); /* range for cog search, LEED image */
+               range,             /* range for cog search */
+               mat_image, mat_mask); /* LEED image, mask */
 
         /* Compute total intensity of the reflexes */
         VPRINT("get intensities of spots \n");
@@ -600,8 +652,8 @@ char *argv[];
         }
 
         /* Second run for spots with bad s/n : use range/sec_range, step=1 */
-        fimax4(nspot, spot, 1,range/sec_range, mat_image);
-        calcoi(nspot, spot, range, mat_image);
+        fimax4(nspot, spot, 1,range/sec_range, mat_image, mat_mask);
+        calcoi(nspot, spot, range, mat_image, mat_mask);
         get_int(nspot, spot, mat_image, mat_mask, &scale, angle,
                 use_cur, bg-1, s2n_bad, verb, verh,acci,accb);
 

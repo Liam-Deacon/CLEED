@@ -120,6 +120,53 @@ int file_backup(const char *filepath)
     return 0;
 }
 
+/* true if both names are the same file. Devices, such as /dev/null, can be used twice. */
+static int same_file(const char *a, const char *b)
+{
+    struct stat file_a, file_b;
+    int exists = (stat(a, &file_a) == 0);
+
+    if (exists && (file_a.st_mode & S_IFMT) != S_IFREG) return 0;
+#ifdef _WIN32
+    {
+        char full_a[_MAX_PATH], full_b[_MAX_PATH];
+        return _stricmp(a, "NUL") != 0 &&
+               _fullpath(full_a, a, _MAX_PATH) != NULL && _fullpath(full_b, b, _MAX_PATH) != NULL &&
+               _stricmp(full_a, full_b) == 0;
+    }
+#else
+    while (strncmp(a, "./", 2) == 0) a += 2;
+    while (strncmp(b, "./", 2) == 0) b += 2;
+    if (strcmp(a, b) == 0) return 1;
+    return exists && stat(b, &file_b) == 0 &&
+           file_a.st_dev == file_b.st_dev && file_a.st_ino == file_b.st_ino;
+#endif
+}
+
+/* Call this for each file before the program writes anything. The program stops if a file has two
+   different purposes and one of them is output: it would destroy the input or another result. */
+void use_file(const char *path, const char *purpose, int output)
+{
+    static struct { char *path; const char *purpose; int output; } *files = NULL;
+    static size_t n_files = 0;
+    size_t i;
+
+    for (i = 0; i < n_files; i++) {
+        if (strcmp(files[i].purpose, purpose) == 0) {
+            if (files[i].output == output && strcmp(files[i].path, path) == 0) return;
+        }
+        else if ((output || files[i].output) && same_file(files[i].path, path))
+            mkiv_error("'%s' cannot be the %s and the %s at the same time", path, files[i].purpose, purpose);
+    }
+
+    if (n_files % 64 == 0) files = realloc(files, (n_files + 64) * sizeof(*files));
+    if (files == NULL || (files[n_files].path = (char *)malloc(strlen(path) + 1)) == NULL)
+        mkiv_error("no memory for the names of the files");
+    strcpy(files[n_files].path, path);
+    files[n_files].purpose = purpose;
+    files[n_files++].output = output;
+}
+
 /* get the content of the file (like 'cat' command) */
 char* file_content(const char* filename)
 {

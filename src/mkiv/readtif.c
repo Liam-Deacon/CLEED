@@ -120,6 +120,10 @@ int readtif (tifvalues *tifimage, char *v_input)
   if (imagelength < 1 || scanlinesize != (long)tifimage->imagewidth * tifimage->bitspersample / 8)
     mkiv_error("wrong size of the image '%s'", v_input);
 
+  if ((double)imagelength * tifimage->imagewidth > PIXELS_MAX)
+    mkiv_error("the image '%s' is too large or damaged: %lu x %ld pixels", v_input,
+               tifimage->imagewidth, imagelength);
+
   tifimage->buf = (char *)malloc(imagelength * scanlinesize);
   if(tifimage->buf == NULL) 
   {

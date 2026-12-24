@@ -151,7 +151,7 @@ The mask of option -M, if no other name is given.
 The reference spots which were typed in, for the next run.
 .RE
 .PP
-Old files with IV curves, beam currents, spots and masks are kept with the ending .bak_<date>_<time>.
+Old files with IV curves, beam currents, spots, masks and lists of parameters are kept with the ending .bak_<date>_<time>. Marked images are overwritten if this program has written them. It is an error if an output file has the name of an input file or of another output file.
 
 .SH NOTES
 
@@ -218,7 +218,7 @@ The parallel (to surface) length of the (1,0)\-vector in k\-space.
 .RE
 .IP NDOM
 .RS
-Number of superstructure domains, the same as the number of lines with DOMAIN.
+Number of superstructure domains. The same number of lines with DOMAIN is necessary, more lines are ignored with a warning.
 .RE
 .IP DOMAIN
 .RS
@@ -254,7 +254,7 @@ The ratio of the axes of the underground\-area to the integration\-area. VERH=1.
 .IP ACCI
 .IP ACCB
 .RS
-The minimum percentage of the integration and background area compared to the complete disk area that must be within masked area so that the intensity value is stored. A percentage < 1.0 allows an overlap of integration areas with screen\-boundaries.
+The part of the integration area (ACCI) and of the background area (ACCB) that must be on the visible screen of the mask so that the intensity value is stored. Each area has its own limit, both conditions must be true. Otherwise the value is \-999. A value < 1.0 allows an overlap with the boundaries of the screen or with a hole of the mask.
 .RE
 .IP DISTANCE
 .RS
@@ -270,7 +270,7 @@ The routine fimax4 normally carries out the matrix\-weighted summation for every
 .RE
 .IP TRIP_MAX
 .RS
-Gives the maximum of triples for basis recalculation. The routine 'calcbase' stops when the number of triples is exceeded.
+Gives the maximum of triples for basis recalculation. If there are more, the others are not used.
 .RE
 .IP SCALE_MIN
 .RS
@@ -286,11 +286,11 @@ A minimum threshold for the reference reflections (spots) used for basis recalcu
 .RE
 .IP S2N_GOOD
 .RS
-Spots with lower signal\-to\-noise ratio are treated in the second run with smaller range.
+Spots with lower signal\-to\-noise ratio are treated in the second run with smaller range. Exception: a spot which was found nearer to its calculated position than RANGE / SEC_RANGE. The ratio is the difference of the mean values of the integration area and the background area, divided by the standard deviation of the pixels in the background area.
 .RE
 .IP S2N_BAD
 .RS
-Serves to call spots 'bad', no other consequences.
+Spots with a lower ratio in the second run are called 'bad' in the output on the screen, no other consequences.
 .RE
 .IP REF_MIN
 .RS
@@ -327,7 +327,9 @@ A list of reference spot positions from the reference image are used to calculat
 
 .SH IV DATA FILE (OUTPUT)
 
-This is a matrix of the energy (first column) and each spot reflection stated in the list of Miller indices within the *.inp file. The first two rows provide h and k for that column, respectively.
+This is a matrix of the energy (first column) and each spot reflection stated in the list of Miller indices within the *.inp file. The first two rows provide h and k for that column, respectively. The third row contains only the word 'nenergy'. Then follows one row for each image. Spots which could not be measured have the value \-999.
+.PP
+The intensity is the sum of the visible pixels in the integration area, minus their number times the mean value of the visible pixels in the background area, divided by the beam current. A curved background, or a sloping one which is partly covered, gives a systematic error.
 
 .\" Document here situations in which the program can be used, if there are uses that are not obvious.
 .SH EXAMPLES

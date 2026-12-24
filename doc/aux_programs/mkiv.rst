@@ -191,8 +191,13 @@ Output files
 :file:`mkiv.pos`
   The spots which were typed in, for the next run.
 
-Old files with I(V) data (also those of ``-o``), beam currents, spots and masks are kept with the
-ending :file:`.bak_<date>_<time>`. The lists of parameters and the marked images are overwritten.
+Old files with I(V) data (also those of ``-o``), beam currents, spots, masks and the lists of parameters
+are kept with the ending :file:`.bak_<date>_<time>`. Marked images are overwritten if this program has
+written them. Another file with the same name is kept with this ending.
+
+A file cannot have two purposes. The program stops with an error before it writes anything if an output
+file has the name of an input file, of an image, of the mask or of another output file. An example is a
+mask with the name :file:`ima.byte`.
 
 .. _mkiv_input_file:
 
@@ -204,7 +209,7 @@ by blanks. Text behind the value is ignored. Rules:
 - Capital and small letters are the same. Only the first seven characters of a name are
   compared.
 - Empty lines and lines which start with a punctuation mark (``#``, ``>``, ``*``, ...) are
-  comments. A line which starts with ``.`` ends the input.
+  comments. Blanks in front of the mark are allowed. A line which starts with ``.`` ends the input.
 - An unknown name, or a value which is not a number, stops the program with an error.
 
 .. list-table::
@@ -248,9 +253,10 @@ by blanks. Text behind the value is ignored. Rules:
      - Step from image to image. It may be negative when calculating from high to low energies. It is
        an error if it is 0 or has the wrong sign.
    * - ``H_CENTER``, ``V_CENTER``
-     - integer, pixels
+     - number, pixels
      - 250, 250
-     - Horizontal and vertical position of the centre of the LEED screen.
+     - Horizontal and vertical position of the centre of the LEED screen. It is rounded to a whole
+       pixel.
    * - ``ROUTER``, ``RINNER``
      - number, pixels
      - 230, 0
@@ -275,8 +281,8 @@ by blanks. Text behind the value is ignored. Rules:
    * - ``NDOM``
      - integer
      - 0
-     - Number of superstructure domains, at most 20. It must be the number of the lines with
-       ``DOMAIN``.
+     - Number of superstructure domains, at most 20. The same number of lines with ``DOMAIN`` is
+       necessary. If there are more, the last ones are ignored, with a warning.
    * - ``DOMAIN``
      - four numbers
      - none
@@ -399,8 +405,10 @@ The meaning of the parameters is:
 
 ``ACCB``
   The part of the integration area (``ACCI``) and of the background area (``ACCB``) which must be
-  on the visible screen of the mask, so that the intensity is stored. A value less than 1.0
-  allows an overlap of the areas with the edge of the screen.
+  on the visible screen of the mask, so that the intensity is stored. Each area has its own limit,
+  and both conditions must be true. Otherwise the intensity is -999. A value less than 1.0
+  allows an overlap of the areas with the edge of the screen or with a hole of the mask, also if the
+  hole is in the centre of the spot.
 
 ``DISTANCE``
   Minimum distance between two  spots  that  are  used  for  basis
@@ -423,8 +431,7 @@ The meaning of the parameters is:
   ratios.
 
 ``TRIP_MAX``
-  Gives  the  maximum of triples for basis recalculation. The rou-
-  tine :code:`calcbase` stops when the number of triples is exceeded.
+  Gives the maximum of triples for basis recalculation. If there are more, the others are not used.
 
 ``SCALE_MIN``
   This is a minimum value for the energy-dependent integration
@@ -441,10 +448,13 @@ The meaning of the parameters is:
 
 ``S2N_GOOD``
   Spots with lower signal-to-noise ratio are treated in the second
-  run with smaller range.
+  run with smaller range. Exception: a spot which was found nearer to its calculated position than
+  ``RANGE`` / ``SEC_RANGE`` keeps the result of the first run, whatever its ratio is. See
+  :ref:`mkiv_intensity` for the definition of the ratio.
 
 ``S2N_BAD``
-  Serves to call spots 'bad', no other consequences.
+  Spots with a lower ratio in the second run are called 'bad' in the output on the screen. This has no
+  other consequences.
 
 ``REF_MIN``
   A minimum number of reference spots to be taken into account. If
@@ -490,6 +500,63 @@ The meaning of the parameters is:
   recalculating the basis with the found spot positions at the end
   of each energy loop.
 
+The search area and the background area must not be larger than the image. Otherwise the program stops
+with an error.
+
+.. _mkiv_intensity:
+
+Position and intensity of a spot
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1. The position is calculated from the basis. A spot whose integration area is not on the visible screen
+   gets the value -999, see ``ACCI`` and ``ACCB``.
+2. The brightest place in the search area is found with a weighted sum of 7 x 7 pixels. Covered
+   pixels are left out. At least half of the weight must be visible.
+3. The centre of mass of a square around this place is the position of the spot. It is not a whole
+   number of pixels. A pixel is left out if it, or the pixel opposite to it, is covered. The background is a part of the
+   centre of mass. Therefore a high background moves the position towards the brightest pixel, and
+   a sloping one moves it to the brighter side.
+4. The integration area is the ellipse with the half axes ``SCALE_A`` and ``SCALE_B`` around the
+   position. The background area is the ring between it and the ellipse which is ``VERH`` times
+   larger. A pixel belongs to the area in which its centre is.
+
+The intensity is
+
+.. math::
+
+   I = \frac{1}{i_0} \left( \sum_{\mathrm{spot}} p - n_{\mathrm{spot}} \,
+   \overline{p}_{\mathrm{ring}} \right)
+
+:math:`p` are the values of the visible pixels, all with the same weight.
+:math:`n_{\mathrm{spot}}` is the number of the visible pixels in the integration area,
+:math:`\overline{p}_{\mathrm{ring}}` the mean value of the visible pixels in the ring, and
+:math:`i_0` the beam current. With ``BACKGROUND`` 3 the second term is left out.
+
+- Nothing is added for covered pixels. A spot which is partly covered is therefore too weak.
+- The ring gives the correct background if it is flat or has a constant slope. A curved background, or a slope and
+  a ring which is covered on one side, give a systematic error.
+- The intensity is negative if the ring is brighter than the spot.
+
+Without ``-q`` the program prints one line for each spot in each run, for example::
+
+   ( 1.00, 0.00)  299|199  i:126.789  su: 0.656  sn: 9.65  n: 284  snn:162.6  d: 0.8
+
+The indices and the position (horizontal and vertical) are at the beginning. Then follow:
+
+- ``i``: the intensity.
+- ``su``: signal to background, the net sum divided by the background in the integration area.
+- ``sn``: signal to noise. This is the difference of the mean values of spot and ring, divided by the standard
+  deviation of the pixels in the ring. ``S2N_GOOD``, ``S2N_BAD`` and ``S2N_REF`` are compared
+  with this ratio. If all pixels of the ring have the same value, it is 1000 for a spot and 0 if
+  there is none.
+- ``n``: number of the pixels in the ring.
+- ``snn``: ``sn`` times the square root of ``n``. This is the difference in units of the error of the mean
+  background.
+- ``d``: distance of the found position from the calculated one in pixels.
+
+A brighter neighbour in the search area is taken instead of the spot. The program does not notice this.
+A large value of ``d``, or the same position for two spots, is a sign of it. The marked images show it
+too. Use a smaller value of ``RANGE`` or ``RANGE_MIN`` then.
+
 .. _mkiv_position_file:
 
 Position file (input)
@@ -509,7 +576,8 @@ IV data file (output)
 ^^^^^^^^^^^^^^^^^^^^^
 This is a matrix of the energy (first column, in eV) and the intensity of each spot
 stated in the list of Miller indices within the :file:`*.inp` file.
-The first two rows provide h and k for that column, respectively. Spots which could not be
+The first two rows provide h and k for that column, respectively. The third row contains only the
+word ``nenergy``. Then follows one row for each image. Spots which could not be
 measured have the value -999. One curve for :ref:`crfac` is made from the first column and
 one of the others, for example with
 ``awk 'NR>3 && $2>-900 {print $1,$2}' mkiv.ivdat > spot1.dat``.
@@ -611,6 +679,12 @@ between the integration area and ``VERH`` times this area, but only four parts o
 corners of a square. If the background is not even, the intensities and the signal to noise
 ratios are different now. Spots which are only some pixels away from the left or right edge of the
 image also took pixels from the other edge.
+
+The integration area is now around the position which was found, not around the next whole pixel to the
+left of and above it. In a comparison with 13000 calculated spots (half axes from 3 to 8 pixels) the mean error of
+the intensities was 2.6 % instead of 4.9 %, and the largest one 26 % instead of 50 %. Covered pixels
+have no influence on the position any more. ``-q`` does not change the results: before, other
+spots could be used for the new basis.
 
 .. _mkiv_references:
 
