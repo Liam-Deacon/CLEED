@@ -11,10 +11,15 @@ A program cannot change the variables of the shell which starts it. Therefore th
 
     source <folder of CLEED>/bin/set_env.sh            # bash, zsh
 
-Put this line into the start file of your shell if the variables shall be there in each new window. In a script of
-your own, and in shells without ``source``, use this instead::
+Put this line into the start file of your shell if the variables shall be there in each new window. It prints nothing
+if all is well, because ``scp``, ``sftp`` and ``rsync`` fail if a start file prints something. The option ``--verbose``
+shows the variables, and ``--check`` shows the programs.
 
-    eval "$(<folder of CLEED>/bin/set_env.sh)"         # sh, bash, zsh
+In a script of your own, and in other shells (dash, ksh), use this instead::
+
+    eval "$(<folder of CLEED>/bin/set_env.sh)"         # sh, dash, ksh, bash, zsh
+
+There ``. set_env.sh`` only prints a message.
 
 The other scripts are:
 
@@ -28,7 +33,8 @@ The other scripts are:
      - The same options as :file:`set_env.sh`, and INI files (``-i``, ``-o``). Needs Python 3. It also prints the
        commands for the shell: ``eval "$(set_env.py)"``.
    * - :file:`set_env_csym.sh`, :file:`set_env_aoi.sh`, :file:`set_env_aoi_csym.sh`
-     - Short forms of ``set_env.sh --ext sym``, ``--ext aoi`` and ``--ext aoi sym``.
+     - Short forms of ``set_env.sh --ext sym``, ``--ext aoi`` and ``--ext aoi sym``. They are used in the same way,
+       and take the same options.
    * - :file:`set_env.csh`
      - For csh and tcsh: ``source $CLEED_HOME/bin/set_env.csh``. No options. Set :envvar:`CLEED_HOME` before, the
        default is :file:`~/CLEED`.
@@ -44,9 +50,9 @@ Syntax
     set_env.sh [-h] [-c] [-x <ext> [<ext> ...]] [-e <env> [<env> ...]]
                [--aoi-leed <AOI_LEED>] [--aoi-rfac <AOI_RFAC>] [--leed <LEED>]
                [--search <SEARCH>] [--sym <LEED_SYM>] [--rfac <RFAC>]
-               [--phsh <PHSH>] [-V]
+               [--phsh <PHSH>] [-v] [-V]
 
-:file:`set_env.py` has the same options, and ``[-i <INI_FILE>] [-o <INI_FILE>] [-v]``.
+:file:`set_env.py` has the same options, and ``[-i <INI_FILE>] [-o <INI_FILE>]``.
 
 The values are found in this way:
 
@@ -97,14 +103,16 @@ Options
 
 :code:`--env <env> [<env> ...]`
 
-  Set custom environment values of the form: "<var>:<value>".
+  Set custom environment values of the form: "<var>:<value>". A ``~`` at the start of the value is the home folder.
+  :file:`set_env.py` also replaces variables like ``$HOME`` or ``%APPDATA%`` in the value.
 
 :code:`-i <INI_FILE>`
 
 :code:`--input <INI_FILE>`
 
   Load custom environment from the section ``[ENVIRONMENT]`` of :code:`<INI_FILE>`. Only
-  :file:`set_env.py`. The options for programs and extensions have priority.
+  :file:`set_env.py`. The options for programs and extensions have priority. In :envvar:`CLEED_HOME` and
+  :envvar:`CLEED_PHASE`, ``~`` and variables are replaced if there is no folder with exactly this name.
 
 :code:`-o <INI_FILE>`
 
@@ -112,7 +120,9 @@ Options
 
   Save custom environment to :code:`<INI_FILE>` [default: "cleed.ini"].
 
-  Only :file:`set_env.py`. Note that :code:`<INI_FILE>` is always written.
+  Only :file:`set_env.py`. Note that :code:`<INI_FILE>` is always written. If this is not possible, the script prints
+  a message, and the commands for the shell all the same. The exit status is then 1 with the option ``-o``, and 0
+  without it.
 
 :code:`--aoi-leed <AOI_LEED>`
 
@@ -146,7 +156,7 @@ Options
 
 :code:`--verbose`
 
-  Set verbose output. Only :file:`set_env.py`.
+  Show the commands for the shell on the standard error, too.
 
 :code:`-V`
 
@@ -198,8 +208,8 @@ with the updated value.
 
 Notes
 -----
-In bash, ``source set_env.sh`` without options within a script of your own gets the arguments of that script. This
-is a rule of bash. Use the form with ``eval`` there.
+In bash, ``source set_env.sh`` without options within a script of your own gets the arguments of that script, and so do
+the short forms. This is a rule of bash. Use the form with ``eval`` there.
 
 The folder :file:`src/scripts` of the source also contains :file:`set_env.pyx`, :file:`set_env.c` and
 :file:`set_env2exe.py`. These are for an old version with Python 2 (``-DBUILD_SET_ENV=ON``), which does not compile

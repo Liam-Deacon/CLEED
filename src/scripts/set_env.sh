@@ -37,20 +37,42 @@
 #     source <folder of CLEED>/bin/set_env.sh             (bash, zsh)
 #     eval "$(<folder of CLEED>/bin/set_env.sh)"          (sh, and in scripts)
 #
-# The option --help shows the options. Only commands for the shell go to the standard
-# output, all messages go to the standard error.
+# The option --help shows the options. The program prints commands for the shell on the
+# standard output, and all messages on the standard error. With "source" nothing goes to
+# the standard output: a start file of the shell must not print there (scp, rsync).
 
-# With "source": start this file as a program, and run the commands which it prints.
-if [ -n "${ZSH_VERSION:-}" ] || [ "${BASH_SOURCE:-$0}" != "$0" ]; then
-    if _cleed_commands="$(sh "${BASH_SOURCE:-$0}" "$@")"; then
-        eval "$_cleed_commands"
-        [ -z "$_cleed_commands" ] || printf '%s\n' "$_cleed_commands"
-        unset _cleed_commands
-        return 0
-    fi
-    unset _cleed_commands
-    return 1
+# ----- the same lines in set_env.sh and in its short forms -----
+# Is this file read by the shell of the user ("source"), or is it started as a program?
+_cleed_file=${BASH_SOURCE:-$0}
+_cleed_source=""
+if [ -n "${ZSH_VERSION:-}" ]; then
+    eval '_cleed_file=${(%):-%x}'
+    case ${ZSH_EVAL_CONTEXT:-file} in
+        *file*) _cleed_source=yes ;;
+    esac
+elif [ -n "${BASH_VERSION:-}" ]; then
+    ! (return 0 2>/dev/null) || _cleed_source=yes
+else
+    # other shells do not know the name of the file which they read
+    [ -f "$0" ] || _cleed_file="$(command -v "$0" 2>/dev/null)"
+    grep -q '_cleed_source=no' "$_cleed_file" 2>/dev/null || _cleed_source=no
 fi
+case $_cleed_source in
+    yes)
+        # start this file as a program, and run the commands which it prints
+        if _cleed_commands="$(sh "$_cleed_file" "$@")"; then
+            eval "$_cleed_commands"
+            unset _cleed_file _cleed_source _cleed_commands
+            return 0
+        fi
+        unset _cleed_file _cleed_source _cleed_commands
+        return 1 ;;
+    no)
+        unset _cleed_file _cleed_source
+        echo 'set_env: only bash and zsh can read this file. Use: eval "$(<folder of CLEED>/bin/<this file>)"' >&2
+        return 1 ;;
+esac
+# ----- end of the same lines -----
 
 __date__='2014-05-09'
 __contact__='https://github.com/Liam-Deacon/CLEED/issues'
@@ -70,7 +92,7 @@ and fixes to: $__contact__
 usage: source set_env.sh [-h] [-c] [-x <ext> [<ext> ...]] [-e <env> [<env> ...]]
                   [--leed <LEED>] [--sym <LEED_SYM>] [--rfac <RFAC>]
                   [--aoi-leed <AOI_LEED>] [--aoi-rfac <AOI_RFAC>]
-                  [--search <SEARCH>] [--phsh <PHSH>] [-V]
+                  [--search <SEARCH>] [--phsh <PHSH>] [-v] [-V]
 
 Sets CLEED_HOME, CLEED_PHASE, CSEARCH_LEED and CSEARCH_RFAC. Programs are looked for
 in the order: option > PATH > CLEED_HOME/bin.
@@ -88,6 +110,7 @@ in the order: option > PATH > CLEED_HOME/bin.
   --aoi-rfac <AOI_RFAC> R factor program for several angles (default: caoi_rfac)
   --search <SEARCH>     search program, only for --check (default: csearch)
   --phsh <PHSH>         program for phase shifts (default: phsh.py)
+  -v, --verbose         show the commands for the shell on the standard error, too
   -V, --version         show the version
 "
 
@@ -102,18 +125,29 @@ find_program()
 {
     case $1 in
         */*)
-            found="$(cd "$(dirname "$1")" 2>/dev/null && pwd)/$(basename "$1")" ;;
+            found=$1 ;;
         *)
             found="$(command -v "$1")"
             case $found in
-                /*) ;;
+                */*) ;;
                 *) found="$CLEED_HOME/bin/$1" ;;
             esac ;;
     esac
+    # (PATH may contain relative folders, too)
+    folder="$(cd "$(dirname "$found")" 2>/dev/null && pwd)" || folder=/dev/null
+    found="$folder/$(basename "$found")"
     if [ ! -f "$found" ] || [ ! -x "$found" ]; then
         fail "the program '$1' is neither in PATH nor in '$CLEED_HOME/bin'"
     fi
     printf '%s\n' "$found"
+}
+
+# The values are in variables with the prefix _cleed_env_ until they are printed. Otherwise
+# --env could change variables of this script, or PATH.
+set_value()
+{
+    eval "_cleed_env_$1=\$2"
+    names="$names $1"
 }
 
 # sets the variable $1 to the program $2, if there is no value from the command line
@@ -123,8 +157,7 @@ set_program()
         *" $1 "*) return ;;
     esac
     found="$(find_program "$2")" || exit 1
-    export "$1=$found"
-    names="$names $1"
+    set_value "$1" "$found"
 }
 
 CDPATH=""                   # otherwise "cd" prints a text
@@ -138,6 +171,7 @@ phsh=phsh.py
 extensions=""
 names=""
 check=0
+verbose=0
 
 while [ $# -gt 0 ]; do
     option=$1
@@ -151,6 +185,9 @@ while [ $# -gt 0 ]; do
             exit 0 ;;
         -c | --check)
             check=1
+            continue ;;
+        -v | --verbose)
+            verbose=1
             continue ;;
         -x | --ext | -e | --env | --leed | --sym | --rfac | --aoi-leed | --aoi-rfac | --search | --phsh) ;;
         *)
@@ -186,8 +223,7 @@ while [ $# -gt 0 ]; do
                 case $value in
                     "~" | "~/"*) value="$HOME${value#"~"}" ;;
                 esac
-                export "$name=$value"
-                names="$names $name"
+                set_value "$name" "$value"
                 shift
             done
             continue ;;
@@ -203,8 +239,9 @@ while [ $# -gt 0 ]; do
 done
 
 # folders: this file is in the folder "bin" of CLEED, perhaps with a link to it
-if [ -z "${CLEED_HOME:-}" ]; then
-    file=$0
+CLEED_HOME="${_cleed_env_CLEED_HOME:-${CLEED_HOME:-}}"
+if [ -z "$CLEED_HOME" ]; then
+    file=$_cleed_file
     while [ -L "$file" ]; do
         link="$(readlink "$file")"
         case $link in
@@ -216,10 +253,14 @@ if [ -z "${CLEED_HOME:-}" ]; then
 fi
 folder="$(cd "$CLEED_HOME" 2>/dev/null && pwd)" || fail "CLEED_HOME: there is no folder '$CLEED_HOME'"
 CLEED_HOME=$folder
-CLEED_PHASE="${CLEED_PHASE:-$CLEED_HOME/phase}"
+CLEED_PHASE="${_cleed_env_CLEED_PHASE:-${CLEED_PHASE:-$CLEED_HOME/phase}}"
 folder="$(cd "$CLEED_PHASE" 2>/dev/null && pwd)" || fail "CLEED_PHASE: there is no folder '$CLEED_PHASE'"
 CLEED_PHASE=$folder
-names="CLEED_HOME CLEED_PHASE $names"
+custom=$names
+names=""
+set_value CLEED_HOME "$CLEED_HOME"
+set_value CLEED_PHASE "$CLEED_PHASE"
+names="$names $custom"
 
 # programs, in the order in which they start each other
 steps="CSEARCH_LEED"
@@ -254,7 +295,7 @@ if [ $check = 1 ]; then
     found="$(find_program "$search")" || exit 1
     echo "search: $found" >&2
     for name in $steps; do
-        eval "value=\$$name"
+        eval "value=\$_cleed_env_$name"
         found="$(find_program "$value")" || fail "$name is not correct"
         echo "$name: $found" >&2
     done
@@ -266,9 +307,11 @@ for name in $names; do
         *" $name "*) continue ;;
     esac
     printed="$printed$name "
-    eval "value=\$$name"
-    printf "export %s='%s'\n" "$name" "$(printf '%s' "$value" | sed "s/'/'\\\\''/g")"
+    eval "value=\$_cleed_env_$name"
+    command="export $name='$(printf '%s' "$value" | sed "s/'/'\\\\''/g")'"
+    printf '%s\n' "$command"
+    [ $verbose = 0 ] || printf '%s\n' "$command" >&2
 done
 if [ -t 1 ]; then
-    echo "set_env.sh: nothing is set, see --help. Use: source $0" >&2
+    echo "set_env.sh: nothing is set, these are only the commands. See --help" >&2
 fi

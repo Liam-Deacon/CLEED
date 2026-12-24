@@ -18,8 +18,11 @@ the shell must read the script itself (bash, zsh):
 .PP
 .B source <folder of CLEED>/bin/set_env.sh
 .PP
+This prints nothing if all is well, because scp, sftp and rsync fail if a start file of 
+the shell prints something.
+.PP
 Both set_env.sh and set_env.py print the commands for the shell. So this is also possible, 
-in every shell like sh:
+in every shell like sh (dash and ksh need it):
 .PP
 .B eval \(dq$(<folder of CLEED>/bin/set_env.sh)\(dq
 .PP
@@ -32,11 +35,11 @@ option is wrong, the exit status is not 0 and no variable is changed.
 [-h] [-c] [-x <ext> [<ext> ...]] [-e <env> [<env> ...]]
 [--aoi-leed <AOI_LEED>] [--aoi-rfac <AOI_RFAC>]
 [--leed <LEED>] [--search <SEARCH>] [--sym <LEED_SYM>]
-[--rfac <RFAC>] [--phsh <PHSH>] [-V]
+[--rfac <RFAC>] [--phsh <PHSH>] [-v] [-V]
 .PP
 .B set_env.py 
 has the same options and
-[-i <INI_FILE>] [-o <INI_FILE>] [-v]
+[-i <INI_FILE>] [-o <INI_FILE>]
 
 .SH OPTIONS
 
@@ -78,6 +81,8 @@ load custom environment from the section [ENVIRONMENT] of <INI_FILE>. Only set_e
 .I <INI_FILE>
 .RS
 save custom environment to <INI_FILE> [default: "cleed.ini"]. Only set_env.py. Note <INI_FILE> is always written.
+If this is not possible, there is a message, and the commands for the shell are printed all the same. The exit status 
+is then 1 with this option, and 0 without it.
 .RE
 .IP --aoi-leed
 .I <AOI_LEED>
@@ -117,7 +122,7 @@ path to phase shifts program [default: "phsh.py"].
 .IP -v
 .IP --verbose
 .RS
-print verbose output. Only set_env.py.
+show the commands for the shell on the standard error, too.
 .RE
 .IP -V
 .IP --version
@@ -151,14 +156,14 @@ and
 environment variables.
 .RE
 .PP
-.B source set_env.sh --env "CLEED_PHASE":"~/cleed/phase"
+.B source set_env.sh --env \(dqCLEED_PHASE:~/cleed/phase\(dq
 .RS
 This will set the 
 .I CLEED_PHASE
 environment variable to the folder cleed/phase in the home folder.
 .RE
 .PP
-.B set_env.py -i "env.ini" --env "CLEED_PHASE":"%APPDATA%/CLEED/phase" -o "env.ini"
+.B set_env.py -i env.ini --env \(dqCLEED_PHASE:%APPDATA%/CLEED/phase\(dq -o env.ini
 .RS
 This will load the environment from 
 .I "env.ini"
@@ -179,7 +184,7 @@ Liam Deacon <liam.deacon@diamond.ac.uk>
 .SH AVAILABILITY
 
 set_env.sh needs a shell, and set_env.py needs Python 3. set_env_csym.sh, set_env_aoi.sh 
-and set_env_aoi_csym.sh are short forms of set_env.sh with the option --ext. 
+and set_env_aoi_csym.sh are short forms of set_env.sh with the option --ext, and take the same options. 
 set_env.csh is for csh and tcsh. For the command prompt of Windows there are set_env.cmd, 
 set_env_csym.bat, set_env_aoi.bat and set_env_aoi_csym.bat. These have no options.
 

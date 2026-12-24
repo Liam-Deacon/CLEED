@@ -59,17 +59,18 @@ EXTENSIONS = ('aoi', 'sym', 'phsh')
 SECTION = 'ENVIRONMENT'
 
 
-def norm_path(name):
-    '''Full path, with ~ and the variables of the system replaced'''
-    return os.path.abspath(os.path.expanduser(os.path.expandvars(name)))
+def expand(value):
+    '''Replace ~ and the variables of the system. Only for values of the command line and of INI
+    files: the names of real folders may contain these signs, too.'''
+    return os.path.expanduser(os.path.expandvars(value))
 
 
 def which(program, home):
     '''Full path of a program from its path or name, or None'''
-    program = os.path.expanduser(os.path.expandvars(program))
     if os.path.dirname(program):
         return shutil.which(os.path.abspath(program))
-    return shutil.which(program) or shutil.which(os.path.join(home, 'bin', program))
+    found = shutil.which(program) or shutil.which(os.path.join(home, 'bin', program))
+    return found and os.path.abspath(found)         # PATH may contain relative folders, too
 
 
 def read_ini(filename):
@@ -92,9 +93,9 @@ def write_ini(filename, config, variables):
 def find_folders(variables):
     '''Set CLEED_HOME and CLEED_PHASE. This file is in the folder "bin" of CLEED.'''
     here = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
-    home = norm_path(variables.get('CLEED_HOME') or os.environ.get('CLEED_HOME') or here)
-    phase = norm_path(variables.get('CLEED_PHASE') or os.environ.get('CLEED_PHASE')
-                      or os.path.join(home, 'phase'))
+    home = os.path.abspath(variables.get('CLEED_HOME') or os.environ.get('CLEED_HOME') or here)
+    phase = os.path.abspath(variables.get('CLEED_PHASE') or os.environ.get('CLEED_PHASE')
+                            or os.path.join(home, 'phase'))
     for name, folder in (('CLEED_HOME', home), ('CLEED_PHASE', phase)):
         if not os.path.isdir(folder):
             raise ValueError("%s: there is no folder '%s'" % (name, folder))
@@ -182,10 +183,10 @@ def parse_arguments(argv):
                         'Multiple extensions can be enabled simultaneously.')
     parser.add_argument('-e', '--env', nargs='+', metavar='<env>', action='append', default=[],
                         help='set custom environment values of the form: "<var>:<value>"')
-    parser.add_argument('-i', '--input', metavar='<ini_file>',
+    parser.add_argument('-i', '--input', metavar='<ini_file>', type=expand,
                         help='load custom environment from %(metavar)s.')
-    parser.add_argument('-o', '--output', metavar='<ini_file>', default='cleed.ini',
-                        help='save custom environment to %(metavar)s [default: "%(default)s"]. '
+    parser.add_argument('-o', '--output', metavar='<ini_file>', type=expand,
+                        help='save custom environment to %(metavar)s [default: "cleed.ini"]. '
                         'Note %(metavar)s is always written')
     programs = (('--aoi-leed', 'caoi_leed' + exe, 'angle of incidence LEED program wrapper'),
                 ('--aoi-rfac', 'caoi_rfac' + exe, 'angle of incidence R-Factor wrapper program'),
@@ -196,8 +197,9 @@ def parse_arguments(argv):
                 ('--phsh', 'phsh.py', 'phase shifts program'))
     for option, default, text in programs:
         parser.add_argument(option, metavar='<%s>' % option.strip('-').upper().replace('-', '_'),
-                            help='path to %s [default: "%s"]' % (text, default))
-    parser.add_argument('-v', '--verbose', action='store_true', help='print verbose output')
+                            type=expand, help='path to %s [default: "%s"]' % (text, default))
+    parser.add_argument('-v', '--verbose', action='store_true',
+                        help='show the commands for the shell on the standard error, too')
     parser.add_argument('-V', '--version', action='version',
                         version='%%(prog)s - version %s' % __version__)
     args = parser.parse_args(argv)
@@ -211,7 +213,7 @@ def parse_arguments(argv):
         name, colon, value = env.partition(':')
         if not colon:
             parser.error("'%s' is not of the form <var>:<value>" % env)
-        custom[name] = os.path.expanduser(os.path.expandvars(value))
+        custom[name] = expand(value)
     args.env = custom
     # options for programs have priority over the INI file
     args.new_programs = bool(args.ext)
@@ -225,40 +227,52 @@ def parse_arguments(argv):
 
 
 def set_env(args):
-    '''Find the values, check, print and save them'''
+    '''Find the values, check, print and save them. Returns the exit status'''
     config = configparser.ConfigParser(interpolation=None)
     config.optionxform = str
     variables = {}
     if args.input:
-        config, variables = read_ini(norm_path(args.input))
+        config, variables = read_ini(args.input)
+        for name in ('CLEED_HOME', 'CLEED_PHASE'):
+            if name in variables and not os.path.isdir(variables[name]):
+                variables[name] = expand(variables[name])
         if args.new_programs:
             for name in ('CSEARCH_LEED', 'CSEARCH_RFAC', 'CAOI_LEED', 'CAOI_RFAC', 'PHASESHIFTS_LEED'):
                 variables.pop(name, None)
     variables.update(args.env)
     for name in variables:
-        if not re.match('[A-Za-z_][A-Za-z0-9_]*$', name):
+        if not re.fullmatch('[A-Za-z_][A-Za-z0-9_]*', name):
             raise ValueError("'%s' is not the name of a variable" % name)
     find_folders(variables)
     steps = program_steps(args)
     find_programs(steps, variables)
     if args.check:
         check(steps, variables, args.search)
-    write_ini(norm_path(args.output), config, variables)
-    if args.verbose:
-        message("Wrote environment to INI file '%s'" % norm_path(args.output))
     for name, value in variables.items():
-        print(shell_command(name, value))
+        command = shell_command(name, value)
+        print(command)
+        if args.verbose:
+            message(command)
+    output = os.path.abspath(args.output or 'cleed.ini')
+    try:
+        write_ini(output, config, variables)
+    except (OSError, ValueError) as error:
+        # The commands are printed anyway. It is only an error if the user asked for the file.
+        message('set_env.py: %s' % error)
+        return 1 if args.output else 0
+    if args.verbose:
+        message("Wrote environment to INI file '%s'" % output)
+    return 0
 
 
 def main(argv=None):
     '''Returns the exit status'''
     args = parse_arguments(argv)
     try:
-        set_env(args)
+        return set_env(args)
     except (OSError, ValueError, configparser.Error) as error:
         message('set_env.py: %s' % error)
         return 1
-    return 0
 
 
 if __name__ == '__main__':
