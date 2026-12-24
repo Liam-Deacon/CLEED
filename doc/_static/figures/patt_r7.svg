@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="456pt" height="440pt" viewBox="-251.00 -255.00 456.41 439.74">
+<title>2 domains of (3 2 / -2 1)</title>
+<desc>PATTERN (patt) - CLEED version 0.1.0</desc>
+<!-- input file 0: radius 1.2 -->
+<!-- domain 0: M = (3.000 2.000 / -2.000 1.000), commensurate -->
+<circle cx="-185.58" cy="35.72" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="-164.96" cy="-23.81" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="-144.34" cy="-83.34" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="-123.72" cy="-142.86" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="-144.34" cy="83.34" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="-123.72" cy="23.81" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="-103.10" cy="-35.72" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="-82.48" cy="-95.24" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="-61.86" cy="-154.77" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="-103.10" cy="130.96" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="-82.48" cy="71.43" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="-61.86" cy="11.91" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="-41.24" cy="-47.62" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="-20.62" cy="-107.15" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="0.00" cy="-166.67" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="-61.86" cy="178.58" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="-41.24" cy="119.05" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="-20.62" cy="59.53" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="0.00" cy="0.00" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="20.62" cy="-59.53" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="41.24" cy="-119.05" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="61.86" cy="-178.58" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="0.00" cy="166.67" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="20.62" cy="107.15" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="41.24" cy="47.62" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="61.86" cy="-11.91" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="82.48" cy="-71.43" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="103.10" cy="-130.96" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="61.86" cy="154.77" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="82.48" cy="95.24" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="103.10" cy="35.72" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="123.72" cy="-23.81" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="144.34" cy="-83.34" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="123.72" cy="142.86" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="144.34" cy="83.34" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="164.96" cy="23.81" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<circle cx="185.58" cy="-35.72" r="4.17" fill="rgb(255,0,0)" stroke="rgb(255,0,0)" stroke-width="2.00"/>
+<!-- domain 1: M = (-2.000 -3.000 / -1.000 2.000), commensurate -->
+<polygon points="188.52,32.77 182.63,32.77 182.63,38.66 188.52,38.66" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="167.90,-26.76 162.01,-26.76 162.01,-20.86 167.90,-20.86" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="147.28,-86.28 141.39,-86.28 141.39,-80.39 147.28,-80.39" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="126.66,-145.81 120.77,-145.81 120.77,-139.91 126.66,-139.91" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="147.28,80.39 141.39,80.39 141.39,86.28 147.28,86.28" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="126.66,20.86 120.77,20.86 120.77,26.76 126.66,26.76" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="106.04,-38.66 100.15,-38.66 100.15,-32.77 106.04,-32.77" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="85.42,-98.19 79.53,-98.19 79.53,-92.29 85.42,-92.29" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="64.80,-157.71 58.91,-157.71 58.91,-151.82 64.80,-151.82" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="106.04,128.01 100.15,128.01 100.15,133.90 106.04,133.90" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="85.42,68.48 79.53,68.48 79.53,74.38 85.42,74.38" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="64.80,8.96 58.91,8.96 58.91,14.85 64.80,14.85" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="44.19,-50.57 38.29,-50.57 38.29,-44.67 44.19,-44.67" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="23.57,-110.09 17.67,-110.09 17.67,-104.20 23.57,-104.20" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="2.95,-169.62 -2.95,-169.62 -2.95,-163.72 2.95,-163.72" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="64.80,175.63 58.91,175.63 58.91,181.52 64.80,181.52" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="44.19,116.10 38.29,116.10 38.29,122.00 44.19,122.00" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="23.57,56.58 17.67,56.58 17.67,62.47 23.57,62.47" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="2.95,-2.95 -2.95,-2.95 -2.95,2.95 2.95,2.95" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="-17.67,-62.47 -23.57,-62.47 -23.57,-56.58 -17.67,-56.58" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="-38.29,-122.00 -44.19,-122.00 -44.19,-116.10 -38.29,-116.10" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="-58.91,-181.52 -64.80,-181.52 -64.80,-175.63 -58.91,-175.63" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="2.95,163.72 -2.95,163.72 -2.95,169.62 2.95,169.62" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="-17.67,104.20 -23.57,104.20 -23.57,110.09 -17.67,110.09" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="-38.29,44.67 -44.19,44.67 -44.19,50.57 -38.29,50.57" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="-58.91,-14.85 -64.80,-14.85 -64.80,-8.96 -58.91,-8.96" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="-79.53,-74.38 -85.42,-74.38 -85.42,-68.48 -79.53,-68.48" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="-100.15,-133.90 -106.04,-133.90 -106.04,-128.01 -100.15,-128.01" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="-58.91,151.82 -64.80,151.82 -64.80,157.71 -58.91,157.71" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="-79.53,92.29 -85.42,92.29 -85.42,98.19 -79.53,98.19" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="-100.15,32.77 -106.04,32.77 -106.04,38.66 -100.15,38.66" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="-120.77,-26.76 -126.66,-26.76 -126.66,-20.86 -120.77,-20.86" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="-141.39,-86.28 -147.28,-86.28 -147.28,-80.39 -141.39,-80.39" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="-120.77,139.91 -126.66,139.91 -126.66,145.81 -120.77,145.81" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="-141.39,80.39 -147.28,80.39 -147.28,86.28 -141.39,86.28" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="-162.01,20.86 -167.90,20.86 -167.90,26.76 -162.01,26.76" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<polygon points="-182.63,-38.66 -188.52,-38.66 -188.52,-32.77 -182.63,-32.77" fill="rgb(0,0,255)" stroke="rgb(0,0,255)" stroke-width="2.00"/>
+<!-- substrate -->
+<circle cx="-144.34" cy="-83.34" r="8.33" fill="rgb(0,0,0)" stroke="rgb(0,0,0)" stroke-width="2.00"/>
+<circle cx="0.00" cy="-166.67" r="8.33" fill="rgb(0,0,0)" stroke="rgb(0,0,0)" stroke-width="2.00"/>
+<circle cx="-144.34" cy="83.34" r="8.33" fill="rgb(0,0,0)" stroke="rgb(0,0,0)" stroke-width="2.00"/>
+<circle cx="0.00" cy="0.00" r="8.33" fill="rgb(0,0,0)" stroke="rgb(0,0,0)" stroke-width="2.00"/>
+<circle cx="144.34" cy="-83.34" r="8.33" fill="rgb(0,0,0)" stroke="rgb(0,0,0)" stroke-width="2.00"/>
+<circle cx="0.00" cy="166.67" r="8.33" fill="rgb(0,0,0)" stroke="rgb(0,0,0)" stroke-width="2.00"/>
+<circle cx="144.34" cy="83.34" r="8.33" fill="rgb(0,0,0)" stroke="rgb(0,0,0)" stroke-width="2.00"/>
+<text x="-198.08" y="29.55" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">-3/7, -6/7</text>
+<text x="-177.46" y="-29.98" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">-5/7, -3/7</text>
+<text x="-136.22" y="-149.03" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">-9/7, 3/7</text>
+<text x="-136.22" y="17.64" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">-2/7, -4/7</text>
+<text x="-115.60" y="-41.88" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">-4/7, -1/7</text>
+<text x="-94.98" y="-101.41" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">-6/7, 2/7</text>
+<text x="-74.36" y="-160.93" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">-8/7, 5/7</text>
+<text x="-115.60" y="124.79" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">3/7, -8/7</text>
+<text x="-94.98" y="65.26" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">1/7, -5/7</text>
+<text x="-74.36" y="5.74" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">-1/7, -2/7</text>
+<text x="-53.74" y="-53.79" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">-3/7, 1/7</text>
+<text x="-33.12" y="-113.31" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">-5/7, 4/7</text>
+<text x="-74.36" y="172.41" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">6/7, -9/7</text>
+<text x="-53.74" y="112.88" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">4/7, -6/7</text>
+<text x="-33.12" y="53.36" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">2/7, -3/7</text>
+<text x="8.12" y="-65.69" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">-2/7, 3/7</text>
+<text x="28.74" y="-125.22" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">-4/7, 6/7</text>
+<text x="49.36" y="-184.74" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">-6/7, 9/7</text>
+<text x="8.12" y="100.98" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">5/7, -4/7</text>
+<text x="28.74" y="41.45" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">3/7, -1/7</text>
+<text x="49.36" y="-18.07" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">1/7, 2/7</text>
+<text x="69.98" y="-77.60" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">-1/7, 5/7</text>
+<text x="90.60" y="-137.12" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">-3/7, 8/7</text>
+<text x="49.36" y="148.60" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">8/7, -5/7</text>
+<text x="69.98" y="89.07" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">6/7, -2/7</text>
+<text x="90.60" y="29.55" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">4/7, 1/7</text>
+<text x="111.22" y="-29.98" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">2/7, 4/7</text>
+<text x="111.22" y="136.69" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">9/7, -3/7</text>
+<text x="152.46" y="17.64" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">5/7, 3/7</text>
+<text x="173.08" y="-41.88" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(255,0,0)">3/7, 6/7</text>
+<text x="173.08" y="29.55" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">6/7, 3/7</text>
+<text x="152.46" y="-29.98" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">3/7, 5/7</text>
+<text x="111.22" y="-149.03" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">-3/7, 9/7</text>
+<text x="111.22" y="17.64" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">4/7, 2/7</text>
+<text x="90.60" y="-41.88" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">1/7, 4/7</text>
+<text x="69.98" y="-101.41" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">-2/7, 6/7</text>
+<text x="49.36" y="-160.93" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">-5/7, 8/7</text>
+<text x="90.60" y="124.79" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">8/7, -3/7</text>
+<text x="69.98" y="65.26" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">5/7, -1/7</text>
+<text x="49.36" y="5.74" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">2/7, 1/7</text>
+<text x="28.74" y="-53.79" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">-1/7, 3/7</text>
+<text x="8.12" y="-113.31" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">-4/7, 5/7</text>
+<text x="49.36" y="172.41" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">9/7, -6/7</text>
+<text x="28.74" y="112.88" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">6/7, -4/7</text>
+<text x="8.12" y="53.36" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">3/7, -2/7</text>
+<text x="-33.12" y="-65.69" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">-3/7, 2/7</text>
+<text x="-53.74" y="-125.22" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">-6/7, 4/7</text>
+<text x="-74.36" y="-184.74" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">-9/7, 6/7</text>
+<text x="-33.12" y="100.98" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">4/7, -5/7</text>
+<text x="-53.74" y="41.45" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">1/7, -3/7</text>
+<text x="-74.36" y="-18.07" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">-2/7, -1/7</text>
+<text x="-94.98" y="-77.60" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">-5/7, 1/7</text>
+<text x="-115.60" y="-137.12" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">-8/7, 3/7</text>
+<text x="-74.36" y="148.60" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">5/7, -8/7</text>
+<text x="-94.98" y="89.07" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">2/7, -6/7</text>
+<text x="-115.60" y="29.55" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">-1/7, -4/7</text>
+<text x="-136.22" y="-29.98" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">-4/7, -2/7</text>
+<text x="-136.22" y="136.69" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">3/7, -9/7</text>
+<text x="-177.46" y="17.64" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">-3/7, -5/7</text>
+<text x="-198.08" y="-41.88" font-size="8.33" font-family="Times New Roman, Times, serif" fill="rgb(0,0,255)">-6/7, -3/7</text>
+<text x="-156.84" y="-95.67" font-size="16.67" font-family="Times New Roman, Times, serif" fill="rgb(0,0,0)">-1,0</text>
+<text x="-12.50" y="-179.00" font-size="16.67" font-family="Times New Roman, Times, serif" fill="rgb(0,0,0)">-1,1</text>
+<text x="-156.84" y="71.00" font-size="16.67" font-family="Times New Roman, Times, serif" fill="rgb(0,0,0)">0,-1</text>
+<text x="-12.50" y="-12.33" font-size="16.67" font-family="Times New Roman, Times, serif" fill="rgb(0,0,0)">0,0</text>
+<text x="131.84" y="-95.67" font-size="16.67" font-family="Times New Roman, Times, serif" fill="rgb(0,0,0)">0,1</text>
+<text x="-12.50" y="154.34" font-size="16.67" font-family="Times New Roman, Times, serif" fill="rgb(0,0,0)">1,-1</text>
+<text x="131.84" y="71.00" font-size="16.67" font-family="Times New Roman, Times, serif" fill="rgb(0,0,0)">1,0</text>
+<!-- reciprocal lattice vectors -->
+<polygon points="-0.19,-0.98 51.85,-11.00 52.23,-9.03 0.19,0.98" fill="rgb(255,0,0)"/>
+<polygon points="61.86,-11.91 51.28,-13.94 52.79,-6.09" fill="rgb(255,0,0)"/>
+<text x="30.54" y="8.65" font-size="14.00" font-family="Times New Roman, Times, serif" font-weight="bold" fill="rgb(255,0,0)">b</text>
+<text x="38.66" y="11.45" font-size="7.00" font-family="Times New Roman, Times, serif" font-weight="bold" fill="rgb(255,0,0)">1,0</text>
+<text x="38.66" y="5.85" font-size="11.20" font-family="Times New Roman, Times, serif" font-weight="bold" fill="rgb(255,0,0)">*</text>
+<polygon points="-0.94,-0.33 16.40,-50.40 18.29,-49.75 0.94,0.33" fill="rgb(255,0,0)"/>
+<polygon points="20.62,-59.53 13.57,-51.39 21.13,-48.77" fill="rgb(255,0,0)"/>
+<text x="-4.84" y="-32.20" font-size="14.00" font-family="Times New Roman, Times, serif" font-weight="bold" fill="rgb(255,0,0)">b</text>
+<text x="3.28" y="-29.40" font-size="7.00" font-family="Times New Roman, Times, serif" font-weight="bold" fill="rgb(255,0,0)">2,0</text>
+<text x="3.28" y="-35.00" font-size="11.20" font-family="Times New Roman, Times, serif" font-weight="bold" fill="rgb(255,0,0)">*</text>
+<polygon points="0.75,-1.30 132.10,74.54 130.60,77.13 -0.75,1.30" fill="rgb(0,0,0)"/>
+<polygon points="144.34,83.34 134.35,70.64 128.35,81.03" fill="rgb(0,0,0)"/>
+<text x="63.38" y="65.69" font-size="20.00" font-family="Times New Roman, Times, serif" font-weight="bold" fill="rgb(0,0,0)">a</text>
+<text x="74.98" y="69.69" font-size="10.00" font-family="Times New Roman, Times, serif" font-weight="bold" fill="rgb(0,0,0)">1</text>
+<text x="74.98" y="61.69" font-size="16.00" font-family="Times New Roman, Times, serif" font-weight="bold" fill="rgb(0,0,0)">*</text>
+<polygon points="-0.75,-1.30 130.60,-77.13 132.10,-74.54 0.75,1.30" fill="rgb(0,0,0)"/>
+<polygon points="144.34,-83.34 128.35,-81.03 134.35,-70.64" fill="rgb(0,0,0)"/>
+<text x="63.38" y="-53.69" font-size="20.00" font-family="Times New Roman, Times, serif" font-weight="bold" fill="rgb(0,0,0)">a</text>
+<text x="74.98" y="-49.69" font-size="10.00" font-family="Times New Roman, Times, serif" font-weight="bold" fill="rgb(0,0,0)">2</text>
+<text x="74.98" y="-57.69" font-size="16.00" font-family="Times New Roman, Times, serif" font-weight="bold" fill="rgb(0,0,0)">*</text>
+<!-- texts -->
+<text x="-250.00" y="-235.00" font-size="20.00" font-family="Times New Roman, Times, serif" fill="rgb(0,0,0)">2 domains of (3 2 / -2 1)</text>
+</svg>

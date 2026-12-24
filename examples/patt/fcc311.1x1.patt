@@ -1,5 +1,5 @@
 # input file for pattern
-c fcc(311) (3 -1 / 1 2)
+c fcc(311) (1x1)
  1.0  0.000     a1
 -0.5  1.732     a2
 2.1          radius

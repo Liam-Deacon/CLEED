@@ -1,5 +1,5 @@
 # input file for pattern
-c (2r3 x 2r3) R30 
+c (3r3 x 3r3) R30 
 1.732 -1.0     a1
 0.0    2.0     a2
 1.1          radius

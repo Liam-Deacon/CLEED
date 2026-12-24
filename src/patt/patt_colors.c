@@ -1,80 +1,71 @@
+/*********************************************************************
+ *                       PATT_COLORS.C
+ *
+ *  Copyright 2013-2014 Liam Deacon
+ *
+ *  Licensed under GNU General Public License 3.0 or later.
+ *  Some rights reserved. See COPYING, AUTHORS.
+ *
+ * @license GPL-3.0+ <http://spdx.org/licenses/GPL-3.0+>
+ *********************************************************************/
+
+/*! \file
+ *  Colours of the spots in the figures of patt.
+ */
+
 #include "patt_colors.h"
-#include "strings.h"
 
-const char colors[NUM_COLORS][2][30] = {
-      {"black", "dark gray"}, {"dark red", "red"},
-      {"blue", "light blue"}, {"dark green", "green"},
-      {"dark orange", "orange"}, {"gold", "yellow"}
-};
-  
-const patt_color_rgb_t grays[NUM_GRAYS] = {
-    {0.1, 0.1, 0.1}, {0.2, 0.2, 0.2}, {0.3, 0.3, 0.3},
-    {0.4, 0.4, 0.4}, {0.5, 0.5, 0.5}, {0.6, 0.6, 0.6},
-    {0.7, 0.7, 0.7}, {0.8, 0.8, 0.8}, {0.9, 0.9, 0.9}
+#define N_FILE_COLORS 6
+#define N_DOMAIN_COLORS 12
+
+const patt_color_t PATT_BLACK = {0., 0., 0.};
+const patt_color_t PATT_SCREEN_EDGE = {0.55, 1., 0.55};
+const patt_color_t PATT_SCREEN_FILL = {0.85, 1., 0.85};
+
+/* substrate and superstructure of each file */
+static const patt_color_t file_colors[N_FILE_COLORS][2] = {
+  { {0., 0., 0.},      {0.25, 0.25, 0.25} },    /* black, dark grey */
+  { {0.7, 0.1, 0.},    {1., 0., 0.} },          /* dark red, red */
+  { {0., 0., 1.},      {0., 1., 1.} },          /* blue, light blue */
+  { {0., 0.5, 0.},     {0., 1., 0.} },          /* dark green, green */
+  { {1., 0.33, 0.},    {1., 0.7, 0.} },         /* dark orange, orange */
+  { {0.83, 0.83, 0.17}, {1., 1., 0.} }          /* gold, yellow */
 };
 
-patt_color_rgb_t *patt_get_named_color(char *color)
+/* domains of a single file */
+static const patt_color_t domain_colors[N_DOMAIN_COLORS] = {
+  {1., 0., 0.},        /* red */
+  {0., 0., 1.},        /* blue */
+  {0., 1., 0.},        /* green */
+  {1., 0., 1.},        /* magenta */
+  {0.08, 0.92, 0.92},  /* cyan */
+  {0., 0.5, 0.},       /* dark green */
+  {1., 0.7, 0.},       /* orange */
+  {0.7, 0.3, 0.},      /* brown */
+  {0.7, 0.3, 1.},      /* purple */
+  {0.5, 0.5, 0.5},     /* grey */
+  {0.7, 0.1, 0.},      /* dark red */
+  {0., 0.67, 0.67}     /* dark cyan */
+};
+
+patt_color_t patt_spot_color(patt_scheme_t scheme, spot_type_t type, int i_file, int n_files, size_t i_domain)
 {
-  patt_color_rgb_t *patt_color;
-  if (strcasecmp(color, "red") == 0) {
-    patt_color = (patt_color_rgb_t*) &PATT_RED;
+  const int is_domain = (n_files == 1 && type != SPOT_GS);
+
+  switch (scheme)
+  {
+    case PATT_COLOR_SCHEME:
+      if (is_domain) return(domain_colors[i_domain % N_DOMAIN_COLORS]);
+      return(file_colors[i_file % N_FILE_COLORS][type != SPOT_GS]);
+
+    case PATT_GRAYSCALE_SCHEME:
+    {
+      const double level = 0.13 * (double)(is_domain ? (i_domain + 1) % 6 : (size_t)i_file % 6);
+      const patt_color_t grey = {level, level, level};
+      return(grey);
+    }
+
+    default:
+      return(PATT_BLACK);
   }
-  else if (strcasecmp(color, "blue") == 0) {
-    patt_color = (patt_color_rgb_t*) &PATT_BLUE;
-  }
-  else if (strcasecmp(color, "green") == 0) {
-    patt_color = (patt_color_rgb_t*) &PATT_RED;
-  }
-  else if (strcasecmp(color, "magenta") == 0) {
-    patt_color = (patt_color_rgb_t*) &PATT_MAGENTA;
-  }
-  else if (strcasecmp(color, "light blue") == 0) {
-    patt_color = (patt_color_rgb_t*) &PATT_LIGHT_BLUE;
-  }
-  else if (strcasecmp(color, "orange") == 0) {
-    patt_color = (patt_color_rgb_t*) &PATT_ORANGE;
-  }
-  else if (strcasecmp(color, "cyan") == 0) {
-    patt_color = (patt_color_rgb_t*) &PATT_CYAN;
-  }
-  else if (strcasecmp(color, "yellow") == 0) {
-    patt_color = (patt_color_rgb_t*) &PATT_YELLOW;
-  }
-  else if (strcasecmp(color, "purple") == 0) {
-    patt_color = (patt_color_rgb_t*) &PATT_PURPLE;
-  }
-  else if (strcasecmp(color, "gray") == 0) {
-    patt_color = (patt_color_rgb_t*) &PATT_GRAY;
-  }
-  else if (strcasecmp(color, "dark cyan") == 0) {
-    patt_color = (patt_color_rgb_t*) &PATT_DARK_CYAN;
-  }
-  else if (strcasecmp(color, "dark gray") == 0) {
-    patt_color = (patt_color_rgb_t*) &PATT_DARK_GRAY;
-  }
-  else if (strcasecmp(color, "dark green") == 0) {
-    patt_color = (patt_color_rgb_t*) &PATT_DARK_GREEN;
-  }
-  else if (strcasecmp(color, "dark orange") == 0) {
-    patt_color = (patt_color_rgb_t*) &PATT_DARK_ORANGE;
-  }
-  else if (strcasecmp(color, "dark red") == 0) {
-    patt_color = (patt_color_rgb_t*) &PATT_DARK_RED;
-  }
-  else if (strcasecmp(color, "gold") == 0) {
-    patt_color = (patt_color_rgb_t*) &PATT_GOLD;
-  }
-  else if (strcasecmp(color, "brown") == 0) {
-    patt_color = (patt_color_rgb_t*) &PATT_BROWN;
-  }
-  else if (strcasecmp(color, "white") == 0) {
-    patt_color = (patt_color_rgb_t*) &PATT_WHITE;
-  }
-  else if (strcasecmp(color, "black") == 0) {
-    patt_color = (patt_color_rgb_t*) &PATT_BLACK;
-  }
-  else {
-    patt_color = (patt_color_rgb_t*) &PATT_BLACK;
-  }
-  return patt_color;
 }

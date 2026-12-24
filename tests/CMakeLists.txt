@@ -329,6 +329,55 @@ add_test(
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_latt_example.cmake
 )
 
+if (BUILD_PATT)
+    # The spots, compared with an independent calculation (patt_reference.py), and all input files of the
+    # examples. The files of this list are no input files: figures of old versions, a help text and a program.
+    file(GLOB patt_examples ${PROJECT_SOURCE_DIR}/examples/patt/*.patt)
+    set(patt_no_input haitham.patt hcp0001_1x1.patt pattern.2r3.patt pattern.benz.patt pattern.info.patt
+        pattern.os.patt pattern.out.patt pattern.patt pattern.r7.patt test.out.patt)
+    foreach(name ${patt_no_input})
+        list(REMOVE_ITEM patt_examples ${PROJECT_SOURCE_DIR}/examples/patt/${name})
+    endforeach()
+    add_executable(test_patt_pattern
+        test_patt_pattern.c
+        $<TARGET_OBJECTS:patt_core>
+        $<TARGET_OBJECTS:cleed_test_support>
+    )
+    target_include_directories(test_patt_pattern PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+    target_link_libraries(test_patt_pattern PRIVATE m)
+    add_test(NAME patt.spots COMMAND test_patt_pattern ${patt_examples})
+
+    add_executable(test_patt_draw
+        test_patt_draw.c
+        $<TARGET_OBJECTS:patt_core>
+        $<TARGET_OBJECTS:cleed_test_support>
+    )
+    target_include_directories(test_patt_draw PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+    target_link_libraries(test_patt_draw PRIVATE m)
+    add_test(NAME patt.figure COMMAND test_patt_draw ${PROJECT_SOURCE_DIR}/examples/patt)
+
+    if(NOT EMSCRIPTEN)
+        find_program(GHOSTSCRIPT NAMES gs gswin64c gswin32c)
+        mark_as_advanced(GHOSTSCRIPT)
+    endif()
+    add_test(NAME patt.program COMMAND ${CMAKE_COMMAND} "-DPATT=$<TARGET_FILE:patt>"
+        "-DEXAMPLES=${PROJECT_SOURCE_DIR}/examples/patt" "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/patt files"
+        "-DGS=$<$<BOOL:${GHOSTSCRIPT}>:${GHOSTSCRIPT}>" "-DNO_INPUT=${patt_no_input}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_patt.cmake")
+    if(UNIX AND NOT EMSCRIPTEN)
+        foreach(ending ps svg)
+            add_test(NAME patt.full_disk_${ending} COMMAND sh -c
+                "trap '' XFSZ; ulimit -f 1; '$<TARGET_FILE:patt>' -i '${PROJECT_SOURCE_DIR}/examples/patt/fcc111.r3.patt' -o patt_full.${ending}; echo status $?")
+            set_tests_properties(patt.full_disk_${ending} PROPERTIES
+                PASS_REGULAR_EXPRESSION "error [(]patt[)]: .*status 1")
+        endforeach()
+        add_test(NAME patt.full_disk_stdout COMMAND sh -c
+            "trap '' XFSZ; ulimit -f 1; '$<TARGET_FILE:patt>' -i '${PROJECT_SOURCE_DIR}/examples/patt/fcc111.r3.patt' 2>&1 > patt_full.txt; echo status $?")
+        set_tests_properties(patt.full_disk_stdout PROPERTIES
+            PASS_REGULAR_EXPRESSION "error [(]patt[)]: .*status 1")
+    endif()
+endif()
+
 if (BUILD_MKIV)
 add_test(
     NAME mkiv.help
@@ -546,6 +595,11 @@ if (NOT MSVC)
     target_compile_options(test_leed_matrix PRIVATE -fno-fast-math)
 endif()
 add_test(NAME leed.matrix COMMAND test_leed_matrix)
+# the programs do not use the function leed_ld_potstep
+add_executable(test_leed_potstep test_leed_potstep.c)
+target_include_directories(test_leed_potstep PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+target_link_libraries(test_leed_potstep PRIVATE leedStatic m)
+add_test(NAME leed.potential_step COMMAND test_leed_potstep)
 if (NOT MSVC)
     # complex numbers of C99
     add_executable(test_leed_single_scattering test_leed_single_scattering.c)
@@ -565,7 +619,7 @@ foreach (program leed_nsym search)
 endforeach()
 if (NOT MSVC)
     # these tests look for NaN, also in a MinSizeRel build
-    foreach (test lattice_basis single_scattering bessel)
+    foreach (test lattice_basis single_scattering bessel potstep)
         target_compile_options(test_leed_${test} PRIVATE -fno-fast-math)
     endforeach()
     foreach (program leed_nsym search)
@@ -662,7 +716,10 @@ add_debye_test(wrong_temperature "error" "-T|-5|-D|343|-M|63.546")
 if (BUILD_MKIV)
     set(mkiv_options mkiv:-b mkiv:-B mkiv:-i mkiv:-m mkiv:-o mkiv:-p mkiv:-P)
 endif()
-foreach(option ${mkiv_options}
+if (BUILD_PATT)
+    set(patt_options patt:-i patt:-o patt:-f patt:-t patt:-fn patt:--header patt:-e patt:-rg patt:-rs patt:--index)
+endif()
+foreach(option ${mkiv_options} ${patt_options}
     cleed_sym:-b cleed_sym:-i cleed_sym:-o cleed_sym:-r cleed_sym:-w
     cleed_nsym:-b cleed_nsym:-i cleed_nsym:-o
     latt:-a latt:-b latt:-c latt:-d latt:-k latt:-l latt:-n latt:-o latt:-s latt:-t
@@ -727,6 +784,7 @@ add_test(
         -DBUILD=${CMAKE_BINARY_DIR}
         -DCONFIG=$<CONFIG>
         -DMKIV=${BUILD_MKIV}
+        -DPATT=${BUILD_PATT}
         "-DCC=$<$<NOT:$<OR:$<BOOL:${WIN32}>,$<BOOL:${EMSCRIPTEN}>>>:${CMAKE_C_COMPILER}>"
         "-DCXX=${CMAKE_CXX_COMPILER}"
         "-DCFLAGS=${CMAKE_C_FLAGS}"
