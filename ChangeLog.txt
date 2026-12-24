@@ -5,3 +5,6 @@ CMake
 CLEED
     * 2014-05-24: replaced floating point '==' & '!=' comparisons as they are unsafe.
     * 2014-05-27: added preliminary Cython compilation support.
+    * 2026-12-24: result files name the commit of the source (line #rv).
+    * 2026-12-23 and 2026-12-24: corrections which change intensities and R factors. See
+      https://liam-deacon.github.io/CLEED/corrections.html for the input which is concerned.

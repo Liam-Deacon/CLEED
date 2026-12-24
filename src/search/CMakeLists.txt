@@ -111,6 +111,7 @@ ENDIF ()
 
 TARGET_LINK_LIBRARIES(search m)
 TARGET_LINK_LIBRARIES(searchStatic m)
+CLEED_USE_REVISION(csearch search searchStatic)
 IF (WIN32)
     TARGET_LINK_LIBRARIES(csearch searchStatic m)
 ELSE()

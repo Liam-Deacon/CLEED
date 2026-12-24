@@ -487,6 +487,18 @@ add_test(
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_crfac.cmake
 )
 add_test(
+    NAME cleed.revision
+    COMMAND ${CMAKE_COMMAND}
+        -DSCRIPT=${PROJECT_SOURCE_DIR}/CMakeModules/CleedRevision.cmake
+        -DHEADER=${CLEED_REVISION_HEADER}
+        "-DGIT=$<$<BOOL:${CLEED_GIT}>:${CLEED_GIT}>"
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DSYM=$<TARGET_FILE:cleed_sym>
+        -DCRFAC=$<TARGET_FILE:crfac>
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_revision.cmake
+)
+add_test(
     NAME ftsmooth.data
     COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:ftsmooth>
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_ftsmooth.cmake

@@ -1,0 +1,3 @@
+# "git archive" and the archives of GitHub write the commit and its date into this file
+# (CMakeModules/CleedRevision.cmake)
+REVISION export-subst

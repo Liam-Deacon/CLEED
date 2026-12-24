@@ -16,6 +16,7 @@ version 0.1
 #include <strings.h>
 #include <math.h>
 #include "search.h"
+#include "cleed_revision.h"
 
 #define CONTROL
 #define ERROR
@@ -194,7 +195,8 @@ FILE *inp_stream, *log_stream;
 
  if( (log_stream = fopen(log_file, "w")) == NULL) { OPEN_ERROR(log_file); }
 
- fprintf(log_stream,"CSEARCH - version %s\n\n", SR_VERSION);
+ fprintf(log_stream,"CSEARCH - version %s\n", SR_VERSION);
+ fprintf(log_stream,"=> Revision: %s\n\n", CLEED_REVISION);
  fprintf(log_stream,"=> Atoms in search:\n\n");
  for(i_atoms = 0; (sr_atoms + i_atoms)->type != I_END_OF_LIST; i_atoms ++)
  {
