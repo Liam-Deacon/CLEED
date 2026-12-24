@@ -7,6 +7,7 @@
 /**************************************************************************/
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <strings.h>
 #include <ctype.h>
 #include <time.h>
@@ -37,20 +38,7 @@ LD/28.02.14
   subtest evaluates LEED-images
 
  Options:
-  -i --input        : followed by the prefix to the input files [default='mkiv']
-  -b --current      : followed by the beam current value
-  -B --beam         : followed by the prefix for .raw and .smo files [default='beam']
-  -c --change-input : allow changes of mkiv.inp and mkiv.var
-  -h --help         : print the IV_READ_ME help file
-  -m --mask         : path to mask file [default='mkiv.byte']
-  -M --make-mask    : produce mask and save to file [default='mask.byte']
-  -o --output       : output file path [default='mkiv.ivdat']
-  -p --param        : path to param file [default='mkiv.param']
-  -P --pos          : path to pos file [default='mkiv.pos']
-  -s --save-images  : save intermediate images
-  -q --quiet        : faster, no graphical output, only few printf's
-  -v --verbose      : give more detailed information during computations
-  -V --version      : give version and other information
+  see mkiv_usage() in mkiv_help.c
 
  Input files:
   mkiv.inp
@@ -60,12 +48,65 @@ LD/28.02.14
   LEED-screen mask
 
  Output files:
-  <fname>.ivdat, mkiv.ivdat 	   notice that fname may include path   
-  <fname>.param, mkiv.param
+  mkiv.ivdat
+  mkiv.param
+  mkiv.pos
   beam.raw 
   beam.smo
+  ima.byte
 ***************************************************************************/
 
+#define NO_CURRENT 100.    /* beam current if it is not known */
+
+/* Read a LEED image. It must have the same size as the mask, if there is one. */
+static void read_image(const ImageMatrix *mask, char *fname, 
+                       tifvalues *tif_image, ImageMatrix *image)
+{
+    readtif(tif_image, fname);
+    conv_tif2mat(tif_image, image);
+    if (mask != NULL && (image->rows != mask->rows || image->cols != mask->cols))
+        mkiv_error("'%s' has %u x %u pixels, but the mask has %u x %u", fname,
+                   (unsigned)image->rows, (unsigned)image->cols, 
+                   (unsigned)mask->rows, (unsigned)mask->cols);
+}
+
+/* true if the file is an image with marked spots from this program */
+static int is_marked_image(const char *name)
+{
+    char *software = NULL;
+    TIFFErrorHandler error = TIFFSetErrorHandler(NULL), warning = TIFFSetWarningHandler(NULL);
+    TIFF *file = file_exists(name) ? (TIFF *)TIFFOpen(name, "r") : NULL;
+    int marked = (file != NULL && TIFFGetField(file, TIFFTAG_SOFTWARE, &software) &&
+                  software != NULL && strcmp(software, MARKED_IMAGE) == 0);
+
+    if (file != NULL) TIFFClose(file);
+    TIFFSetErrorHandler(error);
+    TIFFSetWarningHandler(warning);
+    return marked;
+}
+
+/* Name of the file for the image with the marked spots: one file for all images
+   (the last one remains), or one for each image (save). Another file with this
+   name is kept. */
+static void marked_image(char *name, size_t size, const char *image, int save)
+{
+    if (snprintf(name, size, "%s", "ima.byte") >= (int)size ||
+        (save && snprintf(name, size, "%s.byte", image) >= (int)size))
+        mkiv_error("name of the image '%s' is too long", image);
+    use_file(name, "image with marked spots", 1);
+    if (!is_marked_image(name)) file_backup(name);
+}
+
+/* The areas around a spot must not be larger than the image */
+static void check_size(const ImageMatrix *image, float range, const struct vector *scale, float verh)
+{
+    double size = hypot((double)image->rows, (double)image->cols);
+
+    if (!(range <= size && verh * scale->xx <= size && verh * scale->yy <= size))
+        mkiv_error("the search area (radius %.0f) or the background (%.0f, %.0f) is larger than the image: "
+                   "see RANGE, RANGE_MIN, SCALE_A, SCALE_B, SCALE_MIN and VERH",
+                   range, verh * scale->xx, verh * scale->yy);
+}
 
 /**************************************************************************/
 int main(argc, argv)
@@ -88,7 +129,7 @@ char *argv[];
     float router,rinner,radius;    /* bounds of visible screen             */
     float ratio;                   /* (screen radius)/(camera distance)    */
 
-    float e_step = 1.;             /* energy step between images           */
+    int n_step = 1;                /* energy step between images           */
     
     int numb;                      /* run through number for subsequent    */
                                    /* leed image data files                */
@@ -98,8 +139,8 @@ char *argv[];
     int n_show_2;                  /* show image after each n_show_2 images*/
     int repetitions;		       /* number of repetitions of frame       */
 
-    char *fname2;
     char fname[STRSZ],             /* filename of first leed image         */
+         fname2[STRSZ],            /* filename of current leed image       */
          maskname[STRSZ];
 
     float kappa,                   /* comp. factor sqrt(en_old/energy)     */
@@ -135,12 +176,10 @@ char *argv[];
     struct vector scale, rel_scale;/* scaling factors for integration area */
     float angle;                   /*angle between the broadening direction*/
                                    /* of the reflexes and horizontal axis  */
-    float int_norm[E_MAX],         /* beam current                         */
-          use_cur;                 /* beam current currently used          */
-    float cur_arg = 0.;            /* beam current from the command line   */
-    int mod_cur;                   /* 0: use stored beam current 
-                                      1: smooth stored beam current 
-                                     -1: use mod_cur as beam current       */
+    double cur_arg = 0.;           /* beam current from the command line   */
+    float use_cur;                 /* beam current used for all images     */
+    int mod_cur;                   /* > 0: beam current (without cur_arg). 
+                                      The images do not contain it.        */
 
 /* variables from mkiv.var */
     float cos_min, cos_max;        /* min/max cosine for reference spots   */
@@ -158,7 +197,9 @@ char *argv[];
 
 /* auxiliaries */
     int i, k, nnref; 
-    int flag, save_intermediates, make_mask;
+    int flag, save_intermediates, make_mask, screen, failed;
+    char *end;
+    const char *pos_arg = NULL;    /* position file from the command line  */
 
 /* inputs from command line: */
     int verb;                      /* verb&VERBOSE -> more info about run  */
@@ -187,7 +228,6 @@ char *argv[];
    MAIN BEFORE ENERGY - LOOP
 ***************************************************************************/
 /* initialise filenames */
-    strcpy(fname_mkiv_ima, "ima.byte");
     strcpy(fname_mkiv_inp, "mkiv.inp");
     strcpy(fname_mkiv_dat, "mkiv.ivdat");
     strcpy(fname_mkiv_var, "mkiv.var");
@@ -195,11 +235,6 @@ char *argv[];
     strcpy(fname_mkiv_par, "mkiv.param");
     strcpy(fname_beam_raw, "beam.raw");
     strcpy(fname_beam_smo, "beam.smo");
-    
-/* backup existing old output files */
-    file_backup(fname_mkiv_dat);
-    file_backup(fname_beam_raw);
-    file_backup(fname_beam_smo);
     
 /* preset variables */
     verb = flag = save_intermediates = repetitions = make_mask = 0;
@@ -236,7 +271,7 @@ char *argv[];
                     fprintf(stderr,
                             "***warning: '%s' is a filename not a prefix\n",
                             dummy);
-                    fprintf(stderr, "\tattempting to find files...");
+                    fprintf(stderr, "\tattempting to find files...\n");
                     dummy = remove_ext(argv[i+1], '.', '/');
 
                 }
@@ -249,22 +284,20 @@ char *argv[];
                 strcat(fname_mkiv_pos, ".pos");
                 strcat(fname_mkiv_var, ".var");
 
-                /* check files exist */
+                /* check files exist, the position file only when it is read */
                 if (!file_exists(fname_mkiv_inp))
                     ERR_EXIT_X('%s' does not exist!, fname_mkiv_inp);
-                if (!file_exists(fname_mkiv_pos))
-                    ERR_EXIT_X('%s' does not exist!, fname_mkiv_pos);
                 if (!file_exists(fname_mkiv_var))
                     ERR_EXIT_X('%s' does not exist!, fname_mkiv_var);
                 i++;
             }
             else {
                 fprintf(stderr, "***error (mkiv_main): no argument to %s\n", argv[i]);
-                exit(-1);
+                exit(1);
             }
         }
         else if (ARG_IS("-s") || ARG_IS("--save-images")) {
-            /* save processed images ('ima.byte' */
+            /* save each processed image, not only the last one */
             save_intermediates = 1;
         }
         else if (ARG_IS("-m") || ARG_IS("--mask")) {
@@ -280,7 +313,16 @@ char *argv[];
             STRCPY_ARG(fname_mkiv_par, FILENAME_MAX);
         }
         else if (ARG_IS("-P") || ARG_IS("--pos")) {
-            STRCPY_ARG(fname_mkiv_pos, FILENAME_MAX);
+            /* before or behind -i */
+            if (i+1 >= argc) mkiv_error("no argument to %s", argv[i]);
+            pos_arg = argv[++i];
+        }
+        else if (ARG_IS("-B") || ARG_IS("--beam")) {
+            if (i+1 >= argc) mkiv_error("no argument to %s", argv[i]);
+            i++;
+            if (snprintf(fname_beam_raw, FILENAME_MAX, "%s.raw", argv[i]) >= FILENAME_MAX ||
+                snprintf(fname_beam_smo, FILENAME_MAX, "%s.smo", argv[i]) >= FILENAME_MAX)
+                mkiv_error("argument to %s is too long", argv[i-1]);
         }
         else if (ARG_IS("-V") || ARG_IS("--version")) {
             mkiv_info();
@@ -288,25 +330,39 @@ char *argv[];
         }
         else if (ARG_IS("-v") || ARG_IS("--verbose")) verb |= VERBOSE;
         else if (ARG_IS("-b") || ARG_IS("--current")) {
-            if ( i+1 < argc && isdigit((unsigned char)*argv[i+1]) )
-                cur_arg = (float)atof(argv[++i]);
-            else
-                ERR_EXIT(mkiv : wrong arguments for beam current.)
+            if (i+1 >= argc) mkiv_error("no argument to %s", argv[i]);
+            cur_arg = strtod(argv[++i], &end);
+            if (end == argv[i] || *end != '\0' || !(cur_arg > 1e-30 && cur_arg < 1e30))
+                mkiv_error("the beam current must be a number greater than 0, not '%s'", argv[i]);
         }
         else if (ARG_IS("-q") || ARG_IS("--quiet") || ARG_IS("--quick"))
             verb |= QUICK;
-        else ERR_EXIT(mkiv : wrong arguments - see 'mkiv -h' for usage.);
+        else mkiv_error("wrong argument '%s' - see 'mkiv -h' for usage.", argv[i]);
     }
+
+    if (pos_arg != NULL) {
+        if (strlen(pos_arg) >= FILENAME_MAX) mkiv_error("name of the position file is too long");
+        strcpy(fname_mkiv_pos, pos_arg);
+    }
+
+/* Nothing is written if a file has two purposes; readinp adds the images and the mask */
+    use_file(fname_mkiv_inp, "input file", 0);
+    use_file(fname_mkiv_var, "variable file", 0);
+    use_file(fname_mkiv_pos, "position file", 0);
+    use_file(fname_mkiv_par, "list of parameters", 1);
+    use_file(fname_mkiv_dat, "file with the IV curves", 1);
+    use_file(fname_beam_raw, "file with the beam current", 1);
+    use_file(fname_beam_smo, "file with the smoothed beam current", 1);
 
 /* Some necessary inputs and inversion of superlattice matrix */
 
-    readinp(verb,
+    screen = readinp(verb,
         fname_mkiv_inp,
         fname_mkiv_par,
 	    fname,                /* name of the reference image */
 	    maskname,	    	  /* name of the file containing mask */
 	    &nstart, &nstop,      /* number of first and last input file */
-	    &e_step,  		      /* stepsize for energy-loop */
+	    &n_step,  		      /* stepsize for energy-loop */
 	    &center,              /* center of the image */
 	    &router, &rinner,     /* outer and inner radius of the screen */
 	    &bg,                  /* 0: no background subtraction */
@@ -339,66 +395,68 @@ char *argv[];
         &ratio
         );
 
+/* Beam current, for the normalisation of the intensities */
+    use_cur = (cur_arg > 0.) ? cur_arg : (mod_cur > 0) ? mod_cur : NO_CURRENT;
+    if (cur_arg <= 0. && mod_cur <= 0)
+        fprintf(stderr, "***warning: no beam current (-b or SMOOTH), %.0f is used for all images\n",
+                use_cur);
+
+/* Read the reference image. MKIV processes the image as a matrix (ImageMatrix) */
+    read_image(NULL, fname, tif_image, mat_image);
+
 /* Read mask, if existing, else use router,rinner for masking */
-    if(maskname[0] == '\0' && file_exists(maskname))
+    if (maskname[0] == '\0' || make_mask)
     {
+        if (!screen) 
+            mkiv_error("H_CENTER, V_CENTER and ROUTER are necessary, because there is no mask");
         fprintf(stdout,"\nusing router,rinner for masking. \n");
+        mkmask(mat_mask, mat_image, &center, router, rinner);
     }
     else
     {
-        readtif(tif_mask, maskname);
+        read_image(NULL, maskname, tif_mask, mat_mask);
         fprintf(stdout, "\nusing %s for masking. \n", maskname);
+        if (mat_mask->rows != mat_image->rows || mat_mask->cols != mat_image->cols)
+            mkiv_error("the mask '%s' does not have the size of the image '%s'", maskname, fname);
     }
 
+    for (i = 0, k = mat_mask->rows * mat_mask->cols; i < k; i++)
+        if (((unsigned short *)mat_mask->imagedata)[i] != 0) break;
+    if (i == k) mkiv_error("the mask covers the whole image");
 
-/* Read image */
-    readtif(tif_image, fname);
-
-/* Convert TIFF image (tifvalues) into a matrix (ImageMatrix) so that 
-   MKIV is able to process them 
-*/
-    conv_tif2mat(tif_image, mat_image);
-    
-    if (save_intermediates) 
+    if (make_mask) 
     {
-        strcpy(fname_mkiv_ima, remove_ext(fname, '.', '/'));
-        strcat(fname_mkiv_ima, ".byte");
-    }
-    out_tif(mat_image, fname_mkiv_ima);
-
-    if(tif_mask != NULL) conv_tif2mat(tif_mask, mat_mask);
-    else 
-    {
-        free(mat_mask);
-        mat_mask = NULL;
+        if (maskname[0] == '\0') strcpy(maskname, "mask.byte");
+        fprintf(stdout, "write mask to '%s'\n", maskname);
+        use_file(maskname, "mask", 1);
+        file_backup(maskname);
+        if (out_tif(mat_mask, maskname, NULL)) mkiv_error("cannot write '%s'", maskname);
     }
 
-/* Read energy and beam current from file header */
-
-/*
-     en_old = en_ref = (float)(mat_image->ispare1 &0xFFFF)/(mat_image->ispare1 >> 16);
-     *int_norm = (float)(mat_image->ispare2 &0xFFFF)/(mat_image->ispare2 >> 16); 
-*/
-
-/* !!!!!!!!!!!!!!!!!!!!!!! */
-    en_old = en_ref = 100.;
-    *int_norm = 100.;
-/* !!!!!!!!!!!!!!!!!!!!!!! */
+/* all names of the images with marked spots, before the first one is written */
+    for (numb = nstart; save_intermediates && ((n_step > 0) ? (numb <= nstop) : (numb >= nstop));
+         numb += n_step) {
+        if (!file_exists(filename(fname2, STRSZ, fname, numb))) break;
+        marked_image(fname_mkiv_ima, FILENAME_MAX, fname2, 1);
+    }
+    marked_image(fname_mkiv_ima, FILENAME_MAX, fname, save_intermediates);
 
 /* draw the mask or rinner, router and the center of the image and display */
     fprintf(stdout, "draw LEED-screen boundaries \n");
     drawbound(mat_image, mat_mask, &center, router, rinner, -1, fname_mkiv_ima);
-
-/* only needed to produce a mask: */
-    if (make_mask) mkmask(mat_image, &center, router, rinner, -1, maskname);
 
 /* Allocate memory for the input reference spots for the first frame */
     spot = (struct spot *)malloc( REF_MAX * sizeof(struct spot));
     if (spot==NULL) ERR_EXIT(mkiv : memory allocation for ref_inp failed)
 
 /* Input of reference spots */
-    ref_inp(&nspot,spot,verb);     
-    while ( nspot < 3 ) ref_inp(&nspot, spot, 0);
+    ref_inp(&nspot, spot, verb, fname_mkiv_pos);     
+    while ( nspot < 3 ) ref_inp(&nspot, spot, 0, fname_mkiv_pos);
+    for (i = 0; i < nspot; i++)
+        if (!(spot[i].xx >= 0. && spot[i].xx < mat_image->rows &&
+              spot[i].yy >= 0. && spot[i].yy < mat_image->cols))
+            mkiv_error("the position (%g, %g) of a reference spot is outside the image",
+                       spot[i].xx, spot[i].yy);
 
 /* Input of reference energy */
     fprintf(stdout,"energy of reference image (in eV):\n");
@@ -409,12 +467,17 @@ char *argv[];
 
 /* Compute basic vectors and origin */
     fprintf(stderr,"calculate new base and origin\n");
-    calcbase(nspot, spot,  /* input: no.of and list of spots */
+    i = calcbase(nspot, spot,  /* input: no.of and list of spots */
              a,            /* output: rec.lattice vectors, origin */
              ratio,        /* ratio radius/camera distance */
              distance/4,   /* min distance for recalibr. spots */
              trip_max,     /* max number of triples for recalib */
              -1.);         /* cor_fac<0 : no recorrection, no input-orig.*/
+    if (i < 1 || 
+        !(fabs(a[1].xx * a[2].yy - a[2].xx * a[1].yy) > 1e-3 * a[1].len * a[2].len))
+        mkiv_error("the reference spots do not give two basis vectors: three of them must not "
+                   "be in one line, and must have a distance of %d pixels (DISTANCE / 4)", 
+                   distance/4);
 
 /* Free allocated memory */
     free(spot);
@@ -428,6 +491,7 @@ char *argv[];
 
     calca(&kappa, &en_old, en_ref, a, 
           &range, 0., rel_range, &scale, 0., rel_scale);
+    check_size(mat_image, range, &scale, verh);
 
     fprintf(stdout,"orig: %.0f,%.0f ,", a[0].yy, a[0].xx);
     fprintf(stdout,"a1:%.0f,%.0f ,a2:%.0f,%.0f\n", 
@@ -437,14 +501,15 @@ char *argv[];
    indices, positions, k-value, cos_th */
     fprintf(stdout, "compute reciprocal lattice\n");
     calcspotpos(a, ndom, superl, spot_max, &nspot, spot, nexcl, excl,
-                mat_mask, router, 0., &radius, en_old, ratio, k_10);
+                mat_mask, router, 0., &radius, en_old, ratio, k_10,
+                &scale, angle, verh, acci, accb);
     fprintf(stdout, "New lattice - sin: %6.4f, radius:%7.1f, \n",
             k_10*H2M/sqrt(en_old), radius);
     fprintf(stderr, "spots: %d\n", nspot);
 
 /* Set the spot.control bits according to the lists desi,ref */
      fprintf(stderr, "set control according to desi,ref \n");
-     QQ setcontrol(nspot, spot, ndesi,desi, nref, ref); 
+     setcontrol(nspot, spot, ndesi,desi, nref, ref);
 
 /* Mark measurable reflexes */
     fprintf(stderr,"draw circles around spots\n");
@@ -459,22 +524,21 @@ char *argv[];
 
 /* Open files "mkiv.ivdat", "beam_raw" and "beam_smo" */
 
-    char *msg = (char *)malloc(512);
-    
-
     fprintf(stderr,"Open output files\n");
 
+/* backup existing old output files */
+    file_backup(fname_mkiv_dat);
+    file_backup(fname_beam_raw);
+    file_backup(fname_beam_smo);
+
     iv_stream = fopen(fname_mkiv_dat, "w");
-    sprintf(msg, "(mkiv_main): '%s' open failed!", fname_mkiv_dat);
-    if (iv_stream == NULL) ERR_EXIT(msg);
+    if (iv_stream == NULL) mkiv_error("cannot write '%s'", fname_mkiv_dat);
     
     cur_stream = fopen(fname_beam_raw, "w");
-    sprintf(msg, "(mkiv_main): '%s' open failed!", fname_beam_raw);
-    if (cur_stream == NULL) ERR_EXIT(msg);
+    if (cur_stream == NULL) mkiv_error("cannot write '%s'", fname_beam_raw);
     
     smcur_stream = fopen(fname_beam_smo, "w");
-    sprintf(msg, "(mkiv_main): '%s' open failed!", fname_beam_smo);
-    if (smcur_stream == NULL) ERR_EXIT(msg);
+    if (smcur_stream == NULL) mkiv_error("cannot write '%s'", fname_beam_smo);
  
 /* Make list header */
     fprintf(iv_stream," h     ");
@@ -488,43 +552,34 @@ char *argv[];
 /* Loop for data files */
     fprintf(stderr,"nstart = %d, nstop = %d \n", nstart, nstop);
     
-    /* int i_e_step; */
-    /* i_e_step = (int)e_step; */
-    
     numb_2 = nstart;
     for ( numb = nstart; 
-        ((numb<=nstop)&&(e_step>0)) || ((numb>=nstop)&&(e_step<0)); 
-        numb+=e_step)  /* note the dodgy cast from float to int */ 
+        ((numb<=nstop)&&(n_step>0)) || ((numb>=nstop)&&(n_step<0)); 
+        numb+=n_step)
     {
 
         /* Read image and convert tifvalues to ImageMatrix */
 
-        fname2 = filename(fname, numb);
+        filename(fname2, STRSZ, fname, numb);
+        if (save_intermediates) snprintf(fname_mkiv_ima, FILENAME_MAX, "%s.byte", fname2);
         fprintf(stderr, "read data from file \"%s\" and convert \n", 
                 fname2);
 
-        readtif(tif_image, fname2);
-        conv_tif2mat(tif_image, mat_image);
+        read_image(mat_mask, fname2, tif_image, mat_image);
 
-        /* Read energy from file header */
+        /* The number of the image is the energy */
         energy = (float)numb;
 
         /* Compute contraction of new basic vectors, range and scale */
         calca(&kappa, &en_old, energy, a, 
               &range, range_min, rel_range, &scale, scale_min, rel_scale);
-
-        /* use current from file and smooth it when desired */
-        int_norm[numb]= 100.;
-        use_cur = int_norm[numb];
-        if (mod_cur<0) use_cur = b_smooth(int_norm, numb, nstart, e_step, 10);
-        if (mod_cur>0) use_cur = (float)mod_cur;
-        if (cur_arg>0.) use_cur = cur_arg;
+        check_size(mat_image, range, &scale, verh);
 
         printf("\n\n");
         QQ printf("#####################################################\n");
-        QQ printf("\t\t FILE NAME: %s\n", fname);
+        QQ printf("\t\t FILE NAME: %s\n", fname2);
         printf("\t\t ENERGY: %6.1f eV \n", energy);
-        QQ printf("\t\t CURRENT: %7.1f (%7.1f)nA\n", int_norm[numb], use_cur);
+        QQ printf("\t\t CURRENT: %7.1f nA\n", use_cur);
         printf("#####################################################\n");
         printf("New range for Max. search: %.1f pixels.\n", range);
         printf("Elliptical integration area : (%.1f*%.1f) pixels.\n",
@@ -535,12 +590,14 @@ char *argv[];
         /* Compute new reciprocal lattice */
         calcspotpos(a, ndom, superl, spot_max, &nspot, spot, nexcl, excl,
                     mat_mask, router+range, rinner-range,
-                    &radius, energy, ratio, k_10);
+                    &radius, energy, ratio, k_10,
+                    &scale, angle, verh, acci, accb);
         QQ printf("New lattice : sin: %6.4f, radius:%7.1f, \n",
                   k_10*H2M/sqrt(energy), radius);
 
-        /* Sort the table in increasing order of k_par */
-        QQ quicksort(spot, spot+nspot-1);
+        /* Sort the table in increasing order of k_par: the first spots are used
+           for the new basis if there are more than TRIP_MAX triples */
+        sort_spots(spot, nspot);
 
         /* Set the spot.control bits according to the lists desi,ref */
         setcontrol(nspot, spot, ndesi, desi, nref, ref);
@@ -560,17 +617,17 @@ char *argv[];
         VPRINT("find maximum \n");
         fimax4(nspot, spot,       /* number and list of measurable spots */
                step,              /* step size for max search */
-               range, mat_image); /* range for max search, LEED image */
+               range,             /* range for max search */
+               mat_image, mat_mask); /* LEED image, mask */
 
         /* Find the exact positions 
            (i.e. center of gravity method) of all wanted spots*/
         VPRINT("calculate center of intensity \n");
         calcoi(nspot, spot,       /* number and list of measurable spots */
-               range, mat_image); /* range for cog search, LEED image */
+               range,             /* range for cog search */
+               mat_image, mat_mask); /* LEED image, mask */
 
         /* Compute total intensity of the reflexes */
-        if(bg <=1) ERR_EXIT(no more implemented background!);
-
         VPRINT("get intensities of spots \n");
         get_int(nspot,spot,          /* number and list of measurable spots */
                 mat_image, mat_mask, /* LEED image, mask */
@@ -595,15 +652,15 @@ char *argv[];
         }
 
         /* Second run for spots with bad s/n : use range/sec_range, step=1 */
-        fimax4(nspot, spot, 1,range/sec_range, mat_image);
-        calcoi(nspot, spot, range, mat_image);
+        fimax4(nspot, spot, 1,range/sec_range, mat_image, mat_mask);
+        calcoi(nspot, spot, range, mat_image, mat_mask);
         get_int(nspot, spot, mat_image, mat_mask, &scale, angle,
                 use_cur, bg-1, s2n_bad, verb, verh,acci,accb);
 
         /* Draw integration area boundaries into image */
         if(numb % n_show == 0)
         {  
-            drawbound(mat_image, mat_mask, &center, router, rinner, -1, fname_mkiv_ima);
+            drawbound(mat_image, mat_mask, &center, router, rinner, 0, fname_mkiv_ima);
 
             fprintf(stderr, "draw ellipses around found positions\n");
             fprintf(stderr, "drawell:\n");
@@ -611,7 +668,7 @@ char *argv[];
             fprintf(stderr, "mark_reflex:\n");
             mark_reflex(nspot, spot, mat_image, /* list of spots, image */
                         THICK, range, WHITE,    /* width,radius,color of circles */
-                        0, dummy);              /* don't draw indices */
+                        0, fname_mkiv_ima);     /* don't draw indices */
             numb_2++;
             /* if(numb_2 % n_show_2 == 0) XV;  // antiquated xv command */
         } 	  
@@ -699,7 +756,7 @@ char *argv[];
         /* if the deviation between old and new a[] is too big, repeat frame */
         if (flag==DEV_BIG && i && ++repetitions<11) 
         {
-            numb-=e_step;
+            numb-=n_step;
             printf("same frame again because of too big base/orig-deviation\n");
         }
      
@@ -708,7 +765,7 @@ char *argv[];
         {
             repetitions=0;
             VPRINT("updating output ivdat and beam.cur files... \n");
-            fprintf(cur_stream, "%f\t%f\n", energy, int_norm[numb]);
+            fprintf(cur_stream, "%f\t%f\n", energy, use_cur);
             fprintf(smcur_stream, "%f\t%f\n", energy, use_cur);
             fprintf(iv_stream, "%6.1f", energy);
             for (i=0; i<ndesi; i++ ) 
@@ -730,25 +787,12 @@ char *argv[];
     free(spot);
 
     /* close output files */
-    fclose(iv_stream);
-    fclose(cur_stream);
+    failed = ferror(iv_stream) || ferror(cur_stream) || ferror(smcur_stream);
+    failed |= (fclose(iv_stream) != 0);
+    failed |= (fclose(cur_stream) != 0);
+    failed |= (fclose(smcur_stream) != 0);
+    if (failed) mkiv_error("could not write the output");
 
-    /* copy fname_mkiv_dat to fname.ivdat */
-    char *fname_ivdat = (char *)malloc(strlen(fname) + 7 * sizeof(char));
-    strcpy(fname_ivdat, fname);
-    strcat(fname_ivdat, ".ivdat");
-    if (!strcmp(fname_mkiv_dat, fname_ivdat)) {
-        file_copy(fname_mkiv_dat, fname_ivdat);
-    }
-
-    /* copy fname_mkiv_par to fname.param */
-    char *fname_param = (char *)malloc(strlen(fname) + 7 * sizeof(char));
-    strcpy(fname_param, fname);
-    strcat(fname_param, ".param");
-    if (!strcmp(fname_mkiv_par, fname_param)) {
-        file_copy(fname_mkiv_par, fname_param);
-    }
-    
     return 0;
 }
 /***************************************************************************/

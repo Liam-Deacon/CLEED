@@ -150,6 +150,6 @@ endif()
 # Files of the version before the corrections of the vibrations must be refused: they
 # begin with "CLEED bulk 1".
 file(READ "${dir}/bulk.pro" mark LIMIT 13 HEX)
-if(NOT mark STREQUAL "434c4545442062756c6b20320a") # CLEED bulk 2 and a line break
+if(NOT mark STREQUAL "434c4545442062756c6b20330a") # CLEED bulk 3 and a line break
     message(FATAL_ERROR "beginning of the file: ${mark}")
 endif()

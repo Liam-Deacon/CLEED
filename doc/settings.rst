@@ -89,8 +89,9 @@ Where do I set ...?
    * - 12
      - Accuracy
      - ``ep:`` (a smaller value gives more beams) and ``lm:`` (largest angular
-       momentum) in the bulk file.
-     - :ref:`bul_accuracy`
+       momentum) in the bulk file. The border between bulk and overlayer file
+       should be in a gap of more than 1.5 Å.
+     - :ref:`bul_accuracy`, :ref:`close_layers`
    * - 13
      - Search method
      - ``csearch -s simplex|powell|annealing|pso|de``, default ``simplex``.
@@ -208,8 +209,8 @@ These options belong to the command ``cmake -S . -B build``, for example ``-DWIT
      - ``OFF``
      - Build the :ref:`graphical programs <graphical_programs>`. Needs Qt.
    * - ``BUILD_PATT``
-     - ``OFF``
-     - Build :ref:`patt`. It does not compile at present.
+     - ``ON``
+     - Build :ref:`patt`.
    * - ``BUILD_SET_ENV``
      - ``OFF``
      - Build the old program ``set_env``.
@@ -254,8 +255,6 @@ not use them.
      - Ignored, the calculation is made.
    * - :envvar:`CLEED_HOME`
      - Not read by the compiled programs.
-   * - ``mkiv -P <file>``
-     - The positions are always read from :file:`mkiv.pos`.
 
 Many programs also ignore unknown options without a message, for example
 ``cleed_nsym -z``. Check the spelling if an option seems to have no effect.
