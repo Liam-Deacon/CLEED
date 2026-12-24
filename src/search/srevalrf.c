@@ -234,9 +234,9 @@ FILE *io_stream, *log_stream;
          getenv("CSEARCH_RFAC"),      /* R factor program name */
          sr_project,                  /* project name for the. file */
          sr_project,                  /* project name for control file */
-         RFAC_TYP,                    /* type of R factor */
-         - RFAC_SHIFT_RANGE,          /* initial shift */
-         + RFAC_SHIFT_RANGE,          /* final shift */
+         sr_search->rf_type,          /* type of R factor */
+         - sr_search->rf_range,       /* initial shift */
+         + sr_search->rf_range,       /* final shift */
          RFAC_SHIFT_STEP,             /* step of shift */
          sr_project);                 /* project name for output file */
 #else
@@ -245,9 +245,9 @@ FILE *io_stream, *log_stream;
          getenv("CSEARCH_RFAC"),      /* R factor program name */
          sr_project,                  /* project name for the. file */
          sr_project,                  /* project name for control file */
-         RFAC_TYP,                    /* type of R factor */
-         - RFAC_SHIFT_RANGE,          /* initial shift */
-         + RFAC_SHIFT_RANGE,          /* final shift */
+         sr_search->rf_type,          /* type of R factor */
+         - sr_search->rf_range,       /* initial shift */
+         + sr_search->rf_range,       /* final shift */
          RFAC_SHIFT_STEP,             /* step of shift */
          sr_project);                 /* project name for output file */
 #endif
@@ -346,6 +346,7 @@ FILE *io_stream, *log_stream;
    }
 
    rtot_min = rfac + rgeo;
+   sr_search->rgeo_min = rgeo;
 
    free(old_path);
    free(new_path);

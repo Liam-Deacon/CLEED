@@ -70,6 +70,7 @@ specifies the search algorithm to be used for the structure optimisation. Possib
 'sa' : Simulated annealing
 .br
 'si' : Simplex algorithm
+.br
 'sx' : Simplex algorithm (alternative)
 .br
 'ps' : Particle swarm optimisation
@@ -139,17 +140,27 @@ sets the DE initial span.
 .IP -v
 .I <vertex_file> 
 .RS
-allows the search to be restarted with the current simplex, provided the simplex algorithm is used. The argument 
+allows the search to be restarted with the current simplex, provided the simplex algorithm or simulated annealing is used. The argument 
 .I <vertex_file>
  is the *.ver file produced by the program.
 .RE
+.IP -h,\ --help
+.RS
+prints a help text and exits.
+.RE
+.IP -V,\ --version
+.RS
+prints the version and exits.
+.RE
+.PP
+An unknown option is an error.
 
 .SH ENVIRONMENT
 The program has been developed in a UNIX environment and uses a few UNIX specific features. The most important is the use of environment variables:
 .PP
 CLEED_HOME: parent directory of CLEED distribution.
 .PP
-CSEARCH_LEED: path of the program used for the LEED calculations. This may simply be 'csearch' if the parent directory of this program is in the system PATH variable.
+CSEARCH_LEED: path of the program used for the LEED calculations. This may simply be 'cleed_nsym' if the parent directory of this program is in the system PATH variable.
 .PP
 CSEARCH_RFAC: path of the 
 .I crfac
@@ -192,6 +203,10 @@ These variables can be set automatically by executing the 'set_env' script.
 .SH NOTES
 
 The .inp, .bul and .ctr files all need the same filename prefix before the file extension. This prefix is also used in the output filenames.
+.PP
+The line 'zr: <z_min> <z_max>' with the range of z is mandatory in the .inp file. The lines 'rft: r1|r2|rb|rp|rs' (default rp) and 'rfr: <shift in eV>' (default 10) set the type of the R factor and the largest energy shift.
+.PP
+The end of the *.log file says if --max-evals or --max-iters has ended the search. The exit status is 1 if the best structure is far outside of the limits 'zr:' and 'rm:'.
 
 Typically, 50 to 100 eV of data is needed per geometry search parameter, e.g. for 1 atom with 3 parameters would require 150-300eV of data. This is because the precision (error bar) $RR$ depends on the energy range with a larger range leading to greater precision. For complex adsorbate structures or overlayer superstructures, more data is needed because there are more parameters to fit. One solution would be to go to higher experimental energies, however this leads to a loss of sensitivity, difficulties in resolving the LEED pattern (spots too close), vastly increased CLEED calculation times due to more scattering, as well as beam damage to the sample. As such an alternative route would be to use different angles of incidence. For more information see 
 .I caoi(1)

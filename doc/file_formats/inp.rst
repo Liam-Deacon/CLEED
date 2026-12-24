@@ -68,16 +68,18 @@ Settings of the search
    * - ``zr:``
      - z_min z_max, in Å
      - none
-     - Range of z for the atoms in ``po``. **Always give it.** Without this line the penalty for the
-       geometry is infinite and the search has no useful result. An atom out of the range increases the
-       R factor.
+     - Range of z for the atoms in ``po``. The line is **mandatory**, without it the program stops. An atom out of the
+       range increases the R factor by :math:`(10\, d / z_\mathrm{limit})^2 / N`, where *d* is the distance to the
+       limit and *N* the number of atoms in ``po``. So 0 as a limit is a hard wall. The start positions must be in the
+       range or near to it. If the best structure of the search is still far outside, the program stops with an error,
+       see :ref:`search_files`.
    * - ``rm:``
      - name r, in Å
      - 0
      - Minimum radius of all atoms with this name in ``po``. Distances to the atoms of the bulk file are not
        checked. If the distance of two atoms is less than the sum of
        their radii, a penalty is added to the R factor. If the line is missing for a name, the radius is 0,
-       with a warning. One line for each name.
+       with a warning. One line for each name. The name and a number are necessary.
    * - ``sz:``
      - 0 or 1
      - 0
@@ -98,29 +100,34 @@ Settings of the search
      - 0
      - 1: also vary the polar and the azimuthal angle of incidence. A line without a number means 1. The :file:`*.bul`
        file must contain the lines ``it:`` and ``ip:``, because the new angles are written into these lines. Without
-       them the angles have no effect, without a message.
+       them the program stops.
    * - ``it:``, ``ip:``
      - degrees
      - ``.bul`` file, 0
-     - Angles of incidence for the LEED calculation. They replace those of the :file:`*.bul` file if it has lines
-       ``it:`` and ``ip:``, also without ``sa: 1``, and are rounded to 0.01. With ``sa: 1`` they are the start values.
+     - Angles of incidence for the LEED calculation. They replace those of the :file:`*.bul` file, also without
+       ``sa: 1``, and are rounded to 0.01. With ``sa: 1`` they are the start values. If they are not 0, the
+       :file:`*.bul` file must have the lines ``it:`` and ``ip:``.
    * - ``spn:``
      - integer
      - none
      - Number of parameters which are chosen by hand with ``spp:``. Then ``sr``, ``sm`` and ``sz`` are
-       ignored. It must be before the first ``spp:`` line.
+       ignored. It must be before the first ``spp:`` line. 0 is the same as no line.
    * - ``spp:``
      - atom x|y|z c1 c2 ...
      - 0
      - Coefficients of the parameters for one coordinate of one atom:
        :math:`z = z_0 + c_1 p_1 + c_2 p_2 + \ldots`. The atoms are counted from 0 in the sequence of the
-       ``po:`` lines, and ``-`` means the last ``po:`` line before. Coordinates without a line are fixed. The
-       number of the atom is not checked.
-   * - ``rft:``, ``rfr:``
-     - text, number
-     - none
-     - Type and range for the R factor. They are read but have **no effect**. See
-       :ref:`csearch_rfactor` for the way which works.
+       ``po:`` lines, and ``-`` means the last ``po:`` line before. The ``po:`` line of the atom must be before.
+       Coordinates without a line are fixed, and coefficients which are not given are 0.
+   * - ``rft:``
+     - ``r1``, ``r2``, ``rb``, ``rp`` or ``rs``
+     - ``rp``
+     - Type of the R factor, see :ref:`crfac_options`. Another text is an error.
+   * - ``rfr:``
+     - number, in eV
+     - 10
+     - Largest energy shift between the curves in both directions. ``rfr: 7`` means shifts from -7 to 7 eV. The step is
+       always 0.25 eV.
 
 Other keys (for example ``a3``, ``c``, ``vr``) are ignored with a warning. The keys ``il``, ``nl`` and
 ``uc`` are for :ref:`latt`.

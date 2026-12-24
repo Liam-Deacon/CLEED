@@ -186,7 +186,7 @@ static int sr_amoeba_step(sr_amoeba_ctx *ctx)
   sr_simplex_extremes(ctx->y, ctx->ndim, &ilo, &ihi, &inhi);
 
   if (sr_amoeba_converged(ctx, ilo, ihi)) return 1;
-  if (*ctx->nfunk >= ctx->max_evals) return -2;
+  if (*ctx->nfunk >= ctx->max_evals) return SR_AMOEBA_MAX_EVALS;
 
   sr_simplex_centroid_excluding((const real **)ctx->p, ctx->centroid, ctx->ndim, ihi);
   real fr = sr_amoeba_reflect(ctx, ihi);
