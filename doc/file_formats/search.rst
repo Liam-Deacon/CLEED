@@ -93,7 +93,7 @@ The :file:`.log` file starts with the atoms, their coefficients for each paramet
      - Date and time.
 
 A line with ``**rfmax: ..**`` is a geometry which was rejected before the LEED calculation. Its value is only an
-estimate: a constant which is larger than each R factor, plus ``rg``. The end of the file
+estimate: the largest R factor of the calculations before, plus ``rg``. The end of the file
 contains the final result of the method. Before the result there is the line
 ``=> The search has stopped at the largest number of ...`` if one of the :ref:`limits <csearch_options>` has ended the
 search (not for simulated annealing). The line ``=> No useful result: no geometry inside the limits was found (zr, rm)``

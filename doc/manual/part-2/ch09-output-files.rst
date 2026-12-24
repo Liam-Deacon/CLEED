@@ -13,10 +13,11 @@ overlayer structure. The header of the file consists of lines beginning with ``#
 contain information needed e.g. by the R factor program:
 
 ``pn``
-  Program name (only written by ``cleed_sym``, as ``CLEED_NSYM``).
+  Program name (only written by ``cleed_sym``, as ``CLEED_SYM``).
 
 ``vn``
-  Program version. Both programs write the name ``cleed_nsym`` here.
+  Program version, with the name of the program. (Until December 2026 ``cleed_sym`` wrote ``CLEED_NSYM`` and
+  ``cleed_nsym`` into these two lines.)
 
 ``rv``
   Commit of the source code from which the program was built.

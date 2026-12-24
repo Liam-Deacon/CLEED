@@ -311,12 +311,9 @@ endforeach()
 # The start simplex has 6 structures, the search stops soon after it. Chapter 18 names the files.
 run("could not interpret|warning .(sr|cr)_" "${CSEARCH}" -i sier.inp -d 0.05 --max-evals 7)
 file(READ "${DIR}/sier.log" log)
-# --max-evals must be the reason for the end. The program can also call this an error, see csearch.rst.
+# --max-evals must be the reason for the end
 if(NOT log MATCHES "stopped at the largest number of calculations")
-    if(NOT log MATCHES "evaluations in sr_amoeba: *([0-9]+)" OR CMAKE_MATCH_1 LESS 7)
-        message(FATAL_ERROR "the search did not stop because of --max-evals:\n${log}")
-    endif()
-    string(REPLACE "*** error (sr_sx): simplex minimiser failed" "" out "${out}")
+    message(FATAL_ERROR "the search did not stop because of --max-evals:\n${log}")
 endif()
 if(out MATCHES "error")
     message(FATAL_ERROR "error in the search:\n${out}")

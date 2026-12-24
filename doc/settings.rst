@@ -252,5 +252,5 @@ not use them.
    * - :envvar:`CLEED_HOME`
      - Not read by the compiled programs.
 
-:ref:`latt` and :ref:`ftsmooth` also ignore unknown options without a message. Check the spelling if an option seems to
-have no effect.
+:ref:`ftsmooth` and :ref:`debye` also ignore unknown options without a message. Check the spelling if an option seems
+to have no effect.

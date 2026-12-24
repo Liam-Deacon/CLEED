@@ -24,8 +24,8 @@ non-geometric parameters and the control file ``<project>.ctr`` of the R factor 
 directory.
 
 ``-d <initial displacement>`` specifies the initial displacements from the start geometry
-for all parameters (default: 0.1). For coordinates this is the length in Å. If the angles of incidence are varied
-(``sa: 1``), 0.1 is a step of 0.5° for the polar angle and of 5° for the azimuth.
+for all parameters (default: 0.1). It must be greater than 0. For coordinates this is the length in Å. If the angles
+of incidence are varied (``sa: 1``), 0.1 is a step of 0.5° for the polar angle and of 5° for the azimuth.
 
 ``-s <search type>`` specifies the search algorithm to be used for the structure
 optimisation. Possible arguments are: ``po`` (Powell's method), ``sa`` (simulated annealing), ``ps`` (particle
@@ -36,6 +36,8 @@ an error.
 ``-v <vertex file>`` allows to restart the search with the current simplex, if the simplex
 algorithm or simulated annealing is used. The argument ``<vertex file>`` is the ``*.ver`` file produced by the
 program. Copy this file to another name before, because the new search overwrites it.
+
+Write the options exactly like this, with a blank before the value. An unknown option is an error.
 
 16.2 UNIX-Environment
 ---------------------
