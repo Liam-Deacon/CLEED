@@ -374,6 +374,7 @@ add_test(
     NAME leed.symmetry
     COMMAND ${CMAKE_COMMAND}
         -DSYM=$<TARGET_FILE:cleed_sym>
+        -DAUTO=$<TARGET_FILE:cleed>
         -DNSYM=$<TARGET_FILE:cleed_nsym>
         -DCOMPARE=$<TARGET_FILE:leed_compare>
         -DPHASE=${PROJECT_SOURCE_DIR}/data/phase

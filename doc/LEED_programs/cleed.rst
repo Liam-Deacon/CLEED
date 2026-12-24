@@ -129,7 +129,8 @@ Mode selection
   appropriate mode (default). Auto-detection checks the bulk file first
   (``-b``), then the parameter file (``-i``). If no symmetry markers are
   found or the files are not readable, the calculation falls back to the
-  non-symmetrised mode.
+  non-symmetrised mode. This is also used for oblique incidence (``it`` is not
+  0) and for ``nd3``, which are not possible in the symmetrised mode.
 
 :code:`--sym`
 
