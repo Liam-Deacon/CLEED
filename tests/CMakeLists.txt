@@ -199,6 +199,22 @@ add_test(
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_csearch_e2e.cmake
 )
 
+add_executable(program_without_output fakes/program_without_output.c)
+add_test(
+    NAME leed.angles_of_incidence
+    COMMAND ${CMAKE_COMMAND}
+        -DAOI_LEED=$<TARGET_FILE:caoi_leed>
+        -DAOI_RFAC=$<TARGET_FILE:caoi_rfac>
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DCRFAC=$<TARGET_FILE:crfac>
+        -DCSEARCH=$<TARGET_FILE:csearch>
+        -DSILENT=$<TARGET_FILE:program_without_output>
+        -DEXAMPLE=${PROJECT_SOURCE_DIR}/examples/models/nicu
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/angles of incidence"
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_angles.cmake
+)
+
 add_test(
     NAME latt.minimal_fixture
     COMMAND $<TARGET_FILE:latt>

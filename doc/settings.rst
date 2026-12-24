@@ -250,8 +250,6 @@ not use them.
      - The output always goes to the standard output.
    * - ``id=`` and ``e0=`` in the control file
      - Read, not used.
-   * - ``caoi_leed -o <file>``
-     - The output is always :file:`<project>.res`.
    * - ``cleed_sym -e``
      - Ignored, the calculation is made.
    * - :envvar:`CLEED_HOME`
