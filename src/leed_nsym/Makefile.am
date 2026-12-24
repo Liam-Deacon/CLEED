@@ -31,7 +31,7 @@ libleed_la_SOURCES =               \
     matarrfree.c                    \
     matcgau.c                       \
     matcheck.c                      \
-    matclu.c                        \
+    matlu.c                         \
     matcol.c                        \
     matconj.c                       \
     matcop.c                        \
@@ -44,7 +44,6 @@ libleed_la_SOURCES =               \
     matmul.c                        \
     matnattovht.c                   \
     matread.c                       \
-    matrlu.c                        \
     matrow.c                        \
     matrm.c                         \
     matscal.c                       \
