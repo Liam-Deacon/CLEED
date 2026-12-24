@@ -9,8 +9,8 @@ Chapter 9: Output files
 -----------------------
 
 Table 9.1 shows a sample output file for a :math:`p(\sqrt{3} \times \sqrt{3})` H2O / Ru(0001)
- overlayer structure. The header of the file consists of lines beginning with ``#``. They
- contain information needed e.g. by the R factor program:
+overlayer structure. The header of the file consists of lines beginning with ``#``. They
+contain information needed e.g. by the R factor program:
 
 ``vn``
   Program version.
@@ -28,7 +28,7 @@ Table 9.1 shows a sample output file for a :math:`p(\sqrt{3} \times \sqrt{3})` H
   Beam counter, 1st beam index, 2nd beam index, beam set (for each beam).
 
 The header is followed by lines containing the energy (in eV) and the relative beam
- intensities in the same order as the beam list separated by blanks.
+intensities in the same order as the beam list separated by blanks.
 
 .. code-block:: text
 

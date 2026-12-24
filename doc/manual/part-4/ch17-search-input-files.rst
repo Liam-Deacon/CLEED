@@ -68,7 +68,7 @@ Additional parameters:
   with the specified symmetry.
 
 ``sr: n f f``
-  Rotational symmetry: degree (n-fold axis), position of axis (x, y in \AA).
+  Rotational symmetry: degree (n-fold axis), position of axis (x, y in Å).
 
 
 17.2 Bulk parameters

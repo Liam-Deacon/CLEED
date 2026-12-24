@@ -9,21 +9,21 @@ Chapter 8: Input files
 -------------------
 
 Both program versions can use the same input files, whereby :code:`cleed_sym` needs some
- additional information which is ignored by :code:`cleed_nsym`. Table 8.1 shows an example
- for a single parameter input file for a :math:`p(\sqrt{3} \times \sqrt{3})` H2O / Ru(0001)
- overlayer structure.
+additional information which is ignored by :code:`cleed_nsym`. Table 8.1 shows an example
+for a single parameter input file for a :math:`p(\sqrt{3} \times \sqrt{3})` H2O / Ru(0001)
+overlayer structure.
 
 Each parameter or set of parameters, respectively, is specified by two letters and a colon
- at the beginning of a line. There can only be one parameter specifier per line. Comments
- can either be indicated by a leading ``#`` or by ``c:``. In the first case the comment is
- ignored by the LEED program, in the latter case it is stored by the program and written
- to the output file.
+at the beginning of a line. There can only be one parameter specifier per line. Comments
+can either be indicated by a leading ``#`` or by ``c:``. In the first case the comment is
+ignored by the LEED program, in the latter case it is stored by the program and written
+to the output file.
 
 The meaning and the syntax of the parameter specifiers is (n: integer number, f: floating
- point number, c: character):
+point number, c: character):
 
 ``a1:``, ``a2:``, ``a3: f f f``
-  Lattice vectors of the three-dimensional bulk unit cell (x, y, z in \AA). ``a1`` and
+  Lattice vectors of the three-dimensional bulk unit cell (x, y, z in Å). ``a1`` and
   ``a2`` are parallel to the surface plane, i.e. they define the two-dimensional (1 x 1)
   unit cell. ``a3`` must contain a component perpendicular to the surface. For the
   symmetrised program version ``a3`` must not have any parallel components. In some cases
@@ -76,7 +76,7 @@ The meaning and the syntax of the parameter specifiers is (n: integer number, f:
 Table 8.1: Sample parameter input file for p(sqrt(3) x sqrt(3)) (H2)O / Ru(0001).
 
 ``sr: n f f``
-  Rotational symmetry: degree (n-fold axis), position of axis (x, y in \AA).
+  Rotational symmetry: degree (n-fold axis), position of axis (x, y in Å).
   (Ignored by the non-symmetrised program version.)
 
 ``vr: f``
@@ -96,7 +96,7 @@ Table 8.1: Sample parameter input file for p(sqrt(3) x sqrt(3)) (H2)O / Ru(0001)
   If ``CLEED_PHASE = /home/CLEED/PHASE`` in the current example, the input of ``O_H2O``
   is equivalent to ``/home/CLEED/PHASE/O_H2O.phs``.
 
-  ``f f f``: atom position x, y, z (in \AA).
+  ``f f f``: atom position x, y, z (in Å).
 
   ``c c c f {f f}``: three character specifier for input of vibrational displacements:
 
@@ -143,10 +143,10 @@ Table 8.1: Sample parameter input file for p(sqrt(3) x sqrt(3)) (H2)O / Ru(0001)
   Energy step in loop (in eV).
 
 ``it: f``
-  Polar angle of incidence with respect to surface normal (:math:`0^\\circ < \\theta < 90^\\circ`).
+  Polar angle of incidence with respect to surface normal (:math:`0^\circ < \theta < 90^\circ`).
 
 ``ip: f``
-  Azimuthal angle of incidence with respect to x-axis (:math:`0^\\circ < \\varphi < 360^\\circ`).
+  Azimuthal angle of incidence with respect to x-axis (:math:`0^\circ < \varphi < 360^\circ`).
 
 ``ep: f``
   Epsilon: criterion for convergence of lattice sums and layer doubling.
@@ -160,7 +160,7 @@ Table 8.1: Sample parameter input file for p(sqrt(3) x sqrt(3)) (H2)O / Ru(0001)
 If the parameter input is split into two files, all parameters except for the overlayer atom
 parameters are read from the bulk parameter input file specified by the ``-b`` option. The
 overlayer atom parameters (``po:``) are read from the parameter input file (``-i``). The
-two files corresponding to the above example of :math:`p(\sqrt{3} 	imes \sqrt{3})` H2O / Ru(0001)
+two files corresponding to the above example of :math:`p(\sqrt{3} \times \sqrt{3})` H2O / Ru(0001)
 are shown in Tables 8.2 and 8.3.
 
 This way of input is used within the automated search where only the optimised ``po:``
