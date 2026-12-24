@@ -1,6 +1,16 @@
 Chapter 20: Lesen - Extract I-V Curves
 ======================================
 
+.. note::
+   The program ``lesen`` is **not part of this repository**, and the printed manual contains only the title of this
+   chapter. The options and formats in sections 20.1 to 20.4 could not be compared with a program. They are kept as
+   history. Today use these programs:
+
+   - :ref:`mkiv` extracts I-V curves from a series of LEED images (TIFF). It does not read SPA-LEED data.
+   - :ref:`ftsmooth` smooths an I-V curve.
+
+   Section 20.4 shows the format which ``crfac`` really needs.
+
 The ``lesen`` program (German for "read") extracts intensity-versus-energy (I-V)
 curves from experimental LEED data files, preparing them for comparison with
 theoretical calculations.
@@ -15,7 +25,7 @@ diffraction spots as a function of electron energy. The ``lesen`` utility:
 
 1. Reads raw experimental data in various formats
 2. Performs background subtraction and normalization
-3. Outputs I-V curves in the format required by ``crfac``
+3. Outputs I-V curves
 4. Can average symmetry-equivalent beams
 
 .. _ch20-input-formats:
@@ -76,7 +86,7 @@ Integrated intensities extracted from video-LEED measurements.
 20.4 Output Format
 ------------------
 
-The output format matches that expected by ``crfac``:
+The output of ``lesen`` contains all beams in one file:
 
 .. code-block:: text
 
@@ -92,6 +102,16 @@ The output format matches that expected by ``crfac``:
 
 Each beam is preceded by a header line, and energy-intensity pairs follow
 in ascending energy order.
+
+:ref:`crfac` cannot read such a file. It needs **one file for each curve**, with two columns (energy in eV and
+intensity). Lines with ``#`` are comments. The :ref:`control file <control_file>` says which beam belongs to which file.
+
+The output file of :ref:`mkiv` is a table with one column for each spot, see :ref:`mkiv_data_file`. This command
+writes the curve of the first spot into a file for ``crfac``. For the second spot replace ``$2`` by ``$3``, and so on:
+
+.. code-block:: bash
+
+   awk 'NR>3 && $2>-900 {print $1,$2}' mkiv.ivdat > spot1.dat
 
 .. _ch20-preprocessing:
 
@@ -113,7 +133,8 @@ For best results in structural analysis:
    filament emission variations
 
 5. **Symmetry Averaging**: Average symmetry-equivalent beams to reduce
-   noise and experimental artifacts
+   noise and experimental artifacts. No program of CLEED does this for experimental curves, use a spreadsheet or a
+   small script
 
 .. _ch20-experimental-notes:
 
@@ -130,6 +151,6 @@ I-V curve quality:
 
 .. seealso::
 
-   - :doc:`../part-3/ch13-program-crfac` for R-factor calculation
+   - :doc:`../part-3/ch13-rfactor-general-outline` for R-factor calculation
    - :doc:`ch19-pattern` for beam identification
 

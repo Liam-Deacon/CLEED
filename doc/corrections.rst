@@ -67,6 +67,10 @@ Look for the features which you have used.
    * - Numbers like ``1.d-4`` or ``0,1``, also in phase shift files
      - always
      - :ref:`correction_numbers`
+   * - ``IT:``, ``IP:``, ``LM:``, ``VE:``, ``EI:``, ``EF:``, ``ES:`` or ``EP:`` in capital letters, a tab in front of a
+       keyword, or a wrong keyword
+     - always, can be large
+     - :ref:`correction_keywords`
    * - A phase shift file with energies in Rydberg (``Ry`` in its first line)
      - always
      - :ref:`correction_rydberg`
@@ -90,6 +94,9 @@ Look for the features which you have used.
      - :ref:`correction_search`
    * - ``csearch -s powell``
      - versions from December 2025 on
+     - :ref:`correction_search`
+   * - ``csearch -s sa``
+     - versions from December 2025 on, nearly all searches
      - :ref:`correction_search`
    * - ``csearch`` with ``sr: 4``, and atoms on the twofold axes of the cell
      - atoms at wrong places, except with ``sz: 1``
@@ -192,8 +199,8 @@ Atoms in close layers
      - Error of the old intensities for 50 to 300 eV, ``ep: 1.e-3`` and ``lm: 8``: 0.4 % for Ni(110), 1 % for Cu(110),
        3 % for Pt(110), 11 % for Re(10-10) with distances of 0.80 and 1.59 Å, and 3 % for oxygen 0.77 Å above Ni(100).
    * - Since
-     - 2014 (``MIN_DIST`` in ``leed_def.h``). The manual says 1.1 Å. Before 28 March 2014 ``linpbullayer.c`` had its own
-       value, which is not known for certain.
+     - 2014 (``MIN_DIST`` in ``leed_def.h``). The printed manual says 1.1 Å. Before 28 March 2014 ``linpbullayer.c`` had
+       its own value, which is not known for certain.
    * - In your files
      - The heights of the atoms in :file:`*.bul` and :file:`*.inp`.
    * - What to do
@@ -388,6 +395,46 @@ Numbers which the programs did not understand
 
 For the options of ``crfac`` see :ref:`correction_crfac_options`, for ``rm:`` in searches :ref:`correction_search_input`.
 
+.. _correction_keywords:
+
+Lines which the programs did not use
+------------------------------------
+
+.. list-table::
+   :widths: 18 82
+
+   * - Programs
+     - ``cleed_sym``, ``cleed_nsym``
+   * - Input
+     - 1. The keywords ``EI``, ``EF``, ``ES``, ``EP``, ``IT``, ``IP``, ``LM`` and ``VE`` in capital letters. ``Ei``
+          and the other keywords were right.
+       2. A tab in front of a keyword.
+       3. Keywords with a typing error, for example ``pp:`` for ``po:``.
+   * - Effect
+     - The line was not used: an atom was missing, or a parameter had its default value, for example normal incidence.
+       For capital letters there was no message, except for ``LM`` ("l_max = 0"). For a tab and for some wrong keywords
+       there was the warning "could not interpret line", which is also normal for lines of other programs.
+   * - Size
+     - ``Ni111_Cu`` with ``cleed_nsym``: 103 % for ``IT: 10`` (the result is the one for normal incidence), 29 % for
+       ``VE: 0.25``, 27 % for ``LM: 5``, and 22 % for a bulk atom behind a tab.
+   * - Since
+     - 2014
+   * - In your files
+     - Capital letters, tabs and unknown words in front of the colon in :file:`*.bul` and :file:`*.inp`. The result file
+       shows only the energies which were used (``#en``), not the angles.
+   * - What to do
+     - Start the same input again. Capital letters and tabs are read now, and there is a warning "unknown keyword" for
+       other lines. If the result changes, use the new one.
+   * - Corrected
+     - 24 December 2026, pull request `#113`_
+
+Two inputs are an error since `#113`_:
+
+- A keyword of two letters in the last line, without a number and without a line end. It took the number of the line
+  before.
+- A keyword without a colon behind it, for example ``ef 78``. The LEED programs used such a line, but ``csearch``
+  ignored it.
+
 .. _correction_rydberg:
 
 Phase shifts in Rydberg
@@ -475,7 +522,7 @@ Calculate again if weak beams matter.
 Rare cases
 ----------
 
-All entries are in the version of 2014.
+All entries are in the version of 2014, except the last one.
 
 .. list-table::
    :header-rows: 1
@@ -502,6 +549,12 @@ All entries are in the version of 2014.
      - A pivot below 2e-16 was replaced by 1e-20. 30 calculations, also with very small vibrations, gave the same digits
        before and after the correction.
      - `#96`_
+   * - A copy of Table 8.1 from the web page of the :doc:`manual <manual/part-2/ch08-input-files>`, made between
+       10 January 2026 and the end of December 2026
+     - The second bulk atom was at (0, -2.14, 0) instead of (0, 0, -2.14). The programs were right, but they calculated
+       this other crystal without a message: 0.0066 instead of 0.0136 for the (0,0) beam at 32 eV. The table in the PDF
+       was always right.
+     - web page only
 
 .. _correction_rfactor:
 
@@ -670,6 +723,21 @@ come in addition:
      - A minimum closer to the start than one step was missed, and the last structure was not always the best one. The
        first step was always 1 Å, whatever ``-d`` said. Search again.
      - 17 December 2025 (`#31`_) to 24 December 2026, `#104`_. The method of 2014 was another one.
+   * - ``-s sa`` (simulated annealing)
+     - The search nearly never found a minimum. The simplex was only reflected and never became smaller, and the
+       temperature started at 3.5, which is far too high for R factors below 1. In 19 of 20 searches with 150 structures
+       the best one was one of the first four, which are only the start and the first step of each parameter. The minimum
+       was found in 1 of 20 searches, now in 9 of 20, with the simplex method in 14 of 20 (Cu on Ni(111), three heights).
+       The structure in :file:`.pmin` has the R factor of the :file:`.log` file, but it is nearly never a minimum. Search
+       again from it with the simplex method. See :ref:`algorithm-sa` before you use the new annealing.
+     - 17 December 2025 (`#31`_) to 24 December 2026, `#115`_. The method of 2014 was another one and was not tested. It
+       also started at 3.5.
+   * - ``it:`` and ``ip:`` with more than two decimals
+     - ``csearch`` rounded the angles of the LEED calculation to 0.01 degrees.
+     - 2014 to 24 December 2026, `#113`_
+   * - A tab before ``it:`` or ``ip:`` in the :file:`.bul` file
+     - The LEED program ignored this line, so all structures were calculated for normal incidence.
+     - 2014 to 24 December 2026, `#113`_
    * - ``--max-evals`` with ``powell`` or ``sa``
      - Had no effect, so the search was longer than wanted.
      - 9 January to 24 December 2026, `#104`_
@@ -856,6 +924,13 @@ These ended with a message, a crash or an empty file. They are listed here to ex
    * - ``csearch``
      - Crash for names with 256 characters or more in ``po:``. ``ip: 1e20`` did not end.
      - `#112`_
+   * - ``csearch -v`` with an empty vertex file
+     - The program read memory without a value. In our test it stopped with "invalid header". Now the message says that
+       the file is empty.
+     - `#115`_
+   * - ``csearch`` built with ``CMAKE_BUILD_TYPE=MinSizeRel`` (GCC, Clang)
+     - ``-d nan`` was not refused, because this build type removes the checks for numbers.
+     - `#115`_
    * - ``cleed_sym``, ``cleed_nsym``
      - Unknown options and ``cleed_sym -e`` were ignored. An old file behind ``-o`` or ``-w`` was emptied also if another
        option was wrong, and ``cleed_sym -w m -r m`` with the same name deleted the matrices.
@@ -998,12 +1073,6 @@ available here, so nothing was measured. The notes help to judge results from th
 Known faults which are not corrected
 ====================================
 
-A correction for this one is being prepared. It gets an entry above when it is included:
-
-- ``csearch -s sa`` (simulated annealing) rarely finds the minimum. Use the simplex method.
-
-Others:
-
 - **Phase shifts with jumps** of about π from one energy to the next: values between these energies are wrong.
   Look at the file and add or subtract π.
 - ``crfac``: leading zeros are removed from the calculated curve, but not from the measured curve.
@@ -1052,3 +1121,5 @@ If you find a wrong result, please open an issue: https://github.com/Liam-Deacon
 .. _#108: https://github.com/Liam-Deacon/CLEED/pull/108
 .. _#110: https://github.com/Liam-Deacon/CLEED/pull/110
 .. _#112: https://github.com/Liam-Deacon/CLEED/pull/112
+.. _#113: https://github.com/Liam-Deacon/CLEED/pull/113
+.. _#115: https://github.com/Liam-Deacon/CLEED/pull/115

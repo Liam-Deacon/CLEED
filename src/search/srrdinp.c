@@ -318,6 +318,7 @@ struct type_str *types;      /* this vector of structure type_str is
 ********************************************************************/
 
  sprintf(buf,"%s.bul", sr_project);
+ check_input_files(buf, inp_file, BUFSZ);
  #ifdef CONTROL_X
    fprintf(STDERR,"(sr_rdinp): open file \"%s\" \n", buf);
  #endif
@@ -340,15 +341,14 @@ struct type_str *types;      /* this vector of structure type_str is
            buf);
  #endif
 
- while ( fgets(buf, BUFSZ, inp_stream) != NULL)
+ while ( read_input_line(buf, BUFSZ, inp_stream) != NULL)
  {
    #ifdef CONTROL_X
      fprintf(STDCTR, "(sr_rdinp): %s", buf);
    #endif
 
 /* find first non blank character */
-   for( i_str = 0;  *(buf+i_str) == ' '; i_str ++)
-   { ; }
+   i_str = 0;
    check_input_line(buf+i_str);
 
 /***********************************
@@ -540,17 +540,14 @@ it:  (*.bul)
          inp_file);
 #endif
 
- while ( fgets(buf, BUFSZ, inp_stream) != NULL)
+ while ( read_input_line(buf, BUFSZ, inp_stream) != NULL)
  {
 #ifdef CONTROL_X
    fprintf(STDCTR,"(sr_rdinp): %s", buf);
 #endif
 
 /* find first non blank character */
-   for( i_str = 0;  *(buf+i_str) == ' '; i_str ++)
-   { ; }
-   if( (*(buf+i_str) != '#') && (strlen(buf) == BUFSZ - 1) && (*(buf+BUFSZ-2) != '\n') )
-     sr_rdinp_stop("this line is too long", buf);
+   i_str = 0;
    check_input_line(buf+i_str);
 
 /***********************************

@@ -51,7 +51,7 @@ Lines which start with ``#`` are the header, all other lines are data.
 
 Each data line contains the energy in eV (in the vacuum) and then the intensities of all beams in the
 sequence of the ``#bi`` lines. The intensity is relative to the intensity of the incident beam. It is 0 if the
-beam does not exist at this energy, and also if it is smaller than 1e-10.
+beam does not exist at this energy, and also if it is smaller than about 1e-10.
 
 With symmetry (``cleed_sym``) only one beam of each group of equivalent beams is in the file.
 
