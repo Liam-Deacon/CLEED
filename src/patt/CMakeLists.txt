@@ -27,26 +27,23 @@ CONFIGURE_FILE( "${PROJECT_SOURCE_DIR}/src/include/patt.h.in"
 ###############################################################################
 # Sources
 ###############################################################################
-SET (patt_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
-SET (patt_SRCS 
-    patt.c
+INCLUDE_DIRECTORIES(${CMAKE_CURRENT_SOURCE_DIR}/../include)
+
+# everything apart from the main program, also for the tests
+ADD_LIBRARY(patt_core OBJECT
+    pattern.c
+    spots.c
+    patt_args.c
+    patt_colors.c
     patt_decode_vectors.c
-    patt_ps_add_vectors.c
-    patt_ps_color.c
-    patt_ps_draw_init.c
-    patt_ps_draw_finalize.c
-    patt_ps_draw_gun.c
-    patt_ps_draw_vectors.c
-    patt_ps_draw_screen.c
-    patt_ps_draw_spot.c
-    patt_ps_set_linewidth.c
-    patt_ps_print_substitute.c
-    patt_ps_write_title.c
-    patt_fget_nocomm.c
+    patt_draw.c
+    patt_draw_ps.c
+    patt_draw_svg.c
     patt_help.c
-    nice_frac.c
+    patt_text.c
 )
 
+SET (patt_SRCS patt.c $<TARGET_OBJECTS:patt_core>)
 
 ###############################################################################
 # INSTALL TARGETS
@@ -56,32 +53,15 @@ IF (WIN32)
     # configure for windows icon
     CONFIGURE_FILE ("res/windows/patt.rc.in"
         "res/windows/patt.rc" IMMEDIATE @ONLY )
-        
-    SET (patt_SRCS ${patt_SRCS} res/windows/patt.rc)
-    
-    ADD_EXECUTABLE(patt ${patt_SRCS})
-    
-ELSE (WIN32)
 
-    IF (UNIX)
-    
-        IF(APPLE)
-        
-            ADD_EXECUTABLE(patt ${patt_SRCS})
-            
-        ELSE(APPLE)
-        
-            ADD_EXECUTABLE(patt ${patt_SRCS})  
-            
-        ENDIF(APPLE)
-        
-    ENDIF(UNIX)
-    
+    SET (patt_SRCS ${patt_SRCS} res/windows/patt.rc)
 ENDIF (WIN32)
-    
+
+ADD_EXECUTABLE(patt ${patt_SRCS})
+
 TARGET_LINK_LIBRARIES (patt ${EXTRA_LIBS} m)
 
-INSTALL (TARGETS patt 
-    RUNTIME DESTINATION bin 
+INSTALL (TARGETS patt
+    RUNTIME DESTINATION bin
     COMPONENT runtime
 )
