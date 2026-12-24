@@ -19,7 +19,7 @@ In a script of your own, and in other shells (dash, ksh), use this instead::
 
     eval "$(<folder of CLEED>/bin/set_env.sh)"         # sh, dash, ksh, bash, zsh
 
-There ``. set_env.sh`` only prints a message.
+In dash and ksh, ``. set_env.sh`` only prints a message.
 
 The other scripts are:
 

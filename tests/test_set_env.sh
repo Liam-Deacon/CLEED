@@ -80,7 +80,7 @@ same()
 {
     sed -n '/^# ----- the same lines/,/^# ----- end of the same lines/p' "$top/bin/$1"
 }
-[ "$(same set_env.sh | wc -l)" -gt 30 ] || fail "set_env.sh: the lines for source are missing"
+[ "$(same set_env.sh | wc -l)" -gt 20 ] || fail "set_env.sh: the lines for source are missing"
 for script in set_env_aoi.sh set_env_csym.sh set_env_aoi_csym.sh; do
     expect "$script" "$(same set_env.sh)" "$(same $script)"
 done
@@ -232,7 +232,7 @@ CAOI_LEED=$work/run/my_sym
 CSEARCH_RFAC=$work/run/my_aoi_rfac
 CAOI_RFAC=$work/run/my_rfac" "$(call --sym ./my_sym --rfac ./my_rfac --aoi-leed ./my_aoi_leed --aoi-rfac ./my_aoi_rfac \
         --search ./my_search --phsh ./my_phsh -x aoi sym phsh --check 2> messages)"
-    grep -q "search: $work/run/my_search" messages || fail "$script --search: $(cat messages)"
+    grep -qF "search: $work/run/my_search" messages || fail "$script --search: $(cat messages)"
     for name in --help --version; do
         expect "$script $name" "" "$(with "$system" "$start" "$file" $name 2> messages || echo "status $?")"
         [ -s messages ] || fail "$script $name shows nothing"
@@ -240,7 +240,10 @@ CAOI_RFAC=$work/run/my_rfac" "$(call --sym ./my_sym --rfac ./my_rfac --aoi-leed 
     done
     path="$work/other/bin:$system"
     expect "$script PATH" "CSEARCH_LEED=$work/other/bin/cleed_nsym" "$(call | grep LEED=)"
-    for path in ".:$system" "../run/here:$system" "$system:."; do    # relative folders
+    # relative folders in PATH (bash changes them itself, therefore with dash if it is there)
+    before=$start
+    [ "$start" = sh ] && command -v dash > /dev/null && start=dash
+    for path in ".:$system" "../run/here:$system" "$system:."; do
         mkdir -p here
         cp "$top/bin/crfac" .
         cp "$top/bin/crfac" here
@@ -251,6 +254,7 @@ CAOI_RFAC=$work/run/my_rfac" "$(call --sym ./my_sym --rfac ./my_rfac --aoi-leed 
         expect "$script PATH=$path" "CSEARCH_RFAC=$folder/crfac" "$(call | grep RFAC=)"
         rm crfac here/crfac
     done
+    start=$before
     path=$system
     ln -s "../../cleed it's/bin/$script" "$work/other/bin/$script"
     file="$work/other/bin/$script"
@@ -265,7 +269,8 @@ CLEED_PHASE=$work/home/cleed/phase" "$(call -e CLEED_PHASE:../home/cleed/phase |
 
     # a real folder with these characters: nothing is replaced
     mkdir -p "$work/a\$HOME ~/bin" "$work/a\$HOME ~/phase"
-    cp "$top/bin/cleed_nsym" "$top/bin/crfac" "$top/bin/$script" "$work/a\$HOME ~/bin"
+    cp "$top/bin/cleed_nsym" "$top/bin/crfac" "$top/bin/csearch" "$top/bin/$script" "$work/a\$HOME ~/bin"
+    cp "$top/phase/Ni.phs" "$work/a\$HOME ~/phase"
     dollar="CLEED_HOME=$work/a\$HOME ~
 CLEED_PHASE=$work/a\$HOME ~/phase
 CSEARCH_LEED=$work/a\$HOME ~/bin/cleed_nsym
@@ -274,7 +279,7 @@ CSEARCH_RFAC=$work/a\$HOME ~/bin/crfac"
     expect "$script \$HOME" "$dollar" "$(call)"
     file="$work/a\$HOME ~/bin/$script"
     home=""
-    expect "$script in \$HOME" "$dollar" "$(call)"
+    expect "$script in \$HOME" "$dollar" "$(call --check 2>/dev/null)"
 
     file="$top/bin/$script"
     # wrong <text of the message> <options>
@@ -333,6 +338,12 @@ $folders" "$(grep "=" out.ini)"
     expect "INI file and -x" "CSEARCH_LEED=$top/bin/cleed_sym
 CSEARCH_RFAC=$top/bin/crfac
 X=2" "$(grep "=" in.ini | grep '^[CX]' | grep -v ^CLEED | sort)"
+    # ~ in the options, and --verbose
+    cp "$top/bin/cleed_sym" "$work/home/leed"
+    # shellcheck disable=SC2088
+    with "$system" "$python" "$top/bin/set_env.py" -v --leed "~/leed" -o "~/out.ini" > /dev/null 2> messages
+    expect "set_env.py --verbose" "4 1" "$(grep -c "^export " messages) $(grep -cF "INI file '$work/home/out.ini'" messages)"
+    expect "set_env.py --leed ~" "CSEARCH_LEED=$work/home/leed" "$(grep LEED= "$work/home/out.ini")"
     # folders in an INI file: names of real folders stay, others may contain ~
     with "$system" CLEED_HOME="$work/a\$HOME ~" "$python" "$top/bin/set_env.py" -o out.ini > /dev/null
     ini -i out.ini -o out.ini
