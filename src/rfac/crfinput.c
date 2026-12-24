@@ -18,6 +18,8 @@ Changes:
  
 *********************************************************************/
 
+#include <errno.h>
+#include <limits.h>
 #include <math.h>
 #include <strings.h>
 #include <stdio.h>
@@ -225,7 +227,19 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
        if ( !strncmp("id=", line_buffer+i, 3) )
        {
          i+=3;
-         sscanf(line_buffer+i,"%d",&(cur_list[i_cur].group_id));
+         long id;
+         char *end;
+         errno = 0;                          /* the range of int, without the end mark of the list */
+         id = strtol(line_buffer+i, &end, 10);
+         if ((end == line_buffer+i) || (strchr(" \t:#", *end) == NULL) || (errno == ERANGE) ||
+             (id < INT_MIN) || (id > INT_MAX) || (id == I_END_OF_LIST))
+         {
+#ifdef ERROR
+           fprintf(STDERR, "*** error (cr_input): an integer number is expected behind \"id=\": %s\n", line_buffer);
+#endif
+           exit(1);
+         }
+         cur_list[i_cur].group_id = (int)id;
        }/* if "id=" */
 
 /* wt: relative weight in R-factor average */

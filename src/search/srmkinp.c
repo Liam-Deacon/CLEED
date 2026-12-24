@@ -15,6 +15,7 @@ GH/09.08.04 - Copy bulk parameters (except angles from *.bul and write to *.bsr
 
 ***********************************************************************/
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -124,8 +125,7 @@ FILE *iv_bul_out;
  
 
 /*  Confine the phi angle between 0 and 360 degrees: */
- while(phi > 360.) { phi=phi-360.; }
- while(phi < 0.)   { phi=phi+360.; }
+ if( (phi > 360.) || (phi < 0.) ) phi -= 360. * floor(phi / 360.);
 
 
 /**********************************************************************/
