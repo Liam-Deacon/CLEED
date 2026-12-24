@@ -68,7 +68,9 @@
  * @param[in] layer      Layer.
  * @param[in] beams      Beams of the current beam set.
  *
- * @return 1 if o.k., -1 if failed.
+ * @retval 1  if o.k.
+ * @retval -1 if failed (only if EXIT_ON_ERROR is not defined; otherwise the program
+ *            ends).
  */
 int leed_ms_compl ( mat *p_Tpp, mat *p_Tmm, mat *p_Rpm, mat *p_Rmp,
                leed_var_t *v_par, 

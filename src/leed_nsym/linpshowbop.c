@@ -26,11 +26,14 @@ GH/05.10.00 - changes in phase shift display
 /********************************************************************/
 
 /**
- * @brief Print all parameters which were read by leed_inp_read_bul_nd() and
+ * @brief Print the parameters which were read by leed_inp_read_bul_nd() and
  * leed_read_overlayer_nd().
  *
- * The output goes to STDOUT. Lengths are in Angstrom, energies
- * in eV.
+ * The output goes to STDOUT. Lengths are in Angstrom, reciprocal lattice vectors in
+ * 1/Angstrom, energies in eV.
+ *
+ * @note The temperature is that of @p over_par, which is always DEF_TEMP (300 K). It is not
+ *       the temperature of the input files.
  *
  * @param[in] bulk_par    Bulk parameters.
  * @param[in] over_par    Overlayer parameters.

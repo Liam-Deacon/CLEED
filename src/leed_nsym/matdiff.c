@@ -25,7 +25,8 @@
  * For complex matrices, the moduli of the real and the imaginary parts are added.
  *
  * @param[in] M1  First matrix. Diagonal matrices (MAT_DIAG) are not implemented.
- * @param[in] M2  Second matrix with the same dimensions.
+ * @param[in] M2  Second matrix with the same dimensions and the same type of elements
+ *                (real or complex). The type is not checked.
  *
  * @return Difference.
  * @retval -1 if failed (only if EXIT_ON_ERROR is not defined; otherwise the

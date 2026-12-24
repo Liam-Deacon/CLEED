@@ -219,7 +219,8 @@ static int decompose(part a, int total, int first, int n, real *scale, int *orde
  * A. This is necessary because the size of the rows differs by many orders of
  * magnitude in LEED.
  *
- * @param[out] inv_r    Real part of the inverse. It must not overlap with a.
+ * @param[out] inv_r    Real part of the inverse, stored in the same way as a. It is not
+ *                      changed if the function fails.
  * @param[out] inv_i    Imaginary part of the inverse.
  * @param[in,out] a_r   Real part of the matrix with n rows and columns, stored by
  *                      rows (the first index is 0). It is overwritten.

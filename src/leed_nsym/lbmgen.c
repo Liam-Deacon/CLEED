@@ -39,9 +39,10 @@ WB/27.02.98 - change eng_max to eng_max - vr when calculating k_max
  *
  * @f[ (k_1, k_2) = (n_1 m^*_{11} + n_2 m^*_{21}, \; n_1 m^*_{12} + n_2 m^*_{22}) @f]
  *
- * in units of the reciprocal lattice vectors of the (1x1) cell. The function gives
- * those for which @f$ k_1 @f$ and @f$ k_2 @f$ can be between 0 and 1. In this
- * square, each beam set has exactly one beam. With the superstructure matrix m,
+ * in units of the reciprocal lattice vectors of the (1x1) cell. The function gives a
+ * range which contains all those for which @f$ k_1 @f$ and @f$ k_2 @f$ are between 0 and
+ * 1. In this square, each beam set has exactly one beam. With the superstructure matrix
+ * m,
  *
  * @f[ n_1 = k_1 m_{11} + k_2 m_{12}, \quad n_2 = k_1 m_{21} + k_2 m_{22}. @f]
  *
@@ -50,14 +51,18 @@ WB/27.02.98 - change eng_max to eng_max - vr when calculating k_max
  * Therefore the number of combinations is small even if the vectors of the
  * superstructure are much longer than necessary.
  *
+ * The range of n2 is wider by 1 on each side, and N is larger by 1 (rounding errors). So
+ * the range also contains beams outside of the square: the caller must check
+ * @f$ k_1 @f$ and @f$ k_2 @f$ of each combination.
+ *
  * @param[in]  c_par   Crystal parameters. Used: the superstructure matrix
  *                     @c m_super.
  * @param[in]  n1      First index.
- * @param[out] n2_min  Smallest n2 for this n1 (greater than *n2_max if there is
- *                     none). If it is NULL, no range of n2 is calculated.
- * @param[out] n2_max  Largest n2 for this n1. Not used if @p n2_min is NULL.
+ * @param[out] n2_min  Lower limit of n2 for this n1 (greater than *n2_max if there is
+ *                     no n2). If it is NULL, no range of n2 is calculated.
+ * @param[out] n2_max  Upper limit of n2 for this n1. Not used if @p n2_min is NULL.
  *
- * @return Largest value N of n1: it is between -N and +N.
+ * @return Limit N for n1: it is between -N and +N.
  *
  * @ingroup leed_fn_beams
  */
@@ -119,15 +124,18 @@ const real tolerance = 1.e-6;
  * - increasing first index for the same length;
  * - increasing second index for the same length and first index.
  *
+ * Two lengths are the same if their squares differ by less than K_TOLERANCE.
+ *
  * These elements of each beam are set: @c ind_1 and @c ind_2 (indices in the (1x1)
  * basis), @c set (number of the beam set), @c k_r[1] and @c k_r[2] (reciprocal
- * lattice vector g, without the incoming beam), @c k_par (here the SQUARE of the
- * length of g) and @c Akz_r (1/area of the unit cell). All values are in atomic
- * units.
+ * lattice vector g, without the incoming beam), @c k_i[1] and @c k_i[2] (0), @c k_par
+ * (here the SQUARE of the length of g) and @c Akz_r (1/area of the unit cell). All
+ * values are in atomic units.
  *
- * @param[in,out] p_beams  List of beams. NULL is allowed; otherwise the memory of
- *                         the old list is used again. The list ends with an element
- *                         with @c k_par = F_END_OF_LIST.
+ * @param[in,out] p_beams  Address of the pointer to the list. If the pointer is NULL, a
+ *                         new list is allocated. Otherwise the memory of the old list is
+ *                         used again. The caller frees the list with free(). The list
+ *                         ends with an element with @c k_par = F_END_OF_LIST.
  * @param[in] c_par        Crystal parameters. Used: the reciprocal unit cell, the
  *                         superstructure and @c dmin, the smallest distance
  *                         between two layers.

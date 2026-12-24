@@ -90,9 +90,11 @@ static int st_fac2    = UNUSED;
  *
  * @param[in] l_max  Largest l2 and l3 of the table. l1 goes up to 2*l_max.
  *
- * @retval 0  if the coefficients had already been calculated.
- * @retval 1  if they were calculated in this call.
- * @retval -1 if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ * @return 0 if the table was already large enough. If the table was calculated in this
+ *         call: 1 + the number of coefficients which are greater than 1. The function
+ *         prints a warning for each of them. So a value greater than 1 is not an error
+ *         code; for l_max = 22 it is 1.
+ * @retval -1 if there is no memory (only if EXIT_ON_ERROR is not defined; otherwise the
  *            program ends).
  *
  * @warning Threads share the table. Therefore cleed_nsym calculates it for 2*l_max

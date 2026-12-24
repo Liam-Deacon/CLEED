@@ -28,7 +28,7 @@ GH/11.08.95
 /**
  * @brief Write version and time to the results file.
  *
- * Lines of the output:
+ * Lines of the output, after a title in lines which start with "# ":
  * - @c \#vn version number;
  * - @c \#ts date and time of the start.
  *

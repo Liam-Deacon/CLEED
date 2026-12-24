@@ -25,8 +25,13 @@
  *
  * @param[in,out] A  Square complex matrix. It is overwritten.
  *
- * @return New matrix with the inverse.
+ * @return New matrix.
  * @retval NULL if the matrix is not square or singular, or if there is no memory.
+ *
+ * @warning The result is wrong: it is not the inverse of @p A. For example, the matrix
+ *          with the rows (2, 1) and (1, 3) gives (0.5, -0.2) and (0, 0.4). In
+ *          addition, the magic number of the new matrix is not set. Therefore the other
+ *          functions do not accept it (see matcheck()).
  *
  * @ingroup matrix_fn_arith
  */

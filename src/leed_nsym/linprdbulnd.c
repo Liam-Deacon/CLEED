@@ -54,7 +54,7 @@ GH/29.09.00 - calculate dr2 for dmt input in function leed_inp_debye_temp
  *
  * - @c a1, @c a2, @c a3: lattice vectors of the bulk unit cell in Angstrom;
  * - @c b1, @c b2: unit cell of the superstructure in Angstrom;
- * - @c m1, @c m2: superstructure matrix; only used without @c b1 and @c b2;
+ * - @c m1, @c m2: superstructure matrix; only used without @c b1;
  * - @c c: comment;
  * - @c pb: phase shifts, position and vibrations of a bulk atom (see below);
  * - @c vi, @c vr: imaginary and real part of the optical potential in eV.
@@ -70,18 +70,27 @@ GH/29.09.00 - calculate dr2 for dmt input in function leed_inp_debye_temp
  * - @c dmt, Debye temperature (K), mass (atomic mass units) and temperature (K,
  *   default: the last value or 300), see leed_inp_debye_temp().
  *
- * The letters e to k are reserved for leed_inp_leed_read_par(). Lines which start
- * with @c po belong to leed_read_overlayer_nd() and are ignored here.
+ * An atom without one of these keywords has no vibrations.
+ *
+ * Lines which start with e, f, i or l belong to leed_inp_leed_read_par(), those which
+ * start with @c po to leed_read_overlayer_nd(). They are ignored here, like empty lines
+ * and lines which start with "#". For other lines the function prints a warning.
  *
  * The function converts lengths to Bohr and energies to Hartree. It makes
  * @c vi positive and @c vr negative. If necessary, a3 is turned to point into
  * the crystal, and a1 and a2 are changed so that the angle between them is at
- * least 90 degrees and less than 180 degrees (counter-clockwise from a1 to a2);
- * @c m_trans describes this change. The superstructure must be commensurate with
- * the bulk. The atoms are moved into one unit cell, sorted by z (largest first)
- * and put into layers with leed_inp_bul_layer(). Atoms which lie more than one
- * unit cell below the topmost atom are not used. The smallest vertical distance
- * between layers is stored in @c dmin.
+ * least 90 degrees (within ANGLE_TOLERANCE) and less than 180 degrees
+ * (counter-clockwise from a1 to a2); @c m_trans describes this change. b1 and b2 are
+ * exchanged if the angle from b1 to b2 is greater than 180 degrees. The atoms are moved
+ * into one unit cell, sorted by z (largest first) and put into layers with
+ * leed_inp_bul_layer(). Atoms which lie more than one unit cell below the topmost atom
+ * are not used, with a warning. The smallest vertical distance between layers is stored
+ * in @c dmin.
+ *
+ * These input data are errors: no bulk atom; a1 or a2 not parallel to the surface or in
+ * the same direction; @c vi not greater than 0.001 eV; a superstructure which is not
+ * commensurate with the bulk (elements of the matrix differ by more than GEO_TOLERANCE
+ * from integers).
  *
  * @param[in,out] p_bulk_par    Bulk parameters, which are allocated here.
  *                              *p_bulk_par must be NULL.
@@ -91,7 +100,8 @@ GH/29.09.00 - calculate dr2 for dmt input in function leed_inp_debye_temp
  *
  * @retval 1  if o.k.
  * @retval -1 if failed (only if EXIT_ON_ERROR is not defined; otherwise the
- *            program ends).
+ *            program ends). The program always ends if a number in the file is missing
+ *            or not complete.
  *
  * @see The format of the file is described in the manual (file formats).
  *

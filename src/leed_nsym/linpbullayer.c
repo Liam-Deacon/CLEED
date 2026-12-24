@@ -35,33 +35,44 @@ Changes:
  * @brief Decide which bulk atoms belong to which layer.
  *
  * The function
- * - puts atoms into a composite layer if their vertical distance is too small for
- *   layer doubling (not greater than MIN_DIST = 1.5 Bohr, file leed_def.h), and
+ * - puts atoms into a composite layer if the vertical distance to the previous atom of
+ *   the list is too small for layer doubling (not greater than MIN_DIST = 1.5 Bohr,
+ *   file leed_def.h), and
  * - determines the vectors between the layers.
  *
  * The layers are stored in par->layers, the deepest one first (index 0). All
- * layers get the area of the (1x1) unit cell (@c rel_area = 1). If the distance
- * between the topmost layer and the lowest layer of the next unit cell is too
- * small, both are put together and the topmost layer of the crystal is not
- * periodic (@c periodic = 0). For the topmost layer, @c vec_to_next points to the
- * origin of the coordinates.
+ * layers get the unit cell @c a and its area (@c rel_area = 1). In a layer with one
+ * atom, the position of the atom is 0. In a composite layer, the atoms keep x and y,
+ * and z is relative to the first (highest) atom. A lattice vector with the
+ * coefficients -1, 0 or 1 is added to each vector between the layers if this makes it
+ * shorter.
  *
- * @param[in,out] par    Bulk parameters. Used: the unit cell @c a. The elements
- *                       @c natoms, @c nlayers and @c layers are set; the layers
- *                       and their lists of atoms are allocated here.
+ * For the topmost layer, @c vec_to_next points to the origin of the coordinates. For
+ * the deepest layer (index 0), @c vec_from_last is the vector from the highest periodic
+ * layer of the next unit cell below.
+ *
+ * If the distance between the deepest layer and the topmost layer of the next unit cell
+ * below is less than MIN_DIST, the atoms of this topmost layer, moved by @p a3, are added
+ * to the deepest layer. The topmost layer of the crystal is then not part of the period
+ * (@c periodic = 0).
+ *
+ * @param[in,out] par    Bulk parameters. Used: the number of atoms @c natoms in the
+ *                       list and the unit cell @c a. Set: @c nlayers and @c layers.
+ *                       The layers and their lists of atoms are allocated here.
+ *                       @c natoms increases if two layers are put together.
  * @param[in,out] atom_list  Atoms to be grouped, ordered by z with the LARGEST z
  *                       first (positions in Bohr). The list must have space for
  *                       one more element. It is modified.
  * @param[in] a3         Third basis vector of the bulk unit cell in Bohr (x = 1,
- *                       y = 2, z = 3).
+ *                       y = 2, z = 3). It must point into the crystal (z < 0).
  *
  * @return Number of layers.
  * @retval -1 if failed (only if EXIT_ON_ERROR is not defined; otherwise the
  *            program ends).
  *
- * @note The function cannot handle the case that all distances between layers are
- *       smaller than MIN_DIST. The bulk must then be modelled as one composite
- *       layer.
+ * @note The function cannot handle a bulk in which no distance is large enough for layer
+ *       doubling: if all atoms belong to one layer and its distance to the next unit
+ *       cell is less than MIN_DIST, this is an error.
  *
  * @see leed_inp_overlayer()
  *

@@ -279,9 +279,10 @@ typedef struct phs_str
                        *   index i * (lmax + 1) + l */
  
  real dr[4];          /*!< thermal vibrations: dr[0] = mean square displacement
-                       *   <x^2> + <y^2> + <z^2> (BOHR^2), for T_NOND also
+                       *   <x^2> + <y^2> + <z^2> (BOHR^2), used for T_DIAG;
                        *   dr[1], dr[2], dr[3] = root mean square displacements
-                       *   in x, y, z (BOHR) */
+                       *   in x, y, z (BOHR), used for T_NOND and to find a set
+                       *   which is already in the list */
  char *input_file;    /*!< name of input file */
 } leed_phs_t;
 

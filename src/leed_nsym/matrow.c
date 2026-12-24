@@ -21,8 +21,10 @@
 /**
  * @brief Copy one row of a matrix.
  *
- * @param[in,out] row  Matrix for the result, or NULL.
- * @param[in] M        Matrix (can be diagonal).
+ * @param[in,out] row  Matrix for the result, or NULL. It must not be the same as
+ *                     @p M.
+ * @param[in] M        Matrix (can be diagonal). A matrix with only one element
+ *                     (MAT_SCALAR) is an error.
  * @param[in] row_num  Number of the row, from 1 to M->rows.
  *
  * @return Row with M->cols columns. It is not necessarily equal to the first
@@ -31,7 +33,7 @@
  *              program ends).
  *
  * @warning Not used by the programs. The loops copy one element more than the row
- *          has.
+ *          has, i.e. they write behind the end of the result.
  *
  * @ingroup matrix_fn_basic
  */

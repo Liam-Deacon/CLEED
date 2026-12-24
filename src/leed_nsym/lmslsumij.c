@@ -83,7 +83,9 @@ GH/18.09.02 - change summation boundaries for n1 and n2 so that they comply
  *     f_a = f_{12}^2 - f_1 f_2, \; f_b = f_{12} f_{2d} - f_{1d} f_2, \;
  *     f_c = f_{2d}^2 - f_d f_2 + r_m^2 f_2 @f]
  *
- * A point with d + P = 0 is left out.
+ * Only points with @f$ |\mathbf{d} + \mathbf{P}| < r_m @f$ are included. Points near the
+ * origin are left out: the function compares the SQUARE of the length with
+ * GEO_TOLERANCE (1.e-3), so the limit is about 0.03 Bohr.
  *
  * @param[in,out] p_Llm_p  Lattice sum @f$ L^+ @f$ for +d_ij: column with (l_max+1)^2
  *                         elements in the natural order, i.e.

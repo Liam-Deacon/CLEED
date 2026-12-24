@@ -58,8 +58,12 @@ static LEED_THREAD_LOCAL mat MxMx = NULL, MyMy = NULL, MzMz = NULL;
  * The matrices @f$ M_a @f$ are those of pc_mk_ms(). The sum over n ends when the
  * contributions are negligible. The result is @f$ - \kappa \sum_n T^{(n)} @f$. So
  * it has the same definition as the factors @f$ \sin \delta_l \, e^{i \delta_l} @f$.
- * For isotropic vibrations it is diagonal and equal to the result of
- * leed_par_temp_tl().
+ *
+ * For isotropic vibrations it is diagonal and agrees approximately with the result of
+ * leed_par_temp_tl(). The difference is larger for the largest l, because the elements
+ * with l_max_t + 1 are missing in the products of the matrices @f$ M_a @f$.
+ *
+ * If all displacements are less than GEO_TOLERANCE, the result is that for T = 0.
  *
  * @param[in,out] Tmat  Matrix for the result, or NULL.
  * @param[in] tl_0      Scattering factors @f$ \sin \delta_l \, e^{i \delta_l} @f$
@@ -71,12 +75,13 @@ static LEED_THREAD_LOCAL mat MxMx = NULL, MyMy = NULL, MzMz = NULL;
  * @param[in] uz        The same in z.
  * @param[in] energy    Energy in the crystal, real part (Hartree).
  * @param[in] l_max_t   Largest l of the result (output).
- * @param[in] l_max_0   Largest l of @p tl_0 (input).
+ * @param[in] l_max_0   Largest l of @p tl_0 (input). Values of @p tl_0 above
+ *                      @p l_max_t are not used.
  *
  * @return Square matrix with (l_max_t+1)^2 rows in the natural order of (l,m). It is
  *         not necessarily equal to the first argument: use the returned value.
- * @retval NULL if there is no convergence or after another error (only if
- *              EXIT_ON_ERROR is not defined; otherwise the program ends).
+ * @retval NULL if there is no convergence (only if EXIT_ON_ERROR is not defined;
+ *              otherwise the program ends).
  *
  * @ingroup leed_fn_param
  */

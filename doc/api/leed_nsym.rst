@@ -23,16 +23,17 @@ From the Input to the Intensities
    flowchart TB
        INPUT["Input files<br/>bulk, overlayer, phase shifts"] --> BEAMS["List of beams"]
        BEAMS --> LOOP["Next energy"]
-       LOOP --> ATOM["Scattering by one atom<br/>phase shifts, vibrations"]
-       ATOM --> LAYER["Scattering by one layer of atoms<br/>transmission and reflection matrices"]
-       LAYER --> BULK["Bulk<br/>infinite stack of layers"]
-       BULK --> OVER["Overlayer<br/>one layer after the other"]
+       LOOP --> ATOM["Energy in the crystal, incoming beam,<br/>scattering by one atom"]
+       ATOM --> SELECT["Beams for this energy"]
+       SELECT --> BULK["Bulk, for each beam set:<br/>matrices of the layers,<br/>then infinite stack of layers"]
+       BULK --> OVER["Overlayer:<br/>matrices of one layer after the other,<br/>each is added to the stack"]
        OVER --> SURF["Surface<br/>amplitudes in vacuum"]
        SURF --> INT["Intensities"]
        INT --> LOOP
 
-The table shows which function does what, in the order of the calculation. The
-first three steps are done once, the others for each energy.
+The table shows which function does what. The first three steps are done once, the
+others for each energy. The steps "one plane of atoms" to "one layer" belong to the
+steps "bulk" and "overlayer": they are done for each layer there.
 
 .. list-table::
    :header-rows: 1
@@ -53,14 +54,17 @@ first three steps are done once, the others for each energy.
      - All beams for the energy loop, and the list in the results file
      - :cpp:func:`leed_beam_gen`, :cpp:func:`leed_output_beam_list`
    * - Energy
-     - Energy inside the crystal, incoming beam, and the beams which are needed at
-       this energy
-     - :cpp:func:`leed_par_update_nd`, :cpp:func:`leed_beam_get_selection`
+     - Energy inside the crystal and incoming beam; this function also calculates
+       the next step
+     - :cpp:func:`leed_par_update_nd`
    * - One atom
      - Scattering matrix from the phase shifts, for isotropic or anisotropic
        vibrations
      - :cpp:func:`leed_par_mktl_nd`, :cpp:func:`leed_par_temp_tl`,
        :cpp:func:`leed_par_cumulative_tl`
+   * - Beams for this energy
+     - Beams which are needed at this energy
+     - :cpp:func:`leed_beam_get_selection`
    * - One plane of atoms
      - Waves from all other atoms of the plane (lattice sum), and the scattering
        matrix of the plane for spherical waves
@@ -76,9 +80,11 @@ first three steps are done once, the others for each energy.
        atom or with several atoms per unit cell
      - :cpp:func:`leed_ms_nd`, :cpp:func:`leed_ms_compl_nd`
    * - Bulk
-     - Reflection matrix of the infinite crystal, separately for each beam set
+     - Reflection matrix of the infinite crystal, separately for each beam set:
+       the layers of one period, the infinite stack of periods, and a topmost
+       layer if it does not belong to the period
      - :cpp:func:`leed_beam_set`, :cpp:func:`leed_ld_2lay`,
-       :cpp:func:`leed_ld_2n`
+       :cpp:func:`leed_ld_2n`, :cpp:func:`leed_ld_2lay_rpm`
    * - Overlayer
      - Reflection matrix with one more layer
      - :cpp:func:`leed_ld_2lay_rpm`
@@ -108,9 +114,12 @@ Conventions
   matrices with :cpp:func:`matfree`.
 * **Quantum numbers.** The "natural order" of (l,m) is (0,0), (1,-1), (1,0), (1,1),
   (2,-2), ... with the index l(l+1) + m + 1.
-* **Errors.** The functions print a message and end the program
-  (``EXIT_ON_ERROR`` in the source files). The return values for errors, such as
-  ``NULL``, are only used without this definition.
+* **Errors.** Most functions print a message and end the program after an error,
+  because ``EXIT_ON_ERROR`` is defined in ``gh_stddef.h``. Return values with the note
+  "only if EXIT_ON_ERROR is not defined" are only used without this definition. Some
+  functions do not end the program: they return ``NULL``, 0 or -1, for example
+  :cpp:func:`matinv` for a matrix of the wrong type, or continue after the message, for
+  example :cpp:func:`leed_ms_tmat_nd_ii`. See the description of each function.
 
 The formulas are those of J. B. Pendry, *Low Energy Electron Diffraction*, and of
 M. A. Van Hove and S. Y. Tong, *Surface Crystallography by LEED*, see

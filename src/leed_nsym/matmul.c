@@ -31,18 +31,21 @@ Changes:
  * @brief Matrix product Mr = M1 * M2.
  *
  * The result is real if both matrices are real, otherwise complex. For the product
- * of two complex matrices, the function uses mat_blas_product() (large matrices with
- * the CMake option WITH_BLAS) or mat_add_rows().
+ * of two complex matrices, the function uses mat_add_rows() or, with the CMake option
+ * WITH_BLAS, mat_blas_product() if each dimension is at least MAT_BLAS_MIN.
  *
  * @param[in,out] Mr  Matrix for the result, or NULL. It can be the same as @p M1 or
  *                    @p M2.
- * @param[in] M1      First matrix. Diagonal matrices (MAT_DIAG) are not implemented.
+ * @param[in] M1      First matrix.
  * @param[in] M2      Second matrix with as many rows as @p M1 has columns.
  *
  * @return Product. It is not necessarily equal to the first argument: use the
  *         returned value.
  * @retval NULL if failed (only if EXIT_ON_ERROR is not defined; otherwise the
  *              program ends).
+ *
+ * @warning Diagonal matrices (MAT_DIAG) are not implemented and not checked. The
+ *          function would read memory outside of such a matrix.
  *
  * @ingroup matrix_fn_arith
  */

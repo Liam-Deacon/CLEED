@@ -30,7 +30,8 @@ GH/18.07.95 - temperature dependent phase shifts.
  * energy (isotropic vibrations only).
  *
  * The programs use the file of the same name in leed_sym instead of this one. For
- * the formulas see leed_par_mktl_nd(): the result is always diagonal.
+ * the formulas see leed_par_mktl_nd(): the result is always diagonal. Each set of phase
+ * shifts must have at least two energies, which is not checked.
  *
  * @param[in,out] p_tl    Array of matrices, one for each set of phase shifts. If it
  *                        is NULL, the array is allocated.
@@ -40,8 +41,8 @@ GH/18.07.95 - temperature dependent phase shifts.
  * @param[in] energy      Energy in the crystal, real part (Hartree).
  *
  * @return The array of the matrices, each with (l_max+1) rows and one column.
- * @retval NULL if failed (only if EXIT_ON_ERROR is not defined; otherwise the
- *              program ends).
+ * @retval NULL if the energy is below the first energy of the file (only if
+ *              EXIT_ON_ERROR is not defined; otherwise the program ends).
  */
 mat * leed_par_mktl(mat *p_tl, leed_phs_t *phs_shifts, int l_max, real energy)
 {

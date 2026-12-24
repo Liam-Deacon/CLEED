@@ -27,8 +27,9 @@
  * @brief Copy a matrix into a part of a larger one.
  *
  * @param[in,out] Mbg  Larger matrix. The other elements are not changed. If it is
- *                     NULL, a new matrix with zeros is allocated which is large
- *                     enough.
+ *                     NULL, a new matrix with zeros is allocated and a warning is
+ *                     printed. It has (off_row + Msm->rows) rows and
+ *                     (off_col + Msm->cols) columns, one more than necessary.
  * @param[in] Msm      Matrix to be inserted. It must have the same type of elements
  *                     (real or complex). Diagonal matrices (MAT_DIAG) are not
  *                     implemented.

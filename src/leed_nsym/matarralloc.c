@@ -29,13 +29,17 @@
  * BLK_END for one additional element at the end. All other parameters have to be set
  * afterwards, for example with matalloc() for each matrix.
  *
- * @param[in,out] M   Array to be used again, or NULL for a new one. If the length is
- *                    the same, the array is returned without a change.
+ * @param[in,out] M   NULL for a new array, or an old array with the same length: this
+ *                    is returned without a change.
  * @param[in] length  Number of matrices in the array.
  *
  * @return Pointer to the first matrix.
  * @retval NULL if @p M is not valid (only if EXIT_ON_ERROR is not defined;
  *              otherwise the program ends).
+ *
+ * @warning Do not use an old array with another length. The function then calls
+ *          matfree() for each matrix of the array, which also frees the header. But
+ *          only the first header is the start of a block of memory.
  *
  * @ingroup matrix_fn_basic
  */

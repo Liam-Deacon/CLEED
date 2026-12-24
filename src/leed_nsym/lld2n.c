@@ -48,7 +48,9 @@
  *
  * It stops when the mean modulus of the elements of @f$ T_n^{++} @f$ is not
  * greater than LD_TOLERANCE (1.e-4, file leed_def.h). The square of it is about
- * the contribution of electrons which are scattered back from the last layer.
+ * the contribution of electrons which are scattered back from the last layer. Only
+ * before the first doubling, the SUM of the moduli of all elements of
+ * @f$ T_a^{++} @f$ is compared with LD_TOLERANCE.
  *
  * @param[in,out] Rpm  Result, see below. It can be NULL or the same as
  *                     @p Rpm_a; the old contents are lost.

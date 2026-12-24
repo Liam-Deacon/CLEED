@@ -126,13 +126,16 @@ char *str, *next;
 /**
  * @brief Read phase shifts from a file and add them to the list of phase shifts.
  *
- * If the list already contains the same file with the same vibrations and the same
- * type of the scattering matrix, no new set is stored and the index of the old one
- * is returned.
+ * If the list already contains a set with the same file name, the same @p t_type and
+ * the same values dr[1], dr[2] and dr[3] (within GEO_TOLERANCE), no new set is stored
+ * and the index of the old one is returned. dr[0] is not compared.
  *
- * The energies in the file must increase. They are converted to Hartree. The phase
- * shifts are stored in radian: the value for energy number i and quantum number l
- * is
+ * The first line of the file, after comment lines which start with "#", contains the
+ * number of energies, the largest l and the unit of the energies: "eV", "Ry", or
+ * Hartree without a unit. Two lines follow for each energy: the energy, and the phase
+ * shifts for l = 0, 1, ... in radian. The energies must increase, which is not checked
+ * here. They are converted to Hartree. The value for energy number i and quantum
+ * number l is stored as
  *
  * @code
  * pshift[i * (lmax + 1) + l]
@@ -145,18 +148,24 @@ char *str, *next;
  *                      then "name.phs" in the directory which is given by the
  *                      environment variable CLEED_PHASE.
  * @param[in] dr        Thermal vibrations: dr[0] is the mean square displacement
- *                      in Bohr^2 (for T_DIAG); dr[1], dr[2] and dr[3] are the root
- *                      mean square displacements in x, y and z in Bohr
- *                      (for T_NOND).
+ *                      in Bohr^2, which is used for T_DIAG; dr[1], dr[2] and dr[3]
+ *                      are the root mean square displacements in x, y and z in Bohr,
+ *                      which are used for T_NOND. They must also be set for T_DIAG,
+ *                      because they decide if an old set is used again.
  * @param[in] t_type    Type of the scattering matrix: T_DIAG (diagonal) or T_NOND
  *                      (not diagonal, for anisotropic vibrations).
- * @param[in,out] p_phs_shifts  List of phase shifts. If it is NULL, a new list is
- *                      started.
+ * @param[in,out] p_phs_shifts  Address of the pointer to the list of phase shifts. If
+ *                      the pointer is NULL, a new list is started.
  *
  * @return Index of the set in the list (0 is the first one). This is the number
  *         which the atoms get as their type.
  *
- * @note The program ends if the file is missing or not complete.
+ * @note The program ends if the file cannot be opened, if the name does not start with
+ *       "/" and CLEED_PHASE is not set, if the name or the first line is not valid, if
+ *       there is something else in the place of an energy, or if there are no phase
+ *       shifts at all. If the table ends too early, the function prints a warning and
+ *       uses the energies which are complete. Missing phase shifts are set to 0, also
+ *       with a warning.
  *
  * @ingroup leed_fn_input
  */
