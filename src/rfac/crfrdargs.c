@@ -128,7 +128,6 @@ structure containing all program parameters:
 /*********************************************************************
  decode arguments 
 *********************************************************************/
-  printf("got here\n");
   if( argc == 1)
   {
     rf_help(stderr);
