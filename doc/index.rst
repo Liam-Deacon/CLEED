@@ -14,6 +14,8 @@ Contents:
    :maxdepth: 2
    
    introduction
+   start_here
+   notebooks
    background
    manual/index
    environment
@@ -24,6 +26,8 @@ Contents:
    LEED_programs
    aux_programs
    downloads
+   troubleshooting
+   references
    changelog
    FAQ
    authors

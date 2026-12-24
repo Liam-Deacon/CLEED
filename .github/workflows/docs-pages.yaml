@@ -69,7 +69,7 @@ jobs:
             doc/_build/html
             doc/_build/doctrees
             doc/api/generated
-          key: sphinx-${{ runner.os }}-${{ hashFiles('doc/**/*.rst', 'doc/conf.py', 'src/**/*.h', 'src/**/*.c') }}
+          key: sphinx-${{ runner.os }}-${{ hashFiles('doc/**/*.rst', 'doc/_static/**', 'examples/notebooks/*', 'doc/conf.py', 'src/**/*.h', 'src/**/*.c') }}
           restore-keys: |
             sphinx-${{ runner.os }}-
 
@@ -77,6 +77,9 @@ jobs:
         run: |
           make -C doc html SPHINXOPTS="--keep-going -n -W -j auto"
           touch doc/_build/html/.nojekyll
+
+      - name: Interactive figure in a browser
+        run: python doc/tools/test_interactive.py
 
       - name: Upload Pages artifact
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
