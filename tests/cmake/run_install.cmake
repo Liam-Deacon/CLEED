@@ -7,6 +7,7 @@ cmake_minimum_required(VERSION 3.16)
 set(first "${CMAKE_CURRENT_BINARY_DIR}/install/first")
 set(prefix "${CMAKE_CURRENT_BINARY_DIR}/install/cleed")
 file(REMOVE_RECURSE "${CMAKE_CURRENT_BINARY_DIR}/install")
+unset(ENV{DESTDIR})
 execute_process(
     COMMAND ${CMAKE_COMMAND} --install "${BUILD}" --prefix "${first}" --config "${CONFIG}"
     RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
