@@ -16,6 +16,10 @@ GH/03.05.00 - read parameters for non-diagonal t matrix
 GH/29.09.00 - calculate dr2 for dmt input in function leed_inp_debye_temp
 
 *********************************************************************/
+/**
+ * @file linprdbulnd.c
+ * @brief Input: read the bulk parameters.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -43,38 +47,69 @@ GH/29.09.00 - calculate dr2 for dmt input in function leed_inp_debye_temp
 
 /********************************************************************/
 
+/**
+ * @brief Read all bulk parameters, which do not change during a search.
+ *
+ * Identifiers which are recognised in the file:
+ *
+ * - @c a1, @c a2, @c a3: lattice vectors of the bulk unit cell in Angstrom;
+ * - @c b1, @c b2: unit cell of the superstructure in Angstrom;
+ * - @c m1, @c m2: superstructure matrix; only used without @c b1;
+ * - @c c: comment;
+ * - @c pb: phase shifts, position and vibrations of a bulk atom (see below);
+ * - @c vi, @c vr: imaginary and real part of the optical potential in eV.
+ *
+ * Line for an atom: name of the phase shifts, position x, y, z in Angstrom, and
+ * one of these for the thermal vibrations:
+ *
+ * - @c dr1 and the root mean square displacement in Angstrom (isotropic);
+ * - @c dr3 and the values for x, y and z in Angstrom; only their isotropic average
+ *   is used;
+ * - @c nd3 and the values for x, y and z in Angstrom; the scattering matrix is then
+ *   not diagonal (T_NOND);
+ * - @c dmt, Debye temperature (K), mass (atomic mass units) and temperature (K,
+ *   default: the last value or 300), see leed_inp_debye_temp().
+ *
+ * An atom without one of these keywords has no vibrations.
+ *
+ * Lines which start with e, f, i or l belong to leed_inp_leed_read_par(), those which
+ * start with @c po to leed_read_overlayer_nd(). They are ignored here, like empty lines
+ * and lines which start with "#". For other lines the function prints a warning.
+ *
+ * The function converts lengths to Bohr and energies to Hartree. It makes
+ * @c vi positive and @c vr negative. If necessary, a3 is turned to point into
+ * the crystal, and a1 and a2 are changed so that the angle between them is at
+ * least 90 degrees (within ANGLE_TOLERANCE) and less than 180 degrees
+ * (counter-clockwise from a1 to a2); @c m_trans describes this change. b1 and b2 are
+ * exchanged if the angle from b1 to b2 is greater than 180 degrees. The atoms are moved
+ * into one unit cell, sorted by z (largest first) and put into layers with
+ * leed_inp_bul_layer(). Atoms which lie more than one unit cell below the topmost atom
+ * are not used, with a warning. The smallest vertical distance between layers is stored
+ * in @c dmin.
+ *
+ * These input data are errors: no bulk atom; a1 or a2 not parallel to the surface or in
+ * the same direction; @c vi not greater than 0.001 eV; a superstructure which is not
+ * commensurate with the bulk (elements of the matrix differ by more than GEO_TOLERANCE
+ * from integers).
+ *
+ * @param[in,out] p_bulk_par    Bulk parameters, which are allocated here.
+ *                              *p_bulk_par must be NULL.
+ * @param[in,out] p_phs_shifts  List of phase shifts. The sets of the bulk atoms are
+ *                              added.
+ * @param[in] filename          Name of the file.
+ *
+ * @retval 1  if o.k.
+ * @retval -1 if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *            program ends). The program always ends if a number in the file is missing
+ *            or not complete.
+ *
+ * @see The format of the file is described in the manual (file formats).
+ *
+ * @ingroup leed_fn_input
+ */
 int leed_inp_read_bul_nd (leed_cryst_t **p_bulk_par, 
                   leed_phs_t **p_phs_shifts,
                   char *filename)
-/*********************************************************************
-  Read all the bulk parameters that do not change during a search
-
-  DESIGN
-
-  Letters 'e' - 'k' are reserved as identifiers for parameter input 
-  through function leed_inp_leed_read_par
-
-  currently recognized identifier:
-  
-  'a1','a2','a3': lattice vectors of bulk unit cell
-  'b1','b2': superstructure unit cell.
-  'c': comment
-  
-  'm1','m2': superstructure matrix.
-  'pb': postion and type of bulk atoms.
-  'vi','vr': imag. and real part of optical potential.
-
-  FUNCTION CALLS
-
-   - leed_leed_inp_phase_nd
-   - leed_inp_bul_layer
-
-  RETURN VALUES
-
-    1 if ok.
-   -1 if failed (and EXIT_ON_ERROR is not defined)
-
-*********************************************************************/
 {
 FILE *inp_stream;
 
@@ -642,8 +677,10 @@ leed_atom_t * atoms_rd;   /* this vector of structure atom_str is
 /* 
    Check the angle between a1 and a2 (1: must be >= pi/2, i.e. a1*a2 < 0).
    if not: take a1 and -a2 as basic vectors and modify transformation matrix.
+   A right angle may be a little smaller: it is written with some digits only. Otherwise the
+   names of the beams would depend on the last digit.
 */
- if( (a1[1] * a2[1] + a1[2] * a2[2]) > 0.0)
+ if( (a1[1] * a2[1] + a1[2] * a2[2]) > ANGLE_TOLERANCE * R_hypot(a1[1], a1[2]) * R_hypot(a2[1], a2[2]) )
  {
    for(i=0; i<3; i++) a2[i] = - a2[i];
    bulk_par->m_trans[2] = - bulk_par->m_trans[2];

@@ -13,6 +13,10 @@
   GH/20.01.95 - default blk_type = BLK_SINGLE
 
 *********************************************************************/
+/**
+ * @file matalloc.c
+ * @brief Matrix: allocate memory for one matrix.
+ */
 
 #include <stdio.h>
 #include <malloc.h>
@@ -23,26 +27,31 @@
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Create a matrix with all elements equal to zero.
+ *
+ * If @p M already has the same dimensions and types, only its elements are set to
+ * zero. Otherwise the memory of its elements is freed and allocated again.
+ *
+ * @param[in,out] M     Matrix to be used again, or NULL for a new one. It must not
+ *                      be a pointer without a value.
+ * @param[in] rows      Number of rows (largest first index).
+ * @param[in] cols      Number of columns (largest second index).
+ * @param[in] num_type  Type of the elements (NUM_REAL or NUM_COMPLEX) and, if
+ *                      needed, type of the matrix (MAT_NORMAL, MAT_SQUARE,
+ *                      MAT_SCALAR, MAT_DIAG) as "mat_type | num_type". Without a
+ *                      type of the matrix, it is selected from the dimensions. For
+ *                      a diagonal matrix it must be given; then only the diagonal
+ *                      is stored.
+ *
+ * @return The matrix. It is not necessarily equal to the first argument: use the
+ *         returned value. The caller frees it with matfree().
+ * @retval NULL if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *              program ends).
+ *
+ * @ingroup matrix_fn_basic
+ */
 mat matalloc(mat M, int rows, int cols, int num_type)
-/*********************************************************************
-
-  Allocate memory for a cols x rows matrix of type num_type. All matrix
-  elements are set to zero.
-  
-  INPUT
-    mat M
-    int rows     - max first index (i.e. number of rows)
-    int cols     - max second index  (i.e. number of columns)
-    int num_type - type of matrix elements (NUM_REAL or NUM_COMPLEX)
-                   and type of matrix (MAT_NORMAL, MAT_DIAG, etc.).
-                   input as:
-                   mat_type | num_type.
-
-  RETURN VALUE: 
-    pointer to the matrix (mat) (if successful)
-    NULL else.
-
-*********************************************************************/
 {
 int mat_type;
 size_t no_of_elts;

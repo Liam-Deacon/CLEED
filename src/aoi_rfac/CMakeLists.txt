@@ -28,7 +28,7 @@ CONFIGURE_FILE( "${PROJECT_SOURCE_DIR}/src/include/caoi_rfac.h.in"
 # Sources
 ###############################################################################
 SET (caoi_rfac_SRCS
-    caoi_rfac_ctr.c
+    ../aoi_leed/aoi_tools.c
     caoi_rfac_help.c
     caoi_rfac_main.c
 )

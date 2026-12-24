@@ -43,6 +43,7 @@ The CLEED codebase is organized into several logical modules:
    :caption: API Documentation
 
    overview
+   leed_nsym
 
 
 Search Algorithm API

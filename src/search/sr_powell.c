@@ -141,7 +141,7 @@ static int sr_bracket_minimum(sr_bracket *k, const real *f_minus, const real *f_
     k->b = k->c;
     k->fb = k->fc;
   }
-  return -1;
+  return sr_objective_exhausted(ctx->obj) ? 1 : -1;
 }
 
 /**
@@ -301,33 +301,14 @@ static void sr_brent_update(sr_brent_state *s, real u, real fu)
   sr_brent_update_worse(s, u, fu);
 }
 
-/**
- * @brief Can the minimum of the parabola through the best three points be lower than the best one by `gain`?
- *
- * Also true if there is no such parabola.
- */
-static int sr_brent_can_gain(const sr_brent_state *s, real gain)
-{
-  const real xw = s->w - s->x, xv = s->v - s->x;
-
-  if (IS_EQUAL_REAL(xw, 0.0) || IS_EQUAL_REAL(xv, 0.0) || IS_EQUAL_REAL(xw, xv)) return 1;
-
-  const real slope_w = (s->fw - s->fx) / xw, slope_v = (s->fv - s->fx) / xv;
-  const real curvature = (slope_w - slope_v) / (xw - xv);    /* f = fx + slope * x + curvature * x^2 */
-  const real slope = slope_w - curvature * xw;
-
-  if (!(curvature > 0.0)) return !(IS_EQUAL_REAL(slope_w, 0.0) && IS_EQUAL_REAL(slope_v, 0.0));
-  return !(slope * slope / ((real)4.0 * curvature) < gain);
-}
-
-static void sr_brent_minimise(const sr_bracket *k, sr_line_ctx *ctx, real tol, real gain)
+static void sr_brent_minimise(const sr_bracket *k, sr_line_ctx *ctx, real tol)
 {
   /*
    * Brent's method (derivative-free) on a bracket.
    * This implementation is written from the algorithm description.
    * The accuracy is relative to the length of the direction, or to x if this is
    * larger. Without the first part a minimum near to 0 would never be accurate
-   * enough. The search ends earlier if no more than `gain` can be expected.
+   * enough.
    */
   const int itmax = 100;
   const real cgold = (real)0.3819660112501051; /* 1 - 1/phi */
@@ -340,7 +321,8 @@ static void sr_brent_minimise(const sr_bracket *k, sr_line_ctx *ctx, real tol, r
     real tol1 = tol * (real)fmax(fabs((double)s.x), 1.0);
     real tol2 = (real)2.0 * tol1;
 
-    if (sr_brent_is_converged(&s, m, tol2) || !sr_brent_can_gain(&s, gain)) return;
+    if (sr_brent_is_converged(&s, m, tol2)) return;
+    if (IS_EQUAL_REAL(s.fw, s.fx) && IS_EQUAL_REAL(s.fv, s.fx)) return;   /* flat, within the digits of f */
 
     sr_brent_choose_step(&s, m, tol1, tol2, cgold);
     real u = sr_brent_propose_u(&s, tol1);
@@ -357,7 +339,6 @@ static int sr_linmin(real *p, const real *dir, int n, real ftol, real *fret, sr_
                      const real *f_minus, const real *f_plus)
 {
   const real tol = (real)sqrt((double)ftol);   /* the function is a parabola near to its minimum */
-  const real gain = (real)0.1 * ftol;
 
   sr_line_ctx ctx;
   ctx.n = n;
@@ -371,12 +352,12 @@ static int sr_linmin(real *p, const real *dir, int n, real ftol, real *fret, sr_
 
   sr_bracket k;
   int rc = sr_bracket_minimum(&k, f_minus, f_plus, &ctx);
-  if (rc == 0) sr_brent_minimise(&k, &ctx, tol, gain);
+  if (rc == 0) sr_brent_minimise(&k, &ctx, tol);
 
-  for (int j = 1; j <= n; j++) {
-    p[j] += ctx.best_alpha * dir[j];
+  if (ctx.best_f < *fret) {
+    for (int j = 1; j <= n; j++) p[j] += ctx.best_alpha * dir[j];
+    *fret = ctx.best_f;
   }
-  *fret = ctx.best_f;
 
   sr_free_vector(ctx.tmp);
   return (rc < 0) ? -2 : 0;
@@ -536,5 +517,5 @@ int sr_powell(real *p, real **xi, int n, real ftol, int *iter,
 
   int rc = sr_powell_run(&ctx, iter);
   sr_powell_free_work(p_prev, p_extrap, dir);
-  return rc;
+  return (rc >= 0 && !(*fret < (real)HUGE_VAL)) ? -3 : rc;    /* the function had no value at all */
 }

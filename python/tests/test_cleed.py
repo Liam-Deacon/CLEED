@@ -296,15 +296,22 @@ def test_examples_of_the_manual(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path / "nicu")
     names = {}
     done = 0
+    if "CONTCAR" in page:
+        build = pytest.importorskip("ase.build")
+        slab = build.fcc111("Ni", (1, 1, 5), a=3.52, vacuum=10)
+        build.add_adsorbate(slab, "O", 1.2, "fcc")
+        slab.write("CONTCAR", format="vasp")
     for block in blocks:
         if "matplotlib" not in block and "cleed.search(" not in block:
             exec(textwrap.dedent(block), names)
             done += 1
-    assert (len(blocks), done) == (5, 3)
+    assert (len(blocks), done) == (8, 6)
     output = capsys.readouterr().out.splitlines()
     assert output[0] == re.search(r"# (Atom\(.*\))", page)[1]
-    values = [float(word) for word in output[-1].strip("[]").split(",")]
+    values = [float(word) for word in next(line for line in output if re.match(r"\[.*,.*\]$", line)).strip("[]").split(",")]
+    assert any(line.startswith("pb: Ni_BVH") for line in output)  # from_slab
     assert len(values) == 6 and min(values) == values[3]
+    assert sum(line.startswith("RFactor(value=0.") for line in output) == 2  # of the files and of the arrays
 
 
 def test_search_of_the_angles(bulk, tmp_path):
@@ -340,6 +347,39 @@ def test_first_step_of_powell(bulk, tmp_path):
     steps = [float(line.split("par:")[1].split()[0]) for line in log.splitlines() if " par:" in line]
     assert steps[:2] == [0, 0.03] and abs(steps[2]) >= 0.03
     assert "largest number of calculations (--max-evals)" in log
+
+
+def test_result_in_the_log_file(bulk, tmp_path):
+    """The last lines of the log file of Powell's method are the best of all calculated structures."""
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    result = cleed.search(tmp_path / "Ni111_Cu.inp", method="powell", options=["--max-evals", "9"])
+    log = (tmp_path / "Ni111_Cu.log").read_text("latin-1")
+    trials = [float(line.split("par:")[1].split()[0]) for line in log.splitlines() if " par:" in line]
+    assert len(trials) == 9
+    best = int(result.r_factors.argmin())
+    assert float(re.search(r"rmin = ([0-9.]+)", log)[1]) == pytest.approx(result.r_factors[best], abs=1e-4)  # 4 digits in the log file
+    assert float(re.search(r"Optimum parameter set:\n([-0-9.]+) ", log)[1]) == pytest.approx(trials[best], abs=1e-3)
+
+
+@pytest.mark.parametrize("options, text", [([], None), (["--max-iters", "1"], "iterations (--max-iters)")])
+def test_end_of_powell(options, text, bulk, tmp_path):
+    """A complete search: all parameters are changed, and the log file only names a limit which was reached."""
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk["ef"], bulk["es"], bulk["lm"] = 170, 5, 6  # quick
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    result = cleed.search(tmp_path / "Ni111_Cu.inp", method="powell", options=options)
+    log = (tmp_path / "Ni111_Cu.log").read_text("latin-1")
+    trials = np.array([line.split("par:")[1].split()[:3] for line in log.splitlines() if " par:" in line], dtype=float)
+    assert len(trials) == len(result.r_factors) and 10 < len(trials) < 200
+    assert (np.abs(trials).max(axis=0) >= 0.0999).all()  # the first step of each parameter
+    final = [float(word) for word in re.search(r"Optimum parameter set:\n(.*)", log)[1].split()]
+    best = trials[result.r_factors == result.r_factors.min()]  # 4 digits, so more than one is possible
+    assert np.abs(best - final).max(axis=1).min() < 1e-3
+    assert float(re.search(r"rmin = ([0-9.]+)", log)[1]) == pytest.approx(result.r_factors.min(), abs=1e-4)
+    assert (f"largest number of {text}" in log) if text else ("has stopped" not in log)
 
 
 def parameters_of_the_search(folder):

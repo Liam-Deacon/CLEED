@@ -4,6 +4,17 @@ GH/28.07.94
 basic quantum mechanical functions for the leed programs
 *********************************************************************/
 
+/**
+ * @file qm_func.h
+ * @brief Basic quantum mechanical functions for the LEED programs.
+ */
+
+/**
+ * @defgroup leed_fn_qm Special Functions
+ * @ingroup leed_core
+ * @brief Spherical harmonics, Clebsch-Gordan coefficients, Bessel and Hankel functions.
+ */
+
 #ifdef __cplusplus /* If this is a C++ compiler, use C linkage */
 extern "C" {
 #endif

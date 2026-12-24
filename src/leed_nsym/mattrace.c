@@ -2,25 +2,32 @@
   GH/07.06.94
 
 *********************************************************************/
+/**
+ * @file mattrace.c
+ * @brief Matrix: trace.
+ */
 #include <math.h>  
 #include <stdio.h>
 
 #include "mat.h"
 
 
+/**
+ * @brief Calculate the trace of a square matrix.
+ *
+ * @param[out] tra  Matrix with one element for the result. It must exist. Its
+ *                  element has the index 0, not 1.
+ * @param[in]  M    Square matrix.
+ *
+ * @return 1 if o.k., 0 if failed.
+ *
+ * @warning Not used by the programs. The result is wrong: the sum contains all
+ *          elements and not only those of the diagonal, and the imaginary parts are
+ *          added to the real part.
+ *
+ * @ingroup matrix_fn_arith
+ */
 int mattrace(mat tra, mat M)
-
-/* 
-  Calculate the trace of a square matrix M
-
-  parameters:
-  M - input matrix (must be square)
-  tra - output trace
-
-  return values: 1, if o.k.
-                 0, if failed.
-*/
-
 {
 real *ptr, *ptr_end;
 int nn;

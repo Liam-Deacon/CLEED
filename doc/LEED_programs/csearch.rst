@@ -184,7 +184,8 @@ Options
        this option. Simulated annealing always uses exactly this number, because its temperatures are spread
        over it. The first simplex (number of parameters + 1), the first swarm and the
        first population are always calculated completely. The simplex method does not count them, and checks the limit
-       after each step, so there can be some more evaluations.
+       after each step, so there can be some more evaluations. Structures which only get a penalty, because they are
+       outside of a range, count as well.
    * - ``--max-iters``
      - integer > 0
      - 100 or 200, or no limit

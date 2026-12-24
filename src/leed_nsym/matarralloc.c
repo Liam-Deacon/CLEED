@@ -9,6 +9,10 @@
   GH/20.01.95 - Create (copy from matalloc)
 
 *********************************************************************/
+/**
+ * @file matarralloc.c
+ * @brief Matrix: allocate memory for an array of matrices.
+ */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,22 +22,28 @@
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Allocate the headers for an array of matrices.
+ *
+ * Only the magic number and the block type of the matrices are set: BLK_ARRAY, and
+ * BLK_END for one additional element at the end. All other parameters have to be set
+ * afterwards, for example with matalloc() for each matrix.
+ *
+ * @param[in,out] M   NULL for a new array, or an old array with the same length: this
+ *                    is returned without a change.
+ * @param[in] length  Number of matrices in the array.
+ *
+ * @return Pointer to the first matrix.
+ * @retval NULL if @p M is not valid (only if EXIT_ON_ERROR is not defined;
+ *              otherwise the program ends).
+ *
+ * @warning Do not use an old array with another length. The function then calls
+ *          matfree() for each matrix of the array, which also frees the header. But
+ *          only the first header is the start of a block of memory.
+ *
+ * @ingroup matrix_fn_basic
+ */
 mat matarralloc(mat M, int length)
-/*********************************************************************
-
-  Allocate memory for an array of matrices. Only the magic number of the
-  matrices and the block type will be set to the right value. All other 
-  matrix parameters have to be set afterwards (e.g. using matalloc).
-  
-  INPUT
-    mat M
-    int length number of matrices in the array.
-
-  RETURN VALUE: 
-    pointer to the matrix array (mat) (if successful)
-    NULL else.
-
-*********************************************************************/
 {
 int mat_ch, i_mat;
 

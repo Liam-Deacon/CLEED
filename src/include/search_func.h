@@ -70,12 +70,13 @@ int sr_amoeba(real **p, real *y, int ndim, real ftol,
  * @param xi In/out direction matrix (`[1..n][1..n]`), columns are directions.
  * @param n Dimensionality of the parameter vector.
  * @param ftol Termination tolerance of the function. A search along a line ends if the position is known to
- *             sqrt(ftol) of the length of the direction, or if no more than ftol/10 can be gained.
+ *             sqrt(ftol) of the step (the length of the direction, or the way from p if this is longer), or
+ *             if the best three points have the same value.
  * @param iter Output number of iterations.
  * @param fret Output best function value.
  * @param func Objective function.
- * @return 0 if the search has found a minimum, SR_POWELL_MAX_EVALS or SR_POWELL_MAX_ITERS if it has stopped
- *         at a limit, or a negative number for an error.
+ * @return 0 if the last iteration has improved the value by less than ftol / 2, SR_POWELL_MAX_EVALS or SR_POWELL_MAX_ITERS if it has stopped
+ *         at a limit, or a negative number for an error (also if the function had no value anywhere).
  */
 int sr_powell(real *p, real **xi, int n, real ftol, int *iter, real *fret,
               real (*func)(const real *));
