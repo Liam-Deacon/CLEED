@@ -41,7 +41,7 @@
 #define MAX_ITER_AMOEBA 2000
 #endif
 
-static int sr_write_vertex_file(const real **p, const real *y, int ndim)
+int sr_write_vertex_file(const real **p, const real *y, int ndim)
 {
   if (sr_project == NULL || sr_project[0] == '\0') return 0;
 

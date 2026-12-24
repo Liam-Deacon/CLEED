@@ -24,12 +24,35 @@ SRP/01.04.03 - Modified the code for the angle search (n_par_geo)
                                         between two atoms is by 1/GEO_PREF
                                         smaller than the sum of their min.
                                         radii */
+#define MIN_LIMIT 0.01               /* smaller limits of z (in A) are no scale
+                                        for the penalty, then it is 1 A */
 
 /***********************************************************************/
 
 extern struct sratom_str *sr_atoms;
 extern struct search_str *sr_search;
 extern char *sr_project;
+
+static real z_scale(real limit)
+{
+ return( (R_fabs(limit) < MIN_LIMIT) ? 1. : limit );
+}
+
+/* Lattice vectors n1*b1 + n2*b2 which move the difference (dx, dy) near to the shortest one. They are 0 if this is
+   in the loop over the next unit cells without them. b_red: see sr_nearest_image */
+static void cells_between(real dx, real dy, const real *b_red, real *n1, real *n2)
+{
+ const real *b = sr_search->b_lat;
+ const real det = b[1]*b[4] - b[2]*b[3];
+ real x = dx, y = dy;
+
+ (void)sr_nearest_image(&x, &y, b_red);
+ x -= dx;
+ y -= dy;
+ *n1 = R_nint( (b[4]*x - b[2]*y) / det );
+ *n2 = R_nint( (b[1]*y - b[3]*x) / det );
+ if( (R_fabs(*n1) <= 1.) && (R_fabs(*n2) <= 1.) ) *n1 = *n2 = 0.;
+}
 
 real sr_ckgeo(const real *par)
 
@@ -43,6 +66,8 @@ int i_atoms, j_atoms, n_atoms;
 int i_par;
 int i1, i2;
 
+real n1, n2;
+real b_red[5];
 real rgeo;
 
 real faux;
@@ -85,6 +110,7 @@ real d_x, d_y, d_z;
 ***********************************************************************/
 
  rgeo = 0.;
+ sr_reduce_lattice(sr_search->b_lat, b_red);
 
  for(i_atoms = 0; i_atoms < n_atoms; i_atoms ++)
  {
@@ -94,12 +120,12 @@ real d_x, d_y, d_z;
 */
    if(z[i_atoms] > sr_search->z_max)
    {
-     faux = GEO_PREF * (sr_search->z_max - z[i_atoms] ) / sr_search->z_max;
+     faux = GEO_PREF * (sr_search->z_max - z[i_atoms] ) / z_scale(sr_search->z_max);
      rgeo += (SQUARE(faux));
    }
    if(z[i_atoms] < sr_search->z_min)
    {
-     faux = GEO_PREF * (sr_search->z_min - z[i_atoms] ) / sr_search->z_min;
+     faux = GEO_PREF * (sr_search->z_min - z[i_atoms] ) / z_scale(sr_search->z_min);
      rgeo += (SQUARE(faux));
    }
 
@@ -118,6 +144,8 @@ real d_x, d_y, d_z;
      d_z *= d_z;
      d_min2 -= d_z;
      
+     cells_between(x[j_atoms] - x[i_atoms], y[j_atoms] - y[i_atoms], b_red, &n1, &n2);
+
 /* 
    Loop over all surrounding unit cells 
    (add lattice vectors to the atom positions)
@@ -126,10 +154,10 @@ real d_x, d_y, d_z;
      for(i2 = -1; i2 <= 1; i2 ++)
      {
        d_x = x[j_atoms] - x[i_atoms] + 
-             i1 * sr_search->b_lat[1] + i2 * sr_search->b_lat[2];
+             (i1 + n1) * sr_search->b_lat[1] + (i2 + n2) * sr_search->b_lat[2];
        d_x *= d_x;
        d_y = y[j_atoms] - y[i_atoms] + 
-             i1 * sr_search->b_lat[3] + i2 * sr_search->b_lat[4];
+             (i1 + n1) * sr_search->b_lat[3] + (i2 + n2) * sr_search->b_lat[4];
        d_y *= d_y;
        
        if(d_min2 - d_x - d_y > 0.) 

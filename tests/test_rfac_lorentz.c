@@ -70,6 +70,7 @@ int main(void)
     smooth_fine[51] = 5.613100;
     return check("peak", 1, 2., even, peak, smooth, 5) + check("step", 1, 2., even, step, slope, 5)
          + check("uneven", 0, 2., uneven, gap, wide, 5)
+         + check("no smoothing", 1, 0.0999, even, peak, peak, 5)
          + check("60 eV", 0, 0.125, far_60, line, near_line, 4)
          + check("80 eV", 0, 0.125, far_80, line, near_line, 4)
          + check("42 eV", 0, 0.125, below_42, back, near_back, 4)
