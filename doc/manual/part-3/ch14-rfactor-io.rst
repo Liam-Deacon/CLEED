@@ -2,11 +2,53 @@ Chapter 14: Input / output files (R factor program)
 ===================================================
 
 .. note::
-   OCR transcription from `doc/CLEED_Manual.pdf` (pages 40-42). Table 14.1 requires
-   careful review.
+   Text of the printed manual (``doc/CLEED_Manual.pdf``, pages 40-42), compared with the
+   programs of December 2026. The complete description of the control file is in :ref:`control_file`.
 
 14.1 Control file
 -----------------
+
+Table 14.1 shows an example R factor control file for a p(1 x 1) Er / Si(111) structure.
+Each line defines the correlation of one pair of theoretical and experimental IV curves
+using the following syntax:
+
+.. code-block:: text
+
+   ef=<expt. file>:ti=<index list>:id=<ID number>:wt=<weight>
+
+``<expt. file>`` contains one experimental IV curve in the format:
+
+.. code-block:: text
+
+   energy 1 intensity 1
+   energy 2 intensity 2
+
+Lines beginning with a ``#`` and blank lines are ignored. The file must have at least two points.
+
+``<index list>`` is a list of indices of beams to be averaged and compared with the
+experimental IV curve. The two indices of each beam are in round brackets and can be
+preceded by a weighting factor followed by ``*``. The factor can also be behind the beam, as in
+``(1,0)*0.5``. Different beams are connected through ``+``, or through ``-`` if a beam shall be subtracted.
+The general form is:
+
+.. code-block:: text
+
+   {<weight>*}(<index_1>,<index_2>) + {<weight>*}(<index_1>,<index_2>) + ...
+
+The intensities are added with these factors, they are not divided by the number of beams. This makes no difference
+for the R factor, because all types of R factors are independent of a common factor. The indices must be in the results
+file of the LEED program. A beam which is not there is left out with the message "Could not find". For
+``cleed_sym`` use the indices which this program has selected for each group of equivalent beams.
+
+``<ID number>`` is an integer number attached to this pair of IV curves. It has no effect at present. (In
+the printed manual, the option ``-a all`` calculates partial R factors for all groups of IV curves
+sharing the same ID numbers.)
+
+``<weight>`` is a positive real number defining the weight of this pair of IV curves when
+calculating the average R factor. This weight (default: 1) will be multiplied with the
+fraction of the total energy range covered by this pair of IV curves.
+
+Write no blanks around ``=`` and behind the name of the experimental file.
 
 .. code-block:: text
 
@@ -38,41 +80,19 @@ Chapter 14: Input / output files (R factor program)
    ef=Si111_Er_expt_13:ti=(0.00,4.00):id=13:wt=1.
    ef=Si111_Er_expt_14:ti=(4.00,0.00):id=14:wt=1.
 
-Table 14.1: Sample parameter input file for p(1 x 1) Er / Si(111).
+Table 14.1: Sample control file for p(1 x 1) Er / Si(111).
 
 14.2 Output
 -----------
 
-Table 14.1 shows an example R factor control file for a p(1 x 1) Er / Si(111) structure.
-Each line defines the correlation of one pair of theoretical and experimental IV curves
-using the following syntax:
+A typical output line is shown below:
 
 .. code-block:: text
 
-   ef=<expt. file>:ti=<index list>:id=<ID number>:wt=<weight>
+   0.318127 0.185645 3.00 928.50 # Rp RR shift range
 
-``<expt. file>`` contains one experimental IV curve in the format:
-
-.. code-block:: text
-
-   energy 1 intensity 1
-   energy 2 intensity 2
-
-Lines beginning with a ``#`` and blank lines are ignored.
-
-``<index list>`` is a list of indices of beams to be averaged and compared with the
-experimental IV curve. The two indices of each beam are in round brackets and can be
-preceded by a weighting factor followed by ``*``. Different beams are connected through
-``+``. The general form is:
-
-.. code-block:: text
-
-   {<weight>}*(<index_1>,<index_2>) + {<weight>}*(<index_1>,<index_2>) + ...
-
-``<ID number>`` is an integer number attached to this pair of IV curves. When the option
-``-a all`` is specified, the partial R factors will be calculated for all groups of IV curves
-sharing the same ID numbers.
-
-``<weight>`` is a positive real number defining the weight of this pair of IV curves when
-calculating the average R factor. This weight (default: 1) will be multiplied with the
-fraction of the total energy range covered by this pair of IV curves.
+The first value is the actual R factor, followed by Pendry's RR factor defining the
+statistical error (relative to the R factor, see section 4.6 in :doc:`../part-1/ch04-r-factors`). The third
+number is the energy shift between the experimental and theoretical IV curves in eV, the last value is the
+total overlap (in eV) between experimental and theoretical IV curves. These values are followed by a comment
+specifying them. The shift is added to the energies of the theory. See also :ref:`crfac_output`.
