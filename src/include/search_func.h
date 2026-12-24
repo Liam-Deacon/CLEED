@@ -113,7 +113,7 @@ int sr_amebsa(real **p, real *y, int ndim, real *pb, real *yb,
  * @param xi In/out direction matrix (`[1..n][1..n]`), columns are directions.
  * @param n Dimensionality of the parameter vector.
  * @param ftol Termination tolerance of the function. A search along a line ends if the position is known to
- *             sqrt(ftol) of the length of the direction, or if no more than ftol/10 can be gained.
+ *             sqrt(ftol) of the length of the direction, or if the best three points have the same value.
  * @param iter Output number of iterations.
  * @param fret Output best function value.
  * @param func Objective function.
