@@ -9,27 +9,32 @@
   GH/18.01.95 - diagonal matrices are not implemented!
 
 *********************************************************************/
+/**
+ * @file matabs.c
+ * @brief Matrix: sum of the moduli of all elements.
+ */
 #include <math.h>  
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "mat.h"
 
+/**
+ * @brief Sum of the moduli of all elements of a square matrix.
+ *
+ * @param[in] M  Matrix; for a diagonal matrix (MAT_DIAG) only the diagonal is stored
+ *               and used.
+ *
+ * @return Sum of the moduli.
+ * @retval -1 if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *            program ends).
+ *
+ * @note The number of elements is calculated as cols * cols. Therefore the result is
+ *       only correct for square matrices.
+ *
+ * @ingroup matrix_fn_arith
+ */
 real matabs(mat M)
-
-/* 
-  Calculate the modulus of matrix M, i.e. the sum of the moduli of the 
-  matrix elements.
-
-  parameters:
-  M - input matrix
-
-  RETURN VALUE:  
-  
-    modulus (mabs)
-    -1.         if failed (and EXIT_ON_ERROR is not defined)
-*/
-
 {
 real mabs;
 real *ptr_r, *ptr_i, *ptr_end;

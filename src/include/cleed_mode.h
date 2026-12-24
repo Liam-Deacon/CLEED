@@ -9,11 +9,15 @@
 extern "C" {
 #endif
 
+/**
+ * @brief Selection of the calculation with or without symmetry.
+ * @ingroup leed_fn_program
+ */
 typedef enum {
-  CLEED_MODE_AUTO = 0,
-  CLEED_MODE_SYM,
-  CLEED_MODE_NSYM,
-  CLEED_MODE_INVALID
+  CLEED_MODE_AUTO = 0,  /**< depends on the input files */
+  CLEED_MODE_SYM,       /**< with symmetry (cleed_sym) */
+  CLEED_MODE_NSYM,      /**< without symmetry (cleed_nsym) */
+  CLEED_MODE_INVALID    /**< wrong value */
 } cleed_mode_t;
 
 cleed_mode_t cleed_parse_mode_value(const char *value);

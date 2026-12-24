@@ -7,29 +7,37 @@ Changes:
   GH/12.04.95 - Creation
 
 *********************************************************************/
+/**
+ * @file matscal.c
+ * @brief Matrix: product with a number.
+ */
 #include <math.h>   
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "mat.h"
 
+/**
+ * @brief Multiply a matrix with a complex number: Mr = (num_r + i num_i) * Mi.
+ *
+ * @param[in,out] Mr  Matrix for the result, or NULL. It can be the same as @p Mi.
+ * @param[in] Mi      Matrix. Diagonal matrices (MAT_DIAG) are not implemented.
+ * @param[in] num_r   Real part of the factor.
+ * @param[in] num_i   Imaginary part of the factor.
+ *
+ * @return Result. It is not necessarily equal to the first argument: use the
+ *         returned value.
+ * @retval NULL if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *              program ends).
+ *
+ * @warning Not used by the programs. The result is wrong if a real matrix is
+ *          multiplied with a complex number: the imaginary part is calculated from
+ *          the new real part, and the function writes one element behind the end of
+ *          the imaginary part.
+ *
+ * @ingroup matrix_fn_arith
+ */
 mat matscal( mat Mr, mat Mi, real num_r, real num_i )
-
-/*********************************************************************
-  Multiply a matrix with a complex number: Mr = num * Mi.
-
-  parameters:
-  Mr - pointer to the matrix containing the result of the multiplication.
-       If NULL, the pointer will be created and returned.
-
-  Mi - pointer to the matrix to be multiplied.
-
-  num_r, num_i - real and imaginary part of the scaling factor.
-
-  return value: Mr
-
-*********************************************************************/
-
 {
 
 /********************************************************************* 

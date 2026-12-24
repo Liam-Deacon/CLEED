@@ -7,6 +7,10 @@
   Changes:
   
 *********************************************************************/
+/**
+ * @file matsqmod.c
+ * @brief Matrix: squares of the moduli of all elements.
+ */
 
 #include <stdio.h>
 #include "mat.h"
@@ -18,20 +22,22 @@
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Calculate the square of the modulus of each element.
+ *
+ * This is the step from the amplitudes to the intensities, see leed_output_int().
+ *
+ * @param[in,out] Msq  Matrix for the result, or NULL.
+ * @param[in] M        Matrix, real or complex.
+ *
+ * @return Real matrix with the same dimensions. It is not necessarily equal to the
+ *         first argument: use the returned value.
+ * @retval NULL if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *              program ends).
+ *
+ * @ingroup matrix_fn_arith
+ */
 mat matsqmod(mat Msq, mat M)
-/*********************************************************************
-
-  Transpose a matrix
-  
-  INPUT
-    mat Msq  - (output) pointer to the result
-    mat M    - input matrix
-
-  RETURN VALUE: 
-    pointer to the matrix (mat) (if successful)
-    NULL else.
-
-*********************************************************************/
 {
 register real *ptr_r, *ptr_i, *ptr_sq;
 real *ptr_end;
