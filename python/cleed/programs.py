@@ -5,9 +5,11 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
 import threading
+import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,7 +17,7 @@ from typing import NamedTuple, Union
 
 import numpy as np
 
-from .files import Curves, InputFile, PathType
+from .files import Curves, InputFile, PathType, read_lines
 
 PROGRAMS = (
     "cleed",
@@ -39,6 +41,10 @@ _running: set[Path] = set()  # projects of searches, whose files must not be mix
 
 class CleedError(RuntimeError):
     """A program was not found, stopped with an error or did not give a result."""
+
+
+class CleedWarning(UserWarning):
+    """A warning of a program, for example about curves which are not used."""
 
 
 class RFactor(NamedTuple):
@@ -81,11 +87,11 @@ def find_program(name: str) -> str:
     if not folder:
         found = shutil.which(name)
         if found:
-            return found
+            return os.path.abspath(found)  # the programs run in another folder
         raise CleedError(f"{name} not found: add its folder to PATH or set CLEED_BIN")
     for path in sorted(Path(folder).rglob(name + (".exe" if os.name == "nt" else ""))):
         if path.is_file() and os.access(path, os.X_OK):
-            return str(path.resolve())
+            return os.path.abspath(path)
     raise CleedError(f"{name} not found in {folder} (CLEED_BIN)")
 
 
@@ -93,8 +99,8 @@ def _environment(program: str, phase: PathType | None) -> dict[str, str]:
     """Environment with CLEED_PHASE: the argument, the variable, or the installed files."""
     environment = dict(os.environ)
     phase = phase or environment.get("CLEED_PHASE")
-    if phase:  # the programs run in another folder
-        environment["CLEED_PHASE"] = str(Path(phase).resolve())
+    if phase:
+        environment["CLEED_PHASE"] = os.path.abspath(phase)
     else:
         installed = Path(program).resolve().parents[1] / "phase"
         if installed.is_dir():
@@ -102,7 +108,7 @@ def _environment(program: str, phase: PathType | None) -> dict[str, str]:
     return environment
 
 
-def _run(command: Sequence[str], cwd: PathType | None = None, env: dict | None = None) -> str:
+def _run(command: Sequence[str], cwd: PathType | None = None, env: dict | None = None) -> tuple[str, str]:
     result = subprocess.run(
         list(command), cwd=cwd, env=env, stdin=subprocess.DEVNULL, capture_output=True,
         text=True, encoding="latin-1", check=False,
@@ -110,9 +116,29 @@ def _run(command: Sequence[str], cwd: PathType | None = None, env: dict | None =
     if result.returncode != 0:
         errors = [line for line in result.stderr.splitlines() + result.stdout.splitlines()
                   if "error" in line.lower()] or result.stderr.splitlines()[-5:]
-        name = Path(command[0]).name
-        raise CleedError("\n".join([f"{name} stopped with status {result.returncode}"] + errors[:5]))
-    return result.stdout
+        name, reason = Path(command[0]).name, f"stopped with status {result.returncode}"
+        if result.returncode < 0:
+            reason = f"crashed ({signal.Signals(-result.returncode).name})"
+        raise CleedError("\n".join([f"{name} {reason}"] + errors[:5]))
+    return result.stdout, result.stderr
+
+
+def _warn(errors: str, shift: float | None = None) -> None:
+    """Pass the warnings of a program on, each of them once.
+
+    Normal are lines for other programs in the input files, and tables of phase shifts without
+    the highest l (like those of CLEED). ``crfac`` repeats its warnings for all energy shifts,
+    only those for ``shift`` matter.
+    """
+    normal = ("could not interpret line", "phase shifts missing in file")
+    messages = {}
+    for match in re.finditer(r"^\s*\*+ warning \([^)]*\): *(.*)$", errors, re.M):
+        with_shift = re.search(r"for shift ([-+.\d]+) eV", match[1])
+        if any(text in match[1] for text in normal) or (with_shift and float(with_shift[1]) != shift):
+            continue
+        messages[match[1].strip()] = None
+    for message in messages:
+        warnings.warn(message, CleedWarning, stacklevel=3)
 
 
 def _write(source: InputType, path: Path) -> None:
@@ -141,26 +167,28 @@ def calculate(
         work = Path(name)
         _write(surface, work / "surface.inp")
         _write(bulk, work / "surface.bul")
-        _run(
+        _, errors = _run(
             [executable, "-i", "surface.inp", "-b", "surface.bul", "-o", "surface.res", *options],
             cwd=work, env=_environment(executable, phase),
         )
         try:
-            return Curves.read(work / "surface.res")
+            curves = Curves.read(work / "surface.res")
         except (OSError, ValueError) as error:
             raise CleedError(f"{program} did not write a result: {error}") from error
+    _warn(errors)
+    return curves
 
 
 def _crfac(control: PathType, curves: Curves | PathType, kind: str, options: Sequence[str],
-           work: Path) -> RFactor:
-    control = Path(control).resolve()
+           work: Path) -> tuple[RFactor, str]:
+    control = Path(os.path.abspath(control))  # not resolve(), the data are beside a link
     if isinstance(curves, Curves):
         theory = work / "theory.res"
         curves.write(theory)
     else:
-        theory = Path(curves).resolve()
+        theory = os.path.abspath(curves)
     # the names of the experimental files are relative to the control file
-    output = _run(
+    output, errors = _run(
         [find_program("crfac"), "-c", str(control), "-t", str(theory), "-r", kind, *options],
         cwd=control.parent,
     )
@@ -171,7 +199,7 @@ def _crfac(control: PathType, curves: Curves | PathType, kind: str, options: Seq
         raise CleedError(f"crfac did not give a result: {output.strip()}") from error
     if not np.isfinite(result.value):
         raise CleedError(f"crfac did not give a number: {lines[-1]}")
-    return result
+    return result, errors
 
 
 def r_factor(
@@ -180,12 +208,14 @@ def r_factor(
     """Compare calculated curves with the experiment.
 
     ``control`` is the control file (``.ctr``). The names of the experimental files in it are
-    relative to its folder. ``kind`` is ``rp`` (Pendry), ``r1``, ``r2``,
-    ``rb`` or ``rs``. ``options`` are further options, for example ``["-s", "-5,5,0.5"]`` for
-    the energy shifts.
+    relative to its folder. ``kind`` is ``rp`` (Pendry), ``r1``, ``r2``, ``rb`` or ``rs``.
+    ``options`` are further options, for example ``["-s", "-5,5,0.5"]`` for the energy shifts.
+    A :class:`CleedWarning` tells if curves are not used, because they have no common energies.
     """
     with tempfile.TemporaryDirectory(prefix="cleed-") as name:
-        return _crfac(control, curves, kind, options, Path(name))
+        result, errors = _crfac(control, curves, kind, options, Path(name))
+    _warn(errors, result.shift)
+    return result
 
 
 def compare(
@@ -197,8 +227,7 @@ def compare(
     """
     if "-w" in options or "--write" in options:
         raise ValueError("compare uses the option -w itself")
-    lines = [line for line in Path(control).read_text(encoding="latin-1").splitlines()
-             if line.strip() and not line.startswith("#")]
+    lines = [line for line in read_lines(control) if line.strip() and not line.startswith("#")]
     with tempfile.TemporaryDirectory(prefix="cleed-") as name:
         work = Path(name)
         _crfac(control, curves, "rp", ["-w", str(work / "curve"), *options], work)
@@ -208,10 +237,10 @@ def compare(
             if path.exists():
                 values = dict(re.findall(r"(ef|ti)=\s*([^:]*)", line))
                 energy, experiment = np.loadtxt(path, usecols=(0, 1), ndmin=2).T
-                theory = np.loadtxt(path.with_suffix(f".{number:02d}t"), usecols=(0, 1), ndmin=2).T
+                theory = np.loadtxt(path.with_suffix(f".{number:02d}t"), usecols=1, ndmin=1)
                 result.append(Comparison(
                     values.get("ti", "").strip(), values.get("ef", "").strip(),
-                    energy, experiment, np.interp(energy, *theory),
+                    energy, experiment, theory,
                 ))
         return result
 
@@ -231,7 +260,7 @@ def search(
     written there too, therefore each search at the same time needs its own folder. ``method``
     and ``options`` are described in the manual of csearch.
     """
-    surface = Path(surface).resolve()
+    surface = Path(os.path.abspath(surface))
     executable = find_program("csearch")
     leed = find_program(program)
     environment = _environment(leed, phase)
@@ -242,23 +271,30 @@ def search(
     ]
     before = [path.stat().st_mtime_ns if path.exists() else None for path in files]
 
+    key = project.resolve()
     with _lock:
-        if project in _running:
+        if key in _running:
             raise CleedError(f"there is already a search of {project}, use a copy of the folder")
-        _running.add(project)
+        _running.add(key)
     try:
-        _run([executable, "-i", surface.name, "-s", method, *options], cwd=surface.parent, env=environment)
+        _, errors = _run(
+            [executable, "-i", surface.name, "-s", method, *options], cwd=surface.parent, env=environment
+        )
         if any(path.stat().st_mtime_ns == time for path, time in zip(files, before)):
             raise ValueError("the files are those of an earlier search")
         values = re.findall(r"^#\s*\d+ par:.* rf:\s*([-+.\deE]+)", log.read_text("latin-1"), re.M)
-        result = InputFile.read(surface)
-        for index, atom in enumerate(InputFile.read(best).atoms):
-            result.move(index, atom.x, atom.y, atom.z)
-        return SearchResult(
-            np.array(values, dtype=float), result, InputFile.read(best_bulk), Curves.read(curves)
+        moved, atoms = InputFile.read(surface), InputFile.read(best).atoms
+        if [atom.name for atom in atoms] != [atom.name for atom in moved.atoms]:
+            raise ValueError(f"other atoms in {best}")
+        for index, atom in enumerate(atoms):
+            moved.move(index, atom.x, atom.y, atom.z)
+        result = SearchResult(
+            np.array(values, dtype=float), moved, InputFile.read(best_bulk), Curves.read(curves)
         )
     except (OSError, ValueError, IndexError) as error:
         raise CleedError(f"csearch did not write a result: {error}") from error
     finally:
         with _lock:
-            _running.discard(project)
+            _running.discard(key)
+    _warn(errors)
+    return result
