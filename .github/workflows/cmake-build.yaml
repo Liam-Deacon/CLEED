@@ -109,6 +109,15 @@ jobs:
         python -m cleed
         python -m pytest -v
 
+    - name: Notebooks (Linux)
+      if: runner.os == 'Linux'
+      env:
+        CLEED_BIN: ${{ github.workspace }}/build/src
+        CLEED_PHASE: ${{ github.workspace }}/data/phase
+      run: |
+        python -m pip install matplotlib nbclient ipykernel ipywidgets
+        python doc/tools/run_notebooks.py --check
+
     - name: Data races between threads (Linux)
       if: runner.os == 'Linux'
       # ThreadSanitizer needs a smaller address space randomisation than the default

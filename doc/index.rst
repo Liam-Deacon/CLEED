@@ -15,6 +15,7 @@ Contents:
    
    introduction
    start_here
+   notebooks
    background
    manual/index
    environment
