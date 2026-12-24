@@ -23,8 +23,12 @@ function(run program name)
     set(err "${err}" PARENT_SCOPE)
 endfunction()
 
-# check(name [cell super symmetry overlayer bulk])
+# check(name [cell super symmetry overlayer bulk [tolerance]])
 function(check name)
+    set(tolerance 1e-4)
+    if(ARGC GREATER 6)
+        set(tolerance ${ARGV6})
+    endif()
     if(ARGC GREATER 1)
         write(${name} ${ARGN})
     endif()
@@ -37,7 +41,7 @@ function(check name)
             message(FATAL_ERROR "${program} ${name} failed (${code}): ${err}")
         endif()
     endforeach()
-    execute_process(COMMAND "${COMPARE}" ${name}.SYM ${name}.NSYM ${compare_with}.bul 1e-4
+    execute_process(COMMAND "${COMPARE}" ${name}.SYM ${name}.NSYM ${compare_with}.bul ${tolerance}
         WORKING_DIRECTORY "${dir}" RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
     message(STATUS "${name}: ${out}")
     if(NOT code EQUAL 0)
@@ -171,6 +175,26 @@ check(diagonal_1_2x2 "${square}" "${2x2}" "${axis}sm: 1. 1.\n" "${one}" "${tall_
 check(rotation_4_2x2 "${square}" "${2x2}" "sr: 4 0. 0.\n" "${one}" "${tall_bulk}")
 # the same planes in another order and with opposite directions
 check(four_order "${square}" "${2x2}" "${axis}sm: 0. -1.\nsm: -1. -1.\nsm: 1. 0.\nsm: -1. 1.\n" "${one}" "${tall_bulk}")
+# centred superstructures given by the vectors of the primitive cell, two mirror planes
+set(axes "sm: 1. 0.\nsm: 0. 1.\n")
+check(centred_c2x2 "${square}" "m1: 1. 1.\nm2: -1. 1.\n" "${axis}${axes}" "${one}" "${tall_bulk}")
+check(centred_c4x2 "${square}" "m1: 2. 1.\nm2: -2. 1.\n" "${axis}${axes}" "${one}" "${tall_bulk}")
+check(centred_c4x2_1 "${square}" "m1: 2. 1.\nm2: -2. 1.\n" "${axis}sm: 0. 1.\n" "${row}" "${tall_bulk}")
+set(flat_hexagonal "a1: 1.25 -2.16506351 0.\na2: 1.25 2.16506351 0.\n")
+set(flat_bulk "a3: 0. 0. -2.1\npb: Ni 0. 0. 0. dr1 0.05\n")
+check(hexagonal_2 "${flat_hexagonal}" "${1x1}" "${axis}${axes}" "${one}" "${flat_bulk}")
+check(hexagonal_2_c4x2 "${flat_hexagonal}" "m1: 2. 0.\nm2: 1. 2.\n" "${axis}sm: 1.7320508 1.\n" "${one}" "${flat_bulk}")
+
+# Lattice vectors which are not exactly perpendicular. The mirror plane fits to the
+# lattice only if its direction is between that of a1 and the perpendicular of a2. The
+# intensities differ by up to 1 % because only cleed_sym calculates a rectangular lattice.
+set(tilted "a1: 2.4 -0.001 0.\na2: 0. 3.6 0.\n")
+check(tilted "${tilted}" "${1x1}" "${axis}sm: 1. 0.\n" "${one}" "a3: 0. 0. -3.2\npb: Ni 0. 0. 0. dr1 0.05\n" 1e-2)
+# b1 and b2 are exact multiples of a1 and a2
+set(tilted "a1: 3. 0. 0.\na2: -0.0012 3. 0.\n")
+check(tilted_m "${tilted}" "m1: 4. 0.\nm2: 0. 4.\n" "${axis}sm: 1. 0.\n" "${one}" "${tall_bulk}" 1e-2)
+check(tilted_b "${tilted}" "b1: 12. 0.\nb2: -0.0048 12.\n" "${axis}sm: 1. 0.\n" "${one}" "${tall_bulk}" 1e-2)
+
 write(half_group "${square}" "${2x2}" "${axis}sm: 1. 0.\nsm: 1. 1.\n" "${one}" "${tall_bulk}")
 expect_error(half_group "2 mirror planes must be 90 degrees apart")
 write(same_plane "${square}" "${2x2}" "${axis}sm: 1. 0.\nsm: -1. 0.\n" "${one}" "${tall_bulk}")

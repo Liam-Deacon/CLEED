@@ -811,6 +811,18 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
  bulk_par->a[3] = a1[2]; bulk_par->a[4] = a2[2];
 
  leed_make_lattice_symmetric(bulk_par);
+
+/* b1 and b2 change in the same way as a1 and a2 */
+ faux = a1[1]*a2[2] - a1[2]*a2[1];
+ if(R_fabs(faux) > GEO_TOLERANCE)
+   for(i = 1; i <= 2; i ++)
+   {
+     vaux[1] = (bulk_par->b[i]*a2[2] - bulk_par->b[i+2]*a2[1]) / faux;
+     vaux[2] = (bulk_par->b[i+2]*a1[1] - bulk_par->b[i]*a1[2]) / faux;
+     bulk_par->b[i]   = vaux[1]*bulk_par->a[1] + vaux[2]*bulk_par->a[2];
+     bulk_par->b[i+2] = vaux[1]*bulk_par->a[3] + vaux[2]*bulk_par->a[4];
+   }
+
  a1[1] = bulk_par->a[1]; a2[1] = bulk_par->a[2];
  a1[2] = bulk_par->a[3]; a2[2] = bulk_par->a[4];
 
@@ -1191,6 +1203,11 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
      fprintf(STDOUT,"\n(leed_inp_read_bul)SYMMETRY :\tTHE MONOCLINE STRUCTURE HAS ONE MIRRORPLANE\n\n");
      break;
    }
+   case MONO_2MIR:
+   {
+     fprintf(STDOUT,"\n(leed_inp_read_bul)SYMMETRY :\tTHE CENTRED STRUCTURE HAS TWO MIRRORPLANES\n\n");
+     break;
+   }
    case REC_2ROT:
    { 
      fprintf(STDOUT,"\n(leed_inp_read_bul)SYMMETRY :\tTHE RECTANGULAR STRUCTURE HAS ROTATIONSYMMETRY 2!\n\n");
@@ -1217,6 +1234,11 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
      break;
    }
 
+   case HEX_2MIR:
+   {
+     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE HEXAGONAL STRUCTURE HAS TWO MIRRORPLANES\n\n");
+     break;
+   }
    case HEX_3MIR:
    { 
      fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE HEXAGONAL STRUCTURE HAS THREE MIRRORPLANES\n\n");

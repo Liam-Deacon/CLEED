@@ -906,6 +906,8 @@ needed in the routines bravelsym and complsym
    case SQ_1MIR:
    case REC_1MIR:
    case MONO_1MIR:
+   case MONO_2MIR:
+   case HEX_2MIR:
    case REC_2MIR:
    case SQ_2MIR:
    case SQ_4MIR:
