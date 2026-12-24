@@ -54,10 +54,10 @@ up to its first dot. Files of an earlier search with the same name are overwritt
 
 There are no files with the endings :file:`.vtx` and :file:`.bak`.
 
-The result of the search is in :file:`.pmin`. "Best" means the smallest R factor ``rf`` without the penalty
-``rg`` for distances and ranges. The search itself minimises the sum ``rt``. If the line with the smallest ``rf``
-in the protocol has a penalty, compare it with the line with the smallest ``rt``: the structure in :file:`.pmin` then
-has atoms which are too close, or out of the range ``zr``.
+The result of the search is in :file:`.pmin`. "Best" means the smallest sum ``rt`` of the R factor ``rf`` and the
+penalty ``rg`` for distances and ranges, which is the value that the search minimises. Versions until December 2026
+used ``rf`` alone. If the line with the smallest ``rf`` in the protocol of such a search has a penalty, the structure
+in :file:`.pmin` has atoms which are too close, or out of the range ``zr``.
 
 Calculate the best structure again with::
 
@@ -107,5 +107,6 @@ Simplex file
    Thu Dec 24 08:49:16 2026
 
 The first line contains the number of parameters, the number of vertices and the name of the project. Each
-other line is one vertex: the R factor and the parameters. The file can be used to continue a search, with the
-option ``-v`` of :ref:`csearch`. Copy it to another name before, because it is overwritten.
+other line is one vertex: the sum ``rt`` of R factor and penalty, and the parameters. The file can be used to continue a search, with the
+option ``-v`` of :ref:`csearch`. Copy it to another name before, because it is overwritten. The search calculates all
+vertices again, so that the best geometry is also in the new files if nothing better is found.

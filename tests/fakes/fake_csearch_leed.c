@@ -30,6 +30,19 @@ int main(int argc, char **argv)
     }
 
     fputs("# fake cleed output for csearch e2e tests\n", fp);
+
+    /* the atoms, so that the test sees to which geometry the output belongs */
+    const char *in_path = arg_value(argc, argv, "-i");
+    FILE *in = (in_path != NULL) ? fopen(in_path, "rb") : NULL;
+    if (in != NULL) {
+        char line[512];
+        while (fgets(line, (int)sizeof(line), in) != NULL) {
+            if (strncmp(line, "po:", 3) == 0) {
+                fputs(line, fp);
+            }
+        }
+        fclose(in);
+    }
     fclose(fp);
     return 0;
 }

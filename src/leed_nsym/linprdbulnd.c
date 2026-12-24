@@ -28,6 +28,7 @@ GH/29.09.00 - calculate dr2 for dmt input in function leed_inp_debye_temp
 #include "leed_def.h"
 #include "leed_func.h"
 #include "leed_comments.h"
+#include "read_number.h"
 
 
 #ifndef GEO_TOLERANCE          /* should be defined in "leed_def.h" */
@@ -175,6 +176,7 @@ leed_atom_t * atoms_rd;   /* this vector of structure atom_str is
 #endif
    /* find first non blank character */
    for( i_str = 0;  *(linebuffer+i_str) == ' '; i_str ++);
+   check_input_line(linebuffer+i_str);
    switch( *(linebuffer+i_str) )
    {
      case ('a'): case ('A'):
@@ -396,6 +398,8 @@ leed_atom_t * atoms_rd;   /* this vector of structure atom_str is
               atoms_rd[i_atoms].pos+3,
               whatnext, vaux+1, vaux+2, vaux+3);
 
+       atoms_rd[i_atoms].t_type = T_DIAG;   /* also without (valid) vibrations */
+
        for(i=1; i<=3; i++) atoms_rd[i_atoms].pos[i] /= BOHR;
        
      /**********************************
@@ -420,8 +424,6 @@ leed_atom_t * atoms_rd;   /* this vector of structure atom_str is
      /* Input of the isotropic root mean square displacement */
          if( ( !strncmp(whatnext, "dr1", 3) ) && (iaux >= 6) )
            {
-             atoms_rd[i_atoms].t_type = T_DIAG;
-
              vaux[0] = vaux[1]/BOHR;
              vaux[1] = vaux[2] = vaux[3] = vaux[0]/SQRT3;
              vaux[0] *= vaux[0];
@@ -433,8 +435,6 @@ leed_atom_t * atoms_rd;   /* this vector of structure atom_str is
      */
          else if( ( !strncmp(whatnext, "dr3", 3) ) && (iaux >= 8) )
            {
-             atoms_rd[i_atoms].t_type = T_DIAG;
-
              for(i=1; i<=3; i++) vaux[i] /= BOHR;
              vaux[0] = SQUARE(vaux[1]) + SQUARE(vaux[2]) + SQUARE(vaux[3]);
            }
@@ -463,8 +463,6 @@ leed_atom_t * atoms_rd;   /* this vector of structure atom_str is
      */
          else if( ( !strncmp(whatnext, "dmt", 3) ) && (iaux >= 7) )
            {
-             atoms_rd[i_atoms].t_type = T_DIAG;
-
              if(iaux >= 8) bulk_par->temp = vaux[3];
 
          /* changed GH/19.09.00

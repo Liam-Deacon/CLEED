@@ -109,7 +109,7 @@ void sr_sx(int ndim, real dpos, const char *bak_file, const char *log_file)
     fprintf(log_stream, "=> Read vertex from \"%s\":\n", bak_file);
     fclose(log_stream);
 
-    if (sr_simplex_read_vertex(&b, bak_file) != 0) {
+    if (sr_simplex_read_vertex(&b, bak_file, sr_evalrf) != 0) {
       sr_simplex_buffers_free(&b);
       fprintf(STDERR, "*** error (sr_sx): failed to read vertex file\n");
       exit(1);

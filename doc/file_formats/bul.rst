@@ -164,8 +164,8 @@ Accuracy
        determines the number of beams and the end of the lattice sums. A smaller value is more
        accurate and slower. The largest parallel wave vector is given by
        :math:`k_{max}^2 = (\ln \epsilon / d)^2 + 2 (E - V_r)` in atomic units, where *d* is the smallest distance
-       between layers. 0 and negative values are an error ("too many beams"). Values of 1 or more
-       give wrong results: there is the message "matfree: improper input", but the exit status is 0.
+       between layers. The value must be between 0 and 1. Values near 1 are too large for a useful result, use 1.e-3
+       or less. Versions until December 2026 accepted larger values, and gave wrong results.
    * - ``lm:``
      - integer > 0
      - from ``ef``
@@ -243,8 +243,8 @@ atom does not vibrate.
      - three numbers in Å
      - Root mean square displacements in x, y and z. **The programs only use the radial value**
        :math:`\sqrt{dx^2 + dy^2 + dz^2}`, so the vibration is isotropic: ``dr3 0.025 0.025 0.025`` is the same
-       as ``dr1 0.0433`` and as ``dr3 0.0433 0 0``. With less than three numbers the displacement is 0,
-       with a warning.
+       as ``dr1 0.0433`` and as ``dr3 0.0433 0 0``. Less than three numbers
+       are an error.
    * - ``nd3``
      - three numbers in Å
      - Root mean square displacements in x, y and z, for an anisotropic vibration (non-diagonal t-matrix). Only for
@@ -255,7 +255,8 @@ atom does not vibrate.
        temperature of a line before is used, or 300 K. A temperature below 0 or a Debye temperature or mass
        of 0 is an error.
 
-An unknown token gives a displacement of 0. ``dmt`` uses the Debye model with the zero-point motion. With the mass *m*
+An unknown token gives a displacement of 0, with a warning if a number follows. A token without its numbers is an
+error. ``dmt`` uses the Debye model with the zero-point motion. With the mass *m*
 in amu and the displacement in bohr² it is
 
 .. math::
