@@ -241,6 +241,11 @@ static int test_number_of_evaluations(void)
     CLEED_TEST_ASSERT(sr_sa_optimize(&cfg, 3, quadratic, r.best, &r.value, &used, NULL) == 0);
     CLEED_TEST_ASSERT(used == 1 + 4 + 30 * 2 && calls == used);
 
+    /* no limit without a temperature: no two points have a value */
+    calls = 0;
+    CLEED_TEST_ASSERT(sr_sa_optimize(&cfg, 3, undefined, r.best, &r.value, &used, NULL) == 0);
+    CLEED_TEST_ASSERT(used == 2000 && calls == used && !isfinite(r.value));
+
     cfg.max_iters = 100000000;
     cfg.max_evals = 90;
     calls = 0;
@@ -557,6 +562,24 @@ static int test_first_temperature(void)
     return 0;
 }
 
+/* The first 2 n steps do not use the temperature. The cooling must wait for them in a short search too: the step after
+   them has the first temperature, where many worse points are accepted. The step behind it shows if it was accepted. */
+static int test_no_cooling_before_the_first_steps(void)
+{
+    result r;
+    int accepted = 0;
+    for (int j = 1; j <= 10; j++) centre[j] = 0.0;    /* the start is the minimum */
+    for (int seed = 1; seed <= 1000; seed++) {
+        CLEED_TEST_ASSERT(anneal(quadratic, 10, 71, 0.1, (uint64_t)seed, &r) == 0);
+        for (int j = 1; j <= 10; j++) CLEED_TEST_ASSERT(j == 1 || same(points[21][j], 0.0));
+        CLEED_TEST_ASSERT(!same(points[21][1], 0.0));
+        accepted += same(points[22][1], points[21][1]);
+    }
+    fprintf(stderr, "first step after the first 2 n steps: %d of 1000 are accepted\n", accepted);
+    CLEED_TEST_ASSERT(accepted > 750);
+    return 0;
+}
+
 /* At the first temperatures the search is far above the best value, at the last ones near to it. */
 static int test_cooling(void)
 {
@@ -719,6 +742,7 @@ int main(void)
     if (test_steps_in_a_direction() != 0) return 1;
     if (test_start_on_a_plateau() != 0) return 1;
     if (test_first_temperature() != 0) return 1;
+    if (test_no_cooling_before_the_first_steps() != 0) return 1;
     if (test_enormous_values() != 0) return 1;
     if (test_cooling() != 0) return 1;
     if (test_rule_of_metropolis() != 0) return 1;

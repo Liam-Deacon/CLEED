@@ -23,11 +23,16 @@
 
 static int dims, calls, limit;
 static real centre[MAX_DIM + 1];
-static real lowest;                /* of the first `limit` values */
+static real lowest;
+static real (*function)(const real *);
 
-static real record(real f)
+/* The function which the searches use. Nothing is calculated after `limit` values. */
+static real counted(const real *x)
 {
-    if (++calls <= limit && f < lowest) lowest = f;
+    if (calls >= limit) return HUGE_VAL;
+    calls++;
+    const real f = (*function)(x);
+    if (f < lowest) lowest = f;
     return f;
 }
 
@@ -39,7 +44,7 @@ static real several_minima(const real *x)
         const real d = x[j] - centre[j];
         f += 4.0 * d * d + 0.06 * (1.0 - cos(PI2 * d / 0.15));
     }
-    return record(f);
+    return f;
 }
 
 /* Interference of the layers of an fcc(111) crystal without multiple scattering: five beams, 60 to 300 eV. The heights
@@ -115,7 +120,7 @@ static real curves(const real *x)
         }
         best = fmin(best, difference / sum);
     }
-    return record(floor(best * 1e4 + 0.5) / 1e4);
+    return floor(best * 1e4 + 0.5) / 1e4;
 }
 
 typedef struct row {
@@ -155,10 +160,10 @@ static int simplex(const row *r, const real *start)
     if (sr_simplex_buffers_alloc(&b, r->n) != 0) return -1;
     for (int i = 1; i <= r->n + 1; i++) {
         for (int j = 1; j <= r->n; j++) b.p[i][j] = (start != NULL ? start[j] : 0.0) + (i == j + 1 ? r->step : 0.0);
-        b.y[i] = (*r->f)(b.p[i]);
+        b.y[i] = counted(b.p[i]);
     }
     sr_amoeba_eval_limit = limit > calls ? limit - calls : 1;
-    (void)sr_amoeba(b.p, b.y, r->n, R_TOLERANCE, r->f, &evals);    /* it is no error if the limit has ended it */
+    (void)sr_amoeba(b.p, b.y, r->n, R_TOLERANCE, counted, &evals);    /* it is no error if the limit has ended it */
     sr_simplex_buffers_free(&b);
     return 0;
 }
@@ -168,25 +173,26 @@ static int compare(const row *r, int searches)
     int found[3] = {0, 0, 0};
     double used = 0.0;
     dims = r->n;
+    function = r->f;
+    limit = r->evals;
     for (int seed = 1; seed <= searches; seed++) {
         sr_rng rng;
         sr_rng_seed(&rng, 1000003ULL * (uint64_t)seed);
         for (int i = 0; i < 20; i++) (void)random_number(&rng);
         for (int j = 1; j <= r->n; j++) centre[j] = r->move * random_number(&rng);
-        limit = 1;
-        const real enough = (*r->f)(centre) + TOLERANCE;
-        limit = r->evals;
+        const real enough = (*function)(centre) + TOLERANCE;
 
         /* annealing */
         sr_sa_cfg cfg;
         real x[MAX_DIM + 1] = {0.0}, value = 0.0;
+        int evals = 0;
         sr_sa_cfg_init(&cfg, r->step);
         cfg.max_evals = r->evals;
         cfg.temp_max = 0.2;    /* like csearch */
         cfg.seed = (uint64_t)seed;
         calls = 0;
         lowest = HUGE_VAL;
-        if (sr_sa_optimize(&cfg, r->n, r->f, x, &value, NULL, NULL) != 0 || calls != r->evals) return -1;
+        if (sr_sa_optimize(&cfg, r->n, counted, x, &value, &evals, NULL) != 0 || evals != r->evals) return -1;
         found[0] += lowest <= enough;
 
         /* one simplex search, and then others from random starts until all values are used */
@@ -194,7 +200,7 @@ static int compare(const row *r, int searches)
         lowest = HUGE_VAL;
         if (simplex(r, NULL) != 0) return -1;
         found[1] += lowest <= enough;
-        used += calls < limit ? calls : limit;
+        used += calls;
         while (calls < limit) {
             for (int j = 1; j <= r->n; j++) x[j] = r->move * random_number(&rng);
             if (simplex(r, x) != 0) return -1;
