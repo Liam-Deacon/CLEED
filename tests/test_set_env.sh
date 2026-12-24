@@ -241,6 +241,10 @@ $folders" "$(grep "=" out.ini)"
     expect "INI file and -x" "CSEARCH_LEED=$top/bin/cleed_sym
 CSEARCH_RFAC=$top/bin/crfac
 X=2" "$(grep "=" in.ini | grep '^[CX]' | grep -v ^CLEED | sort)"
+    printf '[DEFAULT]\nX=3\n' > in.ini            # a file of the old version
+    ini -i in.ini -o out.ini
+    expect "INI file with DEFAULT" "X=3
+$default" "$(sed '1,/ENVIRONMENT/d; /^$/d' out.ini)"
     echo "CSEARCH_LEED=old" > in.ini
     wrong "section" -i in.ini
     printf '[ENVIRONMENT]\nA B=1\n' > in.ini
