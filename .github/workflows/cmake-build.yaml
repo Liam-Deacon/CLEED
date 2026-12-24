@@ -190,3 +190,25 @@ jobs:
           -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
         cmake --build build-blas --parallel 4
         ctest --test-dir build-blas -j 4 --output-on-failure
+
+  graphical:
+    name: Graphical programs (Qt 6)
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install Qt 6
+      run: |
+        sudo apt-get update
+        sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+          libtiff-dev qt6-base-dev libqt6svg6-dev fonts-dejavu-core
+
+    - name: Build
+      run: |
+        cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWITH_QT=ON \
+          -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
+        cmake --build build --parallel
+
+    - name: Test without a screen
+      # without Qt the programs and their tests are left out
+      run: ctest --test-dir build -R "^gui\." --no-tests=error --output-on-failure
