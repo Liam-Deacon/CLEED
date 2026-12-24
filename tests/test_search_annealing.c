@@ -105,6 +105,12 @@ static real constant(const real *x)
     return record(x, 0.5);
 }
 
+/* the difference of two values is a number, but not their sum */
+static real enormous(const real *x)
+{
+    return record(x, sum_of_squares(x) > 0.0 ? 1.6e308 : 0.0);
+}
+
 static real rounded(const real *x)
 {
     return record(x, floor((0.1 + sum_of_squares(x)) * 1e4 + 0.5) / 1e4);
@@ -355,6 +361,33 @@ static int test_length_of_steps(void)
     return 0;
 }
 
+/* The last temperatures are 0 then, but the first one is set only once. */
+static int test_enormous_values(void)
+{
+    result r;
+    sr_sa_cfg cfg;
+    real temp[2];
+
+    for (int j = 1; j <= 3; j++) centre[j] = 0.0;
+    CLEED_TEST_ASSERT(anneal(enormous, 3, 200, 0.1, 1, &r) == 0);
+    CLEED_TEST_ASSERT(r.value == 0.0 && r.temp > 1e308 && isfinite(r.temp));
+
+    sr_sa_cfg_init(&cfg, 0.1);
+    cfg.temp_end = 1e-300;
+    scale = 1e300;
+    for (int k = 0; k < 2; k++) {
+        cfg.max_evals = k == 0 ? 5 : 200;
+        calls = 0;
+        dims = 3;
+        memset(&r, 0, sizeof(r));
+        CLEED_TEST_ASSERT(sr_sa_optimize(&cfg, 3, quadratic, r.best, &r.value, NULL, &temp[k]) == 0);
+        CLEED_TEST_ASSERT(calls == cfg.max_evals);
+    }
+    scale = 1.0;
+    CLEED_TEST_ASSERT(temp[0] > 1e298 && same(temp[0], temp[1]));
+    return 0;
+}
+
 /* The temperature comes from the function values, so a function with other units gives the same search. */
 static int test_first_temperature(void)
 {
@@ -560,6 +593,7 @@ int main(void)
     if (test_first_steps() != 0) return 1;
     if (test_length_of_steps() != 0) return 1;
     if (test_first_temperature() != 0) return 1;
+    if (test_enormous_values() != 0) return 1;
     if (test_cooling() != 0) return 1;
     if (test_rule_of_metropolis() != 0) return 1;
     if (test_return_to_the_best_point() != 0) return 1;

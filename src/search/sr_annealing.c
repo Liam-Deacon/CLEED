@@ -167,7 +167,7 @@ static void sr_sa_first_temperature(sr_sa_state *s, real difference)
 
   const int n = s->n_difference;
   qsort(s->difference + 1, (size_t)n, sizeof(real), sr_sa_compare);
-  const real median = (real)0.5 * (s->difference[(n + 1) / 2] + s->difference[n / 2 + 1]);
+  const real median = (real)0.5 * s->difference[(n + 1) / 2] + (real)0.5 * s->difference[n / 2 + 1];
 
   s->temp_start = (real)(-(double)median / log(SA_START_ACCEPT));
   if (s->temp_max > 0.0 && s->temp_start > s->temp_max) s->temp_start = s->temp_max;
@@ -252,8 +252,8 @@ static void sr_sa_run(sr_sa_state *s)
       if (!is_first) sr_sa_adapt_step(s, s->parameter, is_accepted);
     }
 
-    if (s->temp > 0.0) sr_sa_cool(s);
-    else sr_sa_first_temperature(s, f - before);
+    if (s->n_difference < s->max_difference) sr_sa_first_temperature(s, f - before);
+    else sr_sa_cool(s);
   }
 }
 
