@@ -27,6 +27,7 @@ CHANGES:
 
 #include "leed.h"
 #include "leed_def.h"
+#include "read_number.h"
 
 
 #ifndef WAVE_TOLERANCE         /* should be defined in "leed_def.h" */
@@ -176,17 +177,16 @@ char linebuffer[STRSZ];         /* input buffer */
 
 
  
- while ( fgets(linebuffer, STRSZ, inp_stream) != NULL) 
+ while ( next_input_line(linebuffer, STRSZ, inp_stream) != NULL) 
  {
 #ifdef CONTROL_X
    fprintf(STDCTR,"%s", linebuffer);
 #endif
 
    /* find first non blank character */
-   i_str = (int)strspn(linebuffer, " \t");
+   i_str = 0;
    /* second letter, but not of longer words like "ipt" */
-   second = (linebuffer[i_str] == '\0' || linebuffer[i_str+1] == '\0' || isalnum((unsigned char)linebuffer[i_str+2])) ?
-            0 : tolower((unsigned char)linebuffer[i_str+1]);
+   second = (strcspn(linebuffer, ":") == 2) ? tolower((unsigned char)linebuffer[1]) : 0;
    switch( *(linebuffer+i_str) )
    {
      case ('e'): case ('E'):

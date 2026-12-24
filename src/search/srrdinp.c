@@ -264,6 +264,7 @@ struct type_str *types;      /* this vector of structure type_str is
 ********************************************************************/
 
  sprintf(buf,"%s.bul", sr_project);
+ check_input_files(buf, inp_file);
  #ifdef CONTROL_X
    fprintf(STDERR,"(sr_rdinp): open file \"%s\" \n", buf);
  #endif
@@ -492,7 +493,6 @@ it:  (*.bul)
 /* find first non blank character */
    i_str = (int)strspn(buf, " \t");
    check_input_line(buf+i_str);
-   check_keyword(buf+i_str, inp_file);
 
 /***********************************
 a1 a2:
