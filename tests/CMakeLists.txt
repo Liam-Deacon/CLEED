@@ -213,8 +213,9 @@ set_tests_properties(latt.minimal_fixture PROPERTIES
 )
 
 # The input file must stay, and an incomplete output is an error.
-add_test(NAME latt.same_file COMMAND $<TARGET_FILE:latt> -i same.latt -o same.latt)
-set_tests_properties(latt.same_file PROPERTIES PASS_REGULAR_EXPRESSION "cannot be input and output")
+add_test(NAME latt.same_file COMMAND ${CMAKE_COMMAND} "-DLATT=$<TARGET_FILE:latt>"
+    "-DINPUT=${PROJECT_SOURCE_DIR}/examples/models/nicu/Ni111_Cu.bul" "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/latt same file"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_latt_same_file.cmake")
 if(UNIX AND NOT EMSCRIPTEN)
     add_test(NAME latt.full_disk COMMAND sh -c
         "trap '' XFSZ; ulimit -f 1; '$<TARGET_FILE:latt>' -h 1 -k 1 -l 1 -a 3.52 -t fcc -n Ni -o full.xyz")
@@ -635,13 +636,14 @@ if (WITH_QT AND TARGET Qt6::Widgets AND NOT WIN32)
     # the pattern: fractional spots of the superstructures
     set(open "GUI_TEST_CALL=loadFile ${PROJECT_SOURCE_DIR}/examples/patt")
     set(own "GUI_TEST_CALL=loadFile ${CMAKE_CURRENT_SOURCE_DIR}/gui")
+    set(build "GUI_TEST_CALL=loadFile ${CMAKE_CURRENT_BINARY_DIR}")
     set(pictures "${CMAKE_CURRENT_BINARY_DIR}/gui pictures")
     file(MAKE_DIRECTORY "${pictures}")
     add_gui_test(patt patt-gui "window 'pattern - LEED simulator', 0 items" "GUI_TEST_CALL=click actionRedraw")
     # name, file, spot, number of these spots and their place
     function(add_spot_test name file spot number)
-        # (at most 99999 items)
-        add_gui_test(patt_${name} patt-gui "', [1-9][0-9]?[0-9]?[0-9]?[0-9]? items, ${number}.*, status 'Loaded" "${file}" "GUI_TEST_LABEL=${spot}")
+        # (less than a million items)
+        add_gui_test(patt_${name} patt-gui "', [1-9][0-9]?[0-9]?[0-9]?[0-9]?[0-9]? items, ${number}.*, status 'Loaded" "${file}" "GUI_TEST_LABEL=${spot}")
     endfunction()
     add_spot_test(2x1 "${open}/fcc100.2x1.patt" "-1/2, 0" "1 labels '-1/2, 0' at left")
     add_spot_test(r3 "${open}/fcc111.r3.patt" "-1/3, 2/3" "1 labels '-1/3, 2/3' at right top")
@@ -661,6 +663,22 @@ if (WITH_QT AND TARGET Qt6::Widgets AND NOT WIN32)
     add_spot_test(incommensurate "${open}/fcc111.CrO_6.patt" "1,0" "1 labels")
     # files which do not describe a pattern: a picture, only comments, a missing domain
     add_gui_test(patt_wrong_file patt-gui "no lattice vectors.* 0 items" "${open}/haitham.patt")
+    # not a number, a cell which would need millions of spots, no angle, and numbers of the spots above 100
+    set(pattern "1 0\n0 1\n1.1\n2\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/nan.patt" "nan 0\n0 1\n1.1\n1\n2 0\n0 1\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/inf.patt" "${pattern}inf 0\n0 1\nR90\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/narrow.patt" "100000 0\n0 1\n1.1\n1\n1 0\n0 1\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/angle.patt" "${pattern}2 0\n0 1\nR+.-\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/large.patt" "${pattern}120 0\n0 1\nR90\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/half.patt" "${pattern}2 0\n0 0.5\nR180\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/scattering.patt" "${pattern}100.2 0\n0 100.2\nR30\n")
+    add_gui_test(patt_nan patt-gui "no lattice vectors.* 0 items" "${build}/nan.patt")
+    add_gui_test(patt_inf patt-gui "no valid domain number 1 of 2.* 0 items" "${build}/inf.patt")
+    add_gui_test(patt_narrow patt-gui "too narrow.* 0 items" "${build}/narrow.patt")
+    add_gui_test(patt_angle patt-gui "no valid angle in the line R.* 0 items" "${build}/angle.patt")
+    add_spot_test(index_above_100 "${build}/large.patt" "5/6, 0" "1 labels")
+    add_spot_test(half_unit_cell "${build}/half.patt" "0.50,0.00" "[12] labels")
+    add_spot_test(large_incommensurate "${build}/scattering.patt" "1,0" "1 labels")
     add_gui_test(patt_empty_file patt-gui "no lattice vectors.* 0 items" "${own}/empty.patt")
     add_gui_test(patt_incomplete_file patt-gui "no valid domain number 2 of 2.* 0 items" "${own}/incomplete.patt")
 

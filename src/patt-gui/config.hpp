@@ -20,7 +20,7 @@
 
 #define LINE_WIDTH 2.
 #define MAX_RADIUS 200.
-#define MAX_SPOTS  100000.
+#define MAX_SPOTS  50000.
 
 #define MAX_INPUT_FILES 6
 
