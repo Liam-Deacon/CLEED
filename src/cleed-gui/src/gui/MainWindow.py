@@ -30,6 +30,7 @@ from interceptor import OutputInterceptor
 from gui.ProjectTreeView import ProjectTreeView
 from gui.mdichild import MdiChild
 from gui.ExplorerItems import ProjectItem, ModelItem
+from gui.logfile import file_handler
 
 from project import Project
 
@@ -153,8 +154,7 @@ class MainWindow(QMainWindow):
         self.logger.setLevel(logging.DEBUG)
         
         # create file handler which logs all messages
-        fh = logging.FileHandler(os.path.join(os.environ['TEMP'], __APP_NAME__ 
-                + str('.log')))  # temp directory is emptied on system reboot
+        fh = file_handler(__APP_NAME__)
         formatter = logging.Formatter(
                         '%(asctime)s - %(name)s - %(levelname)s - %(message)s',
                          "%Y-%m-%d %H:%M:%S")
