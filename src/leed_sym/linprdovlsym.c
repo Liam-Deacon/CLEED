@@ -286,6 +286,14 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
              bulk_par->temp, vaux[1] * SQRT3 * BOHR);
 #endif
            }
+     /* different displacements in each direction are not possible here */
+         else if( !strncmp(whatnext, "nd3", 3) )
+           {
+#ifdef ERROR
+             fprintf(STDERR, "*** error (leed_read_overlayer): nd3 is only possible with cleed_nsym\n");
+#endif
+             exit(1);
+           }
          else
            {
 #ifdef WARNING
@@ -469,130 +477,6 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
 
   free(atoms_rd);
   
-/************************************************************************
-  Set the symmetry flags
-*************************************************************************/
- vaux[1] = R_atan2(bulk_par->b[3],bulk_par->b[1]); 
- vaux[2] = R_atan2(bulk_par->b[4],bulk_par->b[2]);
- faux = R_fabs(vaux[1] - vaux[2]);
-
- vaux[0] = bulk_par->b[1]*bulk_par->b[2] + bulk_par->b[3]*bulk_par->b[4];
- vaux[1] = R_hypot(bulk_par->b[1],bulk_par->b[3]);
- vaux[2] = R_hypot(bulk_par->b[2],bulk_par->b[4]);
-
- if(over_par->n_mir > 0 || over_par->n_rot > 1)
- {
-  if((R_fabs(faux - PI/3) < GEO_TOLERANCE || R_fabs(faux - 2*PI/3) < GEO_TOLERANCE  ) &&
-     (R_fabs(vaux[1] - vaux[2]) < GEO_TOLERANCE)                                        )
-  {
-     over_par->symmetry = 300 + 10 * over_par->n_mir +  over_par->n_rot;
-  }
-
-  else if(R_fabs(vaux[0]) < GEO_TOLERANCE && 
-     R_fabs(vaux[1] - vaux[2]) < GEO_TOLERANCE)
-  {
-    over_par->symmetry = 400 + 10 * over_par->n_mir +  over_par->n_rot;
-  }   
- 
-  else if(R_fabs(vaux[0]) < GEO_TOLERANCE && 
-     R_fabs(vaux[1] - vaux[2]) > GEO_TOLERANCE)
-  {
-    over_par->symmetry = 200 + 10 * over_par->n_mir +  over_par->n_rot;
-  }
-
-  else
-  {
-    over_par->symmetry = 100 + 10 * over_par->n_mir +  over_par->n_rot;
-  }
- } 
-
- else
- {
-   over_par->symmetry = 101;
- }
-
-#ifdef CONTROL
- switch(over_par->symmetry)
- {
-   case NOSYM:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE STRUCTURE HAS NO SYMMETRY\n\n");
-     break;
-   }
-   case MONO_2ROT:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE MONOCLINE STRUCTURE HAS ROTATIONSYMMETRY 2!\n\n");
-     break;
-   }
-   case MONO_1MIR:
-   {
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE MONOCLINE STRUCTURE HAS ONE MIRRORPLANE\n\n");
-     break;
-   }
-   case REC_2ROT:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE RECTANGULAR STRUCTURE HAS ROTATIONSYMMETRY 2!\n\n");
-     break;
-   }
-   case REC_1MIR:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE RECTANGULAR STRUCTURE HAS ONE MIRRORPLANE \n\n");
-     break;
-   }
-   case REC_2MIR:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE RECTANGULAR STRUCTURE HAS TWO MIRRORPLANES\n\n");
-     break;
-   }
-   case HEX_3ROT:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE HEXAGONAL STRUCTURE HAS ROTATIONSYMMETRY 3!\n\n");
-     break;
-   }
-   case HEX_1MIR:
-   {
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE HEXAGONAL STRUCTURE HAS ONE MIRRORPLANES\n\n");
-     break;
-   }
-   case HEX_3MIR:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE HEXAGONAL STRUCTURE HAS THREE MIRRORPLANES\n\n");
-     break;
-   }
-   case SQ_2ROT:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE SQUARE STRUCTURE HAS ROTATIONSYMMETRY 2!\n\n");
-     break;
-   }
-   case SQ_4ROT:
-   {
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE SQUARE STRUCTURE HAS ROTATIONSYMMETRY 4!\n\n");
-     break;
-   }
-   case SQ_1MIR:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE SQUARE STRUCTURE HAS ONE MIRRORPLANE\n\n");
-     break;
-   }
-   case SQ_2MIR:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE SQUARE STRUCTURE HAS TWO MIRRORPLANES\n\n");
-     break;
-   }
-   case SQ_4MIR:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE SQUARE STRUCTURE HAS FOUR MIRRORPLANES\n\n");
-     break;
-   }
-   default:
-   {
-     fprintf(STDWAR,"(leed_read_overlayer)SYMMETRY :\tREAD NO SYMMETRY FLAGS\n\n");
-     break;
-   }
- }/* switch */ 
-
-#endif   
-
 /* 
    Find the minimum interlayer distance in bulk and overlayer.
    - The distance between the last bulk layer and the first overlayer is:

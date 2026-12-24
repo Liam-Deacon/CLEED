@@ -122,23 +122,13 @@ if(NOT MIRROR)
     change_bulk(rotation "\nsr:[^\n]*" "\nsr: 1 0. 0.")
     expect_refused("symmetry" first rotation)
 
-    # Oblique incidence is only possible without a rotation axis. The matrices
-    # must be used for the same angles only.
+    # The beams are only equivalent at normal incidence.
     file(READ "${dir}/rotation.bul" bulk)
     change_bulk(oblique "\nit:[^\n]*" "\nit: 3.0")
-    file(READ "${dir}/oblique.bul" bulk)
-    change_bulk(oblique "\nip:[^\n]*" "\nip: 30.0")
-    change_bulk(other_polar "\nit:[^\n]*" "\nit: 3.1")
-    change_bulk(other_azimuth "\nip:[^\n]*" "\nip: 31.0")
-    run(save first -b oblique.bul -w bulk.pro)
-    expect_same("oblique incidence" first oblique)
-    if(NOT save STREQUAL result)
-        message(FATAL_ERROR "-w, oblique incidence: ${save} instead of ${result}")
+    run(oblique first -b oblique.bul)
+    if(NOT oblique_code EQUAL 1 OR NOT oblique_error MATCHES "only for normal incidence")
+        message(FATAL_ERROR "oblique incidence: ${oblique_code} ${oblique_error}")
     endif()
-    expect_same("oblique incidence, second overlayer" second oblique)
-    expect_refused("angle of incidence" first other_polar)
-    expect_refused("angle of incidence" first other_azimuth)
-    expect_refused("angle of incidence" first rotation)
 endif()
 
 # an overlayer without the mirror plane is an error with and without -r
@@ -155,4 +145,11 @@ endif()
 run(missing first -b input.bul -r input.bul)
 if(NOT missing_code EQUAL 1 OR NOT missing_error MATCHES "not a file with bulk matrices")
     message(FATAL_ERROR "wrong file: ${missing_code} ${missing_error}")
+endif()
+
+# Files of the version before the corrections of the vibrations must be refused: they
+# begin with "CLEED bulk 1".
+file(READ "${dir}/bulk.pro" mark LIMIT 13 HEX)
+if(NOT mark STREQUAL "434c4545442062756c6b20320a") # CLEED bulk 2 and a line break
+    message(FATAL_ERROR "beginning of the file: ${mark}")
 endif()

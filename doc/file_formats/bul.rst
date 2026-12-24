@@ -71,11 +71,20 @@ Displacement tokens for ``pb``
 
 ``pb`` lines accept optional displacement specifiers after the coordinates:
 
-- ``dr1 <rms>``: isotropic root-mean-square displacement.
+- ``dr1 <rms>``: isotropic root-mean-square displacement (radial, :math:`\sqrt{3}`
+  times that of each direction).
 - ``dr3 <dx> <dy> <dz>``: directional RMS displacements (diagonal t-matrix).
 - ``nd3 <dx> <dy> <dz>``: directional RMS displacements (non-diagonal t-matrix).
 - ``dmt <theta_D> <mass> [temperature]``: Debye temperature, atomic mass, and
   optional temperature.
+
+.. note::
+
+   Until December 2026 ``dr1`` and ``dr3`` reduced the intensities as much as
+   displacements which are larger by a factor of :math:`\sqrt{2}`. Displacements
+   which were fitted with these versions should be fitted again; multiplied by
+   :math:`\sqrt{2}` they are a good start. Measured displacements and ``dmt`` do not
+   need a change. Files with bulk matrices (``cleed_sym -w``) must be written again.
 
 Structure overview (schematic)
 ==============================
