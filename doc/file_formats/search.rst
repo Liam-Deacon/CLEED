@@ -107,5 +107,6 @@ Simplex file
    Thu Dec 24 08:49:16 2026
 
 The first line contains the number of parameters, the number of vertices and the name of the project. Each
-other line is one vertex: the R factor and the parameters. The file can be used to continue a search, with the
-option ``-v`` of :ref:`csearch`. Copy it to another name before, because it is overwritten.
+other line is one vertex: the sum ``rt`` of R factor and penalty, and the parameters. The file can be used to continue a search, with the
+option ``-v`` of :ref:`csearch`. Copy it to another name before, because it is overwritten. The search calculates all
+vertices again, so that the best geometry is also in the new files if nothing better is found.

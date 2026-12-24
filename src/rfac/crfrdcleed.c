@@ -23,6 +23,7 @@ GH/11.08.95
 #include <malloc.h>
 
 #include "crfac.h"       /* rf specific definitions */
+#include "read_number.h"
 
 /*
 #define CONTROL
@@ -61,8 +62,7 @@ parameters: - iv_cur: pointer to structure crivcur. All available
 	    set.
             - buffer: file buffer containing theoretical input.
             - index_list: command line for interpreter rfintindl.
-	    Syntax:
-	    (<index1>,<index2>) {*<scale> +/- (<index1>,<index2>)*<scale>}
+	    Syntax: see cr_intindl
 
 return value: pointer to the IV curve (struct crelist). The
 	      list is terminated by a pair of negative values.
@@ -73,7 +73,8 @@ return value: pointer to the IV curve (struct crelist). The
 
   int iaux;
   int i;
-  int i_read, i_str;                /* counters */
+  int i_read;                       /* counter */
+  const char *text;
   int i_eng, i_beam;                /* counters */
   int lines, len;
   int n_beam, n_eng;
@@ -311,44 +312,13 @@ return value: pointer to the IV curve (struct crelist). The
 /************************************************
   Read energy first, then intensities.
 ************************************************/
-      i_str = 0;
-      #ifdef REAL_IS_DOUBLE
-      sscanf(line_buffer+i_str, "%lf", &(list[i_eng].energy) );
-      #endif
-      #ifdef REAL_IS_FLOAT
-      sscanf(line_buffer+i_str, "%f", &(list[i_eng].energy) );
-      #endif
-      
-      /* go to end of line ? */
-      while(line_buffer[i_str] == ' ') i_str++;
-      while(line_buffer[i_str] != ' ' && line_buffer[i_str] != '\0') i_str++;
-      
-      #ifdef CONTROL_X
-      fprintf(STDCTR, "e: %f i:", list[i_eng].energy);
-      #endif
-  
-      for( i_beam = 0; 
-          (i_beam < n_beam) &&
-          #ifdef REAL_IS_DOUBLE
-          (sscanf(line_buffer+i_str,"%lf", &(beam[i_beam].f_val2) ) == 1);
-          #endif
-          #ifdef REAL_IS_FLOAT
-          (sscanf(line_buffer+i_str,"%f", &(beam[i_beam].f_val2) ) == 1);
-          #endif
-          i_beam++)
+      text = read_number(line_buffer, " \t", &(list[i_eng].energy));
+      for (i_beam = 0; (text != NULL) && (i_beam < n_beam); i_beam++)
       {
-        while(line_buffer[i_str] == ' ') i_str++;
-        while(line_buffer[i_str] != ' ' && line_buffer[i_str] != '\0') i_str++;
-      
-        #ifdef CONTROL_X
-        fprintf(STDCTR, "%f ", beam[i_beam].f_val2);
-        #endif
+        text = read_number(text, " \t", &(beam[i_beam].f_val2));
+        if (text == NULL) break;
       }
-      
-      #ifdef CONTROL_X
-      fprintf(STDCTR, "\n");
-      #endif
-     
+
       if (i_beam < n_beam)
       {
         #ifdef ERROR

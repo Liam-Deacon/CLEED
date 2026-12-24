@@ -59,15 +59,38 @@ if(NOT code EQUAL 0 OR NOT curves STREQUAL expected OR NOT err MATCHES "Could no
     message(FATAL_ERROR "wrong keyword (${code}): ${curves} instead of ${expected}: ${err}")
 endif()
 
-foreach(atom "Ni_BVH 0 1.4370" "Ni_BVH" "Ni_BVH 0 1.4370 dr1 0.1" "Ni_BVH 0 1,4370 2.0323")
+foreach(atom "Ni_BVH 0 1.4370" "Ni_BVH" "Ni_BVH 0 1.4370 dr1 0.1" "Ni_BVH 0 1,4370 2.0323" "Ni_BVH 0 1.4370 2.0323d-1"
+        "Ni_BVH 0 1.4370 nan" "Ni_BVH 0 0x1 2.0323" "Ni_BVH 0 1.4370 2.0323 dr1" "Ni_BVH 0 1.4370 2.0323 dr1 0.1d-2"
+        "Ni_BVH 0 1.4370 2,0323 dr1 0.1" "Ni_BVH 0 1.4370 2.0323 dr1=0.1" "Ni_BVH 0 1.4370 2.0323 dr1 0,1"
+        "Ni_BVH 0 1.4370 2.0323 0.1" "Ni_BVH 0 1.4370 2.0323 dr3 0.1 0.1" "Ni_BVH 0 1.4370 2.0323 dmt 300" "Ni_BVH 0 1.4370 2.0323 dmt 300 58.7 1.d2")
     run("dr1 0.0" "${atom}" 1.e-3)
-    if(NOT code EQUAL 1 OR NOT err MATCHES "an atom needs a phase shift file and x, y, z")
+    if(NOT code EQUAL 1 OR NOT err MATCHES "a number is missing or not complete [^\n]*: po: ${atom}")
         message(FATAL_ERROR "po: ${atom} (${code}): ${err}")
     endif()
 endforeach()
-foreach(ep 1.d-4 1 20 0 -1.e-3)
-    run("dr1 0.0" "Ni_BVH 0 1.4370 2.0323" ${ep})
-    if(NOT code EQUAL 1 OR NOT err MATCHES "must be between 0 and 1")
+run("dr1" "Ni_BVH 0 1.4370 2.0323" 1.e-3)
+if(NOT code EQUAL 1 OR NOT err MATCHES "a number is missing or not complete [^\n]*: pb: Ni_BVH 0 0 0 dr1")
+    message(FATAL_ERROR "bulk atom (${code}): ${err}")
+endif()
+foreach(ep 1.d-4 0.1d-2 nonsense "" 0.1e- 1 20 0 -1.e-3)
+    run("dr1 0.0" "Ni_BVH 0 1.4370 2.0323" "${ep}")
+    if(NOT code EQUAL 1 OR NOT err MATCHES "must be between 0 and 1|a number is missing or not complete [^\n]*: ep: ${ep}")
         message(FATAL_ERROR "ep: ${ep} (${code}): ${err}")
+    endif()
+endforeach()
+# other lines: 7.d1 is not 7 eV
+foreach(line "ei: 7.d1" "it: x" "vr: -8d0" "a1: 1.2445 -2.1555d0 0." "a3: 0. -1.4370 -2,0323")
+    run("dr1 0.0" "Ni_BVH 0 1.4370 2.0323" "1.e-3\n${line}")
+    if(NOT code EQUAL 1 OR NOT err MATCHES "a number is missing or not complete [^\n]*: ${line}")
+        message(FATAL_ERROR "${line} (${code}): ${err}")
+    endif()
+endforeach()
+
+# These are the same: comments, tabs, no blank in front of a sign, words which begin like a keyword
+foreach(atom "Ni_BVH 0 1.4370 2.0323 # no vibrations" "Ni_BVH\t0\t1.4370\t2.0323\tdr1\t0.0" "Ni_BVH 0+1.4370+2.0323 dr3 0 0 0"
+        "Ni_BVH 0. 1437.0e-3 +.20323E+1 dr1 0. 2nd atom" "Ni_BVH 0 1.4370 2.0323\nc: 2x1 cell\nepitaxial layer")
+    run("dr1 0.0" "${atom}" "0.1e-2 3d\nversion 2d")
+    if(NOT code EQUAL 0 OR NOT curves STREQUAL expected)
+        message(FATAL_ERROR "po: ${atom} (${code}): ${curves} instead of ${expected}: ${err}")
     endif()
 endforeach()

@@ -61,10 +61,10 @@ r_factor(only_second "ef=other.dat:ti=(1,0):id=1:wt=0.5\n")
 if(sum STREQUAL only_first OR sum STREQUAL only_second)
     message(FATAL_ERROR "The curves are not added: ${sum}")
 endif()
-foreach(list "(0,0)*0.2 + (1,0)*0.8" "0.2*(0,0)+0.8*(1,0)" " ( 0 , 0 ) * 0.2+( 1.0 , 0 )*.8 " "(1,0)*0.8+(0,0)*0.2"
-        "+(0,0)*2e-1+(1,0)*8e-1" "(0,0)*0.1+(1,0)*0.8+(0,0)*0.1" "0.4*(0,0)*0.5+(1,0)*0.8" "(0,0)*0.2-(1,0)*-0.8"
+foreach(list "(0,0)*0.2 + (1,0)*0.8" "0.2*(0,0)+0.8*(1,0)" " ( 0 , 0 ) * 0.2+( 1.0 , 0 )*.8 " "\t(0,\t0)*0.2\t+\t(1,0)*0.8" "(1,0)*0.8+(0,0)*0.2"
+        "+(0,0)*2e-1+(1,0)*8e-1" "(0,0)*0.1+(1,0)*0.8+(0,0)*0.1" "0.4*(0,0)*0.5+(1,0)*0.8" "-(0,0)*-0.2+(1,0)*0.8" "(0,0)*0.2-(1,0)*-0.8"
         "(0,0)*0.2+(1,0)*0.8+(7,7)")
-    foreach(end ":id=1:wt=0.5" " id=1 wt=0.5" " # comment wt=0.5")
+    foreach(end ":id=1:wt=0.5" " id=1 wt=0.5" " # comment wt=0.5" "\t:id=1" "# e0=100 (1,0)")
         r_factor(value "ef=other.dat:ti=${list}${end}\n")
         if(NOT value STREQUAL sum)
             message(FATAL_ERROR "ti=${list}${end}: ${value} instead of ${sum}")
@@ -85,9 +85,27 @@ function(expect_error message content result)
 endfunction()
 
 foreach(list "" "(0,0" "(0|0)" "0,0" "(0,0)(1,0)" "(0,0)*" "(0,0)+" "(0,0)*x" "2(0,0)" "(0,0) 0.5" "(a,b)" "(nan,0)"
-        "(0,0)*0.2+*(1,0)" "(0,0),(1,0)" "(0 0)" "--(0,0)")
+        "(0,0)*0.2+*(1,0)" "(0,0),(1,0)" "(0 0)" "--(0,0)" "(0,0) typo +(1,0)" "(0,0)*1.d-1+(1,0)" "1e308*(0,0)*2+(1,0)"
+        "(0,0)*0.2wt=1" "(0,0) & (1,0)" "(0,0) and (1,0)" "(0,0)*0,2+(1,0)*0,8")
     expect_error("is not a list of beams" "${curve_1}ef=other.dat:ti=${list}:id=2:wt=1.\n" "${res}")
 endforeach()
+# numbers which are not complete: 0.5d-1 is not 0.5
+foreach(number 0.5d-1 0,5 1/2 x "" 0x1 nan)
+    expect_error("a number is expected behind .wt=." "${curve_1}ef=other.dat:ti=(1,0):wt=${number}\n" "${res}")
+    expect_error("a number is expected behind .e0=." "${curve_1}ef=other.dat:e0=${number}:ti=(1,0)\n" "${res}")
+endforeach()
+string(REGEX REPLACE "(70.0 [0-9]+)e-5" "\\1d-5" fortran "${res}")
+expect_error("only 0 of 2 intensities found for energy 70.00" "${curve_1}" "${fortran}")
+string(REPLACE "54.0 " "5.4d1 " fortran "${res}")
+expect_error("only 0 of 2 intensities" "${curve_1}" "${fortran}")
+string(REGEX REPLACE "(\n70 [0-9]+)e-5" "\\1d-5" fortran "${same}")
+file(WRITE "${dir}/fortran.dat" "${fortran}")
+expect_error("a number is not complete in file .fortran.dat.: 70 " "ef=fortran.dat:ti=(0,0)\n" "${res}")
+# a comment does not change the weight of a curve
+r_factor(value "${curve_1}ef=other.dat:ti=(1.00,0.00):id=2:wt=1. # wt=0\n")
+if(NOT value STREQUAL two)
+    message(FATAL_ERROR "wt in a comment: ${value} instead of ${two}")
+endif()
 # the last row has one of two intensities
 string(REGEX REPLACE " [^ \n]+\n$" "" short "${res}")
 expect_error("only 1 of 2 intensities" "${curve_1}" "${short}")
