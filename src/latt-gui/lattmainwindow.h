@@ -61,7 +61,7 @@ public slots:
     void updateInput();
     void updateOutput();
     QString AdvancedXYZ();
-    QString pressedAdvancedBtn();
+    void chooseLatt();
     QString pressedInputBtn();
     QString pressedOutputBtn();
     int Go();
@@ -76,6 +76,7 @@ public slots:
 
 private:
     Ui::LatticeMainWindow lattui;
+    QLabel *lblResult;
     QString lattExePath;
 
 };
