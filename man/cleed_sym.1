@@ -42,10 +42,10 @@ Parameter file with the atoms of the overlayer (*.inp). This option is mandatory
 Bulk file (*.bul). The default is the file of \-i.
 .TP
 .BI "\-o " <result_file>
-Result file with the intensities (*.res). The default is leed.res. An old file is overwritten.
+Result file with the intensities (*.res). The default is leed.res. An old file is overwritten, but only if all options are right.
 .TP
 .BI "\-w " <matrix_file>
-Write the reflection matrices of the bulk. They can be used for other overlayers on the same bulk.
+Write the reflection matrices of the bulk. They can be used for other overlayers on the same bulk. Not together with \-e, because there are no matrices then.
 .TP
 .BI "\-r " <matrix_file>
 Read the reflection matrices which were written with \-w. All parameters must be given as usual. The options \-r and \-w cannot be used together.

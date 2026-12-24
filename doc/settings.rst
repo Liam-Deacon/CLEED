@@ -77,7 +77,8 @@ Where do I set ...?
    * - 10
      - Energy shift between experiment and theory
      - ``crfac -s <first>,<last>,<step>`` in eV, default ``-10,10,0.5``.
-       For a search: ``rfr: <last>`` in the :file:`*.inp` file, default 10, always with the step 0.25.
+       For a search: ``rfr: <last>`` in the :file:`*.inp` file, default 10, always with the step 0.25. It is rounded
+       to a multiple of the step.
      - :ref:`crfac_options`, :ref:`csearch_rfactor`
    * - 11
      - Optical potential

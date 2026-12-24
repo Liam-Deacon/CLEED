@@ -128,7 +128,7 @@ this is an error for an option. Text behind the number of a variable is not noti
 
 .. envvar:: CSEARCH_MAX_EVALS
 
-   Same as ``--max-evals``. Integer greater than 0. Default: 2000 for simplex,
+   Same as ``--max-evals``. Integer greater than 0. Default: 2000 for simplex (with the first simplex),
    particle swarm and differential evolution, no limit for Powell and simulated annealing.
 
 .. envvar:: CSEARCH_MAX_ITERS

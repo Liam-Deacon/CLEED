@@ -181,9 +181,9 @@ Options
      - 2000, or no limit
      - Largest number of R factor evaluations. The default is 2000 for simplex, particle swarm and
        differential evolution. Powell's method and simulated annealing have no limit without this option. The
-       first simplex (number of parameters + 1, also for annealing), the first swarm and the
-       first population are always calculated completely. The simplex method does not count them, and checks the limit
-       after each step, so there can be some more evaluations. Structures which only get a penalty, because they are
+       simplex method and Powell's method count each evaluation, and never do more than this number. The first
+       simplex of simulated annealing (number of parameters + 1), the first swarm and the
+       first population are always calculated completely. Structures which only get a penalty, because they are
        outside of a range, count as well.
    * - ``--max-iters``
      - integer > 0
@@ -288,9 +288,12 @@ Other rules:
 
 - An unknown option and an argument which does not start with ``-`` are errors. There are no options for the bulk file
   and the control file: they are found by their names.
-- If the best structure is still far outside of the limits ``zr:`` and ``rm:`` (penalty ``rg`` above 1), there was no
-  real search. The last line of the log file is then ``=> No useful result: ...``, and the program stops with an error
-  and the exit status 1.
+- An option must be written exactly as in the table, and its value is a separate argument: ``-d 0.05``, not ``-d0.05``.
+  Versions until December 2026 only looked at the first letters, so ``-invalid x`` was read as ``-i nvalid``.
+- If all geometries are far outside of the limits ``zr:`` and ``rm:`` (penalty ``rg`` of the best one above 1), there was
+  no real search. The last line of the log file is then
+  ``=> No useful result: no geometry inside the limits was found (zr, rm)``, and the program stops with an error
+  and the exit status 1. The files of the search remain.
 
 .. _csearch_rfactor:
 
@@ -304,7 +307,8 @@ For each geometry the program starts these two commands::
 
 ``p`` is the name of the project. The lines ``rft:`` and ``rfr:`` of the :ref:`input file <inp_search>` change the type
 of the R factor and the range of the shifts. For example ``rft: r2`` and ``rfr: 7`` give
-``-r "r2" -s -7.00,7.00,0.25``. Versions until December 2026 ignored these two lines.
+``-r "r2" -s -7.00,7.00,0.25``. The shifts are always multiples of 0.25 eV, and 0 is one of them, so the limits are
+rounded: ``rfr: 7.1`` gives the same command. Versions until December 2026 ignored these two lines.
 
 The optical potential of the R factor is the default of :ref:`crfac`, 4 eV. For another value write a small script
 which adds options at the end, because ``crfac`` uses the last value of an option. The file :file:`myrfac`::
