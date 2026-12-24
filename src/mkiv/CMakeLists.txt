@@ -231,8 +231,7 @@ ELSE (WIN32)
     
         IF(APPLE)
         
-            ADD_EXECUTABLE(mkiv MACOSX_BUNDLE ${mkiv_SRCS})
-            INSTALL(TARGETS mkiv BUNDLE DESTINATION ../Applications)
+            ADD_EXECUTABLE(mkiv ${mkiv_SRCS})
             TARGET_LINK_LIBRARIES (mkiv mkivLib m)
             
         ELSE(APPLE)
@@ -252,14 +251,12 @@ ENDIF()
 IF (WIN32)
     INSTALL (TARGETS mkiv mkivLib
         COMPONENT runtime
-        BUNDLE DESTINATION ../Applications
         RUNTIME DESTINATION bin
         LIBRARY DESTINATION bin
     )
 ELSE (WIN32)
     INSTALL (TARGETS mkiv mkivLib
         COMPONENT runtime
-        BUNDLE DESTINATION ../Applications
         RUNTIME DESTINATION bin
         LIBRARY DESTINATION lib
     )
