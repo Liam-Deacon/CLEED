@@ -23,7 +23,7 @@ extern "C" {
 #define SEARCH_LICENSE ""
 #define SEARCH_VERSION ".. Development"
 #define SEARCH_AUTHOR "Georg Held (g.held@reading.ac.uk)"
-#define SEARCH_MAINTAINER "Liam Deacon <liam.deacon@diamond.ac.uk>" 
+#define SEARCH_MAINTAINER "https://github.com/Liam-Deacon/CLEED/issues" 
 #define SEARCH_SHORTDESC "Search program to find R-Factor minimum"
 
 /* platform information */

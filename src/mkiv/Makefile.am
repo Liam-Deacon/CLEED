@@ -18,7 +18,6 @@ mkiv_LTADD = libmkiv_la
 mkiv_LIBADD = tiff
 
 libmkiv_la_SOURCES =                        \
-    bsmooth.c                               \
     calca.c                                 \
     calcbase.c                              \
     calcoi.c                                \
@@ -37,12 +36,12 @@ libmkiv_la_SOURCES =                        \
     mkmask.c                                \
     outtif.c                                \
     plotind.c                               \
-    quicksort.c                             \
     readinp.c                               \
     readvar.c                               \
     refinp.c                                \
     setcontrol.c                            \
     sign.c                                  \
+    sortspots.c                             \
     readtif.c                               \
     writetif.c                              \
     signs.h                                 \

@@ -1,222 +1,126 @@
+/*********************************************************************
+ *                           PATTERN.H
+ *
+ *  Copyright 1993-2014 Georg Held
+ *  Copyright 2014 Liam Deacon
+ *
+ *  Licensed under GNU General Public License 3.0 or later.
+ *  Some rights reserved. See COPYING, AUTHORS.
+ *
+ * @license GPL-3.0+ <http://spdx.org/licenses/GPL-3.0+>
+ *********************************************************************/
+
+/*!
+ * \file
+ * \brief Model of a LEED pattern: input file, lattices, domains and spots.
+ *
+ * Nothing is drawn here. All positions have the unit of the radius in the input file: the longest
+ * reciprocal lattice vector of the substrate. The x and y axes are those of the lattice vectors in
+ * the input file, y points up.
+ */
+
 #ifndef PATTERN_H
 #define PATTERN_H
 
-#include "basis_vector.h"
-#include "matrix_2x2.h"
+#include <stdio.h>
 #include "spots.h"
-#include <stdbool.h>
 
 #ifdef __cplusplus /* If this is a C++ compiler, use C linkage */
-  #include <list>
-
-  extern "C" {
+extern "C" {
 #endif
 
-/**
- * @brief Structure containing information needed for LEED pattern generation.
- */
-typedef struct pattern_t 
+/*! Limit for the number of spots of one input file. More would be a black area. */
+#define PATTERN_MAX_SPOTS 200000
+
+/*! \brief One domain of the superstructure. */
+typedef struct pattern_domain_t
 {
-  char *title;              /*!< pointer to title string */
-  basis_vector_t a1;        /*!< a1 basis vector */
-  basis_vector_t a2;        /*!< a2 basis vector */
-  matrix_2x2_t *M_SS;       /*!< array of superstructure matrices */
-  size_t n_domains;         /*!< number of superstructures */
-  double radius;            /*!< maximum radius for valid spots */
-  bool square;              /*!< switch for circular or square valid area */
+  double M[2][2];       /*!< superstructure matrix: b1 = M[0][0] a1 + M[0][1] a2 */
+  int commensurate;     /*!< 1 if all elements were whole numbers within 0.01, they are rounded then */
+  int M_int[2][2];      /*!< the same matrix as M, if it is commensurate */
+} pattern_domain_t;
+
+/*! \brief Contents of an input file. */
+typedef struct pattern_t
+{
+  char **titles;                /*!< lines with "c" */
+  size_t n_titles;              /*!< number of titles */
+  double a1[2];                 /*!< first lattice vector of the substrate */
+  double a2[2];                 /*!< second lattice vector of the substrate */
+  double radius;                /*!< radius of the pattern in units of the longest reciprocal vector */
+  pattern_domain_t *domains;    /*!< domains of the superstructure */
+  size_t n_domains;             /*!< number of domains, 0 for the clean surface */
 } pattern_t;
 
-extern pattern_t pattern_default; 
-
-/* pattern_t functions */
-/*! \fn pattern_t *pattern_alloc(size_t n_domains)
- *  \brief Allocates memory for pattern_t struct.
- *  \param n_domains The maximum number of superstructure domains to allocate.
- *  \return pattern_t* Pointer to pattern_t struct.
+/*!
+ * \brief Read an input file.
  *
- * Allocate memory for pattern_t structure with \a n_domains, 
- * but do not initialise any members of pattern_t other than \a n_domains.
- */
-pattern_t *pattern_alloc(size_t n_domains);
-
-/*! \fn pattern_t *pattern_init(size_t n_domains)
- *  \brief Allocate memory and initialise pattern_t struct.
- *  \param n_domains The maximum number of superstructure domains to allocate.
- *  \return pattern_t* Pointer to pattern_t struct.
+ * Wrong input gives a message on stderr with the name of the file and the line.
  *
- * Allocate memory for pattern_t structure with \a n_domains, 
- * and initialise members to default values.
+ * \param file open file
+ * \param[in] name name of the file for messages
+ * \return new pattern for pattern_free(), or NULL if the input is wrong
  */
-pattern_t *pattern_init(size_t n_domains);
+pattern_t *pattern_read(FILE *file, const char *name);
 
-/**
- * @brief Read pattern from file.
- * @param file Input file handle.
- * @return pattern_t* Pointer to pattern_t struct.
- *
- * Read pattern configuration from file and return allocated pattern_t.
- */
-pattern_t *pattern_read(FILE *file);
-
-/**
- * @brief Free memory for pattern_t struct.
- * @param pat Pointer to pattern_t struct to free.
+/*!
+ * \brief Free a pattern.
+ * \param pat pattern or NULL
  */
 void pattern_free(pattern_t *pat);
 
-/**
- * @brief Get pattern radius.
- * @param pat Pointer to pattern_t struct.
- * @return Radius value.
+/*!
+ * \brief Reciprocal lattice vectors of the substrate.
+ * \param[in] pat pattern
+ * \param[out] g vectors a1* = g[0] and a2* = g[1]
  */
-double pattern_get_radius(pattern_t *pat);
+void pattern_substrate_vectors(const pattern_t *pat, double g[2][2]);
 
-/**
- * @brief Check if pattern uses square area.
- * @param pat Pointer to pattern_t struct.
- * @return true if square, false otherwise.
+/*!
+ * \brief Reciprocal lattice vectors of a domain.
+ * \param[in] pat pattern
+ * \param domain number of the domain, from 0
+ * \param[out] g vectors b1* = g[0] and b2* = g[1]
  */
-bool pattern_is_square(const pattern_t *pat);
+void pattern_domain_vectors(const pattern_t *pat, size_t domain, double g[2][2]);
 
-/**
- * @brief Check if domain is commensurate.
- * @param pat Pointer to pattern_t struct.
- * @param domain Domain index to check.
- * @return true if commensurate, false otherwise.
+/*!
+ * \brief Add all spots of the substrate in the circle to a list.
+ * \param[in] pat pattern
+ * \param[in,out] spots list
+ * \return 0, or 1 if there is not enough memory
  */
-bool pattern_domain_is_commensurate(const pattern_t *pat, size_t domain);
+int pattern_substrate_spots(const pattern_t *pat, spots_t *spots);
 
-/**
- * @brief Get number of domains.
- * @param pat Pointer to pattern_t struct.
- * @return Number of domains.
+/*!
+ * \brief Add all spots of a domain in the circle to a list.
+ *
+ * Spots at the position of a substrate spot have no label. If the domain is incommensurate, the spots
+ * of the superstructure are followed by those of multiple scattering: the sums of one substrate spot in the
+ * circle, apart from 0,0, and any reciprocal lattice vector of the superstructure, if the sum is in the circle.
+ *
+ * \param[in] pat pattern
+ * \param domain number of the domain, from 0
+ * \param[in,out] spots list
+ * \return 0, or 1 if there is not enough memory
  */
-size_t pattern_get_n_domains(pattern_t *pat);
+int pattern_domain_spots(const pattern_t *pat, size_t domain, spots_t *spots);
 
-/**
- * @brief Get pattern title.
- * @param pat Pointer to pattern_t struct.
- * @return Pointer to title string.
+/*!
+ * \brief Does a domain have a superstructure spot at the place of this spot?
+ *
+ * The places may differ by 0.1 % of the radius, because vectors have few digits. Spots of multiple scattering
+ * of the domain do not count.
+ *
+ * \param[in] pat pattern
+ * \param domain number of the domain, from 0
+ * \param[in] spot spot of this pattern
+ * \return 1 or 0
  */
-const char *pattern_get_title(pattern_t *pat);
-
-/**
- * @brief Print pattern to stream.
- * @param stream Output file stream.
- * @param pat Pointer to pattern_t struct.
- */
-void pattern_printf(FILE *stream, pattern_t *pat);
-
-/**
- * @brief Set a1 basis vector.
- * @param pat Pointer to pattern_t struct.
- * @param a1 Pointer to basis vector.
- */
-void pattern_set_a1(pattern_t *pat, basis_vector_t *a1);
-
-/**
- * @brief Set a2 basis vector.
- * @param pat Pointer to pattern_t struct.
- * @param a2 Pointer to basis vector.
- */
-void pattern_set_a2(pattern_t *pat, basis_vector_t *a2);
-
-/**
- * @brief Set pattern radius.
- * @param pat Pointer to pattern_t struct.
- * @param radius Radius value to set.
- */
-void pattern_set_radius(pattern_t *pat, double radius);
-
-/**
- * @brief Set pattern title.
- * @param pat Pointer to pattern_t struct.
- * @param title Title string to set.
- */
-void pattern_set_title(pattern_t *pat, char *title);
-
-/**
- * @brief Set whether pattern uses square area.
- * @param pat Pointer to pattern_t struct.
- * @param is_square true for square, false for circular.
- */
-void pattern_set_square(pattern_t *pat, bool is_square);
-
-/**
- * @brief Set maximum number of domains.
- * @param pat Pointer to pattern_t struct.
- * @param n_domains Maximum number of superstructure domains.
- * @return Status code.
- */
-int pattern_set_max_domains(pattern_t *pat, size_t n_domains);
-
-/**
- * @brief Set superstructure matrix for a domain.
- * @param pat Pointer to pattern_t struct.
- * @param mat Pointer to 2x2 matrix.
- * @param domain Domain index.
- */
-void pattern_set_superstructure_matrix(pattern_t *pat,
-        matrix_2x2_t *mat, size_t domain);
-
-/**
- * @brief Get superstructure matrix for a domain.
- * @param pat Pointer to pattern_t struct.
- * @param domain Domain index.
- * @return Pointer to 2x2 matrix.
- */
-const matrix_2x2_t *get_superstructure_matrix(const pattern_t *pat, size_t domain);
-
-/**
- * @brief Calculate substrate spots for pattern.
- * @param pat Pointer to pattern_t struct.
- * @return Pointer to spots_t struct containing substrate spots.
- */
-spots_t *pattern_calculate_substrate_spots(const pattern_t *pat);
-
-/**
- * @brief Calculate superstructure spots for a domain.
- * @param pat Pointer to pattern_t struct.
- * @param domain Domain index.
- * @return Pointer to spots_t struct containing superstructure spots.
- */
-spots_t *pattern_calculate_superstructure_spots(const pattern_t *pat, size_t domain);
+int pattern_domain_has(const pattern_t *pat, size_t domain, const spot_t *spot);
 
 #ifdef __cplusplus /* If this is a C++ compiler, use C linkage */
 } /* extern "C" */
-
-namespace cleed {
-
-/*! \class Pattern
- *  \brief C++ wrapper class for pattern_t struct and associated functions.
- */
-class Pattern {
-  public:
-    Pattern();
-    ~Pattern();
-    
-    void setTitle(std::string title);
-    void setBasisVectorA1(double x, double y);
-    void setBasisVectorA2(double x, double y);
-    int setNumberOfDomains(std::size_t ndom);
-    void setRadius(double radius);
-    void setSuperStructureMatrix(Matrix_2x2 mat, std::size_t domain);
-    void setSquare(bool isSquare);
-    
-    const string getTitle();
-    size_t getNumberOfDomains();
-    double getRadius();
-    const std::list<double> getBasisVectorA1();
-    const std::list<double> getBasisVectorA2();
-    const std::list<Matrix2x2> getSuperStructureMatrices();
-    bool isSquare();
-    
-  protected:
-    pattern_t pat;
-};
-
-} /* namespace cleed */
-
-#endif /* __cplusplus */
+#endif
 
 #endif /* PATTERN_H */

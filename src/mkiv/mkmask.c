@@ -9,15 +9,11 @@
 /**************************************************************************/
  
 int mkmask(
-        ImageMatrix *image,     /* pointer to matrix structure of image */
-        Coord *center,          /* centre of LEED screen */
+        ImageMatrix *mask,      /* output: the mask */
+        const ImageMatrix *image, /* image, for the size of the mask */
+        const Coord *center,    /* centre of LEED screen */
         float router,           /* outer radius (boundary) of LEED screen */
-        float rinner,           /* inner radius (boundary) of LEED screen */
-        int write,              /* flag to write mask:
-                                      write >= 0 -> write to ima.byte
-                                      write <= 0 -> write to mask_file */
-        char *mask_path         /* filepath of mask file if writing 
-                                   e.g. ima.byte */
+        float rinner            /* inner radius (boundary) of LEED screen */
     )
 
 /***************************************************************************
@@ -26,63 +22,36 @@ int mkmask(
   GH/11.03.03
   LD/16/06/14 - update for ImageMatrix
   
-  drawbound draws the boudaries of the LEED-screen,
-  i.e. either the mask or router/rinner, if no mask was defined
-  write >= 0 : write to ima.byte
-  write <= 0 : write to mask_file
+  mkmask makes the mask of a LEED-screen without a mask file: a ring around
+  the centre is visible, from rinner to router, and nothing else.
 
 ***************************************************************************/
 {
-
-    int i, n_size;
-    float phi, rad;
-    int h,v;
-    int cols;
-    char *fname;
-    unsigned short *mask;
+    int h, v, cols = image->rows, rows = image->cols;
+    double r2;
+    unsigned short *data;
 
 /**************************************************************************/
 
-    cols = image->rows;
-    h = center->xx; v = center->yy;
-    mask = (unsigned short *) image->imagedata;
-    fname = (char*) malloc(sizeof(char)*FILENAME_MAX);
+    if (rinner < 0. || router <= rinner)
+        mkiv_error("mask: ROUTER must be greater than RINNER, and RINNER at least 0");
 
-    /* no mask -> draw router, rinner */
-    n_size = image->rows * image->cols;
-    for ( i = 0; i <  n_size; i++)
-        mask[i] = 0;
+    data = (unsigned short *)malloc((size_t)cols * rows * sizeof(unsigned short));
+    if (data == NULL) mkiv_error("no memory for the mask");
 
-    for (phi=0; phi<2*PI; phi+=.001) {	
-        /* draw router and rinner */
-        for( rad = rinner; rad <= router; rad += 0.5) {
-            mask[cols*(int)(v+rad*sin(phi))+ h+(int)(rad*cos(phi))]= 0xFFFF;
+    for (v = 0; v < rows; v++) {
+        for (h = 0; h < cols; h++) {
+            r2 = (double)(h - center->xx) * (h - center->xx) +
+                 (double)(v - center->yy) * (v - center->yy);
+            data[v*cols + h] = (r2 >= (double)rinner * rinner &&
+                                r2 <= (double)router * router) ? 0xFFFF : 0;
         }
     }
 
-    
-    if (write > 0) 
-    {
-        strcpy(fname, "mask.byte");
-    }
-    else if(write < 0) {
-        strcpy(fname, mask_path);
-    }
-    else {
-        strcpy(fname, "mask_new.byte");
-    }
-    
-    if (write)
-    {
-        if (out_tif(image, fname)) 
-            fprintf(stderr, "***error (out_tif): "
-                    "write to '%s' failed!\n", fname);
-    }
-    else {
-        fprintf(stderr, "write mask to '%s'\n", fname);
-        if (out_tif(image, fname))
-            ERR_EXIT_X("(out_tif): write to '%s' failed!\n", fname);
-    }
+    free(mask->imagedata);
+    mask->rows = image->rows;
+    mask->cols = image->cols;
+    mask->imagedata = (uint32 *)data;
     return 0;
 }
 /**************************************************************************/

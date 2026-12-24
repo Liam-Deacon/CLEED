@@ -1,7 +1,8 @@
 # Run the commands of doc/start_here.rst (without the search, which takes a minute) and
 # compare the output of crfac with the numbers on the page.
 #
-# Variables: PAGE, EXAMPLE, PHASE, CLEED_NSYM, CRFAC, DEBUG
+# Variables: PAGE, EXAMPLE, PHASE, CLEED_NSYM, CRFAC, CONTROL_OUTPUT (1: the programs of
+# this build print control lines before the result)
 cmake_minimum_required(VERSION 3.16)
 
 set(work "${CMAKE_CURRENT_BINARY_DIR}/start_here")
@@ -42,15 +43,15 @@ foreach(line IN LISTS lines)
         if(NOT code EQUAL 0)
             message(FATAL_ERROR "${line}: '${code}' ${result}${err}")
         endif()
-        if(DEBUG)                                     # these programs also print other lines
-            string(REGEX REPLACE "^.*\n([^\n]+\n)$" "\\1" result "${result}")
-        endif()
     elseif(line MATCHES "^   [$]")
         message(FATAL_ERROR "command is unknown to this test: ${line}")
     elseif(line MATCHES "^   0[.]([0-9][0-9][0-9][0-9][0-9][0-9]) (.*)$")
         # Rp may differ in the fourth digit; RR, shift, range and the text must be the same
         set(expected "1${CMAKE_MATCH_1}")
         set(others "${CMAKE_MATCH_2}")
+        if(CONTROL_OUTPUT)
+            string(REGEX REPLACE "^.*\n(0[.][0-9]+ )" "\\1" result "${result}")
+        endif()
         if(NOT result MATCHES "^0[.]([0-9][0-9][0-9][0-9][0-9][0-9]) ([^\r\n]*)\r?\n$")
             message(FATAL_ERROR "the page shows one line, but crfac prints: '${result}'")
         endif()

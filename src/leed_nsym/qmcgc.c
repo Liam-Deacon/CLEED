@@ -148,8 +148,8 @@ double sign;
  if (cg_coef == NULL)
  {
 #ifdef ERROR
-   fprintf(STDERR,"(mk_cg_coef): allocation error: cg_coef[%d] = %d bytes\n", 
-                  iaux, iaux*sizeof(double) );
+   fprintf(STDERR,"(mk_cg_coef): allocation error: cg_coef[%d] = %.0f bytes\n", 
+                  iaux, iaux*(double)sizeof(double) );
 #endif
 #ifdef EXIT_ON_ERROR
    leed_exit(1);

@@ -34,6 +34,8 @@ cleed calculates LEED intensities with fully dynamical scattering theory: layer 
 The program starts one of two calculations. The symmetrised calculation, cleed_sym(1), is faster, but only possible for normal incidence and isotropic vibrations. The other one, cleed_nsym(1), has no such restrictions.
 .PP
 The input can be one file, or it can be split into two files. The bulk file (\-b) contains the lattice, the atoms of the bulk, the energies, angles, optical potential, accuracy and symmetry. The parameter file (\-i) then only contains the atoms of the overlayer (po:). Without \-b all lines are read from the parameter file.
+.PP
+The program distributes the atoms over layers. Atoms whose heights differ by less than 1.5 Angstrom are put into one composite layer. The bulk needs at least one distance between layers greater than 0.79 Angstrom.
 
 .SH OPTIONS
 
@@ -105,7 +107,8 @@ Georg Held <g.held@reading.ac.uk>.
 
 .SH CONTACT
 
-Please email questions, bug fixes or any suggestions to either Georg Held, Jacopo Ardini <j.ardini@pgr.reading.ac.uk> or Liam Deacon <liam.deacon@diamond.ac.uk>.
+Please send questions, error reports, corrections or any suggestions to the issue page:
+https://github.com/Liam-Deacon/CLEED/issues
 
 .SH COPYRIGHT
 
@@ -119,4 +122,4 @@ cleed is available as part of the CLEED package and should be available on any p
 
 .SH SEE ALSO
 
-caoi_leed(1), caoi_rfac(1), cleed(1), cleed_nsym(1), cleed_sym(1), crfac(1), csearch(1), ftsmooth(1), latt(1), mkiv(1)
+caoi_leed(1), caoi_rfac(1), cleed(1), cleed_nsym(1), cleed_sym(1), crfac(1), csearch(1), ftsmooth(1), latt(1), mkiv(1), patt(1)

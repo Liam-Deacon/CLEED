@@ -13,6 +13,7 @@ Changes:
 *********************************************************************/
 
 #include "leed_ver_sym.h"
+#include "cleed_revision.h"
 #include "proghelp.h"
 
 void usage_sym(FILE *output) {
@@ -45,8 +46,8 @@ void usage_sym(FILE *output) {
 void info_sym()
 {
     printf("%s - version %s (%s)\n", PROG, PROG_VERSION, PROG_PLAT);
+    printf("Revision: %s\n", CLEED_REVISION);
     printf("\n%s\n", PROG_SHORTDESC);
     printf("\n%s\n%s\n", PROG_COPYRIGHT, PROG_LICENSE);
-    printf("\nContact either Georg Held (g.held@reading.ac.uk) " 
-        "or %s for reporting bugs or submitting fixes.\n", PROG_MAINTAINER);
+    printf("\nQuestions, error reports and corrections: %s\n", PROG_MAINTAINER);
 }

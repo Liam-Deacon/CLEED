@@ -11,28 +11,10 @@ Changes:
 ********************************************************************/
 #include <stdlib.h>
 #include <stdio.h>
-#include <string.h>
 
 #include "rfac.h"
 #include "rfac_ver.h"
-
-/* Print the content of a file (like 'cat' command). Returns 0 if there is nothing to print. */
-static int print_file(FILE *output, const char *filename)
-{
-    char part[STRSZ];
-    size_t length;
-    int found = 0;
-    FILE *file = (filename != NULL) ? fopen(filename, "r") : NULL;
-
-    if (file == NULL) return 0;
-    while ((length = fread(part, 1, sizeof(part), file)) > 0)
-    {
-        found = 1;
-        fwrite(part, 1, length, output);
-    }
-    fclose(file);
-    return found;
-}
+#include "cleed_revision.h"
 
 /* print crfac help */
 void rf_help(FILE *output)
@@ -40,7 +22,17 @@ void rf_help(FILE *output)
  Print a short program description explaining all arguments.
 */
 {
-    if (!print_file(output, getenv("RF_HELP_FILE")))      /* no file */
+    const char *name = getenv("RF_HELP_FILE");
+    FILE *file = (name == NULL) ? NULL : fopen(name, "r");
+    int c, shown = 0;
+
+    if (file != NULL)
+    {
+        while ((c = getc(file)) != EOF) { putc(c, output); shown = 1; }
+        fclose(file);
+    }
+
+    if (!shown)                           /* no file or an empty file */
     {
         /* use hard-coded help */
         fprintf(output, "SYNTAX:");
@@ -111,6 +103,7 @@ void rf_help(FILE *output)
 void rf_info()
 {
     printf("%s - version %s (%s)\n", PROG, PROG_VERSION, PROG_PLAT);
+    printf("Revision: %s\n", CLEED_REVISION);
     printf("%s\n", PROG_SHORTDESC);
     printf("%s\n", PROG_COPYRIGHT);
     printf("%s\n", PROG_LICENSE);
