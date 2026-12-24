@@ -136,16 +136,16 @@ FILE *iv_bul_out;
    fprintf(STDCTR,"%s", line_buffer);
 #endif
    /* find first non blank character */
-   for( i_str = 0;  *(line_buffer+i_str) == ' '; i_str ++);
+   i_str = strspn(line_buffer, " \t");
    
    if( !strncasecmp(line_buffer+i_str,"ip:",3) )
    {
-     fprintf(iv_bul_out,"ip: %.2f\n", phi);
+     fprintf(iv_bul_out,"ip: %.6f\n", phi);
    }
 
    else if( !strncasecmp(line_buffer+i_str,"it:",3) )
    {
-     fprintf(iv_bul_out,"it: %.2f\n", theta);
+     fprintf(iv_bul_out,"it: %.6f\n", theta);
    }
    else
    {

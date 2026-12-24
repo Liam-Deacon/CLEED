@@ -134,11 +134,16 @@ def test_parameters_are_read_like_the_programs_do(bulk):
     assert search.lines == ["spn: 2"]
 
 
-@pytest.mark.parametrize("wrong, file", [("pp: Cu_BVH 0 0 6.09", "surface.inp"), ("lx: 5", "bulk.bul")])
-def test_unknown_keyword(wrong, file, bulk):
+@pytest.mark.parametrize("wrong, bulk_file, message", [
+    ("pp: Cu_BVH 0 0 6.09", False, "unknown keyword"),
+    ("pb: Cu_BVH 0 0 6.09", False, "an atom \"pb:\" in the file .* of the overlayer is not used"),
+    ("lx: 5", True, "unknown keyword"),
+    ("po: Cu_BVH 0 0 6.09", True, "an atom \"po:\" in the file .* of the bulk is not used"),
+])
+def test_line_without_effect(wrong, bulk_file, message, bulk):
     surface = cleed.InputFile.read(NICU / "Ni111_Cu.inp")
-    (surface if file == "surface.inp" else bulk).lines.append(wrong)
-    with pytest.warns(cleed.CleedWarning, match=f'the keyword "{wrong[:3]}" in the file ".*" is unknown') as record:
+    (bulk if bulk_file else surface).lines.append(wrong)
+    with pytest.warns(cleed.CleedWarning, match=f"{message}.*: {wrong}") as record:
         cleed.calculate(surface, bulk)
     assert len(record) == 1
 

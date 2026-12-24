@@ -105,7 +105,7 @@ Settings of the search
      - degrees
      - ``.bul`` file, 0
      - Angles of incidence for the LEED calculation. They replace those of the :file:`*.bul` file if it has lines
-       ``it:`` and ``ip:``, also without ``sa: 1``, and are rounded to 0.01. With ``sa: 1`` they are the start values.
+       ``it:`` and ``ip:``, also without ``sa: 1``. With ``sa: 1`` they are the start values.
    * - ``spn:``
      - integer
      - none
