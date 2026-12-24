@@ -85,6 +85,7 @@ int ref_inp(int *naux, struct spot *aux, int verb, const char *pos_path)
         if (*naux < 3) return 0;       /* the main program asks again */
 
         /* keep the spots for the next run */
+        use_file(pos_path, "position file", 1);
         file_backup(pos_path);
         if ((in_out = fopen(pos_path, "w")) == NULL)
             mkiv_error("cannot write '%s'", pos_path);

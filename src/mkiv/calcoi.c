@@ -7,13 +7,15 @@
 
 /**************************************************************************/
 #include "mkiv.h"
+#include <stdlib.h>
 /**************************************************************************/
  
 int calcoi(
         int nspot,              /* number of spots in list spot */
         struct spot spot[],     /* list of spots */
         float range,            /* radius of area for computation */
-        ImageMatrix *image      /* image as an internal matrix structure */
+        ImageMatrix *image,     /* image as an internal matrix structure */
+        ImageMatrix *imask      /* matrix of mask image data */
     )
 
 /***************************************************************************
@@ -25,6 +27,10 @@ int calcoi(
                                             radius = range 
   if spot[i].control -bit SPOT_GOOD_S2N is set, the calculation is suppressed.
 
+  A pixel is left out if it, or the pixel opposite to it, is outside of the
+  image or covered by the mask. Without the opposite pixel the background would
+  move the center.
+
  Input:
   list spot with all measurable reflexes
 
@@ -34,11 +40,12 @@ int calcoi(
 ***************************************************************************/
 
 {
-   register int i,v,h,pos,v0,h0;      /* auxiliaries */
+   register int i,v,h,v0,h0;          /* auxiliaries */
    double val,hsum,vsum,valsum;
-   int lowh,high,lowv,higv;           /* boundaries of area */
+   int irange = (int)range;
 
    unsigned short *im = (unsigned short *)image->imagedata;
+   unsigned short *mask = (unsigned short *)imask->imagedata;
    int cols = image->rows,
        rows = image->cols;
 
@@ -50,16 +57,8 @@ int calcoi(
    {
       if( spot[i].control & SPOT_GOOD_S2N ) continue;
 
-      h0 = (int) spot[i].xx;
-      v0 = (int) spot[i].yy;
-
-/* find boundaries */
-
-      lowh = MAX( h0-(int)range , 0 ); 
-      high = MIN( h0+(int)range , cols-1 );
-
-      lowv = MAX( v0-(int)range , 0 );
-      higv = MIN( v0+(int)range , rows-1 );
+      h0 = RND( spot[i].xx );
+      v0 = RND( spot[i].yy );
 
 /* loop over integration area rectangle */
 
@@ -67,15 +66,17 @@ int calcoi(
       vsum = 0;
       valsum = 1;
 
-      for( v=lowv; v<=higv; v++)
+      for( v=-irange; v<=irange; v++)
       {
-	 for( h=lowh; h<=high; h++)
+	 for( h=-irange; h<=irange; h++)
 	 {
-	    pos = v*cols+h;
-	    if ( pos >= cols*rows || pos < 0 ) continue; /* out of frame */
-	    val = im[ pos ];
-	    hsum += val * (h-h0);
-	    vsum += val * (v-v0);
+	    if ( h0-abs(h) < 0 || h0+abs(h) >= cols ||
+		 v0-abs(v) < 0 || v0+abs(v) >= rows ) continue; /* out of frame */
+	    if ( !mask[ (v0+v)*cols + h0+h ] || !mask[ (v0-v)*cols + h0-h ] )
+	       continue;                             /* covered */
+	    val = im[ (v0+v)*cols + h0+h ];
+	    hsum += val * h;
+	    vsum += val * v;
 	    valsum += val;
          }
       }

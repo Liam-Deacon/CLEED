@@ -5,7 +5,8 @@ LD/02.03.14
 File Name: v_writetif.c
 
 Purpose:
-    write tiff output images (8 bit)
+    write tiff output images (8 bit). The text "software" is written into the
+    file if it is not NULL.
     
 Return value: 0, or 1 if the file cannot be written
 ****************************************************************************/
@@ -14,7 +15,7 @@ Return value: 0, or 1 if the file cannot be written
 #include <stdint.h>
 #include "mkiv.h"
 
-int writetif (tifvalues *tifimage, char *v_output)
+int writetif (tifvalues *tifimage, char *v_output, const char *software)
 {
     unsigned long row;
     int failed = 0;
@@ -33,6 +34,8 @@ int writetif (tifvalues *tifimage, char *v_output)
     TIFFSetField (tifimage->tif_out, TIFFTAG_YRESOLUTION, tifimage->yresolution);
     TIFFSetField (tifimage->tif_out, TIFFTAG_PLANARCONFIG, tifimage->planarconfiguration);
     TIFFSetField (tifimage->tif_out, TIFFTAG_RESOLUTIONUNIT, tifimage->resolutionunit);
+
+    if (software != NULL) TIFFSetField (tifimage->tif_out, TIFFTAG_SOFTWARE, software);
 
     for (row = 0; row < tifimage->imagelength && !failed; row++) {
         failed = TIFFWriteScanline( tifimage->tif_out, 

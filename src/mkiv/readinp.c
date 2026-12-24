@@ -73,7 +73,7 @@ int readinp(int verb, char *inp_path, char *param_path, char *ref_name,
     /* Read data */
 
     while ( fgets(buf,STRSZ,fp)!=NULL && *buf!='.' ) {
-        if ( ispunct((unsigned char)*buf) ) continue;
+        if ( ispunct((unsigned char)buf[strspn(buf, " \t")]) ) continue;
         if ( sscanf(buf,"%s", var) != 1 ) continue;      /* empty line */
         buf[strcspn(buf, "\r\n")] = '\0';
 
@@ -89,8 +89,8 @@ int readinp(int verb, char *inp_path, char *param_path, char *ref_name,
             case  3 :  *nstart = line_integer(inp_path, buf); break;
             case  4 :  *nstop = line_integer(inp_path, buf); break;
             case  5 :  *n_step = line_integer(inp_path, buf); break;
-            case  6 :  cen->xx = line_integer(inp_path, buf); screen |= 1; break;
-            case  7 :  cen->yy = line_integer(inp_path, buf); screen |= 2; break;
+            case  6 :  cen->xx = (int)floor(line_value(inp_path, buf) + .5); screen |= 1; break;
+            case  7 :  cen->yy = (int)floor(line_value(inp_path, buf) + .5); screen |= 2; break;
             case  8 :  *router = line_value(inp_path, buf); screen |= 4; break;
             case  9 :  *rinner = line_value(inp_path, buf); break;
             case 10 :  *bg = line_integer(inp_path, buf); break;
@@ -123,14 +123,26 @@ int readinp(int verb, char *inp_path, char *param_path, char *ref_name,
     if (*bg < 2)
         mkiv_error("%s: BACKGROUND must be 2 (subtract it) or 3 (do not subtract it)", inp_path);
     if (*kpl_10 <= 0.) mkiv_error("%s: KP_LEN_10 must be greater than 0", inp_path);
-    if (nndom != *ndom) 
+    if (nndom < *ndom || *ndom < 0)
         mkiv_error("%s: NDOM is %d, but there are %d lines with DOMAIN", inp_path, *ndom, nndom);
+    if (nndom > *ndom)
+        fprintf(stderr, "***warning: NDOM is %d in '%s', but there are %d lines with DOMAIN: "
+                "the last ones are ignored\n", *ndom, inp_path, nndom);
     for (i=0; i<*ndom; i++)
         if (fabs(superlat[i].lind11 * superlat[i].lind22 -
                  superlat[i].lind12 * superlat[i].lind21) < TOLERANCE)
             mkiv_error("%s: the determinant of a DOMAIN is 0", inp_path);
     if (*mask_name == '\0') strcpy(mask_name, mask);
 
+    /* The program stops at the first image which is missing */
+    use_file(ref_name, "reference image", 0);
+    if (*mask_name != '\0') use_file(mask_name, "mask", 0);
+    for (i = *nstart; (*n_step > 0) ? (i <= *nstop) : (i >= *nstop); i += *n_step) {
+        if (!file_exists(filename(buf, STRSZ, ref_name, i))) break;
+        use_file(buf, "image", 0);
+    }
+
+    file_backup(param_path);
     fp = fopen(param_path, "w");
     if (fp == NULL) 
         mkiv_error("cannot write '%s'", param_path);
@@ -184,14 +196,15 @@ int readinp(int verb, char *inp_path, char *param_path, char *ref_name,
 /***************************************************************************/
 double line_value(const char *path, const char *line)
 /***************************************************************************/
-/* number behind the name in a line of an input file, text behind it is ignored */
+/* Number behind the name in a line of an input file. Text behind it is ignored; a blank must be
+   between them, except before '>' or '#'. */
 {
     char text[STRSZ], *end;
     double value = 0.;
 
     if ( sscanf( line, "%*s %2047s", text) != 1 ) *text = '\0';
     value = strtod( text, &end );
-    if ( end == text || *end != '\0' || !(fabs(value) < 1e9) )
+    if ( end == text || (*end != '\0' && *end != '>' && *end != '#') || !(fabs(value) < 1e9) )
         mkiv_error("%s: number expected in line '%s'", path, line);
     return value;
 }

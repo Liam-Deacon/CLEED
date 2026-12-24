@@ -306,6 +306,18 @@ add_test(
         -DIMAGE=$<TARGET_FILE:mkiv_image>
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_mkiv_cases.cmake
 )
+# known spots with different sizes and positions, compared with exact sums
+add_executable(mkiv_exact mkiv_exact.c)
+if(UNIX)
+    target_link_libraries(mkiv_exact m)
+endif()
+add_test(
+    NAME mkiv.exact
+    COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:mkiv>
+        -DEXACT=$<TARGET_FILE:mkiv_exact>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_mkiv_exact.cmake
+)
 add_test(
     NAME mkiv.version
     COMMAND $<TARGET_FILE:mkiv> -V

@@ -49,6 +49,8 @@ int main(int argc, char *argv[])
     pixel = (int *)malloc(sizeof(int) * (size_t)width * (size_t)height);
     if (pixel == NULL) return 1;
     for (i = 0; i < width * height; i++) pixel[i] = atoi(argv[4]);
+    values[0] = (unsigned long)width;
+    values[1] = values[7] = (unsigned long)height;
 
     for (i = 5; i < argc; i += 1 + n) {
         const char *item = argv[i];
@@ -81,8 +83,6 @@ int main(int argc, char *argv[])
     }
 
     size = (long)(values[2] / 8) * width * height;
-    values[0] = (unsigned long)width;
-    values[1] = values[7] = (unsigned long)height;
     values[5] = (unsigned long)(8 + 2 + 12 * n_tags + 4);
     values[8] = (unsigned long)size;
     if (white) values[4] = 0;
