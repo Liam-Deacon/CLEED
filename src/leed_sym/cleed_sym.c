@@ -163,19 +163,10 @@ FILE *res_stream;
     leed_arg_value(par_file, STRSZ, argc, argv, &i_arg, LEED_NAME);
    }
 
-/* Read and open results file */
+/* Read name of the results file */
    else if(strcmp(argv[i_arg], "-o") == 0)
    {
     leed_arg_value(res_file, STRSZ, argc, argv, &i_arg, LEED_NAME);
-    if ((res_stream = fopen(res_file,"w")) == NULL)
-    {
-#ifdef ERROR
-     fprintf(STDERR,
-     "*** error (%s): could not open output file \"%s\"\n", 
-     LEED_NAME, res_file);
-#endif
-     exit(1);
-    }
    }
 
 /* The matrices are either read or written */
@@ -194,15 +185,6 @@ FILE *res_stream;
    {
     ctr_flag = FLAG_READ;
     leed_arg_value(pro_name, STRSZ, argc, argv, &i_arg, LEED_NAME);
-    if ((pro_stream = fopen(pro_name,"rb")) == NULL)
-    {
-#ifdef ERROR
-     fprintf(STDERR,
-     "*** error (%s): could not open project file \"%s\" for reading\n",
-     LEED_NAME, pro_name);
-#endif
-     exit(1);
-    }
    }
 
 /* Read project name for writing matrices */
@@ -210,15 +192,6 @@ FILE *res_stream;
    {
     ctr_flag = FLAG_WRITE;
     leed_arg_value(pro_name, STRSZ, argc, argv, &i_arg, LEED_NAME);
-    if ((pro_stream = fopen(pro_name,"wb")) == NULL)
-    {
-#ifdef ERROR
-     fprintf(STDERR,
-     "*** error (%s): could not open project file \"%s\" for writing\n",
-     LEED_NAME, pro_name);
-#endif
-     exit(1);
-    }
    }
 
 /* Only read the input files */
@@ -249,7 +222,8 @@ FILE *res_stream;
   Check arguments:
   - check existence of par_file.
   - if bul_file is not specified, use par_file instead.
-  - check existence of res_file.
+  - an output file must not be another file of this calculation.
+  - open the files: an old file is only overwritten if all arguments are right.
 *********************************************************************/
 
  if(strncmp(par_file, "---", 3) == 0)
@@ -266,6 +240,31 @@ FILE *res_stream;
    strncpy(bul_file, par_file, STRSZ);
  }
 
+ if(early_return && (ctr_flag == FLAG_WRITE))
+ {
+#ifdef ERROR
+   fprintf(STDERR,
+   "*** error (%s): there are no matrices for -w with the option -e\n", LEED_NAME);
+#endif
+   exit(1);
+ }
+
+ leed_arg_output(res_file, "-o", par_file, bul_file, LEED_NAME);
+ if(ctr_flag == FLAG_WRITE)
+   leed_arg_output(pro_name, "-w", par_file, bul_file, LEED_NAME);
+ if(ctr_flag != FLAG_NONE)
+   leed_arg_output(res_file, "-o", pro_name, pro_name, LEED_NAME);
+
+ if( (ctr_flag == FLAG_READ) && ((pro_stream = fopen(pro_name,"rb")) == NULL) )
+ {
+#ifdef ERROR
+   fprintf(STDERR,
+   "*** error (%s): could not open project file \"%s\" for reading\n",
+   LEED_NAME, pro_name);
+#endif
+   exit(1);
+ }
+
  if(strncmp(res_file, "leed.res", 8) == 0)
  {
 #ifdef WARNING
@@ -273,16 +272,16 @@ FILE *res_stream;
            "* warning (%s): no output file (option -o) specified\n", LEED_NAME);
    fprintf(STDWAR,"\toutput will be written to file \"%s\"\n", res_file);
 #endif
+ }
 
-   if ((res_stream = fopen(res_file,"w")) == NULL)
-   {
+ if ((res_stream = fopen(res_file,"w")) == NULL)
+ {
 #ifdef ERROR
-     fprintf(STDERR,
-     "*** error (%s): could not open output file \"%s\"\n",
-     LEED_NAME, res_file);
+   fprintf(STDERR,
+   "*** error (%s): could not open output file \"%s\"\n",
+   LEED_NAME, res_file);
 #endif
-     exit(1);
-   } 
+   exit(1);
  }
 
 /*********************************************************************
@@ -337,6 +336,17 @@ FILE *res_stream;
    fprintf(STDERR,
    "*** error (%s): no energies between ei = %.1f and ef = %.1f with es = %.1f\n",
    LEED_NAME, eng->ini*HART, eng->fin*HART, eng->stp*HART);
+#endif
+   exit(1);
+ }
+
+/* All input is right: now an old file with matrices can be overwritten */
+ if( (ctr_flag == FLAG_WRITE) && ((pro_stream = fopen(pro_name,"wb")) == NULL) )
+ {
+#ifdef ERROR
+   fprintf(STDERR,
+   "*** error (%s): could not open project file \"%s\" for writing\n",
+   LEED_NAME, pro_name);
 #endif
    exit(1);
  }

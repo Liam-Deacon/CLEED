@@ -180,19 +180,10 @@ FILE *res_stream;
         leed_arg_value(par_file, STRSZ, argc, argv, &i_arg, "CLEED_NSYM");
       } /* -i */
 
-/* Read and open results file */
+/* Read name of the results file */
       else if(strcmp(argv[i_arg], "-o") == 0)
       {
         leed_arg_value(res_file, STRSZ, argc, argv, &i_arg, "CLEED_NSYM");
-        if ((res_stream = fopen(res_file,"w")) == NULL)
-        {
-#ifdef ERROR
-          fprintf(STDERR,
-          "*** error (CLEED_NSYM): could not open output file \"%s\"\n",
-          res_file);
-#endif
-          exit(1);
-        }
       }  /* -o */
 
 /* Only read the input files */
@@ -218,7 +209,9 @@ FILE *res_stream;
   Check arguments:
   - check existence of par_file.
   - if bul_file is not specified, use par_file instead.
-  - check existence of res_file.
+  - the output file must not be one of the input files.
+  - open the output file: an old file is only overwritten if all arguments
+    are right.
 *********************************************************************/
 
   if(strncmp(par_file, "---", 3) == 0)
@@ -235,6 +228,8 @@ FILE *res_stream;
     strncpy(bul_file, par_file, STRSZ);
   }
 
+  leed_arg_output(res_file, "-o", par_file, bul_file, "CLEED_NSYM");
+
   if(strncmp(res_file, "leed.res", 8) == 0)
   {
 #ifdef WARNING
@@ -242,16 +237,16 @@ FILE *res_stream;
             "* warning (CLEED_NSYM): no output file (option -o) specified\n");
     fprintf(STDWAR,"\toutput will be written to file \"%s\"\n", res_file);
 #endif
+  }
 
-    if ((res_stream = fopen(res_file,"w")) == NULL)
-    {
+  if ((res_stream = fopen(res_file,"w")) == NULL)
+  {
 #ifdef ERROR
-      fprintf(STDERR,
-      "*** error (CLEED_NSYM): could not open output file \"%s\"\n",
-      res_file);
+    fprintf(STDERR,
+    "*** error (CLEED_NSYM): could not open output file \"%s\"\n",
+    res_file);
 #endif
-     exit(1);
-    } 
+    exit(1);
   }
 
 /*********************************************************************
