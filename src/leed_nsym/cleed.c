@@ -29,9 +29,9 @@ static void cleed_usage(FILE *output)
   fprintf(output, "  -i <par_file>        : filepath to parameter input file\n");
   fprintf(output, "  -o <res_file>        : filepath to output file\n");
   fprintf(output, "  -b <bul_file>        : filepath to bulk parameter file\n");
-  fprintf(output, "  -r <pro_name>        : (sym only) read project file\n");
-  fprintf(output, "  -w <pro_name>        : (sym only) write project file\n");
-  fprintf(output, "  -e                   : (nsym only) early return option\n");
+  fprintf(output, "  -r <pro_name>        : (sym only) read the bulk matrices saved with -w\n");
+  fprintf(output, "  -w <pro_name>        : (sym only) save the bulk matrices\n");
+  fprintf(output, "  -e                   : only read the input files, no calculation\n");
   fprintf(output, "  -h --help            : print help and exit\n");
   fprintf(output, "  -V --version         : print version from selected backend\n");
   fprintf(output, "\n");

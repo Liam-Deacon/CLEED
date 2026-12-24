@@ -58,7 +58,7 @@ The control file contains the names of the files with the experimental curves, s
 - ``r1`` - R1 factor (mean absolute difference)
 - ``r2`` - R2 factor (mean-square difference)
 - ``rb`` - Rb factor (correlation of the intensities)
-- ``rs`` - Rs factor (modified Pendry R-factor)
+- ``rs`` - Rs factor (modified Pendry R-factor of Imre et al.)
 
 See :doc:`../part-1/ch04-r-factors` and :ref:`crfac`.
 
@@ -80,7 +80,9 @@ These programs accept:
 - ``-V, --version`` - Display version information
 
 There is no common option for more output. ``-v`` has a different meaning in ``crfac`` (optical potential)
-and in ``csearch`` (vertex file).
+and in ``csearch`` (vertex file). An unknown option is an error.
+
+See :ref:`cleed`, :ref:`crfac` and :ref:`csearch` for all options.
 
 .. _ch07-environment:
 
@@ -164,8 +166,8 @@ A standard LEED-IV analysis follows this workflow:
 
 2. **Create Input Files**
 
-   Write the bulk and surface input files describing your trial structure
-   (see :doc:`ch08-input-files`).
+   Write the bulk file (``surface.bul``) and the file with the trial structure
+   (``surface.inp``), see :doc:`ch08-input-files`.
 
 3. **Run LEED Calculation**
 
@@ -177,7 +179,8 @@ A standard LEED-IV analysis follows this workflow:
 
 4. **Compare with Experiment**
 
-   Write a control file which says which calculated beams belong to which experimental curve
+   Write a control file ``surface.ctr``. It contains the names of the files with the experimental
+   curves and the calculated beams which belong to them
    (see :doc:`../part-3/ch14-rfactor-io`):
 
    .. code-block:: bash
@@ -188,8 +191,8 @@ A standard LEED-IV analysis follows this workflow:
 
 5. **Optimize Structure**
 
-   Add the constraints of the search to ``surface.inp`` (see
-   :doc:`../part-4/ch17-search-input-files`) and run:
+   Add the constraints of the search to ``surface.inp``, at least the line ``zr:`` (see
+   :doc:`../part-4/ch17-search-input-files`), and run:
 
    .. code-block:: bash
 
@@ -197,6 +200,7 @@ A standard LEED-IV analysis follows this workflow:
       export CSEARCH_RFAC=crfac
       csearch -i surface.inp
 
+   ``csearch`` finds ``surface.bul`` and ``surface.ctr`` by the name.
    The search iteratively refines structural parameters to minimize
    the R-factor.
 

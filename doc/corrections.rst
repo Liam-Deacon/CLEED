@@ -91,6 +91,18 @@ Look for the features which you have used.
    * - ``csearch -s powell``
      - versions from December 2025 on
      - :ref:`correction_search`
+   * - ``csearch`` with ``sr: 4``, and atoms on the twofold axes of the cell
+     - atoms at wrong places, except with ``sz: 1``
+     - :ref:`correction_search_input`
+   * - ``csearch`` with ``rft:`` or ``rfr:``
+     - always, if they are not ``rp`` and 10
+     - :ref:`correction_search_input`
+   * - ``csearch`` without ``zr:``
+     - always, there was no search
+     - :ref:`correction_search_input`
+   * - A search for the angle of incidence (``sa: 1``) without ``it:`` and ``ip:`` in the bulk file
+     - always, the angles mean nothing
+     - :ref:`correction_search_input`
    * - ``ftsmooth``
      - always, no usable result
      - :ref:`correction_tools`
@@ -374,6 +386,8 @@ Numbers which the programs did not understand
    * - Corrected
      - Phase shift files: 23 December 2026 (`#87`_). Others: 24 December 2026 (`#101`_)
 
+For the options of ``crfac`` see :ref:`correction_crfac_options`, for ``rm:`` in searches :ref:`correction_search_input`.
+
 .. _correction_rydberg:
 
 Phase shifts in Rydberg
@@ -592,6 +606,19 @@ All entries are in the version of 2014.
 
 If your control file has one of these forms, calculate the R factors again. See :ref:`control_file`.
 
+.. _correction_crfac_options:
+
+Options of ``crfac``
+--------------------
+
+These faults are in the version of 2014 and were corrected on 24 December 2026 (`#112`_). Look at your command lines.
+
+- ``-v 5,5`` was read as 5, ``-v 5.d-1`` too, and ``-s -8:8`` as the single shift -8 eV. The rest was ignored without a
+  message, now this is an error. For ``Ni111_Cu``, Rp is 0.222 with ``-v 5`` and 0.212 with ``-v 5.5``. It is 0.284 at
+  -8 eV and 0.248 at the best shift. The third number in the output is the shift.
+- ``-a all`` did not print the R factor of each group ``id=``, and ``-o`` wrote no file. The average on the screen was
+  right.
+
 .. _correction_angles:
 
 Several angles of incidence
@@ -644,6 +671,74 @@ come in addition:
    * - ``--max-evals`` with ``powell`` or ``sa``
      - Had no effect, so the search was longer than wanted.
      - 9 January to 24 December 2026, `#104`_
+   * - ``--max-evals`` with the simplex method, or 2000 structures without this option
+     - The search was not finished, but the :file:`.log` file did not say so. The message was "simplex minimiser failed",
+       with the exit status 0. The best structure so far was right. Continue the search with ``-v``.
+     - 9 January (`#65`_) to 24 December 2026, `#112`_
+
+.. _correction_search_input:
+
+Lines of the search file
+------------------------
+
+``csearch`` read these lines of the :file:`.inp` file, but did something else than they say, or nothing. All entries are
+in the version of 2014 and were corrected on 24 December 2026 (`#112`_).
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 40 36
+
+   * - Input
+     - Effect
+     - How to recognise it, and what to do
+   * - ``sr: 4``, and atoms on the twofold axes between the fourfold axes. Not with ``sz: 1``.
+     - Two such atoms are equivalent. The first one stayed on its axis, but the second one followed parameters of other
+       atoms. So the structure lost its symmetry. In a test with atoms at (2, 0) and (0, 2) in a cell of 4 Å, the second
+       one ended at (0.88, 2.18).
+     - Look at "Atoms in search" at the start of the :file:`.log` file. Find an atom *n* with ``nref: 0``. If another atom
+       with ``ref:`` *n* has numbers different from 0 behind ``x_par`` or ``y_par``, repeat the search. Nearly all its
+       structures are wrong, not only the best one.
+   * - ``sr:``, and the same atom twice in the file
+     - The copy could count as an equivalent atom which was missing. Then the structure did not have the symmetry of
+       ``sr:``.
+     - Look for two ``po:`` lines with the same name and the same place, also in the next cell. Remove one, add the
+       missing atom, and search again.
+   * - ``rft:`` (type of the R factor) and ``rfr:`` (range of the shifts)
+     - Not used. Each search used the Pendry R factor and shifts from -10 to 10 eV. For ``Ni111_Cu`` the height of Cu is
+       6.157 Å with ``rp``, 6.158 Å with ``r1``, and 6.154 to 6.155 Å with ``r2``, ``rb`` and ``rs``.
+     - ``rft:`` or ``rfr:`` in :file:`*.inp`. The text behind the numbers in the :file:`.dum` file names the type which was
+       used (``Rp``). The numbers ``rf`` in the :file:`.log` file are Pendry R factors. Search again if you need the other
+       type or range.
+   * - No ``zr:``, or a start far outside of ``zr:`` or ``rm:``
+     - No search. The penalty was infinite or very large, and such structures are not calculated. The exit status was 0, and
+       :file:`.pmin` contains the start or another structure without meaning.
+     - ``rg:inf`` in the :file:`.log` file, or ``**rfmax:`` in all lines except the first two. Correct ``zr:`` and ``rm:``
+       and search again. The program now ends with an error.
+   * - ``sa: 1``, or ``it:`` and ``ip:`` in the :file:`.inp` file, without ``it:`` and ``ip:`` in the bulk file
+     - All structures were calculated for normal incidence. The angles in the results mean nothing.
+     - No line ``it:`` in :file:`*.bul`. In the :file:`.log` file, ``rf`` is the same for different ``theta`` and ``phi``.
+       Add the lines to the bulk file and search again.
+   * - ``spp:`` without ``spn:`` in front of it
+     - A warning only. The parameters came from ``sr:`` and ``sz:``.
+     - Count the numbers behind ``par:`` in the :file:`.log` file. Add ``spn:`` and search again.
+   * - ``spp:`` with an atom which does not exist (the first atom is 0)
+     - The program wrote outside of its memory. It crashed, or one parameter had no effect.
+     - Compare the numbers in ``spp:`` with the list of atoms in the :file:`.log` file.
+   * - ``rm: O 1,9`` with a decimal comma. Missing or incomplete numbers in ``zr:``, ``sz:``, ``sa:``, ``spn:``, ``spp:``
+     - ``1,9`` was read as 1 Å, so atoms could come closer than wanted. A missing number kept an old value.
+     - ``r_min`` in the list of atoms in the :file:`.log` file. If two atoms of :file:`.pmin` are too close, search again.
+   * - No ``m1:`` and ``m2:`` in both files
+     - The penalty of ``rm:`` did not include the atoms of the next cells. In a test two atoms ended 1.2 Å from each other
+       instead of 2.8 Å. The LEED program used the (1×1) cell, so the intensities were right.
+     - Calculate the distances in :file:`.pmin`, also to the next cells. If they are too small, search again.
+   * - Options which do not exist, for example ``-bother.bul``
+     - Ignored. The bulk file always has the name of the :file:`.inp` file, but the help text named ``-b`` and ``-c``.
+       A wrong option which begins with ``-d``, ``-i``, ``-s`` or ``-v`` was taken for this one.
+     - Look at your command lines.
+
+The template :file:`data/templates/new.inp` had the range of z in a line ``sz: 1.00 9.00`` instead of ``zr: 1.00 9.00``.
+So there was no range, and only z was a parameter. The template :file:`new.bul` had no ``m1:`` and ``m2:``. If you began
+with these files, check these lines.
 
 .. _correction_tools:
 
@@ -733,6 +828,17 @@ These ended with a message, a crash or an empty file. They are listed here to ex
    * - ``csearch``
      - Writing outside of an array for the types of the atoms.
      - `#31`_
+   * - ``csearch``
+     - "Number of atoms does not match with symmetry" for each ``sr: 6`` with an atom outside of the axis, and for about
+       half of the structures with ``sr: 3`` and only two decimals. Now 0.03 Å are allowed, see :ref:`inp_accuracy`.
+     - `#112`_
+   * - ``csearch``
+     - Crash for names with 256 characters or more in ``po:``. ``ip: 1e20`` did not end.
+     - `#112`_
+   * - ``cleed_sym``, ``cleed_nsym``
+     - Unknown options and ``cleed_sym -e`` were ignored. An old file behind ``-o`` or ``-w`` was emptied also if another
+       option was wrong, and ``cleed_sym -w m -r m`` with the same name deleted the matrices.
+     - `#112`_
    * - ``crfac``
      - A step of 0 in ``-s`` did not end.
      - `#89`_
@@ -761,6 +867,8 @@ Look at the lines ``#vn`` and ``#rv`` at the start of the result file (:file:`*.
    * - ``#vn cleed_nsym (0.1.0 - )`` without a line ``#rv``
      - 10 January 2026 or later. The version is the same before and after the corrections. Look at the date in
        ``#ts``: a result from before 23 December 2026 has no correction of December 2026.
+   * - ``#vn cleed_sym - version 1.1 (0.1.0 - )``
+     - ``cleed_sym`` since `#112`_ (24 December 2026)
    * - ``#rv 0123456789ab 2026-12-27``
      - The commit of the source, and its date. All corrections up to this commit are included.
 
@@ -770,8 +878,9 @@ the commit means that source files were changed in a git checkout. Changes in an
 
     git merge-base --is-ancestor c45c22b <commit> && echo "corrected vibrations (#93)"
 
-The program is ``cleed_sym`` if the file has a line ``#pn`` and the title "output from CLEED_NSYM". Files of
-``cleed_nsym`` have the title "output from CLEED" and no line ``#pn``. The line ``#vn`` is the same for both.
+The program is ``cleed_sym`` if the file has a line ``#pn``. Files of ``cleed_nsym`` have the title "output from CLEED"
+and no line ``#pn``. Before `#112`_, ``cleed_sym`` wrote the name ``CLEED_NSYM`` into this line and into the title, and
+the line ``#vn`` was the same for both.
 
 .. list-table:: Commits of the most important corrections
    :header-rows: 1
@@ -868,11 +977,9 @@ available here, so nothing was measured. The notes help to judge results from th
 Known faults which are not corrected
 ====================================
 
-Corrections for these are being prepared. They get an entry above when they are included:
+A correction for this one is being prepared. It gets an entry above when it is included:
 
 - ``csearch -s sa`` (simulated annealing) rarely finds the minimum. Use the simplex method.
-- ``csearch``: atoms on a second rotation axis of the cell leave this axis during the search. The lines ``rft:`` and
-  ``rfr:`` have no effect.
 
 Others:
 
@@ -906,6 +1013,7 @@ If you find a wrong result, please open an issue: https://github.com/Liam-Deacon
 .. _#30: https://github.com/Liam-Deacon/CLEED/pull/30
 .. _#31: https://github.com/Liam-Deacon/CLEED/pull/31
 .. _#63: https://github.com/Liam-Deacon/CLEED/pull/63
+.. _#65: https://github.com/Liam-Deacon/CLEED/pull/65
 .. _#72: https://github.com/Liam-Deacon/CLEED/pull/72
 .. _#84: https://github.com/Liam-Deacon/CLEED/pull/84
 .. _#87: https://github.com/Liam-Deacon/CLEED/pull/87
@@ -922,3 +1030,4 @@ If you find a wrong result, please open an issue: https://github.com/Liam-Deacon
 .. _#107: https://github.com/Liam-Deacon/CLEED/pull/107
 .. _#108: https://github.com/Liam-Deacon/CLEED/pull/108
 .. _#110: https://github.com/Liam-Deacon/CLEED/pull/110
+.. _#112: https://github.com/Liam-Deacon/CLEED/pull/112

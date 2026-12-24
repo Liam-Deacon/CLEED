@@ -12,16 +12,20 @@ GH/27.09.00 - create
 extern "C" {
 #endif
 
-#ifndef LEED_VER_H
-#define LEED_VER_H
+#ifndef LEED_VER_SYM_H
+#define LEED_VER_SYM_H
 
-#ifdef LEED_VERSION
+/* leed_def.h includes leed_ver.h with the names of cleed_nsym: replace them */
 #undef LEED_VERSION
-#endif
-
-#ifdef LEED_NAME
 #undef LEED_NAME
-#endif
+#undef PROG
+#undef PROG_COPYRIGHT
+#undef PROG_LICENSE
+#undef PROG_VERSION
+#undef PROG_AUTHOR
+#undef PROG_MAINTAINER
+#undef PROG_SHORTDESC
+#undef PROG_PLAT
 
 /* current symmetry version */
 #define LEED_VERSION "cleed_sym - version 1.1 (2014.07.04 - )"
@@ -30,7 +34,7 @@ extern "C" {
 /* additional program information */
 #define PROG "cleed_sym"
 #define PROG_COPYRIGHT "Copyright (C) 1994-2014 Georg Held\n" \
-"Copyright (C) 1999-2000 Wolfgang Brown" \
+"Copyright (C) 1999-2000 Wolfgang Brown\n" \
 "Copyright (C) 2014 Liam Deacon"
 #define PROG_LICENSE ""
 #define PROG_VERSION "2014.07.04 "
@@ -53,7 +57,7 @@ extern "C" {
 #endif
 
 
-#endif /* LEED_VER_H */
+#endif /* LEED_VER_SYM_H */
 
 #ifdef __cplusplus /* If this is a C++ compiler, use C linkage */
 }

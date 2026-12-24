@@ -106,6 +106,9 @@ struct search_str
 /* R factor */
  char rf_type[16];     /**< R factor type string (e.g., "rp" for Pendry) */
  real rf_range;        /**< Shift range for R factor (eV) */
+
+/* result */
+ real rgeo_min;        /**< Penalty of the best structure (sr_evalrf), see sr_ckgeo. Also a structure which was not calculated because of its penalty */
 };
 
 /** @} */ /* end of search_config group */
@@ -234,13 +237,13 @@ struct search_str
 */
 /*!
     \def RFAC_TYP
-    R factor type used for minimisation.
+    Default of the R factor type used for minimisation (rft in the input file).
     
     \def RFAC_SHIFT_STEP
     Step size in the search for minimum shift (eV).
     
     \def RFAC_SHIFT_RANGE
-    Half of the search range for minimum shift (eV).
+    Default for half of the search range for minimum shift (eV) (rfr in the input file).
     
     \def SR_EVAL_DEF
     Indicates that the above parameters have been defined.
