@@ -439,13 +439,32 @@ def test_adsorbate_near_the_highest_bulk_layer():
 
 @pytest.mark.parametrize("move", [0, 0.3])
 def test_layer_between_the_bulk_layers(move):
-    """Oxygen below the surface: everything above it belongs to the overlayer."""
+    """Oxygen 1 angstrom above a layer: this layer and everything above it belong to the overlayer."""
     slab = fcc111("Ni", (1, 1, 6), a=3.52, vacuum=10)
     slab += Atoms("O", positions=[slab.positions[3] + (0, 0, 1.0)])
     slab.positions[4:6, 2] += move
     overlayer, bulk = cleed.from_slab(slab)
-    assert [atom.name for atom in overlayer.atoms] == ["Ni", "Ni", "O"]
+    assert [atom.name for atom in overlayer.atoms] == ["Ni", "Ni", "O", "Ni"]
     assert [atom.name for atom in bulk.atoms] == ["Ni"]
+    assert_same_atoms(slab, overlayer, bulk)
+
+
+@pytest.mark.parametrize("height, count", [(1.45, 2), (1.55, 1)])
+def test_border_is_in_a_wide_gap(height, count):
+    """Layers which are nearer than 1.5 angstrom are in the same file, because CLEED treats them together."""
+    slab = fcc111("Ni", (1, 1, 6), a=3.52, vacuum=10)
+    add_adsorbate(slab, "O", height, "fcc")
+    overlayer, bulk = cleed.from_slab(slab)
+    assert len(overlayer.atoms) == count
+    assert_same_atoms(slab, overlayer, bulk)
+
+
+def test_border_without_a_wide_gap():
+    """All layers of Ni(110) have a distance of 1.24 angstrom. The border is above the bulk, not near the oxygen."""
+    slab = fcc110("Ni", (1, 1, 8), a=3.52, vacuum=10)
+    add_adsorbate(slab, "O", 0.9, "hollow")
+    overlayer, bulk = cleed.from_slab(slab)
+    assert [atom.name for atom in overlayer.atoms] == ["O", "Ni"]
     assert_same_atoms(slab, overlayer, bulk)
 
 
@@ -711,14 +730,16 @@ def test_long_cells_and_steps():
         cleed.from_slab(slab)
 
 
+@pytest.mark.parametrize("height", [1.2, 1.8])
 @pytest.mark.parametrize("size, atoms, matrix", [((2, 2), 1, [2, 0, 0, 2]), ((3, 1), 1, [3, 0, 1, 1])])
-def test_superstructure(size, atoms, matrix):
+def test_superstructure(size, atoms, matrix, height):
     slab = fcc111("Ni", (*size, 4), a=3.52, vacuum=10)
-    add_adsorbate(slab, "O", 1.2, "fcc")
+    add_adsorbate(slab, "O", height, "fcc")
     overlayer, bulk = cleed.from_slab(slab)
     assert numbers(bulk, "m1") + numbers(bulk, "m2") == matrix
     assert len(bulk.atoms) == atoms
-    assert len(overlayer.atoms) == 1
+    # with the highest layer of the crystal if the oxygen is close to it
+    assert len(overlayer.atoms) == (1 if height > 1.5 else 1 + size[0] * size[1])
 
 
 def test_root_three_structure():
