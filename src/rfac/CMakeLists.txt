@@ -106,15 +106,15 @@ ENDIF()
 
 IF (WIN32)
     INSTALL (TARGETS crfac rfac
+        COMPONENT runtime
         RUNTIME DESTINATION bin
         LIBRARY DESTINATION bin
-        COMPONENT runtime
     )
 ELSE (WIN32)
     INSTALL (TARGETS crfac rfac
+        COMPONENT runtime
         RUNTIME DESTINATION bin
         LIBRARY DESTINATION lib
-        COMPONENT runtime
     )
 ENDIF (WIN32)
 
