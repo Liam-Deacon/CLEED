@@ -677,7 +677,9 @@ its own value. The used parameter values are in :file:`mkiv.param`.
 Changes of the results: in former versions the area of the background was not the whole ring
 between the integration area and ``VERH`` times this area, but only four parts of it at the
 corners of a square. If the background is not even, the intensities and the signal to noise
-ratios are different now. Spots which are only some pixels away from the left or right edge of the
+ratios are different now. The tails of a spot also reach into the background area, more in the corners
+which were used than in the others. In a comparison with 13000 calculated spots the former intensities were
+2.5 % too low on average and up to 19 % too low for single spots. Spots which are only some pixels away from the left or right edge of the
 image also took pixels from the other edge.
 
 The integration area is now around the position which was found, not around the next whole pixel to the
