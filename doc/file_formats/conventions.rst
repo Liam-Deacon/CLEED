@@ -124,9 +124,18 @@ Lattice vectors
 ``a1`` and ``a2`` define the in-plane surface lattice vectors. ``a3`` is the
 out-of-plane vector, expected to point into the crystal (negative z) for bulk inputs. If it
 points outwards, its direction is reversed. The programs also exchange ``a1`` and ``a2`` or change
-their signs if needed, so that they are a right-handed system with an angle of 90 to 180 degrees
-(a right angle may be up to 0.05 degrees smaller, because of the rounded numbers). The indices of the
-beams in the result belong to these new vectors.
+their signs if needed, so that they are a right-handed system with an angle of 90 to 180 degrees.
+The indices of the beams in the result belong to these new vectors.
+
+A right angle may be up to 0.057 degrees (0.001 radian) smaller, because the numbers in the files are
+rounded.
+
+.. note::
+
+   Versions before January 2027 had no such tolerance. If ``a1`` and ``a2`` are perpendicular, but not along x
+   and y, the last digit decided about the names of the beams, and (h,k) could be the beam which is now
+   called (k,-h). Compare the list of the beams in a new :file:`*.res` file with your control file
+   (:file:`*.ctr`) if you use such vectors.
 
 Superstructure matrix
 =====================
