@@ -105,6 +105,12 @@ typedef struct sr_amoeba_ctx {
   real *trial2;
 } sr_amoeba_ctx;
 
+/* Are all evaluations used? Then an iteration ends at once; the simplex only contains calculated points. */
+static int sr_amoeba_exhausted(const sr_amoeba_ctx *ctx)
+{
+  return (*ctx->nfunk >= ctx->max_evals) ? 1 : 0;
+}
+
 static real sr_amoeba_eval(sr_amoeba_ctx *ctx, const real *x)
 {
   real v = ctx->funk(x);
@@ -133,6 +139,10 @@ static real sr_amoeba_reflect(sr_amoeba_ctx *ctx, int ihi)
 
 static void sr_amoeba_expand_or_reflect(sr_amoeba_ctx *ctx, int ihi, real fr)
 {
+  if (sr_amoeba_exhausted(ctx)) {
+    sr_amoeba_accept(ctx, ihi, ctx->trial, fr);
+    return;
+  }
   for (int j = 1; j <= ctx->ndim; j++) {
     ctx->trial2[j] = ctx->centroid[j] + ctx->gamma * (ctx->trial[j] - ctx->centroid[j]);
   }
@@ -149,6 +159,7 @@ static void sr_amoeba_shrink(sr_amoeba_ctx *ctx, int ilo)
 {
   for (int i = 1; i <= ctx->mpts; i++) {
     if (i == ilo) continue;
+    if (sr_amoeba_exhausted(ctx)) return;
     for (int j = 1; j <= ctx->ndim; j++) {
       ctx->p[i][j] = ctx->p[ilo][j] + ctx->sigma * (ctx->p[i][j] - ctx->p[ilo][j]);
       ctx->trial2[j] = ctx->p[i][j];
@@ -160,6 +171,10 @@ static void sr_amoeba_shrink(sr_amoeba_ctx *ctx, int ilo)
 static void sr_amoeba_contract_or_shrink(sr_amoeba_ctx *ctx, int ilo, int ihi, real fr)
 {
   int outside = (fr < ctx->y[ihi]);
+  if (sr_amoeba_exhausted(ctx)) {
+    if (outside) sr_amoeba_accept(ctx, ihi, ctx->trial, fr);
+    return;
+  }
   if (outside) {
     for (int j = 1; j <= ctx->ndim; j++) {
       ctx->trial2[j] = ctx->centroid[j] + ctx->rho * (ctx->trial[j] - ctx->centroid[j]);
@@ -186,7 +201,7 @@ static int sr_amoeba_step(sr_amoeba_ctx *ctx)
   sr_simplex_extremes(ctx->y, ctx->ndim, &ilo, &ihi, &inhi);
 
   if (sr_amoeba_converged(ctx, ilo, ihi)) return 1;
-  if (*ctx->nfunk >= ctx->max_evals) return SR_AMOEBA_MAX_EVALS;
+  if (sr_amoeba_exhausted(ctx)) return SR_AMOEBA_MAX_EVALS;
 
   sr_simplex_centroid_excluding((const real **)ctx->p, ctx->centroid, ctx->ndim, ihi);
   real fr = sr_amoeba_reflect(ctx, ihi);
