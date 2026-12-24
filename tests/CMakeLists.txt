@@ -396,6 +396,11 @@ add_test(
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_crfac.cmake
 )
 add_test(
+    NAME crfac.options
+    COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:crfac>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_crfac_options.cmake
+)
+add_test(
     NAME ftsmooth.data
     COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:ftsmooth>
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_ftsmooth.cmake

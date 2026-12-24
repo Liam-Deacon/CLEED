@@ -62,13 +62,13 @@ Options
      - Range of the energy shifts. The shift is added to the energies of the theory:
        E(experiment) = E(theory) + shift. One number means one shift only. With two
        numbers the step is 0.5. ``last`` must not be less than ``first`` and the
-       step must be greater than 0, otherwise there is an error. No blanks between
-       the numbers. The curves are also compared at energies with this distance, so
+       step must be greater than 0. Write commas between the numbers. Anything else is
+       an error. The curves are also compared at energies with this distance, so
        the R factor depends slightly on the step.
    * - ``-v``, ``--potential``
      - number in eV
      - 4.0
-     - Imaginary part :math:`V_i` of the optical potential, positive. It is used to
+     - Imaginary part :math:`V_i` of the optical potential. It must be greater than 0. It is used to
        smooth the curves, for :math:`R_p` and :math:`R_s`, and for the relative
        error. It is not read from the bulk file. See :ref:`crfac_vi`.
    * - ``-w``, ``--write``
@@ -82,16 +82,18 @@ Options
    * - ``-a``, ``--print``
      - ``average``, ``all``
      - ``average``
-     - Has no effect at present: only the average is printed. The R factors of the
-       single curves are in the files of ``-w``.
+     - ``all`` also prints the R factor of each group of curves, see :ref:`crfac_groups`.
+       Only the first two characters are used. The R factors of the
+       single curves are also in the files of ``-w``.
    * - ``-o``, ``--output``
      - file
      - standard output
-     - Has no effect at present: the output always goes to the standard output.
+     - File for the R factors. The standard output is then empty. An old file is
+       replaced. ``-`` and ``stdout`` mean the standard output.
    * - ``-h``, ``--help``
      - none
      -
-     - Print a help text and stop with exit status 1.
+     - Print a help text and stop.
    * - ``-V``, ``--version``
      - none
      -
@@ -100,6 +102,8 @@ Options
 The value is always a separate argument: ``-r rp``, not ``-rrp`` or
 ``--rfactor=rp``. An unknown option or a missing value is an error (exit
 status 1).
+
+Versions until December 2026 ignored ``-a`` and ``-o``, and ended with the exit status 1 after ``-h``.
 
 .. _crfac_vi:
 
@@ -133,6 +137,24 @@ If several curves are compared, the R factor is the mean value with the weights
 :math:`w_i \Delta E_i`. :math:`w_i` is ``wt=`` in the control file, and
 :math:`\Delta E_i` is the energy range which the two curves have in common. All curves
 have the same shift.
+
+.. _crfac_groups:
+
+R factors of groups
+^^^^^^^^^^^^^^^^^^^
+
+Curves with the same number ``id=`` in the control file are a group, for example all integer beams and all beams of
+the superstructure. With ``-a all`` there is one more line for each group::
+
+    0.248147 0.144857 -6.00 1525.00		#  Rp  RR  shift  range
+    0.145186 0.336861 -6.00 282.00		#  Rp of the group id=1
+    0.261789 0.278019 -6.00 414.00		#  Rp of the group id=2
+    ...
+
+The four numbers have the same meaning as in the first line, but only the curves of the group are used. The shift is
+always that of the first line. It is not the best shift of the group. If each curve has its own number, these are the
+R factors of the single curves. If no curve of a group can be compared for this shift, its line is missing and
+there is a warning.
 
 .. _crfac_types:
 
@@ -219,8 +241,7 @@ with :math:`\alpha = 4` and :math:`\beta = 0.15`.
 Environment
 -----------
 
-:envvar:`RF_HELP_FILE`: file for the help text instead of the built-in one. Do not
-set it at present, because ``crfac -h`` then prints nothing.
+:envvar:`RF_HELP_FILE`: file with a text for ``crfac -h`` instead of the built-in one.
 
 .. _crfac_examples:
 
@@ -241,6 +262,10 @@ Pendry's R factor with the default settings::
 Without optimisation of the shift::
 
     crfac -c Ni111_Cu.ctr -t nicu.res -s 0
+
+The R factor of each group of curves, in the file :file:`nicu.rf`::
+
+    crfac -c Ni111_Cu.ctr -t nicu.res -a all -o nicu.rf
 
 Write the curves of experiment and theory, to plot them::
 

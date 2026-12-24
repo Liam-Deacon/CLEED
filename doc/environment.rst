@@ -198,9 +198,8 @@ Other variables
 
 .. envvar:: RF_HELP_FILE
 
-   Path of a text file for ``crfac -h``. At present the file is read, but not
-   shown: the help is empty if the variable is the name of a file which can be read.
-   Do not set it.
+   Path of a text file which ``crfac -h`` prints instead of the built-in help. If the
+   file cannot be read or is empty, ``crfac`` prints the built-in help.
 
 .. envvar:: CLEED_HOME
 
