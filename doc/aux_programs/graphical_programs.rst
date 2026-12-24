@@ -79,8 +79,9 @@ format. ``tif`` needs the package with further image formats of Qt (``qt6-image-
 
 - A superstructure is incommensurate if its matrix has fractions. Then the spots of multiple scattering are added around
   each spot of the clean surface.
-- With a very large unit cell the spots of the superstructure are only drawn around the centre. Opening such a file takes
-  a few seconds.
+- The spots are drawn in a circle around the specular spot. With a large unit cell the circle of the superstructure is
+  smaller, because at most 10,000 spots of all domains are drawn.
+- With 0 domains only the spots of the clean surface are drawn.
 - *Export* and the slider with *Radius* and *eV* have no effect yet.
 
 Lattice: ``latt-gui``

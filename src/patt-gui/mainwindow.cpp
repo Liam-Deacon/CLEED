@@ -334,16 +334,19 @@ static QString readPattern(QTextStream &in, Lattice &lattice, QList<Domain> &dom
     for (int i = 0; i < 2; i++)
         if (!readNumbers(lines.value(i), x[i], y[i]))
             return "no lattice vectors";
-    if (fabs(x[0] * y[1] - x[1] * y[0]) < 1e-6)
-        return "the lattice vectors are parallel";
-    if (x[0] * x[0] + y[0] * y[0] + x[1] * x[1] + y[1] * y[1] > 1000 * fabs(x[0] * y[1] - x[1] * y[0]))
+    const qreal area = fabs(x[0] * y[1] - x[1] * y[0]);
+    const qreal squares = x[0] * x[0] + y[0] * y[0] + x[1] * x[1] + y[1] * y[1];
+    if (!qIsFinite(squares) || !(area > 1e-6 * squares))    // the unit of length is arbitrary
+        return "the lattice vectors are parallel, or not usable";
+    if (squares > 1000 * area)
         return "the unit cell is too narrow";
     QPointF a1(x[0], y[0]), a2(x[1], y[1]);
     lattice = Lattice(a1, a2);
 
-    const int number = lines.value(3).section(' ', 0, 0).toInt();
-    if (number < 1)
+    const QRegularExpressionMatch count = QRegularExpression("^\\+?[0-9]{1,6}").match(lines.value(3));
+    if (!count.hasMatch())
         return "no number of domains";
+    const int number = count.captured().toInt();    // 0: only the substrate
 
     const QRegularExpression rotation("^R ?([-+]?[0-9.]+(?:[eE][-+]?[0-9]+)?)"), mirror("^S ?([xy])");
     SuperLattice superLattice;
@@ -364,8 +367,12 @@ static QString readPattern(QTextStream &in, Lattice &lattice, QList<Domain> &dom
             operation = "S" + mirror.match(line).captured(1);
         else if (readNumbers(line, matrix.m[0][0], matrix.m[0][1])
                  && readNumbers(lines.value(next++), matrix.m[1][0], matrix.m[1][1])
-                 && fabs(matrix.m[0][0] * matrix.m[1][1] - matrix.m[0][1] * matrix.m[1][0]) > 1e-6)
+                 && fabs(matrix.determinant()) > 1e-6)
+        {
+            if (!(fabs(matrix.determinant()) <= 1e6))
+                return "the unit cell of the superstructure is too large";
             superLattice = SuperLattice(lattice, matrix);
+        }
         else
             return QString("no valid domain number %1 of %2").arg(domains.count() + 1).arg(number);
         if (domains.isEmpty() && !operation.isEmpty())
@@ -393,7 +400,7 @@ void MainWindow::loadFile(const QString &fileName)
     QPointF a1(1, 0), a2(0, 1);
     Lattice lattice(a1, a2);
     QList<Domain> domains;
-    const QString error = readPattern(in, lattice, domains);
+    const QString error = file.size() > 1000000 ? QString("the file is too large") : readPattern(in, lattice, domains);
     if (!error.isEmpty())
     {
         QMessageBox::warning(this, tr("Open File"),
@@ -403,7 +410,8 @@ void MainWindow::loadFile(const QString &fileName)
     }
 
     QList<SuperLattice> superLattices;
-    superLattices.append(domains.first().getSuperLattice());
+    if (!domains.isEmpty())
+        superLattices.append(domains.first().getSuperLattice());
     LatticeStructure model(lattice, superLattices, domains);
     latticeStructures.prepend(model);
     while (latticeStructures.count() > 3)
@@ -631,6 +639,46 @@ void MainWindow::drawPattern()
 }
 
 
+/* a spot of the lattice with the vectors b1 and b2, at n1*b1 + n2*b2 */
+struct Spot {
+    int n1, n2;
+    QPointF position;
+};
+
+/* area of the unit cell */
+static qreal area(const QPointF &b1, const QPointF &b2)
+{
+    return fabs(b1.x() * b2.y() - b1.y() * b2.x());
+}
+
+/* radius of the circle with this number of spots, but not more than radius */
+static qreal circleOf(qreal spots, qreal cell, qreal radius)
+{
+    return qMin(radius, sqrt(spots * cell / M_PI));
+}
+
+static QVector<Spot> spotsInCircle(const QPointF &b1, const QPointF &b2, qreal radius)
+{
+    /* the lines n1 = constant have the distance area / |b2| from each other */
+    QVector<Spot> spots;
+    const qreal square = QPointF::dotProduct(b2, b2);
+    const int most = (int)(radius * sqrt(square) / area(b1, b2) + 1e-6);
+    radius *= 1 + 1e-9;
+    for (int n1 = -most; n1 <= most; n1++)
+    {
+        /* | n1*b1 + n2*b2 | <= radius */
+        const qreal middle = -n1 * QPointF::dotProduct(b1, b2) / square;
+        const qreal distance = n1 * area(b1, b2) / sqrt(square);
+        const qreal half = sqrt(qMax(0., radius * radius - distance * distance) / square);
+        for (int n2 = qCeil(middle - half); n2 <= middle + half; n2++)
+        {
+            const Spot spot = {n1, n2, n1 * b1 + n2 * b2};
+            spots.append(spot);
+        }
+    }
+    return spots;
+}
+
 void MainWindow::calculatePattern(LatticeStructure &structure)
 {
     QApplication::setOverrideCursor(Qt::WaitCursor);
@@ -669,6 +717,8 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
     radius *= qMax(magnitude[0], magnitude[1]);
 
     radius = MAX_RADIUS/radius; //scale to radius
+    if (a[0].x()*a[1].y() < a[0].y()*a[1].x())
+        radius = -radius;       //a left-handed cell: a1* points to the side of a1
 
 
     /* calculate GS vectors */
@@ -678,22 +728,15 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
     a2.setX(-radius*a[0].y());
     a2.setY( radius*a[0].x());
 
-    /* define max. values */
-    int imax_1 = this->imax * (int)(MAX_RADIUS / c.magnitude(a1.x(), a1.y()));
-    int imax_2 = this->imax * (int)(MAX_RADIUS / c.magnitude(a2.x(), a2.y()));
+    /* All spots in a circle are drawn, whatever vectors describe the lattice. With large unit cells
+       the circle is smaller: millions of spots would need minutes and gigabytes. */
+    const qreal cellGS = area(a1, a2);
+    const qreal circle = imax * MAX_RADIUS;
 
-
-    /* get GS spot coordinates */
-    QPointF gsSpot;
-    for (int i1 = -imax_1; i1 < imax_1; i1 ++)
+    foreach (const Spot &spot, spotsInCircle(a1, a2, circleOf(MAX_SPOTS, cellGS, circle)))
     {
-        for (int i2 = -imax_2; i2 < imax_2; i2 ++)
-        {
-            gsSpot.setX(i1 * a1.x() + i2 * a2.x());
-            gsSpot.setY(i1 * a1.y() + i2 * a2.y());
-            listGS.append(gsSpot);
-            indicesGS.append(QString::number(i1) + "," + QString::number(i2));
-        }
+        listGS.append(spot.position);
+        indicesGS.append(QString::number(spot.n1) + "," + QString::number(spot.n2));
     }
 
 
@@ -709,15 +752,11 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
     indicesSS.resize(domainList.count());
 
 
-    /* With large unit cells draw the superstructure in a smaller part of the pattern.
-       Millions of spots would need minutes and gigabytes. */
-    qreal nSpots = 0;
+    /* the same circle for all domains */
+    qreal density = 0;
     foreach(Domain domain, domainList)
-    {
-        const Matrix2x2 matrix = domain.getSuperLattice().getSuperMatrix();
-        nSpots += 4. * imax * imax * fabs(matrix.m[0][0] * matrix.m[1][1] - matrix.m[0][1] * matrix.m[1][0]);
-    }
-    const qreal range = imax * qMin(1., sqrt(MAX_SPOTS / nSpots));
+        density += fabs(domain.getSuperLattice().getSuperMatrix().determinant()) / cellGS;
+    const qreal circleSS = circleOf(MAX_SPOTS, 1 / density, circle);
 
     qreal M11 = 1, M12 = 0, M21 = 0, M22 = 1;   /* SS matrix, also of the domain before */
 
@@ -816,12 +855,17 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
                        ( fabs(m21) - (int)(fabs(m21)+0.1) > 0.05) ||
                        ( fabs(m22) - (int)(fabs(m22)+0.1) > 0.05) );
 
-        qDebug() << "Commensurate: " << comm;
-
         /* det of matrix */
         det  = m11*m22 - m12*m21;
         qreal aux1 = 1/det;
         det = fabs(det);
+
+        /* the matrix in whole numbers. The determinant is negative for a mirrored domain. */
+        const qint64 M_int[2][2] = {{qRound64(m11), qRound64(m12)}, {qRound64(m21), qRound64(m22)}};
+        const qint64 det_int = M_int[0][0] * M_int[1][1] - M_int[0][1] * M_int[1][0];
+        if (det_int == 0)
+            comm = false;
+        qDebug() << "Commensurate: " << comm;
 
         QPointF b[2];
         b[0].setX(aux1 *(m22*a1.x() - m21*a2.x()));
@@ -840,79 +884,28 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
               m21,  m22,             -aux1*m12, aux1*m11);
         printf("\t      (%6.2f)\t      (%6.2f)\n", b[0].y()/radius, b[1].y()/radius);
 
-        /* SS spots */
-        /* define max. values */
-        int smax_1 = qMax(1, (int)(range * MAX_RADIUS / c.magnitude(b[0].x(), b[0].y())));
-        int smax_2 = qMax(1, (int)(range * MAX_RADIUS / c.magnitude(b[1].x(), b[1].y())));
+        /* SS spots and their indices */
+        foreach (const Spot &spot, spotsInCircle(b[0], b[1], circleSS))
+        {
+            listSS[i_dom].append(spot.position);
 
-        /* write SS spot positions  to output */
-        QPointF ssSpot;
-        for (int s1 = -smax_1; s1 < smax_1; s1 ++)
-            for (int s2 = -smax_2; s2 < smax_2; s2 ++)
+            QString index;      /* empty if the substrate has a spot here */
+            if (comm)
             {
-                ssSpot.setX(s1 * b[0].x() + s2 * b[1].x());
-                ssSpot.setY(s1 * b[0].y() + s2 * b[1].y());
-
-                listSS[i_dom].append(ssSpot);
-
-                qreal ind_1 = (s1*m22 - s2*m12);
-                qreal ind_2 = (s2*m11 - s1*m21);
-
-                /* check if integral order spot */
-                if ((fabs(ind_1*aux1) - (int)(fabs(ind_1*aux1)+0.1) > 0.05) ||
-                    (fabs(ind_2*aux1) - (int)(fabs(ind_2*aux1)+0.1) > 0.05))
-                {
-
-                    if (!comm)
-                    /* incommensurate */
-                        indicesSS[i_dom].append(QString::number(ind_1*aux1,'f', 2) +
-                                                "," + QString::number(ind_2*aux1,'f', 2));
-                    else
-                    {
-                    /* commensurate (fractions) */
-
-                        QString text;
-                        int ind_1_int = qRound(ind_1);
-                        int ind_2_int = qRound(ind_2);
-
-                        int det_int = qRound(det);
-                        Calculations calc;
-                        switch (calc.isFraction(&ind_1_int, &det_int))
-                        {
-                            case(-1):
-                                text.append("0, ");
-                                break;
-                            case(0):
-                                text = QString("%1, ").arg(QString::number(ind_1_int));
-                                break;
-                            case(1):
-                                text = QString("%1/%2, ").arg(ind_1_int).arg(det_int);
-                                break;
-                        }
-
-                        det_int = qRound(det);
-                        switch (calc.isFraction(&ind_2_int, &det_int))
-                        {
-                            case(-1):
-                                text.append("0");
-                                break;
-                            case(0):
-                                text.append(QString::number(ind_2_int));
-                                break;
-                            case(1):
-                            text.append(QString("%1/%2").arg(ind_2_int).arg(det_int));
-                                break;
-                        }
-
-                        indicesSS[i_dom].append(text);
-
-                    }
-                }
-                else
-                {
-                    indicesSS[i_dom].append("");
-                }
+                const qint64 ind_1 = spot.n1*M_int[1][1] - spot.n2*M_int[0][1];
+                const qint64 ind_2 = spot.n2*M_int[0][0] - spot.n1*M_int[1][0];
+                if (ind_1 % det_int != 0 || ind_2 % det_int != 0)
+                    index = Calculations::fraction(ind_1, det_int) + ", " + Calculations::fraction(ind_2, det_int);
             }
+            else
+            {
+                const qreal ind_1 = (spot.n1*m22 - spot.n2*m12)*aux1;
+                const qreal ind_2 = (spot.n2*m11 - spot.n1*m21)*aux1;
+                if (fabs(ind_1 - qRound(ind_1)) >= 0.005 || fabs(ind_2 - qRound(ind_2)) >= 0.005)
+                    index = QString::number(ind_1, 'f', 2) + "," + QString::number(ind_2, 'f', 2);
+            }
+            indicesSS[i_dom].append(index);
+        }
 
     /*
      If the Mii are not integer, the superstructure is incommensurate.
@@ -928,44 +921,16 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
 
         /* Sums of a spot of the substrate and one of the superstructure. Without a limit for the
            second there would be millions, and they would fill the whole picture. */
-        const qreal spots = 4. * imax_1 * imax_2 * M_PI * MAX_RADIUS * MAX_RADIUS * det
-                            / fabs(a1.x() * a2.y() - a1.y() * a2.x()) * domainList.count();
-        const qreal limit = MAX_RADIUS * qMin(1., sqrt(MAX_SPOTS / spots));
-        QPointF ssSpot;
-        for (int i1 = -imax_1; i1 < imax_1; i1 ++)
-            for (int i2 = -imax_2; i2 < imax_2; i2 ++)
-            {
-                if( (i1 != 0) || (i2 != 0) )
+        const qreal most = MAX_SPOTS / domainList.count() / listGS.count();
+        foreach (const Spot &spot, spotsInCircle(b[0], b[1], circleOf(most, cellGS / det, MAX_RADIUS)))
+            foreach (const QPointF &gsSpot, listGS)
+                if (!gsSpot.isNull() && !spot.position.isNull())
                 {
-                    gsSpot.setX(i1 * a1.x() + i2 * a2.x());
-                    gsSpot.setY(i1 * a1.y() + i2 * a2.y());
-                    for (int s1 = -smax_1; s1 < smax_1; s1 ++)
-                        for (int s2 = -smax_2; s2 < smax_2; s2 ++)
-                            {
-                                ssSpot.setX(s1 * b[0].x() + s2 * b[1].x());
-                                ssSpot.setY(s1 * b[0].y() + s2 * b[1].y());
-                                if(((s1 != 0) || (s2 != 0)) && c.magnitude(ssSpot.x(), ssSpot.y()) <= limit)
-                                {
-                                    ssSpot += gsSpot;
-                                    listSS[i_dom].append(ssSpot);
-                                    indicesSS[i_dom].append("");
-                                }
-                            } /* for s1/2 */
-                }   /* if != 0  */
-            }    /* for i1/2 */
+                    listSS[i_dom].append(gsSpot + spot.position);
+                    indicesSS[i_dom].append("");
+                }
         }     /* if fabs .. */
     } /* for i_dom */
-
-
-    qreal mag, imax;
-    if (magnitude[0] > magnitude[1])
-    {
-        mag = magnitude[0];
-        imax = imax_1;
-    } else {
-        mag = magnitude[1];
-        imax = imax_2;
-    }
 
 
     QGraphicsScene *scene = new QGraphicsScene();

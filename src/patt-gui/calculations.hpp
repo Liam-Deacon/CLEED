@@ -3,12 +3,13 @@
 
 #include <QVector>
 #include <QPointF>
+#include <QString>
 
 class Calculations
 {
 public:
     Calculations();
-    int isFraction(int *zahler, int *nenner);
+    static QString fraction(qint64 n, qint64 d);
     void reduce2x2Matrix(QVector<QVector<qreal> > m);
     qreal magnitude(qreal x, qreal y);
 };

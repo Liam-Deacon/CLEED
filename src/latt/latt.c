@@ -675,7 +675,7 @@ int main(int argc, char *argv[])
   
   /* a full disk is noticed here at the latest */
   i_atom = ferror(inf_stream) || ferror(out_stream);
-  if (fclose(inf_stream) != 0) i_atom = 1;
+  if (inf_stream != stderr && fclose(inf_stream) != 0) i_atom = 1;
   if (fclose(out_stream) != 0) i_atom = 1;
   fclose(ctr_stream);
   if (i_atom != 0)
