@@ -4,8 +4,8 @@
 All settings at a glance
 ************************
 
-This page says where each setting of CLEED is made. The settings are of three
-kinds:
+This page says where each setting of CLEED is made. If you are new to CLEED, read
+:ref:`start_here` first. The settings are of three kinds:
 
 - **Options** on the command line. They choose files, the R factor, the search
   method and its limits.
@@ -53,8 +53,8 @@ Where do I set ...?
      - :ref:`phase_shift_file`
    * - 5
      - Angle of incidence
-     - ``it:`` (polar) and ``ip:`` (azimuth) in the bulk file, in degrees. Use
-       ``cleed --nsym`` if ``it`` is not 0.
+     - ``it:`` (polar) and ``ip:`` (azimuth) in the bulk file, in degrees.
+       ``cleed_sym`` only calculates ``it: 0``.
      - :ref:`bul_energies`
    * - 6
      - Several angles of incidence in one fit
@@ -164,6 +164,57 @@ All tables
    * - ``set_env.py``
      - :ref:`set_env_options`
      - :file:`cleed.ini`
+
+Settings of the build
+=====================
+
+These options belong to the command ``cmake -S . -B build``, for example ``-DWITH_BLAS=ON``.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 14 56
+
+   * - Option
+     - Default
+     - Meaning
+   * - ``CMAKE_BUILD_TYPE``
+     - ``Release``
+     - ``Debug`` and ``RelWithDebInfo`` keep the symbols for a debugger. With them, some programs print more. Visual Studio and Xcode choose the type with ``--config`` instead.
+   * - ``USE_OPENMP``
+     - ``ON``
+     - Compile with the flags for OpenMP. The threads of :envvar:`CLEED_THREADS` do not need it.
+   * - ``WITH_BLAS``
+     - ``OFF``
+     - Use a BLAS library (for example Accelerate or OpenBLAS) for the products of large matrices. ``BLA_VENDOR`` or ``BLAS_LIBRARIES`` choose the library.
+   * - ``WITH_GSL``
+     - ``OFF``
+     - Use the GNU Scientific Library in ``csearch``. This is not complete and does not compile.
+   * - ``BUILD_TESTING``
+     - ``ON``
+     - Build the tests for ``ctest``.
+   * - ``INSTALL_DOC``
+     - ``ON``
+     - Build and install this documentation.
+   * - ``WITH_PHASESHIFTS``
+     - ``ON``
+     - Download and install the Python package :ref:`phaseshifts <phsh>`.
+   * - ``WITH_QT``
+     - ``OFF``
+     - Build the graphical programs. Needs Qt.
+   * - ``BUILD_PATT``
+     - ``OFF``
+     - Build :ref:`patt`. It does not compile at present.
+   * - ``BUILD_SET_ENV``
+     - ``OFF``
+     - Build the old program ``set_env``.
+   * - ``PACK_SOURCE``
+     - ``OFF``
+     - Put the source code into the package of ``cpack``.
+   * - ``BUILD_SHARED_LIBS``
+     - ``ON``
+     - Has no effect: shared and static libraries are always built.
+
+Write ``ON`` or ``OFF`` in capital letters. The commands for an installation are in :ref:`Installation`.
 
 .. _settings_no_effect:
 
