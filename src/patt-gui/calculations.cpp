@@ -6,38 +6,20 @@ Calculations::Calculations()
 }
 
 
-int Calculations::isFraction(int *zahler, int *nenner)
-    /*
-     make nicer fractions
-     return values:
-    -1: zero
-     0: integer number;
-     1: fraction;
-    */
+/* n/d as short as possible, for example 2/-4 = "-1/2" and 6/3 = "2" */
+QString Calculations::fraction(qint64 n, qint64 d)
 {
-    int i, ggt, number;
-
-    if (*zahler == 0)
-        return (-1);
-
-    if (*nenner < 0)
-        number = - *nenner/2;
-    else
-        number =   *nenner/2;
-
-    for (ggt = 1, i = 2; i <= number; i++)
-        if( (*zahler % i == 0 ) && (*nenner % i == 0) ) ggt = i;
-
-    *zahler /= ggt;
-    *nenner /= ggt;
-
-    if (*zahler % *nenner == 0)
+    qint64 divisor = qAbs(d), rest = qAbs(n) % divisor;
+    while (rest != 0)
     {
-        *zahler /= *nenner;
-        return(0);
+        const qint64 next = divisor % rest;
+        divisor = rest;
+        rest = next;
     }
-    else
-        return(1);
+    if (d < 0)
+        divisor = -divisor;
+    const QString text = QString::number(n / divisor);
+    return d == divisor ? text : text + "/" + QString::number(d / divisor);
 }
 
 
