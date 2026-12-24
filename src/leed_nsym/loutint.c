@@ -48,7 +48,7 @@ int leed_output_int(mat Amp, leed_beam_t *beams_now, leed_beam_t *beams_all,
 *************************************************************************/
 {
 
-int i_beams_now, i_beams_all, i_out;
+int i_beams_now = 0, i_beams_all, i_out;
 
 mat Int;
 real k_r;

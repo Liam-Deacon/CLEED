@@ -43,8 +43,8 @@ int matshowpar(mat M)
  fprintf(STDOUT,"\t(int) num_type = 0x%4x\n", M->num_type);
  fprintf(STDOUT,"\t(int) rows     =   %4d\n", M->rows);
  fprintf(STDOUT,"\t(int) cols     =   %4d\n", M->cols);
- fprintf(STDOUT,"\t(real *) rel   = 0x%x\n",  (unsigned int)M->rel);
- fprintf(STDOUT,"\t(real *) iel   = 0x%x\n",  (unsigned int)M->iel);
+ fprintf(STDOUT,"\t(real *) rel   = %p\n",  (void *)M->rel);
+ fprintf(STDOUT,"\t(real *) iel   = %p\n",  (void *)M->iel);
 
  return(1);
 }  /* end of function matshowpar */
