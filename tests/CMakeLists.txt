@@ -821,6 +821,7 @@ foreach(program cleed_sym cleed_nsym)
         NAME leed.keywords_${program}
         COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:${program}> -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
             -DMODELS=${PROJECT_SOURCE_DIR}/examples/models
+            -DPIPES=$<AND:$<BOOL:${UNIX}>,$<NOT:$<BOOL:${EMSCRIPTEN}>>>
             -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_keywords.cmake
     )
 endforeach()

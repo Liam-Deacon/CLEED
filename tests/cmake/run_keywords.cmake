@@ -1,5 +1,6 @@
 # Keywords with capital letters, behind tabs, and wrong ones.
-# Variables: PROGRAM (cleed_nsym or cleed_sym), PHASE (folder with the phase shifts), MODELS (example files)
+# Variables: PROGRAM (cleed_nsym or cleed_sym), PHASE (folder with the phase shifts), MODELS (example files),
+# PIPES (true if the program can read a pipe, which is not the case with Node)
 get_filename_component(name "${PROGRAM}" NAME_WE)
 set(dir "${CMAKE_CURRENT_BINARY_DIR}/keywords_${name}")
 file(REMOVE_RECURSE "${dir}")
@@ -75,7 +76,7 @@ endforeach()
 
 # check_warnings(<file> <kind of warning> <line> ...): exactly these warnings, once for each line
 function(check_warnings file kind)
-    set(expected_messages)
+    set(expected_messages "")
     foreach(line ${ARGN})
         if(kind STREQUAL "unknown")
             list(APPEND expected_messages "unknown keyword in the file \"${file}\", the line is not used: ${line}")
@@ -93,17 +94,14 @@ function(check_warnings file kind)
 endfunction()
 
 # Lines without a known keyword and a colon never change the result. "vrx:" divided the potential once more by the factor of its unit.
-foreach(line "EX: 80" "E" "vrx: -8" "vr@-3" "it@5" "ef 90" "l: 9" "Reference: 2" "po@ Cu_BVH 0 0 6." "co: Cu_BVH 0 0 6."
-             "ppoo: Cu_BVH 0 0 6." "70 80")
-    string(REPLACE "@" ";" text "${line}")             # a semicolon would split the list of lines
-    run("${bul}${text}" "${inp}")
-    string(REPLACE ";" "@" err "${err}")
+foreach(line "EX: 80" "E" "vrx: -8" "l: 9" "Reference: 2" "ppoo: Cu_BVH 0 0 6." "eix: 60" "eiii: 60" "eiiiiiiiiii: 60"
+             ": 3" "70 80" "rm Ni_BVH 1.1" "poo: Cu_BVH 0 0 6." "pbb: Cu_BVH 0 0 6.")
+    run("${bul}${line}" "${inp}")
     check_warnings("t.bul" "unknown" "${line}")
     if(NOT curves STREQUAL expected)
         message(FATAL_ERROR "${line} changes the result:\n${curves}\ninstead of\n${expected}")
     endif()
-    run("${bul}" "${inp}${text}\n")
-    string(REPLACE ";" "@" err "${err}")
+    run("${bul}" "${inp}${line}\n")
     check_warnings("t.inp" "unknown" "${line}")
 endforeach()
 
@@ -139,14 +137,29 @@ if(NOT code EQUAL 0 OR NOT curves STREQUAL expected)
     message(FATAL_ERROR "one file: ${code}\n${curves}\n${err}")
 endif()
 
-# a keyword at the end of the file, without a line end: "ei: 70" was in the memory behind it
-foreach(end "EI" "EI:" "EI\n" "po" "pb:")
-    file(WRITE "${dir}/t.bul" "${bul}${end}")
+# expect_stop(<message> <text of the bulk file> <text of the overlayer file>)
+function(expect_stop message bul_text inp_text)
+    file(WRITE "${dir}/t.bul" "${bul_text}")
+    file(WRITE "${dir}/t.inp" "${inp_text}")
+    file(REMOVE "${dir}/t.res")
     execute_process(COMMAND "${PROGRAM}" -b t.bul -i t.inp -o t.res WORKING_DIRECTORY "${dir}"
         RESULT_VARIABLE code OUTPUT_QUIET ERROR_VARIABLE err)
-    if(code EQUAL 0 OR NOT err MATCHES "a number is missing or not complete[^\n]*: ${end}")
-        message(FATAL_ERROR "${end} at the end of the file: ${code} ${err}")
+    file(STRINGS "${dir}/t.res" result REGEX "^ *[0-9]")
+    if(NOT code EQUAL 1 OR NOT err MATCHES "\\*\\*\\* error[^\n]*${message}" OR NOT result STREQUAL "")
+        message(FATAL_ERROR "expected \"${message}\" (${code}): ${err}\nfor\n${bul_text}\n${inp_text}")
     endif()
+endfunction()
+
+# a keyword at the end of the file, without a line end: "ei: 70" was in the memory behind it
+expect_stop("a number is missing or not complete[^\n]*: EI:" "${bul}EI:" "${inp}")
+expect_stop("a number is missing or not complete[^\n]*: pb:" "${bul}pb:" "${inp}")
+
+# the programs used lines without a colon, or with another character instead of it
+foreach(line "EI" "EI\n" "po" "ef 78" "ef\t78" "vr= -8" "vr\;-3" "ep 1.e-3" "ei : 70" "sr 1 0 0" "po O_atm 0 0 1.6"
+             "po :O_atm 0 0 1.6" "pb\; Ni_BVH 0 0 0")
+    string(REGEX REPLACE "^(..).*" "\\1" key "${line}")
+    expect_stop("the colon behind the keyword .${key}. is missing: ${key}" "${bul}\t${line}" "${inp}")
+    expect_stop("the colon behind the keyword .${key}. is missing: ${key}" "${bul}" "${inp}${line}\n")
 endforeach()
 
 # lines with more than 255 characters: comments are cut, others are an error
@@ -156,11 +169,107 @@ if(NOT curves STREQUAL expected OR err MATCHES "check_input_files")
     message(FATAL_ERROR "long comments: ${curves}\n${err}")
 endif()
 string(REPEAT " " 250 blanks)
-file(WRITE "${dir}/t.bul" "${bul}lm:${blanks}5  6\n")
-execute_process(COMMAND "${PROGRAM}" -b t.bul -i t.inp -o t.res WORKING_DIRECTORY "${dir}"
+expect_stop("a line has more than 255 characters: lm:" "${bul}lm:${blanks}5  6\n" "${inp}")
+expect_stop("a line has more than 255 characters: lm:" "${bul}" "${inp}lm:${blanks}${blanks}${blanks}${blanks}${blanks}5\n")
+expect_stop("a line has more than 255 characters: po:" "${bul}" "${inp}po:${blanks}  O_atm 0 0 1.6\n")
+
+# lines which fill the buffer of 256 characters, with their line end or without it: the next line must not be lost
+string(REPLACE "lm: 5\n" "" without "${bul}")
+foreach(length 253 254 255 256 257)
+    foreach(end "\n" "\r\n")
+        math(EXPR n "${length} - 5")
+        string(REPEAT " " ${n} blanks)
+        math(EXPR n "${length} - 2")
+        string(REPEAT "x" ${n} comment)
+        set(cases "# ${comment}" "C ${comment}" " c${comment}")
+        if(length LESS 256)
+            list(APPEND cases "lm:${blanks} 5" "ve:${blanks} 9")
+        endif()
+        foreach(line IN LISTS cases)
+            if(line MATCHES "^lm")
+                run("${without}${line}${end}" "${inp}")
+            else()
+                run("${without}${line}${end}lm: 5${end}ve: 0.3${end}" "${inp}")
+            endif()
+            check_warnings("t.bul" "unknown")
+            if(NOT curves STREQUAL expected)
+                message(FATAL_ERROR "${length} characters: ${line}\n${curves}\ninstead of\n${expected}")
+            endif()
+        endforeach()
+    endforeach()
+endforeach()
+# only blanks behind the last character of the buffer, also a line of blanks
+string(REPEAT " " 700 blanks)
+foreach(end "" "\n" "\r\n")
+    run("${blanks}${blanks}\n${without}lm: 5${blanks}\t${end}" "${inp}po: Ni_BVH 0 1.4370 4.0646 dr1 0.05${blanks}${end}")
+    set(long "${curves}")
+    run("${bul}" "${inp}po: Ni_BVH 0 1.4370 4.0646 dr1 0.05")
+    if(NOT curves STREQUAL long OR curves STREQUAL expected OR err MATCHES "check_input_files")
+        message(FATAL_ERROR "blanks at the end: ${long}\ninstead of\n${curves}\n${err}")
+    endif()
+endforeach()
+# "spp:" is only for csearch, which reads longer lines
+string(REPEAT " 1.25" 90 numbers)
+run("${bul}" "${inp}spn: 90\n SPP: 0 z${numbers}\n")
+if(NOT curves STREQUAL expected OR err MATCHES "check_input_files")
+    message(FATAL_ERROR "spp: ${curves}\n${err}")
+endif()
+
+# one file with two names has everything
+file(WRITE "${dir}/one.inp" "${bul}${inp}lx: 5\n")
+execute_process(COMMAND "${PROGRAM}" -b one.inp -i ./one.inp -o t.res WORKING_DIRECTORY "${dir}"
     RESULT_VARIABLE code OUTPUT_QUIET ERROR_VARIABLE err)
-if(code EQUAL 0 OR NOT err MATCHES "a line has more than 255 characters: lm:")
-    message(FATAL_ERROR "long line: ${code} ${err}")
+file(STRINGS "${dir}/t.res" curves REGEX "^ *[0-9]")
+check_warnings("one.inp" "unknown" "lx: 5")
+if(NOT code EQUAL 0 OR NOT curves STREQUAL expected)
+    message(FATAL_ERROR "one file with two names: ${code}\n${curves}\n${err}")
+endif()
+
+# a named pipe: it can only be read once, too
+find_program(SH sh)
+find_program(MKFIFO mkfifo)
+if(PIPES AND SH AND MKFIFO)
+    file(WRITE "${dir}/t.bul" "${bul}")
+    file(WRITE "${dir}/t.inp" "${inp}xx: 3\n")
+    file(REMOVE "${dir}/t.res")
+    execute_process(COMMAND "${MKFIFO}" pipe.inp WORKING_DIRECTORY "${dir}" COMMAND_ERROR_IS_FATAL ANY)
+    execute_process(COMMAND "${SH}" -c "cat t.inp > pipe.inp & exec \"$0\" -b t.bul -i pipe.inp -o t.res" "${PROGRAM}"
+        WORKING_DIRECTORY "${dir}" RESULT_VARIABLE code OUTPUT_QUIET ERROR_VARIABLE err TIMEOUT 60)
+    file(REMOVE "${dir}/pipe.inp")
+    if(NOT code EQUAL 0)
+        message(FATAL_ERROR "named pipe: ${code} ${err}")
+    endif()
+    file(STRINGS "${dir}/t.res" curves REGEX "^ *[0-9]")
+    check_warnings("pipe.inp" "unknown" "xx: 3")
+    if(NOT curves STREQUAL expected)
+        message(FATAL_ERROR "named pipe:\n${curves}\ninstead of\n${expected}")
+    endif()
+endif()
+
+# no overlayer atoms
+expect_stop("no overlayer atoms" "${bul}" "")
+
+# The overlayer file can be a pipe or the standard input, which can only be read once.
+if(PIPES AND EXISTS "/dev/stdin")
+    file(WRITE "${dir}/t.bul" "${bul}")
+    file(WRITE "${dir}/t.inp" "${inp}xx: 3\n")
+    foreach(input file pipe)
+        if(input STREQUAL "file")
+            set(command COMMAND "${PROGRAM}" -b t.bul -i /dev/stdin -o t.res INPUT_FILE t.inp)
+        else()
+            set(command COMMAND "${CMAKE_COMMAND}" -E cat t.inp COMMAND "${PROGRAM}" -b t.bul -i /dev/stdin -o t.res)
+        endif()
+        file(REMOVE "${dir}/t.res")
+        execute_process(${command} WORKING_DIRECTORY "${dir}" RESULT_VARIABLE code OUTPUT_QUIET ERROR_VARIABLE err)
+        if(NOT code EQUAL 0)
+            message(FATAL_ERROR "standard input (${input}): ${code} ${err}")
+        endif()
+        file(STRINGS "${dir}/t.res" curves REGEX "^ *[0-9]")
+        check_warnings("/dev/stdin" "unknown" "xx: 3")
+        if(NOT curves STREQUAL expected)
+            message(FATAL_ERROR "standard input (${input}):\n${curves}\ninstead of\n${expected}")
+        endif()
+    endforeach()
 endif()
 
 # the example files have only known keywords

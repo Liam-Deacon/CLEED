@@ -177,7 +177,7 @@ char linebuffer[STRSZ];         /* input buffer */
 
 
  
- while ( next_input_line(linebuffer, STRSZ, inp_stream) != NULL) 
+ while ( next_input_line(linebuffer, STRSZ, inp_stream, in_file) != NULL) 
  {
 #ifdef CONTROL_X
    fprintf(STDCTR,"%s", linebuffer);

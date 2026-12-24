@@ -316,7 +316,7 @@ struct type_str *types;      /* this vector of structure type_str is
 ********************************************************************/
 
  sprintf(buf,"%s.bul", sr_project);
- check_input_files(buf, inp_file);
+ check_input_files(buf, inp_file, BUFSZ);
  #ifdef CONTROL_X
    fprintf(STDERR,"(sr_rdinp): open file \"%s\" \n", buf);
  #endif

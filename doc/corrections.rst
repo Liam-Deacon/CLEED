@@ -425,8 +425,12 @@ Lines which the programs did not use
    * - Corrected
      - 24 December 2026, pull request `#113`_
 
-A keyword of two letters in the last line, without a number and without a line end, took the number of the line before.
-Since `#113`_ this is an error.
+Two inputs are an error since `#113`_:
+
+- A keyword of two letters in the last line, without a number and without a line end. It took the number of the line
+  before.
+- A keyword without a colon behind it, for example ``ef 78``. The LEED programs used such a line, but ``csearch``
+  ignored it.
 
 .. _correction_rydberg:
 

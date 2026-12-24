@@ -254,7 +254,7 @@ FILE *res_stream;
   Read input parameters
 *********************************************************************/
 
-  check_input_files(bul_file, par_file);
+  check_input_files(bul_file, par_file, STRSZ);
   leed_inp_read_bul_nd(&bulk, &phs_shifts, bul_file);
   leed_inp_leed_read_par(&v_par, &eng, bulk, bul_file);
   leed_read_overlayer_nd(&over, &phs_shifts, bulk, par_file);

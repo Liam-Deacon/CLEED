@@ -156,7 +156,7 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
 #ifdef CONTROL
  fprintf(STDCTR,"(leed_read_overlayer): Reading file \"%s\"\n",filename);
 #endif
- while ( next_input_line(linebuffer, STRSZ, inp_stream) != NULL) 
+ while ( next_input_line(linebuffer, STRSZ, inp_stream, filename) != NULL) 
  {
 #ifdef CONTROL_X
    fprintf(STDCTR,"(leed_read_overlayer): %s", linebuffer);
@@ -548,8 +548,9 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
    }
  }
 
- printf("\n->\tvec: (%7.4f  %7.4f  %7.4f) A\n\n", 
-          over_par->layers[over_par->nlayers-1].vec_to_next[1]*BOHR,
+ if (over_par->nlayers > 0)
+  printf("\n->\tvec: (%7.4f  %7.4f  %7.4f) A\n\n", 
+           over_par->layers[over_par->nlayers-1].vec_to_next[1]*BOHR,
           over_par->layers[over_par->nlayers-1].vec_to_next[2]*BOHR, 
           over_par->layers[over_par->nlayers-1].vec_to_next[3]*BOHR );
 
