@@ -101,7 +101,8 @@ struct crargs  args;              /* program parameters from argument list */
 /**********************************************************************
   Read data from files 
 **********************************************************************/
- iv_cur = cr_input(args.ctrfile, args.thefile);
+ if (args.outfile != NULL && (!strcmp(args.outfile, "-") || !strcmp(args.outfile, "stdout"))) args.outfile = NULL;
+ iv_cur = cr_input(args.ctrfile, args.thefile, args.outfile);
 
 #ifdef CONTROL
  fprintf(STDCTR,"crfac: after cr_input\n");
@@ -111,6 +112,10 @@ struct crargs  args;              /* program parameters from argument list */
   Smooth (and sort) IV curves
   Prepare cubic spline
 **********************************************************************/
+
+ if (args.vi / 2. < ENG_TOLERANCE)
+   fprintf(STDWAR, "* warning (crfac): the potential of the option -v is below %.1f eV, the curves are not smoothed\n",
+           2. * ENG_TOLERANCE);
 
  for(i_list = 0; iv_cur[i_list].group_id != I_END_OF_LIST; i_list ++)
  {
@@ -151,7 +156,7 @@ struct crargs  args;              /* program parameters from argument list */
 /**********************************************************************
   Write the R factors to the standard output or to a file
 **********************************************************************/
- if (args.outfile != NULL && strcmp(args.outfile, "-") && strcmp(args.outfile, "stdout"))
+ if (args.outfile != NULL)
  {
    output = fopen(args.outfile, "w");
    if (output == NULL)

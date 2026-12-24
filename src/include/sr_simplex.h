@@ -117,6 +117,9 @@ int sr_simplex_build_initial(sr_simplex_buffers *b, real dpos,
 int sr_simplex_read_vertex(sr_simplex_buffers *b, const char *bak_file,
                            real (*func)(const real *));
 
+/** @brief Write the simplex to `${sr_project}.ver`, and the old file to `${sr_project}.vbk` (sr_amoeba.c). */
+int sr_write_vertex_file(const real **p, const real *y, int ndim);
+
 #ifdef __cplusplus
 } /* extern "C" */
 #endif

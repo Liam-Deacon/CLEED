@@ -46,7 +46,7 @@ up to its first dot. Files of an earlier search with the same name are overwritt
      - each new best geometry
      - Copy of the :file:`.res` file.
    * - :file:`<project>.ver`
-     - each step, only simplex
+     - first simplex and each step, only simplex
      - The present simplex, see below.
    * - :file:`<project>.vbk`
      - each step, only simplex
@@ -55,7 +55,8 @@ up to its first dot. Files of an earlier search with the same name are overwritt
 There are no files with the endings :file:`.vtx` and :file:`.bak`.
 
 The result of the search is in :file:`.pmin`. "Best" means the smallest sum ``rt`` of the R factor ``rf`` and the
-penalty ``rg`` for distances and ranges, which is the value that the search minimises. Versions until December 2026
+penalty ``rg`` for distances and ranges, which is the value that the search minimises. But a geometry with ``rg`` above 1
+is only in this file if no other one was calculated. Versions until December 2026
 used ``rf`` alone. If the line with the smallest ``rf`` in the protocol of such a search has a penalty, the structure
 in :file:`.pmin` has atoms which are too close, or out of the range ``zr``.
 
@@ -97,7 +98,7 @@ estimate: the largest R factor of the calculations before, plus ``rg``. The end 
 contains the final result of the method. Before the result there is the line
 ``=> The search has stopped at the largest number of ...`` if one of the :ref:`limits <csearch_options>` has ended the
 search (not for simulated annealing). The line ``=> No useful result: no geometry inside the limits was found (zr, rm)``
-at the end means that all geometries were far outside of the ranges ``zr`` and ``rm`` (``rg`` above 1). The exit status
+at the end means that no geometry with ``rg`` up to 1 was calculated, see ``zr`` and ``rm``. The exit status
 is then 1. The files remain, but they do not contain a result. Check these lines and the start positions in the
 :ref:`input file <input_file>`.
 

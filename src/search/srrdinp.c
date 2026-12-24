@@ -316,6 +316,7 @@ struct type_str *types;      /* this vector of structure type_str is
 ********************************************************************/
 
  sprintf(buf,"%s.bul", sr_project);
+ check_input_files(buf, inp_file, BUFSZ);
  #ifdef CONTROL_X
    fprintf(STDERR,"(sr_rdinp): open file \"%s\" \n", buf);
  #endif
@@ -338,15 +339,14 @@ struct type_str *types;      /* this vector of structure type_str is
            buf);
  #endif
 
- while ( fgets(buf, BUFSZ, inp_stream) != NULL)
+ while ( read_input_line(buf, BUFSZ, inp_stream) != NULL)
  {
    #ifdef CONTROL_X
      fprintf(STDCTR, "(sr_rdinp): %s", buf);
    #endif
 
 /* find first non blank character */
-   for( i_str = 0;  *(buf+i_str) == ' '; i_str ++)
-   { ; }
+   i_str = 0;
    check_input_line(buf+i_str);
 
 /***********************************
@@ -538,17 +538,14 @@ it:  (*.bul)
          inp_file);
 #endif
 
- while ( fgets(buf, BUFSZ, inp_stream) != NULL)
+ while ( read_input_line(buf, BUFSZ, inp_stream) != NULL)
  {
 #ifdef CONTROL_X
    fprintf(STDCTR,"(sr_rdinp): %s", buf);
 #endif
 
 /* find first non blank character */
-   for( i_str = 0;  *(buf+i_str) == ' '; i_str ++)
-   { ; }
-   if( (*(buf+i_str) != '#') && (strlen(buf) == BUFSZ - 1) && (*(buf+BUFSZ-2) != '\n') )
-     sr_rdinp_stop("this line is too long", buf);
+   i_str = 0;
    check_input_line(buf+i_str);
 
 /***********************************
@@ -1118,19 +1115,18 @@ spp:
          sr_rdinp_stop("x, y or z is expected behind the number of the atom", buf);
 
 /* read parameter reference list */
-       for( i_par = 1; i_par <= n_par; i_par ++)
+       for( i_par = 1; ; i_par ++)
        {
-         const char *next = read_number(text, " \t\r\n#", paux + i_par);
+         real value;
+         const char *next = read_number(text, " \t\r\n#", &value);
 
-         if(next == NULL)
-         {
-           text += strspn(text, " \t");
-           if( (i_par == 1) || begins_like_number(text) )
-             sr_rdinp_stop("a coefficient is missing or not complete", buf);
-           break;                                /* the others are 0 */
-         }
+         if(next == NULL) break;
+         if(i_par <= n_par) paux[i_par] = value; /* missing ones are 0, more have no effect */
          text = next;
        }
+       text += strspn(text, " \t");
+       if( (i_par == 1) || (strchr("\r\n#", *text) == NULL) )
+         sr_rdinp_stop("a coefficient is missing or not complete", buf);
 
 /* copy paux into respective parameter list */
        if(i_c == 'x')
@@ -1249,7 +1245,7 @@ zr:
            "\"ip:\" in \"%s.bul\"\n", sr_project);
    exit(1);
  }
- if( !(R_fabs(sr_search->phi_0) <= MAX_PHI) || !(R_fabs(sr_search->theta_0) < 90.) )
+ if( !(R_fabs(sr_search->phi_0) <= MAX_PHI) || !(R_fabs(sr_search->theta_0) < MAX_THETA) )
  {
    fprintf(STDERR, "*** error (sr_rdinp): the angles of incidence it = %.6g and ip = %.6g are not possible: "
            "it must be between -90 and 90 and ip between -%.0f and %.0f\n",
