@@ -10,11 +10,11 @@ c: <model_name>
 #    a2: <a2_x>  <a2_y>   <a2_z>   -> a2 basic vector of unit cell in Angstroms
 #    m1:  <M11>  <M12>             -> superstructure matrix elements
 #    m2:  <M21>  <M22>             -> e.g. 1 0 | 0 1 corresponds to 1x1
-#    po: <phaseshift_file>  <x>  <y>  <z>  dr1  <Debye-Waller_factor>
+#    po: <phaseshift_file>  <x>  <y>  <z>  dr1  <r.m.s. displacement in Angstroms>
 #    rm: <phaseshift_file> <r_min> -> minimum radius for species before penalties  
-#    zr: <z-min>  <z_max>          -> z-range of search before penalties
+#    zr: <z_min>  <z_max>          -> z-range of search before penalties
 #    sz: <flag>                    -> 0 = xyz search or 1 = z-only search
-#    sr: <n-fold> <x-pos> <y-pos>  -> [optional] centre of symmetry
+#    sr: <n-fold> <x-pos> <y-pos>  -> [optional] rotation axis
 #
 # Additional notes:
 #   * Comment lines start with either 'c:' or '#'
@@ -51,4 +51,6 @@ po:
 # minimum radii of atoms in 
 rm: 
 # z-range
-sz: 1.00  9.00
+zr: 1.00  9.00
+# 0 = vary x, y and z, 1 = only z
+sz: 0

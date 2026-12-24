@@ -101,12 +101,12 @@ Syntax
 ::
 
     cleed [--auto|--sym|--nsym] -i <parameter_file> [-b <bulk_file>]
-          [-o <result_file>] [-r <matrix_file>] [-w <matrix_file>]
+          [-o <result_file>] [-e] [-r <matrix_file> | -w <matrix_file>]
 
     cleed_nsym -i <parameter_file> [-b <bulk_file>] [-o <result_file>] [-e]
 
-    cleed_sym  -i <parameter_file> [-b <bulk_file>] [-o <result_file>]
-               [-r <matrix_file>] [-w <matrix_file>]
+    cleed_sym  -i <parameter_file> [-b <bulk_file>] [-o <result_file>] [-e]
+               [-r <matrix_file> | -w <matrix_file>]
 
 The input can be one file, or it can be split into two files. The bulk file
 (:code:`-b`) contains all the parameters which are not varied during the
@@ -145,20 +145,22 @@ Options
      - file
      - :file:`leed.res`
      - :ref:`Result file <result_file>` with the intensities. An old file is
-       overwritten at the start of the program.
+       overwritten at the start of the program, but only if all options are right.
    * - ``-w``
      - file
      - none
-     - ``cleed_sym`` only: write the reflection matrices of the bulk.
+     - ``cleed_sym`` only: write the reflection matrices of the bulk. An old file is overwritten when the input files
+       were read without an error. Not with ``-e``: there are no matrices then, this is an error.
    * - ``-r``
      - file
      - none
-     - ``cleed_sym`` only: read the reflection matrices of the bulk.
+     - ``cleed_sym`` only: read the reflection matrices of the bulk. ``-r`` and ``-w`` together are an error, also with
+       the same file.
    * - ``-e``
      - none
      - off
-     - ``cleed_nsym`` only: stop after the input was read. The result file is empty.
-       Useful to check the input files. ``cleed_sym`` ignores this option.
+     - Stop after the input was read. The result file is empty.
+       Useful to check the input files.
    * - ``--auto``, ``--sym``, ``--nsym``
      - none
      - ``--auto``
@@ -176,9 +178,9 @@ Rules for all three programs:
 
 - The value is always a separate argument: ``-i file``, not ``-ifile``. It must
   have less than 256 characters.
-- A missing value, a missing ``-i``, and an argument which does not start with
-  ``-`` are errors (exit status 1).
-- ``cleed_nsym`` and ``cleed_sym`` ignore unknown options without a message.
+- An unknown option, a missing value, a missing ``-i``, and an argument which does not start with
+  ``-`` are errors (exit status 1). ``-r`` and ``-w`` are unknown for ``cleed_nsym``, also if it is started by
+  ``cleed``.
 - The result goes to the file of ``-o``. The standard output contains a protocol of
   the calculation, the standard error output warnings and times.
 

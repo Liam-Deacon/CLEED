@@ -21,7 +21,7 @@ extern "C" {
 #define SEARCH "csearch"
 #define SEARCH_COPYRIGHT "Copyright (c) 1994-2014 Georg Held"
 #define SEARCH_LICENSE "@LICENSE@"
-#define SEARCH_VERSION "@CSEARCH_MAJOR@.@CSEARCH_MINOR@.@CSEARCH_PATCH@ @SOURCE_BRANCH@"
+#define SEARCH_VERSION "@CSEARCH_VERSION_MAJOR@.@CSEARCH_VERSION_MINOR@.@CSEARCH_VERSION_PATCH@ @SOURCE_BRANCH@"
 #define SEARCH_AUTHOR "Georg Held (g.held@reading.ac.uk)"
 #define SEARCH_MAINTAINER "@CSEARCH_MAINTAINER@" 
 #define SEARCH_SHORTDESC "Search program to find R-Factor minimum"
