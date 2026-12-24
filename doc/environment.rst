@@ -186,13 +186,12 @@ Several angles of incidence
 .. envvar:: CAOI_LEED
 
    The program which is started by :ref:`caoi_leed` for each angle, for example
-   ``cleed_nsym``. If it is not set, each call fails with "(null): command not
-   found". The exit status of ``caoi_leed`` is 0 if there are results of an earlier run.
+   ``cleed_nsym``. If it is not set, ``caoi_leed`` stops with a message.
 
 .. envvar:: CAOI_RFAC
 
    The program which is started by :ref:`caoi_rfac` for each angle, usually
-   ``crfac``. If it is not set, the result is a meaningless number.
+   ``crfac``. If it is not set, ``caoi_rfac`` stops with a message.
 
 Other variables
 ===============
