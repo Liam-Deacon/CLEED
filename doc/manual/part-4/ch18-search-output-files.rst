@@ -9,10 +9,11 @@ Chapter 18: Output files (SEARCH)
 -------------
 
 A protocol of the search is stored in the file ``<project>.log``, where ``<project>`` is
-the name of the parameter input file without extension. The log file starts with a list
+the name of the parameter input file up to the first dot. The log file starts with a list
 of atom positions in the start geometry followed by a listing of the parameters and the
 corresponding R factor values of each search step. The R factor ``rf``, the additional number ``rg`` for un-physical
-geometries and their sum ``rt`` are listed separately. The search minimises the sum.
+geometries and their sum ``rt`` are listed separately. The search minimises the sum. If ``rg`` is greater than 1, there
+is no LEED calculation, and the line shows ``rfmax``, the largest R factor so far, instead of ``rf``.
 
 18.2 LEED files
 ---------------
@@ -40,4 +41,5 @@ see section 14.2 in :doc:`../part-3/ch14-rfactor-io`.
 
 If the simplex method is used, the vertices of the simplex are stored in the file
 ``<project>.ver`` after each change of the simplex. The file ``<project>.vbk`` contains a
-backup of the iteration step before. The option ``-v`` of the search program continues a search from such a file.
+backup of the iteration step before. It does not exist after the first step. The option ``-v`` of the search program
+continues a search from such a file.

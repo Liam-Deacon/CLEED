@@ -184,7 +184,7 @@ Experimental Studies
 .. [16] \G. Hoogers, D. A. King, Surf. Sci. **286** (1993) 306.
 .. [17] \E. Bauer, H. Poppa, Y. Viswanath, Surf. Sci. **58** (1976) 517.
 .. [18] \C. Zhang, M. A. Van Hove, G. A. Somorjai, Surf. Sci. **149** (1985) 326.
-.. [19] \S. Folsch, U. Barjenbruch, M. Henzler, Thin Solid Films **172** (1989) 123.
+.. [19] \S. Fölsch, U. Barjenbruch, M. Henzler, Thin Solid Films **172** (1989) 123.
 .. [20] H. Neureiter, S. Spranger, M. Schneider, U. Winkler, M. Sokolowski,
    E. Umbach, Surf. Sci. **388** (1997) 186.
 .. [21] M. Sokolowski, H. Neureiter, M. Schneider, E. Umbach, S. Tatarenko,

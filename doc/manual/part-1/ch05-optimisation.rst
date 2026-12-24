@@ -79,7 +79,8 @@ lowered according to a cooling schedule:
    P(\Delta R) = \exp\left(-\frac{\Delta R}{T}\right)
    \tag{5.1}
 
-where :math:`\Delta R` is the R-factor increase and :math:`T` is the current temperature.
+where :math:`\Delta R` is the increase of the R-factor and its penalty (section 5.6), and :math:`T` is the
+current temperature.
 
 Key parameters:
 
@@ -127,7 +128,7 @@ of the search:
 - **Mirror planes**: Reflection symmetries
 - **Translational symmetry**: Periodicity within the unit cell
 
-In the search, the ``sr:`` keyword specifies a 2-, 3- or 4-fold rotation axis, and the ``sz:`` parameter
+In the search, the ``sr:`` keyword specifies a rotation axis, and the ``sz:`` parameter
 controls whether lateral parameters are varied or only vertical ones. The search does not use mirror planes:
 ``sm:`` has no effect there. Other constraints can be given by hand with ``spn:`` and ``spp:``, see
 :ref:`inp_search`. The LEED program ``cleed_sym`` uses rotation axes or mirror planes to save computing time, see
@@ -139,12 +140,12 @@ controls whether lateral parameters are varied or only vertical ones. The search
 Constraints are applied to prevent searches from exploring unphysical regions:
 
 - **Minimum interatomic distances**: Specified via ``rm:`` (minimum radii)
-- **z-range constraints**: Atoms confined to specified vertical range (``zr:``)
+- **z-range constraints**: Lowest and highest z of the atoms (``zr:``)
 
-When constraints are violated, a penalty is added to the R-factor to repel the
-search from these regions. If the penalty is greater than 1, the program saves the time for the LEED
-calculation of this geometry. The distances to the atoms of the bulk file are not checked. The line ``zr:``
-must always be there.
+These limits are not walls. When one of them is violated, a penalty is added to the R-factor to repel the
+search from this region. If the penalty is greater than 1, the program saves the time for the LEED
+calculation and uses the largest R-factor so far. Only the first two calculations are always done.
+The distances to the atoms of the bulk file are not checked. The line ``zr:`` must always be there.
 
 5.7 Practical Search Strategy
 -----------------------------

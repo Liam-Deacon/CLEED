@@ -37,17 +37,6 @@ The general calling syntax of the R factor program is:
 The options ``-c <control file>`` and ``-t <theoretical file>`` are mandatory for normal
 use of the program.
 
-13.3 UNIX-Environment
----------------------
-
-The program has been developed in a UNIX environment and uses a few UNIX specific
-features. The most important is the use of environment variables:
-
-``RF_HELP_FILE``
-  File to be shown when the ``-h`` option is chosen. This variable can be set using the
-  ``export`` or ``setenv`` UNIX commands, respectively, before the program is called. It is
-  optional today: without it the program shows its own help text.
-
 Argument details:
 
 - ``-a <ID flag>`` defines whether only the average R factor is calculated (argument
@@ -62,7 +51,8 @@ Argument details:
   (default: standard output). **This option has no effect at present:** the values always go to the standard
   output. Use ``crfac ... > <output file>``.
 - ``-r <R factor>`` specifies the R factor to be calculated. Valid arguments are: ``r1``
-  (R1), ``r2`` (R2), ``rb`` (Rb), ``rs`` (Rs), and ``rp`` (Rp, default).
+  (R1), ``r2`` (R2), ``rb`` (Rb1), ``rs`` (Rs), and ``rp`` (Rp, default). In the printed manual ``rb`` gives two
+  values, Rb1 and Rb2. The program only calculates Rb1.
 - ``-s <shift1,shift2,shift3>`` defines the range (arguments shift1 and shift2) and
   stepwidth (shift3) of energy shifts between experimental and theoretical IV curves in eV
   (default: ``-10,10,0.5``). There are no blanks between the numbers.
@@ -76,3 +66,13 @@ Argument details:
   specifies the body of the file names to which the number of the pair of curves and the letter ``e``
   (experimental) or ``t`` (theoretical) is added, for example ``<IV output file>.01e``.
 
+13.3 UNIX-Environment
+---------------------
+
+The program has been developed in a UNIX environment and uses a few UNIX specific
+features. The most important is the use of environment variables:
+
+``RF_HELP_FILE``
+  File to be shown when the ``-h`` option is chosen. This variable can be set using the
+  ``export`` or ``setenv`` UNIX commands, respectively, before the program is called. It is
+  optional today: without it the program shows its own help text.

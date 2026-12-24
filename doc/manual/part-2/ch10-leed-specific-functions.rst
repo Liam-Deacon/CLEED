@@ -71,16 +71,18 @@ According to Ref. [43], the matrix can be written in matrix notation as:
 :math:`A` is the area of the unit cell of the layer. For the transmission the unscattered wave (unit matrix) is
 added.
 
-The matrices :math:`Y^{\mathrm{in}}` and :math:`Y^{\mathrm{out}}` perform the transformation from
+The matrix :math:`Y^{\mathrm{in}}` performs the transformation from
 plane-wave representation (used between the layers) into the spherical wave representation
-(used inside the layers). They are defined as:
+(used inside the layers), and :math:`Y^{\mathrm{out}}` the transformation back into plane waves. They are defined as:
 
 .. math::
 
    Y^{\mathrm{in}\,\pm}_{lm,\vec{k}} = Y^{\ast}_{lm}(\vec{k}^{\pm})
    \tag{10.2}
 
-computed by the functions ``leed_ms_yp_yxp`` and ``leed_ms_yp_yxm``, and
+computed by the functions ``leed_ms_yp_yxp`` and ``leed_ms_yp_yxm``. The star only changes the sign of the azimuth
+:math:`\varphi`, so :math:`Y^{\ast}_{lm} = (-1)^m Y_{l,-m}`. :math:`\cos\theta`, which is complex because of the damping,
+is not conjugated. The other matrix is
 
 .. math::
 
@@ -88,8 +90,8 @@ computed by the functions ``leed_ms_yp_yxp`` and ``leed_ms_yp_yxm``, and
    \tag{10.3}
 
 computed by the functions ``leed_ms_ymat`` and ``leed_ms_yp_ym`` (without the factor
-:math:`8 \pi^2 i / k_z`). In the printed manual the names of the functions are exchanged, and
-:math:`\pi^2` is missing.
+:math:`8 \pi^2 i / k_z`). In this factor :math:`k_z` is the same for both directions, with a positive real
+part. In the printed manual the names of the functions are exchanged, and :math:`\pi^2` is missing.
 
 The expression embraced by the :math:`Y` matrices describes the multiple scattering
 process inside the layer. :math:`G` is the propagator matrix:
@@ -111,13 +113,15 @@ with :math:`C_{l_1m_1,l_3m_3,l_2m_2}` being a Clebsch-Gordan coefficient (the fu
    \tag{10.5}
 
 computed in the function ``leed_ms_lsum_ii``. :math:`\vec{R}_j` is the position of the jth atom
-inside the layer and :math:`\varphi(\vec{R}_j)` its azimuth; :math:`h^{(1)}_{l_3}` the Hankel function of the
+inside the layer, seen from the atom at the origin (all lattice vectors of the layer apart from 0), and
+:math:`\varphi(\vec{R}_j)` its azimuth; :math:`h^{(1)}_{l_3}` the Hankel function of the
 first kind, and :math:`\kappa = \sqrt{2E}` the length of the wave vector (:math:`E` is the complex energy
 inside the crystal, in atomic units). The sum ends at the distance where :math:`\exp(-\kappa_i |\vec{R}_j|)` is
 less than ``ep:``.
 
 In the printed manual the factor :math:`i` in (10.4) and :math:`m_3` in the exponent of (10.5) are missing, and
-(10.4) has :math:`i^{l_1 - l_2}`. The equations above agree with the functions to 14 digits.
+(10.4) has :math:`i^{l_1 - l_2}`. The equations above agree with the functions to 14 digits, if the coefficients
+:math:`C` are taken from ``cg``.
 
 :math:`\tau` is the atomic scattering matrix :math:`t` times :math:`-\kappa`. The functions
 ``leed_ms`` and ``leed_ms_sym`` assume isotropic scatterers with a diagonal scattering
@@ -128,6 +132,10 @@ matrix which only depends on :math:`l` and not on the :math:`m` quantum numbers.
    \tau_{l_1m_1,l_2m_2} = -\kappa \cdot t_{l_1m_1,l_2m_2} = e^{i\delta_{l_1}}\sin(\delta_{l_1})
    \, \delta_{l_1l_2}\,\delta_{m_1m_2}
    \tag{10.6}
+
+These are the values for an atom which does not move. With isotropic vibrations the matrix is still diagonal, but
+the function ``leed_par_temp_tl`` replaces the elements by temperature dependent ones, see section 3.6 in
+:doc:`../part-1/ch03-theory-iv-curves`.
 
 The diagonality of :math:`\tau` is explicitly used in the function ``leed_ms_tmat_ii`` called by
 the three functions (by ``leed_ms_nd`` for isotropic atoms) which computes the transposed matrix of the

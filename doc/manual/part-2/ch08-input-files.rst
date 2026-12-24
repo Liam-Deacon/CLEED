@@ -119,9 +119,10 @@ The files ``O_H2O.phs`` and ``Ru.phs`` are in the folder ``data/phase`` of CLEED
   ``c c c f {f f}``: three character specifier for input of vibrational displacements. Without it
   the atom does not vibrate. See also :ref:`displacements`.
 
-  ``dmt f f f``: input of Debye temperature (:math:`\Theta_D` in K), mass (in amu),
-  temperature (T in K). (The printed manual gives the wrong sequence temperature, mass.) From these
-  values the isotropic radial root mean square displacement
+  ``dmt f f {f}``: input of Debye temperature (:math:`\Theta_D` in K), mass (in amu),
+  temperature (T in K). Without the temperature the last one before is used, or 300 K. (The printed manual calls
+  this input ``dtm`` and gives the wrong sequence temperature, mass. The programs do not know ``dtm``: the atom does
+  not vibrate, and there is a warning.) From these values the isotropic radial root mean square displacement
 
   .. math::
 
@@ -162,7 +163,7 @@ The files ``O_H2O.phs`` and ``Ru.phs`` are in the folder ``data/phase`` of CLEED
   First energy in energy loop for which intensities are calculated (in eV).
 
 ``ef: f``
-  Last energy in loop (in eV).
+  Upper limit of the energies in the loop (in eV). In Table 8.1 the last energy is 260 eV.
 
 ``es: f``
   Energy step in loop (in eV).
@@ -200,7 +201,8 @@ are shown in Tables 8.2 and 8.3.
 
 This way of input is used within the automated search where only the optimised ``po:``
 parameters are supplied by the search program whereas the unchanged parameters are read
-from a separate bulk file provided by the user.
+from a separate bulk file provided by the user. (The search program makes a copy of the bulk file for each step. If
+it varies the angles of incidence, ``it:`` and ``ip:`` are different in the copy.)
 
 .. code-block:: text
 

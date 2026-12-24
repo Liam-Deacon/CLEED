@@ -24,7 +24,8 @@ non-geometric parameters and the control file ``<project>.ctr`` of the R factor 
 directory.
 
 ``-d <initial displacement>`` specifies the initial displacements from the start geometry
-for all parameters in Å (default: 0.1).
+for all parameters (default: 0.1). For coordinates this is the length in Å. If the angles of incidence are varied
+(``sa: 1``), 0.1 is a step of 0.5° for the polar angle and of 5° for the azimuth.
 
 ``-s <search type>`` specifies the search algorithm to be used for the structure
 optimisation. Possible arguments are: ``po`` (Powell's method), ``sa`` (simulated annealing), ``ps`` (particle

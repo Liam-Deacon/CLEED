@@ -49,7 +49,7 @@ where:
 These are the values of the keywords ``vr:`` (negative) and ``vi:`` (positive), see
 :ref:`bul_potential`. For electrons with the energy :math:`E` in the vacuum, CLEED calculates
 with the complex energy :math:`E - V_r + iV_i` inside the crystal. Its positive imaginary part
-damps the waves on their way through the crystal.
+damps the waves on their way through the crystal. With the keyword ``ve:``, :math:`V_i` also depends on the energy.
 
 3.3 Atomic Scattering: Phase Shifts
 -----------------------------------
@@ -65,7 +65,8 @@ energy-dependent phase shifts :math:`\delta_l(E)` for each angular momentum chan
 
 where :math:`\kappa = \sqrt{2m(E - V_r + iV_i)}/\hbar` is the electron wave vector magnitude
 inside the crystal. The matrices of the program contain :math:`-\kappa t_l =
-e^{i\delta_l}\sin\delta_l`, see equation (10.6) in :doc:`../part-2/ch10-leed-specific-functions`.
+e^{i\delta_l}\sin\delta_l`, see equation (10.6) in :doc:`../part-2/ch10-leed-specific-functions`. These are the
+values for an atom which does not move. Section 3.6 describes the effect of vibrations.
 
 The phase shifts encode all information about the atomic scattering potential and
 are pre-calculated using self-consistent atomic potential programs, for example with
@@ -112,11 +113,12 @@ one layer to the other are left out here.
 This geometric series accounts for all multiple scattering between layers.
 The algorithm is :math:`O(\log N)` in the number of layers, making it highly
 efficient for deep bulk penetration. For the bulk, the program doubles the number of layers until the
-mean modulus of the elements of the transmission matrix is less than :math:`10^{-4}`. The layers of the
+mean modulus of the elements of the transmission matrix is not larger than :math:`10^{-4}`. The layers of the
 overlayer are then added one by one.
 
-Layer doubling needs plane waves between the layers. It is inaccurate for small distances. Atoms whose
-heights differ by less than 1.5 Å are therefore treated as one layer, see :ref:`close_layers`.
+Layer doubling needs plane waves between the layers. It is inaccurate for small distances. Atoms of the overlayer
+whose heights differ by less than 1.5 Å are therefore treated as one layer, and so are those of the bulk, unless all
+distances in the bulk are smaller. The bulk and the overlayer are always separate layers, see :ref:`close_layers`.
 
 3.6 Thermal Effects: Debye-Waller Factor
 ----------------------------------------
@@ -133,7 +135,7 @@ direction :math:`\mathbf{k}` to :math:`\mathbf{k}'` becomes:
 
 where :math:`\langle r^2 \rangle = \langle x^2 \rangle + \langle y^2 \rangle +
 \langle z^2 \rangle` is the mean square displacement. The factor depends on the
-scattering angle, so each temperature dependent phase shift contains contributions of
+scattering angle, so each temperature dependent matrix element :math:`t_l` contains contributions of
 several angular momenta. The displacement is related to the Debye temperature
 :math:`\Theta_D` and sample temperature :math:`T` by:
 

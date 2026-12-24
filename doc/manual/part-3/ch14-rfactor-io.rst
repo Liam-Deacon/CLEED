@@ -38,7 +38,8 @@ The general form is:
 The intensities are added with these factors, they are not divided by the number of beams. This makes no difference
 for the R factor, because all types of R factors are independent of a common factor. The indices must be in the results
 file of the LEED program. A beam which is not there is left out with the message "Could not find". If none
-of the beams of a list is there, ``crfac`` stops with an error. For ``cleed_sym`` use the indices which this program has selected for each group of equivalent beams.
+of the beams of a list is there, ``crfac`` stops with an error. For ``cleed_sym`` use the indices which this
+program has selected for each group of equivalent beams.
 
 ``<ID number>`` is an integer number attached to this pair of IV curves. It has no effect at present. (In
 the printed manual, the option ``-a all`` calculates partial R factors for all groups of IV curves
@@ -46,9 +47,9 @@ sharing the same ID numbers.)
 
 ``<weight>`` is a positive real number defining the weight of this pair of IV curves when
 calculating the average R factor. This weight (default: 1) will be multiplied with the
-fraction of the total energy range covered by this pair of IV curves.
+energy range which the two curves have in common.
 
-Write no blanks around ``=`` and behind the name of the experimental file.
+Write no blanks before ``=`` and behind the name of the experimental file.
 
 .. code-block:: text
 
@@ -82,6 +83,11 @@ Write no blanks around ``=`` and behind the name of the experimental file.
 
 Table 14.1: Sample control file for p(1 x 1) Er / Si(111).
 
+The beams of this file need a calculation up to 250 eV. The bulk file of this example,
+``examples/models/sier/Si111_Er.bul``, has the line ``ef: 100.1``. With this line ``crfac`` stops at the beam
+(0,3), which is not in the results. Use the line ``ef: 250.1`` instead, which is there as a comment, or delete the
+lines from number 08 on in the control file.
+
 14.2 Output
 -----------
 
@@ -94,5 +100,8 @@ A typical output line is shown below:
 The first value is the actual R factor, followed by Pendry's RR factor defining the
 statistical error (relative to the R factor, see section 4.6 in :doc:`../part-1/ch04-r-factors`). The third
 number is the energy shift between the experimental and theoretical IV curves in eV, the last value is the
-total overlap (in eV) between experimental and theoretical IV curves. These values are followed by a comment
-specifying them. The shift is added to the energies of the theory. See also :ref:`crfac_output`.
+total overlap (in eV) between experimental and theoretical IV curves, without the weights ``wt``. These values are
+followed by a comment specifying them. The shift is added to the energies of the theory. See also
+:ref:`crfac_output`.
+
+(The line above is from the printed manual. The measured curves for it are not available.)

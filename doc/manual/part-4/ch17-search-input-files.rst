@@ -40,7 +40,7 @@ point number, c: character):
   checked.
 
 ``zr: f f``
-  Z-range in Å. The atoms are forced to stay within this range of z coordinates. If an atom
+  Z-range in Å: lowest and highest z coordinate of the atoms in the ``po:`` lines. If an atom
   exceeds this range, an additional number is added to the actual R factor in order to
   repel the search from this un-physical geometry. This line must always be there.
 
@@ -49,7 +49,7 @@ point number, c: character):
   with the specified symmetry.
 
 ``sr: n f f``
-  Rotational symmetry: degree (n-fold axis, n = 2, 3 or 4), position of axis (x, y in Å). All equivalent atoms
+  Rotational symmetry: degree (n-fold axis, n = 2, 3, 4 or 6), position of axis (x, y in Å). All equivalent atoms
   must be in the file. ``cleed_sym`` reads the symmetry from the bulk file, so give it there as well.
 
 :ref:`inp_search` describes more specifiers, for example for the angles of incidence (``sa:``) and for parameters
@@ -91,7 +91,8 @@ which are chosen by hand (``spn:``, ``spp:``).
 Table 17.1: Sample parameter input file for p(1 x 1) Er / Si(111).
 
 The atom ``Ru`` stands for erbium: phase shifts of erbium were not available, so those of ruthenium are used. The
-files of this example, without the experimental curves, are in the folder ``examples/models/sier``.
+files of this example, without the experimental curves, are in the folder ``examples/models/sier``. For all beams of
+its control file, change ``ef:`` in the bulk file to 250.1, see Table 14.1 in :doc:`../part-3/ch14-rfactor-io`.
 
 17.2 Bulk parameters
 --------------------

@@ -19,7 +19,8 @@ Pendry's R-factor (:math:`R_P`) being the most widely used and the default.
 :ref:`crfac_types` lists all definitions.
 
 Before the comparison, ``crfac`` smooths the experimental and the theoretical curves with a Lorentzian
-function whose width follows from :math:`V_i`, see :ref:`crfac_vi`. It does this for all types of R factors.
+function. Its full width at half maximum is :math:`V_i`, the value of the option ``-v``, see :ref:`crfac_vi`.
+This is done for all types of R factors.
 
 4.2 Pendry's R-Factor
 ---------------------
@@ -64,38 +65,38 @@ Typical values for good structural determinations are:
 4.3 Other R-Factors
 -------------------
 
-CLEED also supports alternative R-factors. :math:`\langle I_{\text{th}} \rangle` is the mean value of the
-theoretical curve.
+CLEED also supports alternative R-factors. The sums include all energies at which the two curves are compared, all
+with the same weight. :math:`\langle I_{\text{th}} \rangle` is the mean value of the theoretical curve.
 
 **R1 (mean absolute difference, option** ``-r r1`` **):**
 
 .. math::
 
-   R_1 = \frac{\int |I_{\text{th}} - c \cdot I_{\text{exp}}| \, dE}
-              {\int |I_{\text{th}} - \langle I_{\text{th}} \rangle| \, dE},
-   \quad c = \frac{\int I_{\text{th}} \, dE}{\int I_{\text{exp}} \, dE}
+   R_1 = \frac{\sum |I_{\text{th}} - c \cdot I_{\text{exp}}|}
+              {\sum |I_{\text{th}} - \langle I_{\text{th}} \rangle|},
+   \quad c = \frac{\sum I_{\text{th}}}{\sum I_{\text{exp}}}
    \tag{4.4}
 
 **R2 (mean-square difference, option** ``-r r2`` **):**
 
 .. math::
 
-   R_2 = \sqrt{\frac{\int (I_{\text{th}} - c \cdot I_{\text{exp}})^2 \, dE}
-                    {\int (I_{\text{th}} - \langle I_{\text{th}} \rangle)^2 \, dE}},
-   \quad c = \sqrt{\frac{\int I_{\text{th}}^2 \, dE}{\int I_{\text{exp}}^2 \, dE}}
+   R_2 = \sqrt{\frac{\sum (I_{\text{th}} - c \cdot I_{\text{exp}})^2}
+                    {\sum (I_{\text{th}} - \langle I_{\text{th}} \rangle)^2}},
+   \quad c = \sqrt{\frac{\sum I_{\text{th}}^2}{\sum I_{\text{exp}}^2}}
    \tag{4.5}
 
-These are the formulas of the program. In most publications the differences are divided by
+These are the formulas of the program. In most publications there are integrals, the differences are divided by
 :math:`\int I_{\text{exp}} \, dE` and :math:`\int I_{\text{exp}}^2 \, dE` instead, and :math:`R_2` often has no
-square root. Therefore the values of ``crfac`` are larger than published ones.
+square root. Therefore the values of ``crfac`` are usually larger than published ones.
 
 **Rb (correlation of the intensities, option** ``-r rb`` **):**
 
 .. math::
 
    R_B = 3 \, (1 - C), \quad
-   C = \frac{\int I_{\text{th}} I_{\text{exp}} \, dE}
-            {\sqrt{\int I_{\text{th}}^2 \, dE \, \int I_{\text{exp}}^2 \, dE}}
+   C = \frac{\sum I_{\text{th}} I_{\text{exp}}}
+            {\sqrt{\sum I_{\text{th}}^2 \, \sum I_{\text{exp}}^2}}
 
 **Rs:** A modification of :math:`R_P` with a smooth Y-function, see :ref:`crfac_rs`.
 
@@ -117,8 +118,8 @@ same shift:
 
 This energy shift eliminates one dimension from the parameter space, as the
 optimal value can be determined independently for each trial geometry. If the energies of the experiment
-are correct, the inner potential of the crystal is the value ``vr:`` of the calculation plus
-the shift :math:`s`.
+are correct, the value ``vr:`` of the calculation plus the shift :math:`s` is an estimate of the inner
+potential. For the final result put it into the bulk file and calculate again.
 
 ``crfac`` tries all shifts from -10 to 10 eV in steps of 0.5 eV, or those of the option ``-s``.
 :ref:`csearch` always uses steps of 0.25 eV. A shift at the end of the range is a sign that

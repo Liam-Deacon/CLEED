@@ -24,7 +24,7 @@ space method, in the second stage the symmetries among beams were exploited in o
 gain additional reductions in computing times. The scattering part of our implementation
 follows the algorithms developed by Van Hove and Tong [44]. A completely new development
 is the automated setup of the symmetry-reduced list of beams according to the symmetry
-of the surface. The symmetry is given by one rotation axis (``sr:``) or by one to six mirror
+of the surface. The symmetry is given by one rotation axis (``sr:``) or by one, two, three, four or six mirror
 planes (``sm:``), see :ref:`bul_symmetry`.
 
 It does not include any linear approximations such as tensor LEED [55, 56] which are in
