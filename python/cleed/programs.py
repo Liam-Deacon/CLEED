@@ -29,6 +29,7 @@ PROGRAMS = (
     "mkiv",
     "ftsmooth",
     "debye",
+    "patt",
     "caoi_leed",
     "caoi_rfac",
 )
