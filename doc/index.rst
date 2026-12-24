@@ -8,6 +8,8 @@ CLEED
 
 **Computational Low Energy Electron Diffraction Package**
 
+Results of older versions can be wrong. :ref:`corrections` shows which input is concerned.
+
 Contents:
 
 .. toctree::
@@ -30,6 +32,7 @@ Contents:
    aux_programs
    downloads
    troubleshooting
+   corrections
    references
    changelog
    FAQ

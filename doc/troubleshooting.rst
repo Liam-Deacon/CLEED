@@ -31,6 +31,15 @@ Symptoms: ``crfac`` reports missing theoretical indices.
 - Verify that your ``.ctr`` mappings match the beam list in the ``.res`` file.
 - Check that the calculated energy range overlaps the experimental data.
 
+Results differ from those of an older version
+---------------------------------------------
+
+Symptoms: the same input gives other intensities or another R factor than before.
+
+- This is expected after the corrections of December 2026. :ref:`corrections` shows which input is concerned and how
+  large the changes are.
+- The line ``#rv`` in the result file shows which version of the source was used (:ref:`file_versions`).
+
 Unexpected parameter defaults
 =============================
 

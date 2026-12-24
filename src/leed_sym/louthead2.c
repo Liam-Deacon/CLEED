@@ -18,6 +18,7 @@ GH/27.09.00
 #include <time.h>
 
 #include "leed.h"
+#include "cleed_revision.h"
 
 
 int leed_out_head_2 (const char *prg_version, const char *prg_name,
@@ -42,6 +43,7 @@ int leed_out_head_2 (const char *prg_version, const char *prg_name,
 
   "#pn" name of program
   "#vn" No of version.
+  "#rv" revision of the source code (commit and date).
   "#ts" start time and date.
 
  RETURN VALUES:
@@ -65,6 +67,7 @@ time_t t_time;
 
  fprintf(outfile, "#pn %s\n", prg_name);
  fprintf(outfile, "#vn %s\n", prg_version);
+ fprintf(outfile, "#rv %s\n", CLEED_REVISION);
 
  t_time = time(NULL);
  l_time = localtime(&t_time);
