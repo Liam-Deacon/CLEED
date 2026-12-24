@@ -534,8 +534,8 @@ real sgn;                    /* sign of the coefficients */
 
 #ifdef WARNING
 /* Write memory size to warning output */
-       fprintf(STDCTR,"(mk_ylm_coef): coef[%d] (%d bytes) for l_max = %d\n",
-               index, i_mem * MEM_BLOCK * sizeof(real), l_max_coef);
+       fprintf(STDCTR,"(mk_ylm_coef): coef[%d] (%.0f bytes) for l_max = %d\n",
+               index, i_mem * (double)(MEM_BLOCK * sizeof(real)), l_max_coef);
 #endif
 
  return( l_max_coef );

@@ -2,7 +2,7 @@
 GH/29.08.95
 file contains function:
 
-   real cr_rp( real *eng, real *e_int, real *t_int, real vi)
+   real cr_rp( const real *eng, const real *e_int, const real *t_int, real vi)
 
 Calculate Pendry's R-factor
 
@@ -33,7 +33,7 @@ static real y_function(real i_1, real i_2, real e_step, real vi)
  return( (norm > 0.) ? intens*slope / norm : 0. );
 }
 
-real cr_rp( real *eng, real *e_int, real *t_int, real vi)
+real cr_rp( const real *eng, const real *e_int, const real *t_int, real vi)
 
 /********************************************************************
  compute Pendry's R-factor:

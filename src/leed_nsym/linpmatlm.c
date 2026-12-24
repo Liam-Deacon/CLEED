@@ -84,9 +84,12 @@ FILE *inp_stream;
   energie and the maximum l quantum number (lmax).
 ********************************************************************/
 
- while( *fgets(linebuffer, STRSZ, inp_stream) == '#');
+ do
+ {
+   if( fgets(linebuffer, STRSZ, inp_stream) == NULL) *linebuffer = '\0';
+ } while( *linebuffer == '#');
 
- if ( linebuffer == NULL)     /* EOF found */
+ if ( *linebuffer == '\0')     /* EOF found */
  {
 #ifdef ERROR
    fprintf(STDERR, "\n*** error (leed_inp_mat_lm): unexpected EOF found while reading file \"%s\"\n", filename);

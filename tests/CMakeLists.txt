@@ -368,6 +368,12 @@ else()
     target_link_libraries(test_leed_inputs PRIVATE leed m)
 endif()
 add_test(NAME leed.inputs COMMAND test_leed_inputs)
+# a file which contains only comments
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/only_comments.dat" "# 1 2.\n# text\n")
+add_test(NAME leed.inputs_only_comments
+    COMMAND ${CMAKE_COMMAND} "-DPROGRAM=$<TARGET_FILE:test_leed_inputs>"
+        "-DFLAG=${CMAKE_CURRENT_BINARY_DIR}/only_comments.dat"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_missing_value.cmake")
 
 add_executable(test_leed_lattice_sum
     test_leed_lattice_sum.c
@@ -679,6 +685,14 @@ foreach(program cleed_sym cleed_nsym)
             -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_atom_lines.cmake
     )
 endforeach()
+# RF_HELP_FILE: a text for crfac -h; the built-in help if there is no such file
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/crfac_help.txt" "help of the laboratory: 100%s\n")
+add_test(NAME args.crfac-help-file COMMAND crfac -h)
+add_test(NAME args.crfac-help-no-file COMMAND crfac -h)
+set_tests_properties(args.crfac-help-file PROPERTIES PASS_REGULAR_EXPRESSION "^help of the laboratory: 100%s.?\n$"
+    ENVIRONMENT "RF_HELP_FILE=${CMAKE_CURRENT_BINARY_DIR}/crfac_help.txt")
+set_tests_properties(args.crfac-help-no-file PROPERTIES PASS_REGULAR_EXPRESSION "^SYNTAX:"
+    ENVIRONMENT "RF_HELP_FILE=${CMAKE_CURRENT_BINARY_DIR}/no_such_file.txt")
 add_test(
     NAME args.crfac-missing-file
     COMMAND ${CMAKE_COMMAND}
