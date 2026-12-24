@@ -1,6 +1,6 @@
 /*
  * Product and inverse of complex matrices of all sizes at which the program
- * takes another way: single rows and blocks of rows.
+ * takes another way: single rows, blocks of rows, and the BLAS library.
  * The expected product comes from the definition; the inverse is correct if its
  * product with the matrix is the unit matrix.
  */
@@ -8,6 +8,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "mat.h"
+#ifdef USE_BLAS
+#include "matblas.h"
+#endif
 
 static double next(void)              /* the same numbers on each computer */
 {
@@ -67,11 +70,14 @@ static int check(const char *what, int rows, int len, int cols, double value, do
 
 int main(void)
 {
-    static const int size[] = {1, 2, 3, 4, 5, 31, 47, 48, 49, 50, 95, 96, 97, 130};
+    static const int size[] = {1, 2, 3, 4, 5, 31, 47, 48, 49, 50, 95, 96, 97, 130, 200};
     static const int shape[][3] = {{1, 60, 60}, {60, 1, 60}, {60, 60, 1}, {47, 48, 49},
                                    {49, 97, 50}, {130, 49, 48}, {5, 50, 3}};
     int failed = 0, i, k;
 
+#ifdef USE_BLAS
+    mat_blas_one_thread();            /* as in the programs */
+#endif
     for (i = 0; i < (int)(sizeof(shape) / sizeof(shape[0])); i++) {
         const int *s = shape[i];
         mat a = matrix(s[0], s[1]), b = matrix(s[1], s[2]), c = matmul(NULL, a, b);
