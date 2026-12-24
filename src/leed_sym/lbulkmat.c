@@ -155,7 +155,7 @@ int leed_bulk_write(FILE *file, mat R_bulk, const leed_cryst_t *bulk,
 {
   bulk_key key = key_make(bulk, v_par, beams);
   size_t n_el = (size_t)count_beams(beams) * count_beams(beams);
-  unsigned long long sum;
+  unsigned long long sum, n_key = key.n;            /* 8 bytes on all systems */
   int ok = ((size_t)R_bulk->rows * R_bulk->cols == n_el);
 
   if(ok)
@@ -164,7 +164,7 @@ int leed_bulk_write(FILE *file, mat R_bulk, const leed_cryst_t *bulk,
     sum = checksum(sum, R_bulk->rel + 1, n_el);
     sum = checksum(sum, R_bulk->iel + 1, n_el);
     ok = (fwrite(mark, sizeof(mark), 1, file) == 1)
-      && (fwrite(&key.n, sizeof(key.n), 1, file) == 1)
+      && (fwrite(&n_key, sizeof(n_key), 1, file) == 1)
       && (fwrite(key.val, sizeof(real), key.n, file) == key.n)
       && (fwrite(R_bulk->rel + 1, sizeof(real), n_el, file) == n_el)
       && (fwrite(R_bulk->iel + 1, sizeof(real), n_el, file) == n_el)
@@ -196,17 +196,17 @@ mat leed_bulk_read(mat R_bulk, FILE *file, const leed_cryst_t *bulk,
   char head[sizeof(mark)];
   const char *error = NULL, *what = NULL;
   size_t n, i;
-  unsigned long long sum = CHECKSUM_START, saved;
+  unsigned long long sum = CHECKSUM_START, saved, n_key = 0;
   real val = 0.;
   mat R = NULL;
 
-  if( (fread(head, sizeof(head), 1, file) != 1) || (fread(&n, sizeof(n), 1, file) != 1) )
+  if( (fread(head, sizeof(head), 1, file) != 1) || (fread(&n_key, sizeof(n_key), 1, file) != 1) )
     error = "no matrix";
   else if(memcmp(head, mark, sizeof(mark)) != 0)
     error = "not a file with bulk matrices of this version";
   else
   {
-    for(i = 0; (error == NULL) && (what == NULL) && (i < n) && (i < key.n); i ++)
+    for(i = 0; (error == NULL) && (what == NULL) && (i < n_key) && (i < key.n); i ++)
     {
       if(fread(&val, sizeof(val), 1, file) != 1) error = "incomplete file";
       else if( (val != key.val[i]) &&
@@ -214,7 +214,7 @@ mat leed_bulk_read(mat R_bulk, FILE *file, const leed_cryst_t *bulk,
         what = key.what[i];
       sum = checksum(sum, &val, 1);
     }
-    if( (error == NULL) && (what == NULL) && (n != key.n) ) what = "number of values";
+    if( (error == NULL) && (what == NULL) && (n_key != key.n) ) what = "number of values";
   }
 
   if( (error == NULL) && (what == NULL) )

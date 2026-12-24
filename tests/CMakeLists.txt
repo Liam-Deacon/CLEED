@@ -259,6 +259,7 @@ add_test(
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_latt_example.cmake
 )
 
+if (BUILD_MKIV)
 add_test(
     NAME mkiv.help
     COMMAND $<TARGET_FILE:mkiv> -h
@@ -286,6 +287,7 @@ add_test(
 set_tests_properties(mkiv.version PROPERTIES
     PASS_REGULAR_EXPRESSION "version"
 )
+endif()
 
 add_executable(test_leed_inputs
     test_leed_inputs.c
@@ -557,11 +559,14 @@ add_debye_test(wrong_temperature "error" "-T|-5|-D|343|-M|63.546")
 
 # An option without its value must give an error message, not a crash.
 # (PASS_REGULAR_EXPRESSION alone would ignore the exit status.)
-foreach(option
+if (BUILD_MKIV)
+    set(mkiv_options mkiv:-i mkiv:-o)
+endif()
+foreach(option ${mkiv_options}
     cleed_sym:-b cleed_sym:-i cleed_sym:-o cleed_sym:-r cleed_sym:-w
     cleed_nsym:-b cleed_nsym:-i cleed_nsym:-o
     latt:-a latt:-b latt:-c latt:-d latt:-k latt:-l latt:-n latt:-o latt:-s latt:-t
-    debye:-D debye:-M debye:-T debye:-o mkiv:-i mkiv:-o ftsmooth:-c ftsmooth:-i ftsmooth:-o ftsmooth:-r)
+    debye:-D debye:-M debye:-T debye:-o ftsmooth:-c ftsmooth:-i ftsmooth:-o ftsmooth:-r)
     string(REPLACE ":" ";" pair "${option}")
     list(GET pair 0 program)
     list(GET pair 1 flag)
@@ -614,8 +619,15 @@ add_test(
     COMMAND ${CMAKE_COMMAND}
         -DBUILD=${CMAKE_BINARY_DIR}
         -DCONFIG=$<CONFIG>
+        -DMKIV=${BUILD_MKIV}
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_install.cmake
 )
+
+if (EMSCRIPTEN)
+    # these need two threads
+    set_tests_properties(leed.threads_Ni111_Cu leed.threads_Ni111_2x2O leed.energies
+        PROPERTIES DISABLED TRUE)
+endif()
 
 # The graphical programs, without a screen
 if (WITH_QT AND TARGET Qt6::Widgets AND NOT WIN32)
