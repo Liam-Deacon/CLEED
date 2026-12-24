@@ -34,9 +34,17 @@ repos:
           - "--error-exitcode=0"
         files: ^(src/latt|tests).*\.(c|h|cc|cpp)$
 
-  - repo: https://github.com/terryyin/lizard
-    rev: v1.17.13
+  # Report of duplicated code. It is not part of the normal checks, because the two
+  # LEED programs still share much of their code. Run it with
+  #   pre-commit run duplicate-code --hook-stage manual
+  - repo: local
     hooks:
-      - id: lizard
-        args: ["--languages", "c,cpp,python"]
-
+      - id: duplicate-code
+        name: duplicated code (report)
+        language: python
+        additional_dependencies: [lizard==1.26.2]
+        entry: lizard -Eduplicate -i -1 -l c -l cpp -l python -x "src/contrib/*" -x "src/scripts/set_env.c" src tools tests
+        pass_filenames: false
+        always_run: true
+        verbose: true
+        stages: [manual]
