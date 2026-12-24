@@ -917,17 +917,17 @@ static lattice_line_result_t lattice_dispatch_prefixed(lattice_read_ctx_t *ctx,
 
 void lattice_debug(const lattice_t *lat)
 {
-  printf("(h, k, l) = (%7.4f, %7.4f, %7.4f)\n", 
+  fprintf(stderr, "(h, k, l) = (%7.4f, %7.4f, %7.4f)\n", 
          lat->vec_h, lat->vec_k, lat->vec_l);
-  printf("a_nn = %7.4f\n", lat->a_nn);
-  printf("a_latt = %7.4f\n", lat->a_latt);
-  printf("c_latt = %7.4f\n", lat->c_latt);
-  printf("max_disp = %7.4f\n", lat->max_disp);
-  printf("max_disp_z = %7.4f\n", lat->max_disp_z);
-  printf("max_layers = %zu\n", lat->max_layers);
-  printf("max_cells = %zu\n", lat->max_cells);
-  printf("max_atoms = %zu\n", lat->max_atoms);
-  printf("image_len = %7.4f\n", lat->image_len);
+  fprintf(stderr, "a_nn = %7.4f\n", lat->a_nn);
+  fprintf(stderr, "a_latt = %7.4f\n", lat->a_latt);
+  fprintf(stderr, "c_latt = %7.4f\n", lat->c_latt);
+  fprintf(stderr, "max_disp = %7.4f\n", lat->max_disp);
+  fprintf(stderr, "max_disp_z = %7.4f\n", lat->max_disp_z);
+  fprintf(stderr, "max_layers = %zu\n", lat->max_layers);
+  fprintf(stderr, "max_cells = %zu\n", lat->max_cells);
+  fprintf(stderr, "max_atoms = %zu\n", lat->max_atoms);
+  fprintf(stderr, "image_len = %7.4f\n", lat->image_len);
 }
 
 /********************************************************
