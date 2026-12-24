@@ -206,10 +206,9 @@ Mode selection
   non-symmetrised mode. This is also used for oblique incidence (``it`` is not
   0) and for ``nd3``, which are not possible in the symmetrised mode.
 
-  The detection does not look at the values or at other keywords. ``sr: 1`` or a
-  marker in the parameter file only (which :file:`*.inp` files of a search often
-  have) also selects the symmetrised mode. The same is true with ``it`` not equal
-  to 0, where the symmetrised mode is wrong. Use :code:`--nsym` in this case.
+  The detection does not look at the values of ``sr`` and ``sm``. ``sr: 1`` or a marker in the
+  parameter file only (which :file:`*.inp` files of a search often have) also
+  selects the symmetrised mode.
 
 :code:`--sym`
 

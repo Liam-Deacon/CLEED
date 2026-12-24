@@ -130,8 +130,8 @@ Energies and angles
      - degrees
      - 0
      - Polar angle of incidence, measured from the surface normal. The range is not checked.
-       ``it: -10`` is the same as ``it: 10`` with ``ip`` increased by 180. With a value not equal to 0 use
-       ``cleed --nsym``.
+       ``it: -10`` is the same as ``it: 10`` with ``ip`` increased by 180. ``cleed_sym`` only
+       calculates 0.
    * - ``ip:``
      - degrees
      - 0
@@ -191,23 +191,30 @@ Give either one rotation axis or mirror planes.
    * - ``sr:``
      - n x y
      - ``1 0 0``
-     - Rotation axis: *n* is 2, 3 or 4 (1: no symmetry), x and y are the position of the axis in Å. All
+     - Rotation axis: *n* is 2, 3, 4 or 6 (1: no symmetry), x and y are the position of the axis in Å. All
        three values are necessary. If the surface does not have this symmetry, the program prints "WARNING
-       NO ROTATIONSYMMETRIE" and calculates without symmetry. This is also the case for ``n = 6``,
-       which is not supported.
+       NO ROTATIONSYMMETRIE" and calculates without symmetry. Other values of *n* are an error.
    * - ``sm:``
      - x y
      - none
      - Direction of a mirror plane in the surface. The plane goes through the origin. One line for each
-       plane, all planes are used. Other numbers in the line are ignored. If the surface does not have this
-       mirror plane, the program stops.
+       plane. Other numbers in the line are ignored. If the lattice does not have this mirror plane, the
+       program stops.
 
-- A rotation axis together with mirror planes is an error ("symmetry flag is false").
-- With mirror planes the results can be wrong. Directions in the second or fourth quadrant on a hexagonal
-  surface, for example ``sm: 1.2450 -0.7188``, can lose beams and give wrong intensities without a message.
-  ``sm: 1.2450 0.7188`` and ``sm: 0. 1.`` were right in the same test. Prefer ``sr:``. If you use
-  ``sm:``, compare some energies with ``cleed_nsym``.
-- With ``it`` not equal to 0 the results of ``cleed_sym`` are wrong.
+- Give all mirror planes of the structure (or of the part of its symmetry which you want to use): one, two,
+  three, four or six lines. The angle between them is 180 degrees divided by their number, for example 45
+  degrees for a square structure with 4mm symmetry.
+- The program takes the exact direction of a mirror plane from the lattice. ``sm: 1.245 -0.7188`` is
+  sufficient for an angle of -30 degrees.
+- A rotation axis together with mirror planes is an error.
+- ``cleed_sym`` stops with an error message if ``it`` is not equal to 0.
+
+.. warning::
+
+   Versions before December 2026 gave wrong intensities for many structures with ``sm:``, without a message:
+   for composite layers, for directions with few digits, and for some planes on hexagonal surfaces. Repeat such
+   calculations.
+
 - ``cleed_nsym`` ignores these lines with the warning "could not interpret line".
 
 .. _displacements:
@@ -239,7 +246,7 @@ atom does not vibrate.
    * - ``nd3``
      - three numbers in Å
      - Root mean square displacements in x, y and z, for an anisotropic vibration (non-diagonal t-matrix). Only for
-       ``cleed_nsym``. ``cleed_sym`` prints a warning and uses 0. :ref:`csearch` does not know it.
+       ``cleed_nsym``, ``cleed_sym`` stops with an error message. :ref:`csearch` does not know it.
    * - ``dmt``
      - Debye temperature in K, mass in amu, [temperature in K]
      - The radial displacement is calculated from these values. If the temperature is missing, the last

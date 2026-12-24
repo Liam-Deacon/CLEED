@@ -1,0 +1,11 @@
+/* The theme does not wrap the text in tables, so wide ones are cut off. */
+.wy-table-responsive table td,
+.wy-table-responsive table th {
+  white-space: normal;
+}
+
+/* Long options and names of files may break, but only if they do not fit. */
+.wy-table-responsive table code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

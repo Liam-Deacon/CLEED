@@ -121,12 +121,11 @@ Output
 
 ::
 
-    got here
     0.248147 0.144857 -6.00 1525.00		#  Rp  RR  shift  range
 
-The second line contains four numbers: the best R factor, the relative error
+The line contains four numbers: the best R factor, the relative error
 :math:`RR`, the energy shift in eV which belongs to it, and the total length of the
-compared energy ranges in eV. The first line is a remnant of a test.
+compared energy ranges in eV.
 
 If several curves are compared, the R factor is the mean value with the weights
 :math:`w_i \Delta E_i`. :math:`w_i` is ``wt=`` in the control file, and
