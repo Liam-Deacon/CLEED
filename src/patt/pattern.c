@@ -215,6 +215,19 @@ static int too_large(const input_t *in, double M[2][2])
   return(0);
 }
 
+/* A matrix of whole numbers, within the tolerance, is commensurate. It is rounded then, so that vectors,
+   positions and indices all belong to the same matrix. */
+static void find_commensurate(pattern_domain_t *domain)
+{
+  int (*m)[2] = domain->M_int;
+  int i, j;
+
+  domain->commensurate = whole_matrix(domain->M, m) && (int64_t)m[0][0] * m[1][1] != (int64_t)m[0][1] * m[1][0];
+  if (domain->commensurate)
+    for (i = 0; i < 2; i++)
+      for (j = 0; j < 2; j++) domain->M[i][j] = m[i][j];
+}
+
 /* The domain before, rotated or mirrored. Returns 0, or 1 with a message. */
 static int change_domain(const input_t *in, const pattern_domain_t *before, double N[2][2], pattern_domain_t *domain)
 {
@@ -225,19 +238,10 @@ static int change_domain(const input_t *in, const pattern_domain_t *before, doub
       domain->M[i][j] = before->M[i][0] * N[0][j] + before->M[i][1] * N[1][j];
 
   if (too_large(in, domain->M)) return(1);
-
-  if (before->commensurate && whole_matrix(N, N_int))
-  {
-    /* The operation belongs to the lattice of the substrate. Without rounding errors of the vectors,
-       which are multiplied by the matrix. */
-    for (i = 0; i < 2; i++)
-      for (j = 0; j < 2; j++)
-        domain->M_int[i][j] = (int)((int64_t)before->M_int[i][0] * N_int[0][j] +
-                                    (int64_t)before->M_int[i][1] * N_int[1][j]);
-    domain->commensurate = 1;
-  }
-  else
-    domain->commensurate = whole_matrix(domain->M, domain->M_int);
+  find_commensurate(domain);
+  if (before->commensurate && !domain->commensurate && whole_matrix(N, N_int))
+    fprintf(stderr, "* warning (patt): %s, line %d: the substrate has this symmetry, but the matrix of the new domain has "
+            "no whole numbers. Do a1 and a2 have enough digits?\n", in->name, in->number);
   return(0);
 }
 
@@ -287,12 +291,8 @@ static int read_domain(input_t *in, const pattern_t *pat, size_t i_domain, patte
       input_error(in, "the determinant of the matrix is zero");
       return(1);
     }
-    domain->commensurate = whole_matrix(M, domain->M_int);
+    find_commensurate(domain);
   }
-
-  if (domain->commensurate &&
-      (int64_t)domain->M_int[0][0] * domain->M_int[1][1] == (int64_t)domain->M_int[0][1] * domain->M_int[1][0])
-    domain->commensurate = 0;
   return(0);
 }
 
@@ -353,33 +353,35 @@ static int too_many_spots(const pattern_t *pat)
   return( !(n_spots <= PATTERN_MAX_SPOTS) );
 }
 
-/* Add all points n1 g1 + n2 g2 in the circle to the list, with h = n1 and k = n2. The points are on
+/* Add all points n1 g1 + n2 g2 + origin in the circle to the list, with h = n1 and k = n2. The points are on
    parallel lines with the same n1. This also finds all of them if the angle between g1 and g2 is small.
    Returns 0, or 1 if there is not enough memory. */
-static int points_in_circle(double g[2][2], double radius, spot_type_t type, spots_t *spots)
+static int points_in_circle(double g[2][2], double x, double y, double radius, spot_type_t type, spots_t *spots)
 {
-  const double square = g[1][0] * g[1][0] + g[1][1] * g[1][1];
-  const double product = g[0][0] * g[1][0] + g[0][1] * g[1][1];
-  const double distance = fabs(g[0][0] * g[1][1] - g[0][1] * g[1][0]) / sqrt(square);   /* of two lines */
+  const double length = hypot(g[1][0], g[1][1]);
+  const double ex = g[1][0] / length, ey = g[1][1] / length;    /* direction of the lines */
+  const double along = g[0][0] * ex + g[0][1] * ey, distance = g[0][1] * ex - g[0][0] * ey;     /* of two lines */
+  const double x_along = x * ex + y * ey, x_across = y * ex - x * ey;
   const double reach = radius * (1. + EDGE);
-  const double most = floor(reach / distance);
+  const double first = (-reach - x_across) / distance, last = (reach - x_across) / distance;
   double n1, n2;
   spot_t spot;
 
   memset(&spot, 0, sizeof(spot));
   spot.type = type;
-  for (n1 = -most; n1 <= most; n1++)
+  for (n1 = ceil(fmin(first, last)); n1 <= fmax(first, last); n1++)
   {
-    const double middle = -n1 * product / square;
-    const double rest = reach * reach - n1 * n1 * distance * distance;
-    const double half = (rest > 0.) ? sqrt(rest / square) : 0.;
+    const double across = n1 * distance + x_across;
+    const double rest = reach * reach - across * across;
+    const double half = (rest > 0.) ? sqrt(rest) / length : 0.;
+    const double middle = -(n1 * along + x_along) / length;
 
     for (n2 = ceil(middle - half); n2 <= middle + half; n2++)
     {
       spot.h = n1 + 0.;         /* no -0 */
       spot.k = n2 + 0.;
-      spot.x = n1 * g[0][0] + n2 * g[1][0];
-      spot.y = n1 * g[0][1] + n2 * g[1][1];
+      spot.x = x + n1 * g[0][0] + n2 * g[1][0];
+      spot.y = y + n1 * g[0][1] + n2 * g[1][1];
       if (spots_append(spots, &spot)) return(1);
     }
   }
@@ -393,7 +395,7 @@ int pattern_substrate_spots(const pattern_t *pat, spots_t *spots)
   size_t i;
 
   pattern_substrate_vectors(pat, g);
-  if (points_in_circle(g, pat->radius, SPOT_GS, spots)) return(1);
+  if (points_in_circle(g, 0., 0., pat->radius, SPOT_GS, spots)) return(1);
   for (i = first; i < spots->n_spots; i++)
   {
     spot_t *spot = &spots->list[i];
@@ -435,16 +437,15 @@ int pattern_domain_spots(const pattern_t *pat, size_t i_domain, spots_t *spots)
   const double (*M)[2] = (const double (*)[2]) domain->M;
   const double det = M[0][0] * M[1][1] - M[0][1] * M[1][0];
   const size_t first = spots->n_spots;
-  size_t i, j, n_ss;
+  size_t i, j;
   double g[2][2];
   spots_t substrate;
   int error;
 
   pattern_domain_vectors(pat, i_domain, g);
-  if (points_in_circle(g, pat->radius, SPOT_SS, spots)) return(1);
-  n_ss = spots->n_spots;
+  if (points_in_circle(g, 0., 0., pat->radius, SPOT_SS, spots)) return(1);
 
-  for (i = first; i < n_ss; i++)
+  for (i = first; i < spots->n_spots; i++)
   {
     spot_t *spot = &spots->list[i];
     const double n1 = spot->h, n2 = spot->k;
@@ -476,31 +477,48 @@ int pattern_domain_spots(const pattern_t *pat, size_t i_domain, spots_t *spots)
   }
   if (domain->commensurate) return(0);
 
-  /* An incommensurate superstructure has more spots: electrons which are scattered by both lattices */
+  /* An incommensurate superstructure has more spots: each beam of the substrate which is in the circle, apart
+     from 0,0, is scattered again by the superstructure. The vector of the superstructure may be longer than
+     the radius, only the sum must be in the circle. */
   spots_init(&substrate);
   error = pattern_substrate_spots(pat, &substrate);
   for (i = 0; i < substrate.n_spots && !error; i++)
   {
-    const spot_t gs = substrate.list[i];
+    const spot_t *gs = &substrate.list[i];
 
-    if (gs.h == 0. && gs.k == 0.) continue;
-    for (j = first; j < n_ss && !error; j++)
+    if (gs->h == 0. && gs->k == 0.) continue;
+    j = spots->n_spots;
+    error = points_in_circle(g, gs->x, gs->y, pat->radius, SPOT_MULTIPLE, spots);
+    while (j < spots->n_spots)
     {
-      spot_t spot = spots->list[j];
+      spot_t *spot = &spots->list[j];
+      const double n1 = spot->h, n2 = spot->k;
 
-      if (spot.h == 0. && spot.k == 0.) continue;
-      spot.x += gs.x;
-      spot.y += gs.y;
-      if (hypot(spot.x, spot.y) > pat->radius * (1. + EDGE)) continue;
-      spot.h += gs.h;
-      spot.k += gs.k;
-      spot.type = SPOT_MULTIPLE;
-      spot.label[0] = '\0';
-      error = spots_append(spots, &spot);
+      if (n1 == 0. && n2 == 0.)
+      {
+        *spot = spots->list[--spots->n_spots];      /* the beam of the substrate itself */
+        continue;
+      }
+      spot->h = gs->h + (n1 * M[1][1] - n2 * M[0][1]) / det;
+      spot->k = gs->k + (n2 * M[0][0] - n1 * M[1][0]) / det;
+      j++;
     }
   }
   spots_free(&substrate);
   return(error);
+}
+
+int pattern_domain_has(const pattern_t *pat, size_t i_domain, const spot_t *spot)
+{
+  const double (*M)[2] = (const double (*)[2]) pat->domains[i_domain].M;
+  const double n1 = floor(M[0][0] * spot->h + M[0][1] * spot->k + 0.5);
+  const double n2 = floor(M[1][0] * spot->h + M[1][1] * spot->k + 0.5);
+  double g[2][2], x, y;
+
+  pattern_domain_vectors(pat, i_domain, g);
+  x = n1 * g[0][0] + n2 * g[1][0];
+  y = n1 * g[0][1] + n2 * g[1][1];
+  return( hypot(x - spot->x, y - spot->y) <= pat->radius * EDGE && hypot(x, y) <= pat->radius * (1. + EDGE) );
 }
 
 /*********************************************************************

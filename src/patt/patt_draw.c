@@ -204,12 +204,21 @@ static void draw_vector(patt_canvas_t *canvas, const double g[2], const double o
   canvas->format->text(canvas, x + 0.58 * size, y + 0.2 * size, 0.8 * size, PATT_BOLD, "*");
 }
 
+/* Is an earlier input file drawn with the indices of the substrate? Then 0,0 is there already. */
+static int earlier_index(const patt_drawing_t *drawing, int i_file)
+{
+  while (i_file > 0)
+    if (drawing->index_gs[--i_file]) return(1);
+  return(0);
+}
+
 /* Draw the substrate spots of a file, or their indices. */
 static void draw_substrate(patt_canvas_t *canvas, const patt_drawing_t *drawing, const layer_t *layer, int i_file,
                            int indices)
 {
   const double scale = PATT_MAX_RADIUS / layer->pat->radius;
   const double r = (drawing->radius_gs > 0.) ? drawing->radius_gs : PATT_RADIUS_GS / layer->pat->radius;
+  const int without_00 = earlier_index(drawing, i_file);
   size_t i;
 
   for (i = 0; i < layer->gs.n_spots; i++)
@@ -218,12 +227,14 @@ static void draw_substrate(patt_canvas_t *canvas, const patt_drawing_t *drawing,
     const double x = scale * spot->x, y = scale * spot->y;
 
     if (!indices) draw_spot(canvas, x, y, r, 0);
-    else if (i_file == 0 || spot->h != 0. || spot->k != 0.)     /* 0,0 only once */
+    else if (!without_00 || spot->h != 0. || spot->k != 0.)
       canvas->format->text(canvas, x - 1.5 * r, y + r + 4., 2. * r, PATT_ROMAN, spot->label);
   }
 }
 
-/* Draw the superstructure spots of a file, or their indices. */
+/* Draw the superstructure spots of a file, or their indices. Domains can have a spot at the same place. The
+   index is written once then, for the first of them. Without symbols the later spots are smaller, so that all
+   of them can be seen. */
 static void draw_superstructure(patt_canvas_t *canvas, const patt_drawing_t *drawing, const layer_t *layer, int i_file,
                                 int indices)
 {
@@ -249,9 +260,15 @@ static void draw_superstructure(patt_canvas_t *canvas, const patt_drawing_t *dra
     {
       const spot_t *spot = &spots->list[i];
       const double x = scale * spot->x, y = scale * spot->y;
+      size_t before = 0, after = 0, j;
 
-      if (!indices) draw_spot(canvas, x, y, r, drawing->symbols ? i_domain : 0);
-      else if (spot->label[0] != '\0')
+      if (indices ? spot->label[0] != '\0' : !drawing->symbols)
+        for (j = 0; j < layer->pat->n_domains; j++)
+          if (j != i_domain && pattern_domain_has(layer->pat, j, spot)) (*(j < i_domain ? &before : &after))++;
+
+      if (!indices)
+        draw_spot(canvas, x, y, r * (double)(after + 1) / (double)(before + after + 1), drawing->symbols ? i_domain : 0);
+      else if (spot->label[0] != '\0' && before == 0)
         canvas->format->text(canvas, x - (domain->commensurate ? 3. : 4.) * r, y + r + 2., 2. * r, PATT_ROMAN,
                              spot->label);
     }

@@ -239,6 +239,135 @@ static int check_box(double margin)
     return 0;
 }
 
+/* Is there one item with this shape, place and size, and this text, if it is one? */
+static int check_item(int corners, double x, double y, double size, const char *text)
+{
+    int i, n = 0;
+
+    for (i = 0; i < n_items; i++) {
+        const item_t *item = &items[i];
+        n += (item->corners == corners && fabs(item->x - x) < 0.011 && fabs(item->y - y) < 0.011 &&
+              fabs(item->size - size) < 0.011 && (text == NULL || strcmp(item->text, text) == 0));
+    }
+    if (n != 1) {
+        fprintf(stderr, "%d items with %d corners at %g %g, size %g '%s'\n", n, corners, x, y, size, text ? text : "");
+    }
+    return n != 1;
+}
+
+/* A figure with coordinates which were found without the program: a1 = (4, 0), a2 = (3, 4), therefore a1* has the
+   direction (4, -3) and the length 5/16, which is the unit, and a2* is (0, 0.8). 160 points are one unit. The second
+   domain is the first one, rotated by 180 degrees: it has the same spots, and no indices of its own. */
+static int test_fixed_figure(void)
+{
+    static const char *const input = "4 0\n3 4\n1.25\n2\n2 0\n0 1\nR180\n";
+    static const char *const options[] = {"-fn", "", "--vectors", "0", "0", "-g", "-60", "24"};
+    static const struct {
+        double x, y;
+        const char *label;
+    } substrate[] = {{0, 0, "0,0"}, {0, 128, "0,1"}, {0, -128, "0,-1"}, {128, -96, "1,0"}, {-128, 96, "-1,0"},
+                     {128, 32, "1,1"}, {-128, -32, "-1,-1"}},
+      superstructure[] = {{64, -48, "1/2, 0"}, {-64, 48, "-1/2, 0"}, {64, 80, "1/2, 1"}, {-64, -80, "-1/2, -1"},
+                          {64, -176, "1/2, -1"}, {-64, 176, "-1/2, 1"}, {192, -16, "3/2, 1"}, {-192, 16, "-3/2, -1"}};
+    int i;
+
+    CLEED_TEST_ASSERT(make_figure(input, 8, options, OUTPUT) == 0 && read_figure(OUTPUT) == 0);
+    for (i = 0; i < 7; i++) {
+        const double x = substrate[i].x, y = substrate[i].y;
+        CLEED_TEST_ASSERT(check_item(0, x, y, 8., NULL) == 0);
+        CLEED_TEST_ASSERT(check_item(-1, x - 12., y + 12., 16., substrate[i].label) == 0);
+        CLEED_TEST_ASSERT(check_item(0, x, y, 4., NULL) == 0 && check_item(4, x, y, 4., NULL) == 0);
+    }
+    for (i = 0; i < 8; i++) {
+        const double x = superstructure[i].x, y = superstructure[i].y;
+        CLEED_TEST_ASSERT(check_item(0, x, y, 4., NULL) == 0 && check_item(4, x, y, 4., NULL) == 0);
+        CLEED_TEST_ASSERT(check_item(-1, x - 12., y + 6., 8., superstructure[i].label) == 0);
+    }
+    /* heads of the arrows, their ends are at the spots 1,0 and 0,1 and at 1/2,0 and 0,1 */
+    CLEED_TEST_ASSERT(check_item(3, 120., -90., 10., NULL) == 0 && check_item(3, 0., 118., 10., NULL) == 0);
+    CLEED_TEST_ASSERT(check_item(3, 58.667, -44., 6.667, NULL) == 0 && check_item(3, 0., 121.333, 6.667, NULL) == 0);
+    CLEED_TEST_ASSERT(check_item(-1, 52.8, -71.6, 20., "a") == 0);
+    /* electron gun: the holder has the width 8 and ends at (100, -173.21) */
+    CLEED_TEST_ASSERT(check_item(0, 0., 0., 24., NULL) == 0);
+    CLEED_TEST_ASSERT(check_item(4, 50., -86.603, 100.08, NULL) == 0);
+    /* nothing else: three spots at places of the substrate, two at others, five parts of a vector, the gun */
+    CLEED_TEST_ASSERT(n_items == 7 * 4 + 8 * 3 + 4 * 5 + 2);
+    return 0;
+}
+
+/* Angles of the electron gun are counted from the right side to the top. */
+static int test_gun(void)
+{
+    static const struct {
+        const char *angle;
+        double x, y; /* half way from the centre to the edge */
+    } tests[] = {{"0", 100., 0.}, {"30", 86.603, 50.}, {"-30", 86.603, -50.}, {"135", -70.711, 70.711},
+                 {"-135", -70.711, -70.711}, {"-90.0", 0., -100.}, {"-240", -50., 86.603}, {"330", 86.603, -50.}};
+    size_t i;
+
+    for (i = 0; i < sizeof(tests) / sizeof(tests[0]); i++) {
+        const char *options[] = {"-ni", "-g", NULL, "12"};
+        options[2] = tests[i].angle;
+        CLEED_TEST_ASSERT(make_figure("1 0\n0 1\n1\n0\n", 4, options, OUTPUT) == 0 && read_figure(OUTPUT) == 0);
+        CLEED_TEST_ASSERT(check_item(4, tests[i].x, tests[i].y, 100.02, NULL) == 0);
+        CLEED_TEST_ASSERT(check_item(0, 0., 0., 12., NULL) == 0);
+    }
+    return 0;
+}
+
+/* Radius of the circle at this place which was drawn last */
+static double front(double x, double y)
+{
+    double size = 0.;
+    int i;
+
+    for (i = 0; i < n_items; i++) {
+        if (items[i].corners == 0 && fabs(items[i].x - x) < 0.011 && fabs(items[i].y - y) < 0.011) {
+            size = items[i].size;
+        }
+    }
+    return size;
+}
+
+/* (2 0 / 0 1) and (2 0 / 0 2) have 7 spots at the same places, 200 points are one unit. */
+static int test_shared_spots(void)
+{
+    static const char *const input = "1 0\n0 1\n1\n2\n2 0\n0 1\n2 0\n0 2\n";
+    static const char *const no_symbols[] = {"-ns"};
+    static const char *const places[] = {"1/2, 0", "-1/2, 0", "0, 1/2", "0, -1/2", "1/2, 1/2", "-1/2, 1/2", "1/2, -1/2",
+                                         "-1/2, -1/2"};
+    int i, run;
+
+    for (run = 0; run < 2; run++) {
+        CLEED_TEST_ASSERT(make_figure(input, run, no_symbols, OUTPUT) == 0 && read_figure(OUTPUT) == 0);
+        CLEED_TEST_ASSERT(count_labels('/') == 8);
+        for (i = 0; i < 8; i++) {
+            const item_t *item = find_text(places[i]);
+            CLEED_TEST_ASSERT(item != NULL);
+            CLEED_TEST_ASSERT(i < 2 ? has_color(item, 1., 0., 0.) : has_color(item, 0., 0., 1.));
+        }
+        if (run == 0) {
+            CLEED_TEST_ASSERT(count_areas(0, 5.) == 7 && count_areas(4, 5.) == 13);
+            CLEED_TEST_ASSERT(check_item(0, 100., 0., 5., NULL) == 0 && check_item(4, 100., 0., 5., NULL) == 0);
+        } else { /* the second domain is not above the first one */
+            CLEED_TEST_ASSERT(count_areas(0, 5.) == 13 && count_areas(0, 2.5) == 7);
+            CLEED_TEST_ASSERT(check_item(0, 100., 0., 5., NULL) == 0 && check_item(0, 100., 0., 2.5, NULL) == 0);
+            CLEED_TEST_ASSERT(check_item(0, 100., 100., 5., NULL) == 0 && same(front(100., 0.), 2.5));
+        }
+    }
+    /* three times the same domain */
+    CLEED_TEST_ASSERT(make_figure("1 0\n0 1\n1\n3\n2 0\n0 1\n2 0\n0 1\n2 0\n0 1\n", 1, no_symbols, OUTPUT) == 0);
+    CLEED_TEST_ASSERT(read_figure(OUTPUT) == 0 && count_labels('/') == 2);
+    CLEED_TEST_ASSERT(count_areas(0, 5.) == 7 && count_areas(0, 3.333) == 7 && count_areas(0, 1.667) == 7);
+    CLEED_TEST_ASSERT(fabs(front(100., 0.) - 1.667) < 0.011);
+    /* two times (1.25 0 / 0 1), each with 5 spots and 16 of multiple scattering: 8 of these are at places of the 5 */
+    CLEED_TEST_ASSERT(make_figure("1 0\n0 1\n1.1\n2\n1.25 0\n0 1\n1.25 0\n0 1\n", 1, no_symbols, OUTPUT) == 0);
+    CLEED_TEST_ASSERT(read_figure(OUTPUT) == 0);
+    CLEED_TEST_ASSERT(count_areas(0, 4.545) == 5 + 16 + 8 && count_areas(0, 2.273) == 5 + 8);
+    CLEED_TEST_ASSERT(fabs(front(145.455, 0.) - 2.273) < 0.011);
+    return 0;
+}
+
 /* Every spot and every label of the model is in the figure, with the documented symbol. */
 static int test_all_spots(void)
 {
@@ -252,7 +381,8 @@ static int test_all_spots(void)
     spots_t spots;
     FILE *file;
     size_t i_domain, i, n_labels = 0, n_spots = 0;
-    int j;
+    double places[200][2];
+    int j, n_places = 0;
 
     CLEED_TEST_ASSERT(make_figure(input, 0, NULL, OUTPUT) == 0 && read_figure(OUTPUT) == 0);
     CLEED_TEST_ASSERT(check_box(12.) == 0);
@@ -261,7 +391,7 @@ static int test_all_spots(void)
     fclose(file);
     CLEED_TEST_ASSERT(pat != NULL && pat->n_domains == 8);
 
-    for (i_domain = 0; i_domain <= 8; i_domain++) {
+    for (i_domain = 0; i_domain <= 8; i_domain++) {     /* the substrate at the end */
         const int substrate = (i_domain == 8);
         const double r = (substrate ? 10. : 5.) / 1.25;
         const double *color = substrate ? NULL : colors[i_domain];
@@ -273,7 +403,12 @@ static int test_all_spots(void)
         for (i = 0; i < spots.n_spots; i++) {
             const spot_t *s = &spots.list[i];
             const double x = 160. * s->x, y = 160. * s->y;
-            int area = 0, label = 0;
+            int area = 0, label = 0, written = 0;
+
+            /* the index of a domain before */
+            for (j = 0; j < n_places && !substrate; j++) {
+                written |= (fabs(places[j][0] - x) < 0.02 && fabs(places[j][1] - y) < 0.02);
+            }
 
             for (j = 0; j < n_items; j++) {
                 const item_t *item = &items[j];
@@ -292,7 +427,12 @@ static int test_all_spots(void)
                     CLEED_TEST_ASSERT(strcmp(item->text, s->label) == 0 && fabs(item->size - 2. * r) < 0.02);
                 }
             }
-            CLEED_TEST_ASSERT(area == 1 && label == (s->label[0] != '\0'));
+            CLEED_TEST_ASSERT(area == 1 && label == (s->label[0] != '\0' && !written));
+            if (label) {
+                CLEED_TEST_ASSERT(n_places < (int)(sizeof(places) / sizeof(places[0])));
+                places[n_places][0] = x;
+                places[n_places++][1] = y;
+            }
             n_labels += (size_t)label;
         }
         spots_free(&spots);
@@ -379,7 +519,8 @@ static int test_options(void)
     {
         OPTIONS("--no-fill", "--gs-fill", "--greyscale", "-ns", "-fn", "");
         CLEED_TEST_ASSERT(items[0].paint == 'S' && items[62].paint == 'B');
-        CLEED_TEST_ASSERT(count_areas(0, ss) == 62 && count_areas(4, ss) == 0);
+        /* the 7 spots at places of the substrate belong to both domains */
+        CLEED_TEST_ASSERT(count_areas(0, ss) == 55 && count_areas(0, 0.5 * ss) == 7 && count_areas(4, ss) == 0);
         CLEED_TEST_ASSERT(has_color(&items[0], 0.13, 0.13, 0.13) && has_color(&items[31], 0.26, 0.26, 0.26));
         CLEED_TEST_ASSERT(find_text(PATT_CREATOR) == NULL);
     }
@@ -597,14 +738,19 @@ static int test_svg(void)
     return 0;
 }
 
-/* Two input files: each has its own colours, and the index 0,0 is written once. */
+/* Two input files: each has its own colours, and the index 0,0 is written once, also if only the second file or
+   both have indices. */
 static int test_two_files(void)
 {
+    static const struct {
+        const char *files;
+        int zero, labels; /* number of indices 0,0 and of all indices */
+    } index[] = {{"0", 1, 5}, {"1", 1, 5}, {"0,1", 1, 9}};
     static const char *const inputs[2] = {"c one\n1 0\n0 1\n1.1\n2\n2 0\n0 1\nR90\n", "c two\n1 0\n0 1\n1.1\n1\n1 1\n-1 1\n"};
     static const char *const names[2] = {"test_patt_draw.1", "test_patt_draw.2"};
     static const double colors[2][2][3] = {{{0., 0., 0.}, {0.25, 0.25, 0.25}}, {{0.7, 0.1, 0.}, {1., 0., 0.}}};
     char *argv[] = {(char *)"patt", (char *)"-i", (char *)names[0], (char *)names[1], (char *)"-o", (char *)OUTPUT};
-    patt_drawing_t drawing;
+    patt_drawing_t drawing, indices;
     pattern_t *pat[2];
     int i, n = 0, spots[2][2] = {{0, 0}, {0, 0}};
 
@@ -618,11 +764,27 @@ static int test_two_files(void)
     }
     patt_parse_args(6, argv, &drawing);
     CLEED_TEST_ASSERT(drawing.n_files == 2);
+    for (i = 0; i < 3; i++) {
+        char *arguments[10];
+        int j;
+
+        memcpy(arguments, argv, sizeof(argv));
+        arguments[6] = (char *)"--index";
+        arguments[7] = (char *)index[i].files;
+        patt_parse_args(8, arguments, &indices);
+        CLEED_TEST_ASSERT(patt_draw(&indices, pat, 2) == 0 && read_figure(OUTPUT) == 0);
+        for (j = 0, n = 0; j < n_items; j++) {
+            n += (items[j].corners == -1 && strcmp(items[j].text, "0,0") == 0);
+        }
+        CLEED_TEST_ASSERT(n == index[i].zero && count_labels(',') == index[i].labels && count_labels('/') == 0);
+        CLEED_TEST_ASSERT(check_item(-1, -13.636, 13.091, 18.182, "0,0") == 0);
+        CLEED_TEST_ASSERT(find_text("0,0")->color[0] == (i == 1 ? 0.7 : 0.));
+    }
     CLEED_TEST_ASSERT(patt_draw(&drawing, pat, 2) == 0 && read_figure(OUTPUT) == 0);
     pattern_free(pat[0]);
     pattern_free(pat[1]);
 
-    for (i = 0; i < n_items; i++) {
+    for (i = 0, n = 0; i < n_items; i++) {
         const int large = items[i].size > 5., file = items[i].color[0] > 0.5;
         n += (items[i].corners == -1 && strcmp(items[i].text, "0,0") == 0);
         if (items[i].corners >= 0) {
@@ -639,17 +801,16 @@ static int test_two_files(void)
 }
 
 /* Compare with a figure of version 1.3 (1994). "sign" is -1 if the vectors were left-handed: that version wrote
-   all indices with the wrong sign then. "missing" is the number of spots which are not drawn any more. */
-static int test_old_figure(const char *folder, const char *name, const char *input, int sign, int missing)
+   all indices with the wrong sign then. The circles must be the same, no one may be missing or too much. */
+static int test_old_figure(const char *folder, const char *name, const char *input, int sign)
 {
+    static char used[MAX_ITEMS];
     char path[1000], line[400];
-    int n_old = 0, n_new = 0, n_labels = 0, i, found = -1, polygon = 0;
+    int n_old = 0, n_new = 0, n_labels = 0, missing = 0, i, found = -1, polygon = 0;
     FILE *file;
 
     CLEED_TEST_ASSERT(make_figure(input, 0, NULL, OUTPUT) == 0 && read_figure(OUTPUT) == 0);
-    for (i = 0; i < n_items; i++) {
-        n_new += (items[i].corners == 0);
-    }
+    memset(used, 0, sizeof(used));
     snprintf(path, sizeof(path), "%s/%s", folder, name);
     file = fopen(path, "r");
     CLEED_TEST_ASSERT(file != NULL);
@@ -671,7 +832,9 @@ static int test_old_figure(const char *folder, const char *name, const char *inp
                 }
             }
             if (found == n_items) {
-                missing--;
+                missing++;
+            } else {
+                used[found] = 1;
             }
         } else if (!polygon && found >= 0 && found < n_items &&
                    sscanf(line, "%lf %lf moveto (%99[^)]) show", &x, &y, label) == 3) {
@@ -699,9 +862,14 @@ static int test_old_figure(const char *folder, const char *name, const char *inp
         }
     }
     fclose(file);
-    fprintf(stderr, "%s: %d spots, now %d, %d labels, %d more missing than expected\n", name, n_old, n_new, n_labels, -missing);
+    for (i = 0; i < n_items; i++) {
+        if (items[i].corners == 0) {
+            n_new++;
+            CLEED_TEST_ASSERT(used[i]);
+        }
+    }
+    fprintf(stderr, "%s: %d spots, now %d, %d labels, %d missing\n", name, n_old, n_new, n_labels, missing);
     CLEED_TEST_ASSERT(missing == 0 && n_labels > 5);
-    CLEED_TEST_ASSERT(n_new <= n_old);
     return 0;
 }
 
@@ -727,17 +895,17 @@ int main(int argc, char *argv[])
     int result;
 
     CLEED_TEST_ASSERT(argc == 2);
-    result = test_lists() || test_all_spots() || test_options() || test_characters() || test_texts() ||
+    result = test_lists() || test_fixed_figure() || test_gun() || test_shared_spots() || test_all_spots() || test_options() || test_characters() || test_texts() ||
              test_svg() || test_two_files() ||
              test_old_figure(argv[1], "pattern.2r3.patt",
-                             "1.0 -1.732\n1.0 1.732\n1.1\n1\n4 2\n2 4\n", 1, 0) ||
+                             "1.0 -1.732\n1.0 1.732\n1.1\n1\n4 2\n2 4\n", 1) ||
              test_old_figure(argv[1], "pattern.r7.patt",
-                             "1.0 -1.732\n1.0 1.732\n1.2\n2\n3 2\n-2 1\nSy\n", 1, 0) ||
+                             "1.0 -1.732\n1.0 1.732\n1.2\n2\n3 2\n-2 1\nSy\n", 1) ||
              test_old_figure(argv[1], "test.out.patt",
-                             "1.0 1.732\n1.0 -1.732\n2.1\n1\n1 0\n0 1\n", -1, 0) ||
-             /* multiple scattering at reciprocal vectors of the superstructure outside of the circle */
+                             "1.0 1.732\n1.0 -1.732\n2.1\n1\n1 0\n0 1\n", -1) ||
+             /* multiple scattering, also at reciprocal vectors of the superstructure outside of the circle */
              test_old_figure(argv[1], "pattern.os.patt",
-                             "1.0 -1.732\n1.0 1.732\n1.3\n1\n0.924 0.116\n0.116 0.924\n", 1, 12);
+                             "1.0 -1.732\n1.0 1.732\n1.3\n1\n0.924 0.116\n0.116 0.924\n", 1);
     remove(OUTPUT);
     return result;
 }

@@ -5,6 +5,9 @@
 The lattice vectors of a domain are rotated or mirrored themselves, not a matrix. A spot q belongs to a
 lattice with the vectors b1, b2 if q b1 and q b2 are whole numbers (Laue conditions). They cannot be larger
 than |q| |b1| and |q| |b2|, therefore no spot is missing. The indices are q a1 and q a2.
+
+Multiple scattering: a beam g of the substrate in the circle and any vector q of the superstructure, if g + q
+is in the circle. Then |q| is not larger than two times the radius.
 """
 from cmath import exp, pi
 from fractions import Fraction
@@ -45,10 +48,14 @@ def inside(q, radius):
     return distance < 0
 
 
-def spots(b1, b2, radius):
+def lattice(b1, b2, radius):
+    """at least all vectors up to this length"""
     n1, n2 = (int(abs(b) * radius) + 1 for b in (b1, b2))
-    found = [vector(b1, b2, i, j) for i in range(-n1, n1 + 1) for j in range(-n2, n2 + 1)]
-    return [q for q in found if inside(q, radius)]
+    return [vector(b1, b2, i, j) for i in range(-n1, n1 + 1) for j in range(-n2, n2 + 1)]
+
+
+def spots(b1, b2, radius):
+    return [q for q in lattice(b1, b2, radius) if inside(q, radius)]
 
 
 def label(q, a1, a2, det):
@@ -94,7 +101,7 @@ def structure(name, a1, a2, radius, domains):
         result += [(q, 1, i, label(q, a1, a2, det)) for q in superstructure]
         if not whole:
             for g in substrate:
-                for q in superstructure:
+                for q in lattice(b1, b2, 2.01 * radius * unit):
                     if abs(g) > 1e-9 and abs(q) > 1e-9 and inside(g + q, radius * unit):
                         result.append((g + q, 2, i, ""))
     return "\\n".join(lines), [(q / unit, *rest) for q, *rest in result]

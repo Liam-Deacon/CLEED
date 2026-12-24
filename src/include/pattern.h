@@ -36,8 +36,8 @@ extern "C" {
 typedef struct pattern_domain_t
 {
   double M[2][2];       /*!< superstructure matrix: b1 = M[0][0] a1 + M[0][1] a2 */
-  int commensurate;     /*!< 1 if all elements of the matrix are whole numbers */
-  int M_int[2][2];      /*!< the matrix in whole numbers, if it is commensurate */
+  int commensurate;     /*!< 1 if all elements were whole numbers within 0.01, they are rounded then */
+  int M_int[2][2];      /*!< the same matrix as M, if it is commensurate */
 } pattern_domain_t;
 
 /*! \brief Contents of an input file. */
@@ -96,8 +96,8 @@ int pattern_substrate_spots(const pattern_t *pat, spots_t *spots);
  * \brief Add all spots of a domain in the circle to a list.
  *
  * Spots at the position of a substrate spot have no label. If the domain is incommensurate, the spots
- * of the superstructure are followed by those of multiple scattering: sums of one spot of the
- * substrate and one of the superstructure.
+ * of the superstructure are followed by those of multiple scattering: the sums of one substrate spot in the
+ * circle, apart from 0,0, and any reciprocal lattice vector of the superstructure, if the sum is in the circle.
  *
  * \param[in] pat pattern
  * \param domain number of the domain, from 0
@@ -105,6 +105,19 @@ int pattern_substrate_spots(const pattern_t *pat, spots_t *spots);
  * \return 0, or 1 if there is not enough memory
  */
 int pattern_domain_spots(const pattern_t *pat, size_t domain, spots_t *spots);
+
+/*!
+ * \brief Does a domain have a superstructure spot at the place of this spot?
+ *
+ * The places may differ by 0.1 % of the radius, because vectors have few digits. Spots of multiple scattering
+ * of the domain do not count.
+ *
+ * \param[in] pat pattern
+ * \param domain number of the domain, from 0
+ * \param[in] spot spot of this pattern
+ * \return 1 or 0
+ */
+int pattern_domain_has(const pattern_t *pat, size_t domain, const spot_t *spot);
 
 #ifdef __cplusplus /* If this is a C++ compiler, use C linkage */
 } /* extern "C" */
