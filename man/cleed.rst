@@ -43,8 +43,8 @@ The input information required from the user is kept to a minimum; the
 program creates most of its parameters from the geometry input provided in 
 the input files (:code:`*.bul` & :code:`*.inp`). The distribution of atoms 
 over different layers is performed by the program based on the atom 
-coordinates and the minimum possible vertical distance (:code:`MIN_DIST` = 1.1 
-::math::`\text{\AA}`) between two layers. The list of beams (length of 
+coordinates: atoms whose heights differ by less than 1.5 Angstrom are put into 
+one composite layer. The list of beams (length of 
 vectors in plane wave representation is created on the basis of the final 
 energy and the minimum distance between the layers.
 
@@ -59,8 +59,7 @@ and isotropic vibrations can be treated by the current version.
 
 The non-symmetrised version :code:`cleed` does not have these restictions. 
 It is more flexible and can treat most cases of surface geometries, provided, 
-there is at least one bulk inter-layer distance greater than :code:`MIN_DIST` 
-= 1.1 ::math::`\text{\AA}`.
+there is at least one bulk inter-layer distance greater than 0.79 Angstrom.
 
 Both program versions can use the same input files, whereby :code:`cleed_sym` 
 needs some additional information which is ignored by the vanilla 
