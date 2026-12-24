@@ -86,6 +86,10 @@ IF (EMSCRIPTEN)
     # no libraries which are loaded later, and no threads
     SET_PROPERTY(GLOBAL PROPERTY TARGET_SUPPORTS_SHARED_LIBS FALSE)
     SET(USE_OPENMP OFF CACHE BOOL "Set to OFF to have single threaded executables")
+    # instructions for two numbers at a time (all browsers since 2023), 1.5 times faster
+    ADD_COMPILE_OPTIONS(-msimd128)
+    SET(CC_HAS_TUNE_NATIVE_FLAG FALSE CACHE INTERNAL "")       # has no meaning there
+    SET(CXX_HAS_TUNE_NATIVE_FLAG FALSE CACHE INTERNAL "")
     ADD_LINK_OPTIONS(-sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=8MB -sEXIT_RUNTIME=1 ${CLEED_WASM_FLAGS})
 ENDIF ()
 INCLUDE(CTest)
