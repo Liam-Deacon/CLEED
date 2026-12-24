@@ -147,3 +147,46 @@ jobs:
           -DBUILD_TESTING=ON
         cmake --build build-blas --parallel
         ctest --test-dir build-blas -R "leed|sym" --output-on-failure
+
+  webassembly:
+    name: WebAssembly
+    runs-on: ubuntu-latest
+    container: emscripten/emsdk:7.0.5
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Build and test (Node)
+      run: |
+        emcmake cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWITH_QT=OFF \
+          -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
+        cmake --build build --parallel 4
+        ctest --test-dir build -j 4 --output-on-failure
+
+    - name: Example for web pages
+      run: |
+        emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release -DWASM_FOR_WEB=ON -DWITH_QT=OFF \
+          -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=OFF
+        cmake --build build-web --parallel 4
+        example=examples/models/nicu/Ni111_Cu
+        CLEED_PHASE=data/phase build/src/leed_nsym/cleed_nsym -i $example.inp -b $example.bul -o nicu.res > /dev/null
+        node examples/webassembly/test.js build-web/src/leed_nsym nicu.res
+
+    - name: Cache OpenBLAS
+      id: openblas
+      uses: actions/cache@v4
+      with:
+        path: openblas-wasm
+        key: openblas-wasm-emsdk-7.0.5-${{ hashFiles('tools/build_openblas_wasm.sh') }}
+
+    - name: Build OpenBLAS
+      if: steps.openblas.outputs.cache-hit != 'true'
+      run: tools/build_openblas_wasm.sh openblas-wasm
+
+    - name: Build and test with OpenBLAS (Node)
+      run: |
+        emcmake cmake -S . -B build-blas -DCMAKE_BUILD_TYPE=Release -DWITH_BLAS=ON \
+          -DBLAS_LIBRARIES="$PWD/openblas-wasm/lib/libopenblas.a" -DWITH_QT=OFF \
+          -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
+        cmake --build build-blas --parallel 4
+        ctest --test-dir build-blas -j 4 --output-on-failure

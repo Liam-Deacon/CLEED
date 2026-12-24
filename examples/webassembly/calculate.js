@@ -1,0 +1,25 @@
+/* Calculate I(V) curves with CLEED in a web page or in Node.
+
+   createProgram: from cleed_nsym.js (build with WASM_FOR_WEB)
+   files: object with the names and texts of surface.inp, surface.bul, and the phase
+          shift files which they use, for example {"Cu_BVH.phs": "100 9 neng lmax ..."}
+   Returns the text of the result file. */
+async function calculate(createProgram, files) {
+  const messages = [];
+  const print = function (line) { messages.push(line); };
+  const program = await createProgram({
+    print: print,
+    printErr: print,
+    preRun: [function (module) { module.ENV.CLEED_PHASE = "/"; }],
+  });
+  Object.entries(files).forEach(function ([name, text]) { program.FS.writeFile("/" + name, text); });
+  const status = program.callMain(["-i", "surface.inp", "-b", "surface.bul", "-o", "result.res"]);
+  if (status !== 0) {
+    throw new Error("CLEED stopped:\n" + messages.slice(-10).join("\n"));
+  }
+  return program.FS.readFile("/result.res", { encoding: "utf8" });
+}
+
+if (typeof module !== "undefined") {
+  module.exports = calculate;
+}

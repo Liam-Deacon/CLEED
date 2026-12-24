@@ -22,6 +22,7 @@ Contents:
    algorithms/index
    api/index
    python_package
+   webassembly
    file_formats
    LEED_programs
    aux_programs
