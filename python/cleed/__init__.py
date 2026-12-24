@@ -1,5 +1,47 @@
-"""Python entry points for the CLEED toolchain."""
+"""Python interface to the CLEED programs.
 
-__all__ = ["__version__"]
+The calculations are done by the installed programs (cleed_nsym, crfac, csearch), this
+package writes their input and reads their output::
 
-__version__ = "0.0.0"
+    import cleed
+
+    surface = cleed.InputFile.read("Ni111_Cu.inp")
+    surface.move(0, z=6.19)
+    curves = cleed.calculate(surface, "Ni111_Cu.bul")
+    print(cleed.r_factor("Ni111_Cu.ctr", curves))
+"""
+
+from importlib.metadata import PackageNotFoundError, version
+
+from .files import Atom, Curves, InputFile
+from .programs import (
+    CleedError,
+    Comparison,
+    RFactor,
+    SearchResult,
+    calculate,
+    compare,
+    find_program,
+    r_factor,
+    search,
+)
+
+try:
+    __version__ = version("cleed")
+except PackageNotFoundError:  # used from the source code without installation
+    __version__ = "unknown"
+
+__all__ = [
+    "Atom",
+    "CleedError",
+    "Comparison",
+    "Curves",
+    "InputFile",
+    "RFactor",
+    "SearchResult",
+    "calculate",
+    "compare",
+    "find_program",
+    "r_factor",
+    "search",
+]
