@@ -15,13 +15,14 @@ the method imitates a crystal which grows from a melt that cools slowly.
 When to use it
 ==============
 
-* The simplex method finds the nearest minimum with fewer calculated structures. It is the better choice if the start
-  structure is good.
-* If the start structure is uncertain, several simplex searches from different start structures are in most cases better
-  than one annealing search with the same number of calculated structures. See `How good is it`_.
-* Simulated annealing is useful if there are many small local minima near to each other, or as an independent check of the
-  result of another method.
-* It needs a good number of calculated structures: about 50 for each parameter at least, more is better.
+* Use the simplex method first. It needs fewer calculated structures, and if both methods get the same small number
+  of structures, it finds the best minimum more often. See `How good is it`_.
+* If the start structure is uncertain, do several simplex searches from different start structures. In most of our
+  tests this was as good as one annealing search with the same number of calculated structures, or better.
+* Simulated annealing is an independent check of the result of another method. It can use a large number of structures from
+  one start structure, while a simplex search ends in the first minimum which it finds.
+* It needs many calculated structures. With 50 for each parameter it was worse than one simplex search, with more than about
+  100 it was as good or better for 3 and 5 parameters.
 
 No method can promise to find the best structure. Repeat the search with other values of ``--seed`` and from other start
 structures, and compare the R factors.
@@ -149,15 +150,36 @@ The program does not stop earlier if it finds nothing better, it does not raise 
 over to another method at the end. To refine the result, use the simplex method with a small ``-d`` from the new
 structure.
 
-.. _annealing_quality:
-
 How good is it
 ==============
 
-This table is from model functions with the parameters shifted at random, 1000 searches each. The first two are
-no LEED functions. "Curves" is the R factor of simple calculated curves with several minima, so its minima have about
-the shape of real ones, but it is not a real surface. The last column is the simplex method again and again from random start
-structures in the same range, until it has used the same number of calculated values.
+The first table is from the example :file:`examples/models/nicu` with three parameters: 20 searches with each method, from
+the same 20 start structures, which were changed at random by up to 0.2 Å. The searches had ``-d 0.2`` and up to 150
+structures. "Found" means that the R factor is at most 0.01 above the best one of all searches (0.068).
+
+.. list-table:: Example Ni(111) + Cu
+   :header-rows: 1
+   :widths: 30 20 25 25
+
+   * - Method
+     - Found
+     - Median of the R factors
+     - Calculated structures
+   * - Simulated annealing
+     - 8 of 20
+     - 0.134
+     - 150
+   * - Simplex
+     - 12 of 20
+     - 0.069
+     - 41 to 137, median 64
+
+With 20 searches such a difference can also be chance, but the model functions show the same.
+
+The second table is from model functions, 1000 searches each, with other positions of the minimum each time. "Small minima" is
+a parabola with ripples. "Curves" is the R factor of simple calculated curves with several minima. It is not a real surface.
+The last column is the simplex method again and again from random start structures in the same range, until it has used the
+same number of values. These functions were not used to choose the fixed numbers of the method.
 
 .. list-table:: Searches which have found the best minimum
    :header-rows: 1
@@ -168,35 +190,44 @@ structures in the same range, until it has used the same number of calculated va
      - Annealing
      - One simplex search
      - Several simplex searches
-   * - Many small minima, 3 parameters
-     - 150
-     - 88 %
-     - 60 %
-     - 89 %
-   * - Many small minima, 5 parameters
+   * - Small minima, 5 parameters, start within 0.3 Å
      - 1000
-     - 91 %
-     - 8 %
-     - 51 %
+     - 100 %
+     - 63 %
+     - 99 %
    * - Curves, 3 parameters, start within 0.2 Å
      - 150
-     - 68 %
-     - 73 %
+     - 41 %
+     - 78 %
      - 85 %
+   * - The same with ``-d 0.1`` instead of 0.2
+     - 150
+     - 56 %
+     - 77 %
+     - 84 %
+   * - The same with ``-d 0.2`` and more values
+     - 400
+     - 78 %
+     - 78 %
+     - 96 %
    * - Curves, 3 parameters, start within 0.3 Å
      - 1000
-     - 64 %
+     - 57 %
      - 45 %
-     - 98 %
+     - 96 %
    * - Curves, 5 parameters, start within 0.2 Å
      - 1500
-     - 64 %
-     - 38 %
-     - 89 %
+     - 59 %
+     - 32 %
+     - 87 %
+   * - Curves, 10 parameters, start within 0.1 Å
+     - 1000
+     - 85 %
+     - 96 %
+     - 100 %
 
-One simplex search needs only 55 to 125 values here, and cannot use more. So annealing is better than one simplex search if
-the start is far away and many structures can be calculated. With the curves, several simplex searches are better than
-both. With many small minima and more than a few parameters, annealing is the best of the three.
+One simplex search stops by itself after 65 to 250 values here (mean). So annealing is better than one simplex search if the start
+is far away and many structures can be calculated, but several simplex searches are the best choice for the curves.
 
 References
 ==========
