@@ -9,6 +9,18 @@ add_library(cleed_test_support OBJECT
 )
 target_include_directories(cleed_test_support PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
 
+add_executable(test_cleed_mode
+    test_cleed_mode.c
+    $<TARGET_OBJECTS:cleed_test_support>
+)
+target_include_directories(test_cleed_mode PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+if (WIN32)
+    target_link_libraries(test_cleed_mode PRIVATE leedStatic m)
+else()
+    target_link_libraries(test_cleed_mode PRIVATE leed m)
+endif()
+add_test(NAME cleed.mode COMMAND test_cleed_mode)
+
 add_executable(test_lattice_read
     test_lattice_read.c
     $<TARGET_OBJECTS:latt_core>
@@ -84,6 +96,42 @@ else()
 endif()
 add_test(NAME search.parse COMMAND test_search_parse)
 
+add_executable(test_search_optimizer
+    test_search_optimizer.c
+    $<TARGET_OBJECTS:cleed_test_support>
+)
+target_include_directories(test_search_optimizer PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+if (WIN32)
+    target_link_libraries(test_search_optimizer PRIVATE searchStatic m)
+else()
+    target_link_libraries(test_search_optimizer PRIVATE search m)
+endif()
+add_test(NAME search.optimizer COMMAND test_search_optimizer)
+
+add_executable(test_search_pso
+    test_search_pso.c
+    $<TARGET_OBJECTS:cleed_test_support>
+)
+target_include_directories(test_search_pso PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+if (WIN32)
+    target_link_libraries(test_search_pso PRIVATE searchStatic m)
+else()
+    target_link_libraries(test_search_pso PRIVATE search m)
+endif()
+add_test(NAME search.pso COMMAND test_search_pso)
+
+add_executable(test_search_de
+    test_search_de.c
+    $<TARGET_OBJECTS:cleed_test_support>
+)
+target_include_directories(test_search_de PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+if (WIN32)
+    target_link_libraries(test_search_de PRIVATE searchStatic m)
+else()
+    target_link_libraries(test_search_de PRIVATE search m)
+endif()
+add_test(NAME search.de COMMAND test_search_de)
+
 add_executable(test_search_vertex_stats
     test_search_vertex_stats.c
     $<TARGET_OBJECTS:cleed_test_support>
@@ -119,6 +167,17 @@ else()
 endif()
 add_test(NAME rfac.spline COMMAND test_rfac_spline)
 
+add_executable(test_rfac_rs
+    test_rfac_rs.c
+)
+target_include_directories(test_rfac_rs PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+if (WIN32)
+    target_link_libraries(test_rfac_rs PRIVATE rfacStatic m)
+else()
+    target_link_libraries(test_rfac_rs PRIVATE rfac m)
+endif()
+add_test(NAME rfac.rs COMMAND test_rfac_rs)
+
 add_executable(fake_csearch_leed
     fakes/fake_csearch_leed.c
 )
@@ -153,6 +212,18 @@ set_tests_properties(latt.minimal_fixture PROPERTIES
     PASS_REGULAR_EXPRESSION "Ca"
 )
 
+add_executable(latt_neighbours latt_neighbours.c)
+if(NOT MSVC)
+    target_link_libraries(latt_neighbours PRIVATE m)
+endif()
+add_test(
+    NAME latt.crystal
+    COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:latt>
+        -DNEIGHBOURS=$<TARGET_FILE:latt_neighbours>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_latt_crystal.cmake
+)
+
 add_test(
     NAME latt.example_tio2_110
     COMMAND ${CMAKE_COMMAND}
@@ -183,10 +254,352 @@ set_tests_properties(mkiv.help PROPERTIES
     PASS_REGULAR_EXPRESSION "Syntax:"
 )
 
+add_executable(leed_image leed_image.c)
+if(NOT MSVC)
+    target_link_libraries(leed_image PRIVATE m)
+endif()
+add_test(
+    NAME mkiv.images
+    COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:mkiv>
+        -DIMAGE=$<TARGET_FILE:leed_image>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_mkiv.cmake
+)
+
 add_test(
     NAME mkiv.version
     COMMAND $<TARGET_FILE:mkiv> -V
 )
 set_tests_properties(mkiv.version PROPERTIES
     PASS_REGULAR_EXPRESSION "version"
+)
+
+add_executable(test_leed_inputs
+    test_leed_inputs.c
+    $<TARGET_OBJECTS:cleed_test_support>
+)
+target_include_directories(test_leed_inputs PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+if (WIN32)
+    target_link_libraries(test_leed_inputs PRIVATE leedStatic m)
+else()
+    target_link_libraries(test_leed_inputs PRIVATE leed m)
+endif()
+add_test(NAME leed.inputs COMMAND test_leed_inputs)
+
+add_executable(test_leed_lattice_sum
+    test_leed_lattice_sum.c
+    $<TARGET_OBJECTS:cleed_test_support>
+)
+target_include_directories(test_leed_lattice_sum PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+if (WIN32)
+    target_link_libraries(test_leed_lattice_sum PRIVATE leedStatic m)
+else()
+    target_link_libraries(test_leed_lattice_sum PRIVATE leed m)
+endif()
+add_test(NAME leed.lattice_sum COMMAND test_leed_lattice_sum)
+
+add_executable(test_rfac_lorentz
+    test_rfac_lorentz.c
+    ${PROJECT_SOURCE_DIR}/src/rfac/crflorentz.c
+    ${PROJECT_SOURCE_DIR}/src/rfac/crfsort.c
+)
+target_include_directories(test_rfac_lorentz PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+target_link_libraries(test_rfac_lorentz PRIVATE m)
+add_test(NAME crfac.lorentz COMMAND test_rfac_lorentz)
+
+add_test(
+    NAME crfac.curves
+    COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:crfac>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_crfac.cmake
+)
+add_test(
+    NAME ftsmooth.data
+    COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:ftsmooth>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_ftsmooth.cmake
+)
+
+add_executable(leed_compare leed_compare.c)
+if(UNIX)
+    target_link_libraries(leed_compare m)
+endif()
+
+set(models ${PROJECT_SOURCE_DIR}/examples/models)
+function(add_leed_example name input bulk)
+    add_test(
+        NAME leed.example_${name}
+        COMMAND ${CMAKE_COMMAND}
+            -DSYM=$<TARGET_FILE:cleed_sym>
+            -DNSYM=$<TARGET_FILE:cleed_nsym>
+            -DCOMPARE=$<TARGET_FILE:leed_compare>
+            -DINPUT=${input}
+            -DBULK=${bulk}
+            -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+            -DNAME=${name}
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_leed_example.cmake
+    )
+endfunction()
+add_leed_example(r7hcp ${models}/rubenz/r7hcp.inp ${models}/rubenz/r7hcp.bul)
+add_leed_example(Ni111_Cu ${models}/nicu/Ni111_Cu.inp ${models}/nicu/Ni111_Cu.bul)
+add_leed_example(Ni111_2x2O ${models}/nio/Ni111_2x2O.inp ${models}/nio/Ni111_2x2O.bul)
+add_executable(test_leed_bulk_matrices test_leed_bulk_matrices.c)
+target_include_directories(test_leed_bulk_matrices PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+if (WIN32)
+    target_link_libraries(test_leed_bulk_matrices PRIVATE leedStatic m)
+else()
+    target_link_libraries(test_leed_bulk_matrices PRIVATE leed m)
+endif()
+add_test(NAME leed.bulk_matrices COMMAND test_leed_bulk_matrices)
+
+foreach(name nicu/Ni111_Cu nio/Ni111_2x2O mirror)
+    set(model ${name})
+    set(mirror "")
+    if(name STREQUAL "mirror")
+        set(model nicu/Ni111_Cu)
+        set(mirror "sm: 0. 1.")
+    endif()
+    get_filename_component(label ${name} NAME)
+    add_test(
+        NAME leed.bulk_matrices_${label}
+        COMMAND ${CMAKE_COMMAND}
+            -DSYM=$<TARGET_FILE:cleed_sym>
+            -DINPUT=${models}/${model}.inp
+            -DBULK=${models}/${model}.bul
+            -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+            -DNAME=${label}
+            "-DMIRROR=${mirror}"
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_bulk_matrices.cmake
+    )
+endforeach()
+add_test(
+    NAME leed.symmetry
+    COMMAND ${CMAKE_COMMAND}
+        -DSYM=$<TARGET_FILE:cleed_sym>
+        -DAUTO=$<TARGET_FILE:cleed>
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DCOMPARE=$<TARGET_FILE:leed_compare>
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_symmetry.cmake
+)
+add_test(
+    NAME leed.mirror_planes
+    COMMAND ${CMAKE_COMMAND}
+        -DSYM=$<TARGET_FILE:cleed_sym>
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_mirror_planes.cmake
+)
+# bulk repeat vector with a component parallel to the surface
+add_leed_example(Si111_Er_r1 ${models}/sier/Si111_Er.inp ${models}/sier/Si111_Er_r1.bul)
+# layer across the boundary of the bulk unit cell
+add_leed_example(Si111_merged ${models}/sier/Si111_Er.inp
+    ${PROJECT_SOURCE_DIR}/tests/fixtures/Si111_merged.bul)
+
+foreach(name nicu/Ni111_Cu nio/Ni111_2x2O)
+    get_filename_component(label ${name} NAME)
+    add_test(
+        NAME leed.threads_${label}
+        COMMAND ${CMAKE_COMMAND}
+            -DSYM=$<TARGET_FILE:cleed_sym>
+            -DNSYM=$<TARGET_FILE:cleed_nsym>
+            -DINPUT=${models}/${name}.inp
+            -DBULK=${models}/${name}.bul
+            -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+            -DNAME=${label}
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_threads.cmake
+    )
+endforeach()
+add_executable(test_leed_energies test_leed_energies.c)
+target_include_directories(test_leed_energies PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+if (WIN32)
+    target_link_libraries(test_leed_energies PRIVATE leedStatic m)
+else()
+    target_link_libraries(test_leed_energies PRIVATE leed m)
+endif()
+add_executable(test_leed_layer_cache test_leed_layer_cache.c)
+target_include_directories(test_leed_layer_cache PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+if (WIN32)
+    target_link_libraries(test_leed_layer_cache PRIVATE leedStatic m)
+else()
+    target_link_libraries(test_leed_layer_cache PRIVATE leed m)
+endif()
+add_test(NAME leed.layer_cache COMMAND test_leed_layer_cache)
+add_executable(test_leed_lattice_basis test_leed_lattice_basis.c)
+target_include_directories(test_leed_lattice_basis PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+target_link_libraries(test_leed_lattice_basis PRIVATE leedStatic m)
+add_test(NAME leed.lattice_basis COMMAND test_leed_lattice_basis)
+add_executable(test_leed_symmetric_lattice test_leed_symmetric_lattice.c)
+target_include_directories(test_leed_symmetric_lattice PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+target_link_libraries(test_leed_symmetric_lattice PRIVATE leedStatic m)
+add_test(NAME leed.symmetric_lattice COMMAND test_leed_symmetric_lattice)
+add_executable(test_leed_matrix test_leed_matrix.c)
+target_include_directories(test_leed_matrix PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+target_link_libraries(test_leed_matrix PRIVATE leedStatic m)
+if (WITH_BLAS)
+    target_compile_definitions(test_leed_matrix PRIVATE USE_BLAS)
+endif()
+if (NOT MSVC)
+    # the test looks for NaN, also in a MinSizeRel build
+    target_compile_options(test_leed_matrix PRIVATE -fno-fast-math)
+endif()
+add_test(NAME leed.matrix COMMAND test_leed_matrix)
+if (NOT MSVC)
+    # complex numbers of C99
+    add_executable(test_leed_single_scattering test_leed_single_scattering.c)
+    target_include_directories(test_leed_single_scattering PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+    target_link_libraries(test_leed_single_scattering PRIVATE leedStatic m)
+    add_test(NAME leed.single_scattering COMMAND test_leed_single_scattering)
+    add_executable(test_leed_bessel test_leed_bessel.c)
+    target_include_directories(test_leed_bessel PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+    target_link_libraries(test_leed_bessel PRIVATE leedStatic m)
+    add_test(NAME leed.bessel COMMAND test_leed_bessel)
+endif()
+foreach (program leed_nsym search)
+    add_executable(test_debye_${program} test_debye.c ${CMAKE_SOURCE_DIR}/src/${program}/linpdebtemp.c)
+    target_include_directories(test_debye_${program} PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+    target_link_libraries(test_debye_${program} PRIVATE leedStatic m)
+    add_test(NAME leed.debye_${program} COMMAND test_debye_${program})
+endforeach()
+if (NOT MSVC)
+    # these tests look for NaN, also in a MinSizeRel build
+    foreach (test lattice_basis single_scattering bessel)
+        target_compile_options(test_leed_${test} PRIVATE -fno-fast-math)
+    endforeach()
+    foreach (program leed_nsym search)
+        target_compile_options(test_debye_${program} PRIVATE -fno-fast-math)
+    endforeach()
+endif()
+add_test(
+    NAME leed.energies
+    COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:test_leed_energies>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_energies.cmake
+)
+
+add_test(
+    NAME leed.bulk_stacking
+    COMMAND ${CMAKE_COMMAND}
+        -DSYM=$<TARGET_FILE:cleed_sym>
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DCOMPARE=$<TARGET_FILE:leed_compare>
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_bulk_stacking.cmake
+)
+
+add_test(
+    NAME leed.bulk_cells
+    COMMAND ${CMAKE_COMMAND}
+        -DSYM=$<TARGET_FILE:cleed_sym>
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DCOMPARE=$<TARGET_FILE:leed_compare>
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_bulk_cells.cmake
+)
+
+string(TOUPPER "${CMAKE_BUILD_TYPE}" build_type)
+string(FIND "${CMAKE_C_FLAGS} ${CMAKE_C_FLAGS_${build_type}}" "fast" fast_math) # -ffast-math, -Ofast
+if(fast_math EQUAL -1)
+    set(fast_math OFF)
+else()
+    set(fast_math ON)
+endif()
+add_test(
+    NAME leed.beam_list
+    COMMAND ${CMAKE_COMMAND}
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -DFAST_MATH=${fast_math}
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_beam_list.cmake
+)
+
+# Radial displacement of copper at 293 K from the integral of the Debye model; at
+# 1000 K it is nearly 3 * sqrt(T / (m kB)) * hbar / T_D = 0.2417.
+# The arguments are separated by "|"; a unit can follow the number.
+function(add_debye_test name expected arguments)
+    add_test(NAME debye.${name}
+        COMMAND ${CMAKE_COMMAND}
+            -DPROGRAM=$<TARGET_FILE:debye>
+            "-DARGUMENTS=${arguments}"
+            "-DINPUT=${ARGN}"
+            "-DEXPECTED=${expected}"
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_debye.cmake
+    )
+endfunction()
+add_debye_test(default "0.1332" "-D|343|-M|63.546")
+add_debye_test(units "0.1332" "-D|343 K|-M|63.546 Da|-T|293K")
+add_debye_test(temperature "0.2420" "-T|1000|-D|343|-M|63.546")
+add_debye_test(zero "0.0707" "-T|0|-D|343|-M|63.546")
+add_debye_test(nearly_zero "0.0707" "-T|1e-200|-D|343|-M|63.546")
+add_debye_test(last_value "0.1332" "-M|x|-D|343|-M|63.546")
+add_debye_test(kilograms "0.2420" "--kg|-T|1000|-D|343|-M|1.055206e-25")
+add_debye_test(kilograms_last "0.2420" "-T|1000|-D|343|-M|1.055206e-25|--kg")
+add_debye_test(kilograms_unit "0.2420" "--kg|-T|1000|-D|343|-M|1.055206e-25 kg")
+add_debye_test(unit_kilograms_without_option "error" "-T|1000|-D|343|-M|1.055206e-25 kg")
+add_debye_test(unit_dalton_with_kilograms "error" "--kg|-T|1000|-D|343|-M|63.546 Da")
+add_debye_test(wrong_unit "error" "-T|20 C|-D|343|-M|63.546")
+add_debye_test(input "0.1332" "" "63.546 Da|x|293|343 K")
+add_debye_test(input_mass "0.1332" "-D|343" "63.546|293")
+add_debye_test(wrong_mass "error" "-D|343|-M|x")
+add_debye_test(wrong_number "error" "-D|343|-M|63,546")
+add_debye_test(wrong_debye_temperature "error" "-D|0|-M|63.546")
+add_debye_test(wrong_temperature "error" "-T|-5|-D|343|-M|63.546")
+
+# An option without its value must give an error message, not a crash.
+# (PASS_REGULAR_EXPRESSION alone would ignore the exit status.)
+foreach(option
+    cleed_sym:-b cleed_sym:-i cleed_sym:-o cleed_sym:-r cleed_sym:-w
+    cleed_nsym:-b cleed_nsym:-i cleed_nsym:-o
+    latt:-a latt:-b latt:-c latt:-d latt:-k latt:-l latt:-n latt:-o latt:-s latt:-t
+    debye:-D debye:-M debye:-T debye:-o mkiv:-i mkiv:-o ftsmooth:-c ftsmooth:-i ftsmooth:-o ftsmooth:-r)
+    string(REPLACE ":" ";" pair "${option}")
+    list(GET pair 0 program)
+    list(GET pair 1 flag)
+    add_test(
+        NAME args.${program}${flag}
+        COMMAND ${CMAKE_COMMAND}
+            -DPROGRAM=$<TARGET_FILE:${program}>
+            -DFLAG=${flag}
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_missing_value.cmake
+    )
+endforeach()
+
+add_test(
+    NAME args.crfac-no-theory
+    COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:crfac>
+        "-DFLAG=-c;missing.ctr"
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_missing_value.cmake
+)
+foreach(program cleed_sym cleed_nsym)
+    add_test(
+        NAME args.${program}-option-as-value
+        COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:${program}>
+            "-DFLAG=-b;-i;x.inp"
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_missing_value.cmake
+    )
+endforeach()
+add_test(
+    NAME args.crfac-missing-file
+    COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:crfac>
+        "-DFLAG=-c;missing.ctr;-t;missing.res"
+        -DMESSAGE_ON_STDOUT=1
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_missing_value.cmake
+)
+
+add_test(
+    NAME doc.start_here
+    COMMAND ${CMAKE_COMMAND}
+        -DPAGE=${PROJECT_SOURCE_DIR}/doc/start_here.rst
+        -DEXAMPLE=${PROJECT_SOURCE_DIR}/examples/models/nicu
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -DCLEED_NSYM=$<TARGET_FILE:cleed_nsym>
+        -DCRFAC=$<TARGET_FILE:crfac>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_start_here.cmake
+)
+
+add_test(
+    NAME install
+    COMMAND ${CMAKE_COMMAND}
+        -DBUILD=${CMAKE_BINARY_DIR}
+        -DCONFIG=$<CONFIG>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_install.cmake
 )

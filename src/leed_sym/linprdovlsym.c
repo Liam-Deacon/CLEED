@@ -30,6 +30,7 @@ GH/29.09.00 - calculate dr2 for dmt input in function leed_inp_debye_temp
 #include "leed.h"
 #include "leed_def.h"
 #include "leed_func.h"
+#include "leed_comments.h"
 
 #ifndef GEO_TOLERANCE           /* should be defined in "leed_def.h" */
 #define GEO_TOLERANCE 0.0001
@@ -168,16 +169,21 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
      input of comments to be stored
    ***********************************/
      {
-       over_par->comments = ( char * * ) realloc( 
-                           over_par->comments, (i_com+2) * sizeof(char *) ); 
-
-       *(over_par->comments + i_com) = (char *)calloc(
-            strlen(filename) + strlen(linebuffer) + 2 - i_str, 
-            sizeof(char));
-       *(over_par->comments + i_com+1) = NULL;
-
-       sprintf(*(over_par->comments + i_com), "(%s): %s",
-               filename, linebuffer+i_str+2);
+       if( leed_comment_add(&(over_par->comments), i_com,
+                            filename, linebuffer+i_str) != 0)
+       {
+#ifdef ERROR
+         fprintf(STDERR,
+           "*** error (leed_read_overlayer): could not allocate memory for comment\n");
+#endif
+#ifdef EXIT_ON_ERROR
+         exit(1);
+#else
+         fclose(inp_stream);
+         free(atoms_rd);
+         return(-1);
+#endif
+       }
        
        i_com ++;
        break;
@@ -279,6 +285,14 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
              fprintf(STDCTR, "(leed_read_overlayer): temp = %.1f dr = %.3f\n", 
              bulk_par->temp, vaux[1] * SQRT3 * BOHR);
 #endif
+           }
+     /* different displacements in each direction are not possible here */
+         else if( !strncmp(whatnext, "nd3", 3) )
+           {
+#ifdef ERROR
+             fprintf(STDERR, "*** error (leed_read_overlayer): nd3 is only possible with cleed_nsym\n");
+#endif
+             exit(1);
            }
          else
            {
@@ -463,130 +477,6 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
 
   free(atoms_rd);
   
-/************************************************************************
-  Set the symmetry flags
-*************************************************************************/
- vaux[1] = R_atan2(bulk_par->b[3],bulk_par->b[1]); 
- vaux[2] = R_atan2(bulk_par->b[4],bulk_par->b[2]);
- faux = R_fabs(vaux[1] - vaux[2]);
-
- vaux[0] = bulk_par->b[1]*bulk_par->b[2] + bulk_par->b[3]*bulk_par->b[4];
- vaux[1] = R_hypot(bulk_par->b[1],bulk_par->b[3]);
- vaux[2] = R_hypot(bulk_par->b[2],bulk_par->b[4]);
-
- if(over_par->n_mir > 0 || over_par->n_rot > 1)
- {
-  if((R_fabs(faux - PI/3) < GEO_TOLERANCE || R_fabs(faux - 2*PI/3) < GEO_TOLERANCE  ) &&
-     (R_fabs(vaux[1] - vaux[2]) < GEO_TOLERANCE)                                        )
-  {
-     over_par->symmetry = 300 + 10 * over_par->n_mir +  over_par->n_rot;
-  }
-
-  else if(R_fabs(vaux[0]) < GEO_TOLERANCE && 
-     R_fabs(vaux[1] - vaux[2]) < GEO_TOLERANCE)
-  {
-    over_par->symmetry = 400 + 10 * over_par->n_mir +  over_par->n_rot;
-  }   
- 
-  else if(R_fabs(vaux[0]) < GEO_TOLERANCE && 
-     R_fabs(vaux[1] - vaux[2]) > GEO_TOLERANCE)
-  {
-    over_par->symmetry = 200 + 10 * over_par->n_mir +  over_par->n_rot;
-  }
-
-  else
-  {
-    over_par->symmetry = 100 + 10 * over_par->n_mir +  over_par->n_rot;
-  }
- } 
-
- else
- {
-   over_par->symmetry = 101;
- }
-
-#ifdef CONTROL
- switch(over_par->symmetry)
- {
-   case NOSYM:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE STRUCTURE HAS NO SYMMETRY\n\n");
-     break;
-   }
-   case MONO_2ROT:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE MONOCLINE STRUCTURE HAS ROTATIONSYMMETRY 2!\n\n");
-     break;
-   }
-   case MONO_1MIR:
-   {
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE MONOCLINE STRUCTURE HAS ONE MIRRORPLANE\n\n");
-     break;
-   }
-   case REC_2ROT:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE RECTANGULAR STRUCTURE HAS ROTATIONSYMMETRY 2!\n\n");
-     break;
-   }
-   case REC_1MIR:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE RECTANGULAR STRUCTURE HAS ONE MIRRORPLANE \n\n");
-     break;
-   }
-   case REC_2MIR:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE RECTANGULAR STRUCTURE HAS TWO MIRRORPLANES\n\n");
-     break;
-   }
-   case HEX_3ROT:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE HEXAGONAL STRUCTURE HAS ROTATIONSYMMETRY 3!\n\n");
-     break;
-   }
-   case HEX_1MIR:
-   {
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE HEXAGONAL STRUCTURE HAS ONE MIRRORPLANES\n\n");
-     break;
-   }
-   case HEX_3MIR:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE HEXAGONAL STRUCTURE HAS THREE MIRRORPLANES\n\n");
-     break;
-   }
-   case SQ_2ROT:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE SQUARE STRUCTURE HAS ROTATIONSYMMETRY 2!\n\n");
-     break;
-   }
-   case SQ_4ROT:
-   {
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE SQUARE STRUCTURE HAS ROTATIONSYMMETRY 4!\n\n");
-     break;
-   }
-   case SQ_1MIR:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE SQUARE STRUCTURE HAS ONE MIRRORPLANE\n\n");
-     break;
-   }
-   case SQ_2MIR:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE SQUARE STRUCTURE HAS TWO MIRRORPLANES\n\n");
-     break;
-   }
-   case SQ_4MIR:
-   { 
-     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE SQUARE STRUCTURE HAS FOUR MIRRORPLANES\n\n");
-     break;
-   }
-   default:
-   {
-     fprintf(STDWAR,"(leed_read_overlayer)SYMMETRY :\tREAD NO SYMMETRY FLAGS\n\n");
-     break;
-   }
- }/* switch */ 
-
-#endif   
-
 /* 
    Find the minimum interlayer distance in bulk and overlayer.
    - The distance between the last bulk layer and the first overlayer is:

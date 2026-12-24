@@ -742,7 +742,7 @@ lattice_t *lattice_init(size_t n_atoms)
   lat->max_layers = 20;
   lat->max_cells = 5;
   lat->image_len = IMAGE_LEN;
-  lat->max_atoms = MAX_OUT_ATOMS;
+  lat->max_atoms = 0;                                  /* no limit */
   
   lat->vec_h = 0.;
   lat->vec_k = 0.;
@@ -761,14 +761,14 @@ lattice_t *lattice_init(size_t n_atoms)
 
 int lattice_realloc(lattice_t *lat, size_t size)
 {
-  lattice_t *result;
-  atom_t *temp = lat->atoms;
-  
-  result = (lattice_t*) realloc(lat->atoms, sizeof(atom_t) * (size+1));
-  if (!result)
-  { 
-    lat->atoms = temp;
-    return (LATTICE_ALLOC_FAILURE);
+  size_t i_atom;
+  atom_t *result = (atom_t *) realloc(lat->atoms, sizeof(atom_t) * (size+1));
+
+  if (!result) return (LATTICE_ALLOC_FAILURE);
+  lat->atoms = result;
+  for (i_atom = lat->allocated_atoms; i_atom < size+1; i_atom ++)
+  {
+    memset(result + i_atom, 0, sizeof(atom_t));
   }
 
   lat->allocated_atoms = size+1; 
@@ -812,7 +812,7 @@ int lattice_set_atom(lattice_t *lat, const atom_t *atom, size_t index)
   }
  
   lat->atoms[index].element = (char *) malloc(sizeof(char) * 
-                                                  strlen(atom->element));
+                                                  (strlen(atom->element) + 1));
   strcpy(lat->atoms[index].element, atom->element); 
   lat->atoms[index].x = atom->x;
   lat->atoms[index].y = atom->y;
@@ -847,7 +847,7 @@ int lattice_set_atom_list(lattice_t *lat, const atom_t *atoms, size_t n_atoms)
       if (lat->atoms[i_atom].element == NULL)
       {
         lat->atoms[i_atom].element = (char *) malloc(sizeof(char) * 
-                                            strlen(atoms[i_atom].element));
+                                            (strlen(atoms[i_atom].element) + 1));
       }
       strcpy(lat->atoms[i_atom].element, atoms[i_atom].element);
     }
@@ -1076,12 +1076,12 @@ static int lattice_setup_hcp(lattice_t *lat, coord_t *a1, coord_t *a2,
                             char **bas_name, size_t *n_bas)
 {
   lattice_copy_element_name(*bas_name, lat->atoms[0].element);
-  lattice_copy_element_name(*bas_name + NAMSZ, lat->atoms[0].element);
   *n_bas = 2;
   if (lattice_resize_basis(bas, bas_name, *n_bas) != 0)
   {
     return -1;
   }
+  lattice_copy_element_name(*bas_name + NAMSZ, lat->atoms[0].element);
 
   coord_set(&(*bas)[0], 0., 0., 0.);
   coord_set(&(*bas)[1], 0., 0., 0.);
@@ -1124,12 +1124,12 @@ static int lattice_setup_dia(lattice_t *lat, coord_t *a1, coord_t *a2,
                             char **bas_name, size_t *n_bas)
 {
   lattice_copy_element_name(*bas_name, lat->atoms[0].element);
-  lattice_copy_element_name(*bas_name + NAMSZ, lat->atoms[0].element);
   *n_bas = 2;
   if (lattice_resize_basis(bas, bas_name, *n_bas) != 0)
   {
     return -1;
   }
+  lattice_copy_element_name(*bas_name + NAMSZ, lat->atoms[0].element);
 
   coord_set(&(*bas)[0], 0., 0., 0.);
   coord_set(&(*bas)[1], 0.25 * lat->a_latt, 0.25 * lat->a_latt, 0.25 * lat->a_latt);

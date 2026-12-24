@@ -46,7 +46,7 @@ long int nn;
    fprintf(STDERR," *** error (matabs): invalid input matrix\n");
 #endif
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #else
    return(-1.);
 #endif
@@ -58,7 +58,8 @@ long int nn;
 
  mabs = 0.;
 
- if ( (M->mat_type == MAT_NORMAL) || (M->mat_type == MAT_SQUARE) )
+ if ( (M->mat_type == MAT_NORMAL) || (M->mat_type == MAT_SQUARE) ||
+      (M->mat_type == MAT_SCALAR) )                            /* one beam */
  {
    nn = M->cols * M->cols;
    switch(M->num_type)
@@ -119,7 +120,7 @@ long int nn;
            M->mat_type);
 #endif
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #else
    return(-1.);
 #endif

@@ -22,6 +22,7 @@ GH/05.07.03
 #include <stdio.h>
 
 #include "leed.h"
+#include "leed_energies.h"
 
 
 /*======================================================================*/
@@ -96,22 +97,23 @@ int leed_ms_nd ( mat *p_Tpp, mat *p_Tmm, mat *p_Rpm, mat *p_Rmp,
 *************************************************************************/
 {
 
-static int old_set  = I_END_OF_LIST;
-static int old_n_beams  = I_END_OF_LIST;
-static int old_type = I_END_OF_LIST;
-static int old_l_max = I_END_OF_LIST;
+static LEED_THREAD_LOCAL int old_set  = I_END_OF_LIST;
+static LEED_THREAD_LOCAL int old_n_beams  = I_END_OF_LIST;
+static LEED_THREAD_LOCAL int old_type = I_END_OF_LIST;
+static LEED_THREAD_LOCAL int old_l_max = I_END_OF_LIST;
 
-static real old_eng = F_END_OF_LIST;
+static LEED_THREAD_LOCAL real old_eng_v = F_END_OF_LIST, old_eng_r = F_END_OF_LIST,
+                               old_eng_i = F_END_OF_LIST;
 
-static mat Llm = NULL, Tii = NULL;
-static mat Yin_p = NULL, Yin_m = NULL, Yout_p = NULL, Yout_m = NULL;
+static LEED_THREAD_LOCAL mat Llm = NULL, Tii = NULL;
+static LEED_THREAD_LOCAL mat Yin_p = NULL, Yin_m = NULL, Yout_p = NULL, Yout_m = NULL;
 
 int n_beams, i_beams;
 int l_max;
 int i_type, t_type;
 int iaux, i_c;
 
-real pref_i, faux_r, faux_i;
+real pref_r, pref_i, faux_r, faux_i;
 real *ptr_r, *ptr_i;
 
 mat Maux;
@@ -147,14 +149,16 @@ mat Maux;
             "*** error (leed_ms_nd): unknown matrix type of t-matrix.\n");
 #endif
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #else
    return(0);
 #endif
  }
 
 /*************************************************************************
- Check if the current beam set was used in the previous call.
+ Check if the current beam set was used in the previous call. The
+ energies must be exactly equal: a thread may have calculated any other energy
+ before.
  - if not, recalculate lattice sum, scattering matrix, and spherical 
    harmonics.
  - if yes, reuse lattice sum, scattering matrix, and spherical
@@ -162,7 +166,9 @@ mat Maux;
    atom type has changed.
 *************************************************************************/
 
- if( ! ((IS_EQUAL_REAL(old_eng, v_par->eng_r))) || 
+ if( (old_eng_v   != v_par->eng_v) ||
+        (old_eng_r   != v_par->eng_r) ||
+        (old_eng_i   != v_par->eng_i) ||
         (old_set     != beams->set)   ||
         (old_n_beams != n_beams)      ||
         (old_l_max   != l_max)           )
@@ -202,13 +208,14 @@ mat Maux;
     - i_beams is (row number - 1) and equal to the index of exit beams 
   **********************************************************************/
 
-   pref_i = 8.*PI*PI / (beams->k_r[0] * layer->rel_area);
+   /* i 8 PI^2 / (k A), k is complex as in the lattice sum */
+   cri_div(&pref_r, &pref_i, 0., 8.*PI*PI / layer->rel_area, beams->k_r[0], beams->k_i[0]);
 
    ptr_r = Yout_p->rel + 1;
    ptr_i = Yout_p->iel + 1;
    for(i_beams = 0; i_beams < Yout_p->rows; i_beams ++)
    {
-     cri_mul(&faux_r, &faux_i, 0., pref_i, 
+     cri_mul(&faux_r, &faux_i, pref_r, pref_i, 
              (beams+i_beams)->Akz_r, (beams+i_beams)->Akz_i);
      for(i_c = 0; i_c < Yout_p->cols; i_c ++, ptr_r ++, ptr_i ++ )
      {
@@ -220,7 +227,7 @@ mat Maux;
    ptr_i = Yout_m->iel + 1; 
    for(i_beams = 0; i_beams < Yout_m->rows; i_beams ++)
    { 
-     cri_mul(&faux_r, &faux_i, 0., pref_i, 
+     cri_mul(&faux_r, &faux_i, pref_r, pref_i, 
              (beams+i_beams)->Akz_r, (beams+i_beams)->Akz_i); 
      for(i_c = 0; i_c < Yout_m->cols; i_c ++, ptr_r ++, ptr_i ++ )
      { 
@@ -288,7 +295,9 @@ mat Maux;
 /**********************************************************************
   Update energy, beam_set, and beam_num, l_max, i_type 
 **********************************************************************/
-   old_eng = v_par->eng_r;
+   old_eng_v = v_par->eng_v;
+   old_eng_r = v_par->eng_r;
+   old_eng_i = v_par->eng_i;
    old_set = beams->set;
    old_n_beams = n_beams;
    old_l_max = l_max;

@@ -41,8 +41,7 @@ ELSE (WIN32)
     
         IF(APPLE)
         
-            ADD_EXECUTABLE(debye MACOSX_BUNDLE ${debye_SRCS})
-            INSTALL(TARGETS debye BUNDLE DESTINATION ../Applications)
+            ADD_EXECUTABLE(debye ${debye_SRCS})
             
         ELSE(APPLE)
         
@@ -57,7 +56,6 @@ ENDIF (WIN32)
 TARGET_LINK_LIBRARIES (debye m)
 
 INSTALL (TARGETS debye
-    BUNDLE DESTINATION ../Applications
     RUNTIME DESTINATION bin
     COMPONENT runtime
 )

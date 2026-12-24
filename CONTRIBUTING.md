@@ -65,7 +65,7 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-## Pre-commit hooks (recommended)
+## Pre-commit hooks (required before a pull request)
 
 This repository uses `pre-commit` for lightweight, fast checks on changed files.
 

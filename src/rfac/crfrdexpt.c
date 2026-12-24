@@ -95,7 +95,7 @@ struct crelist *list;
       && (i < lines);  offs += (long)len)
  {
     
-  if(line_buffer[0] != '#')      /* no comment */
+  if((line_buffer[0] != '#') && !rf_blank(line_buffer))  /* no comment */
   {
     
 #ifdef REAL_IS_DOUBLE
@@ -135,11 +135,17 @@ struct crelist *list;
    }
   } 
  }
- if (i==0) printf("(cr_rdexpt): *** No input read from file \"%s\"\n",
-		   filename);
+ if (i < 2)      /* smoothing and splines need at least two points */
+ {
+#ifdef ERROR
+   fprintf(STDERR,"*** error (cr_rdexpt): %d data points in file \"%s\"\n",
+           i, filename);
+#endif
+   exit(1);
+ }
 
 #ifdef CONTROL
- else fprintf(STDCTR,"(cr_rdexpt): last pair(%d): %f %f\n", 
+ fprintf(STDCTR,"(cr_rdexpt): last pair(%d): %f %f\n",
 	  i-1, list[i-1].energy, list[i-1].intens);
  if(iv_cur->exp_equidist)
    fprintf(STDCTR,"(cr_rdexpt): expt. IV curve is equidistant\n");

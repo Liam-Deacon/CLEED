@@ -1,16 +1,18 @@
 # Agent / Contributor Guidance (CLEED)
 
-This repository is maintained with the expectation that changes are **small, testable, and reviewable**.
-Use this document as the default “how we work” baseline for both humans and coding agents.
+This repository expects changes to remain **small, testable, and reviewable**.
+Use this document as the authoritative guide for how contributions are handled, for both
+humans and coding agents. [CONTRIBUTING.md](CONTRIBUTING.md) explains the first steps, and
+[doc/AGENTS.md](doc/AGENTS.md) adds rules for the documentation.
 
-## Golden rules
+## Core commitments
 
-1. **Work in git worktrees.** One branch/worktree per task/issue.
-2. **Always test** the smallest relevant surface area before opening a PR.
-3. **Run `pre-commit`** (format/validate) when configured, alongside unit/integration tests.
-4. **Prefer root-cause fixes** over workarounds; keep changes minimal and focused.
-5. **Avoid committing generated/build artifacts** (build dirs, `CMakeFiles/`, `config.log`, etc.).
-6. **Document decisions** in PR descriptions and link to issues and permalinks.
+1. **Work in git worktrees.** Every task or issue must live inside its own worktree/branch so that work remains isolated and reviewable.
+2. **Always run `pre-commit`.** Before pushing, run the hook suite to format/validate changes alongside the rest of the workflow.
+3. **Test the affected surface area.** After pre-commit, execute relevant unit, integration, or system tests for the modified functionality (pre-commit + tests = required).
+4. **Prefer root-cause fixes**; avoid shortcuts and keep changes minimal and focused on the underlying problem.
+5. **Keep generated artifacts out of commits** (no `build/`, `CMakeFiles/`, `config.log`, etc.).
+6. **Document decisions in the PR.** Reference issues and permalinks so reviewers understand the context.
 
 ## Workflow (required)
 
@@ -24,8 +26,8 @@ cd ../cleed-wt/<short-name>
 
 Suggested branch prefixes:
 - `fix/...` for bugfixes
-- `chore/...` for maintenance tooling/docs
-- `feat/...` for new user-facing features
+- `chore/...` for tooling/docs work
+- `feat/...` for user-visible features
 
 ### 2) Make commits (Conventional Commits)
 
@@ -40,21 +42,22 @@ Examples:
 - `chore(ci): add linux+windows build matrix`
 - `docs(manual): convert pdf sources to markdown`
 
-Keep commit bodies **digestible**:
+Keep commit bodies concise:
 - what changed
-- why
+- why it changed
 - how it was tested
-- notable follow-ups / known limitations
+- follow-ups or limitations
 
 ### 3) Test (required)
 
-Run `pre-commit` checks where available (requires `.pre-commit-config.yaml`):
+Run `pre-commit` (requires `.pre-commit-config.yaml`) before the rest:
 
 ```bash
 python3 -m pre_commit run --all-files
 ```
 
-Prefer out-of-source builds:
+Then run the smallest set of tests (unit, integration, system) which covers the changed
+functionality:
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -62,17 +65,19 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-If a change affects install/packaging:
+Out-of-source builds are preferred. `ctest --test-dir` needs CMake 3.20 or newer.
+
+For packaging-impacting changes:
 
 ```bash
 cmake --install build
 ```
 
-If tests don’t exist for a modified area, add them **when feasible** and keep them deterministic.
+If tests don't exist for a modified area, add them when feasible and keep them deterministic.
 
 ### 4) Open a PR via `gh` (required)
 
-Before using `gh`, ensure the correct account:
+Ensure the correct GitHub user is active:
 
 ```bash
 gh auth status
@@ -85,7 +90,7 @@ git push -u origin HEAD
 gh pr create --fill
 ```
 
-PR descriptions must include:
+PR descriptions must cover:
 - **Problem statement** + motivation
 - **Solution summary**
 - **Testing performed** (commands + platforms)
@@ -115,18 +120,18 @@ For small one-liners, `--body "..."` is fine, but prefer `--body-file` for anyth
 
 ### 5) Keep issues actionable
 
-When filing issues, include:
+Include these in issues:
 - environment (OS/toolchain versions)
 - reproduction steps
 - expected vs actual behavior
-- logs/error output
+- logs/errors
 - proposed fix direction (if known)
 
 ## Repository hygiene
 
 - Do not commit build directories (`build/`, `CMakeFiles/`) or configure outputs (`config.status`, `config.log`).
 - Prefer adding missing ignores over checking in generated content.
-- Keep formatting consistent with nearby code; avoid sweeping refactors in a single PR.
+- Keep formatting aligned with adjacent code; avoid sweeping refactors in one PR.
 
 ## Documentation (reStructuredText)
 
@@ -134,10 +139,11 @@ When filing issues, include:
 - Prefer `.. toctree::` navigation over `.. include::` so pages are addressable and cross-references behave predictably.
 - Avoid tabs; use spaces (tabs can create accidental block quotes / unexpected indentation).
 - See `skills/restructured-text/SKILL.md` for repo-specific conventions and common pitfalls.
+- For schematic structure figures (SVGs) tied to examples, see `skills/structure-figures/SKILL.md`.
 
 ## Suggested escalation path
 
-For larger initiatives (Qt6 migration, NR removal, packaging automation), split work into:
+For large initiatives (Qt6 migration, NR removal, packaging automation), split work into:
 
 ```
 investigation → tests (lock behavior) → refactor/replace → CI verification → packaging/release

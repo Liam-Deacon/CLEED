@@ -76,8 +76,7 @@ IF (WIN32)
 	    
 	        IF(APPLE)
 	        
-	            ADD_EXECUTABLE(latt MACOSX_BUNDLE latt.c ${latt_APP_SRCS} $<TARGET_OBJECTS:latt_core>)
-	            INSTALL(TARGETS latt BUNDLE DESTINATION ../Applications)
+	            ADD_EXECUTABLE(latt latt.c ${latt_APP_SRCS} $<TARGET_OBJECTS:latt_core>)
 	            
 	        ELSE(APPLE)
 	        
@@ -92,7 +91,6 @@ ENDIF (WIN32)
 TARGET_LINK_LIBRARIES (latt ${EXTRA_LIBS} m)
 
 INSTALL (TARGETS latt
-    BUNDLE DESTINATION ../Applications
     RUNTIME DESTINATION bin
     COMPONENT runtime
 )

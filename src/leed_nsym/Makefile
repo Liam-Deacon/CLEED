@@ -83,7 +83,7 @@ MATOBJ =  matabs.o      \
           matarrfree.o  \
           matcgau.o     \
           matcheck.o    \
-          matclu.o      \
+          matlu.o       \
           matcol.o      \
           matconj.o     \
           matcop.o      \
@@ -92,10 +92,10 @@ MATOBJ =  matabs.o      \
           matfree.o     \
           matins.o      \
           matinv.o      \
+          matrows.o     \
           matmul.o      \
           matnattovht.o \
           matread.o     \
-          matrlu.o      \
           matrow.o      \
           matrm.o       \
           matscal.o     \
@@ -123,8 +123,7 @@ INPOBJSYM = linpbullaysym.o \
             linprdbulsym.o  \
             linprdovlsym.o  \
           # linpphase.o     \
-            lwritepar.o     \
-            lreadpar.o
+            lbulkmat.o
 
 # output for LEED programs
 OUTOBJ =  loutbmlist.o \

@@ -67,8 +67,7 @@ ELSE (WIN32)
     
         IF(APPLE)
         
-            ADD_EXECUTABLE(patt MACOSX_BUNDLE ${patt_SRCS})
-            INSTALL(TARGETS patt BUNDLE DESTINATION ../Applications)
+            ADD_EXECUTABLE(patt ${patt_SRCS})
             
         ELSE(APPLE)
         
@@ -83,7 +82,6 @@ ENDIF (WIN32)
 TARGET_LINK_LIBRARIES (patt ${EXTRA_LIBS} m)
 
 INSTALL (TARGETS patt 
-    BUNDLE DESTINATION ../Applications
     RUNTIME DESTINATION bin 
     COMPONENT runtime
 )
