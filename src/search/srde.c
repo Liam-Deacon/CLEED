@@ -23,6 +23,7 @@
 #include <stdlib.h>
 
 #include "search.h"
+#include "search_optimizer.h"
 #include "sr_alloc.h"
 #include "sr_rng.h"
 
@@ -765,6 +766,8 @@ void sr_de(int ndim, real dpos, const char *bak_file, const char *log_file)
     OPEN_ERROR(log_file);
     exit(1);  /* Ensure exit if OPEN_ERROR doesn't */
   }
+  if (best_val > effective_cfg.conv_tol)
+    sr_optimizer_log_limit(log_stream, evals, effective_cfg.max_evals);
   sr_de_log_results(log_stream, ndim, evals, best, best_val);
   fclose(log_stream);
 

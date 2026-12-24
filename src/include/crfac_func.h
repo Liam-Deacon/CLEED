@@ -24,7 +24,7 @@ int   rf_blank( const char *);              /* check for blank lines */
 
 /* high level input/output */
 struct crargs cr_rdargs (int, char * *);                       /* read argument list */
-struct crivcur *cr_input( char *, char *);                     /* read control file */
+struct crivcur *cr_input( char *, char *, const char *);       /* read control file */
 struct crelist *cr_rdcleed( struct crivcur *, char *, char *); /* input of theor. data */
 struct crelist *cr_rdexpt( struct crivcur *, char *);          /* input of expt. data */
 int  cr_intindl( char *, struct rfspot *, int);                /* line interpreter */

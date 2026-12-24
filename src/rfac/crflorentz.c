@@ -95,7 +95,8 @@ int cr_lorentz( struct crivcur *iv_cur, real vi, char *ctr)
 	     such as theor. IV curves. The theoretical IV curves
 	     wiil be modified after return.
 
-	     vi: width of Lorentzian.
+	     vi: width of Lorentzian. The curves are only sorted if it
+	     is less than ENG_TOLERANCE.
 
 	     ctr: "t" - smooth theoretical data.
 	          "e" - smooth experimental data.
@@ -113,18 +114,12 @@ int cr_lorentz( struct crivcur *iv_cur, real vi, char *ctr)
 
  if( (ctr[0] != 't') && (ctr[0] != 'e') ) return(I_FAIL);
 
-/* First check if vi is nonzero */
- if (vi < ENG_TOLERANCE)
- {
-#ifdef ERROR
-  fprintf(STDERR,"*** error (cr_lorentz): Vi is too small\n");
-#endif
-  return(I_FAIL);
- }
-
 /* Sort IV curve if not yet done */
  if( (!iv_cur->the_sort) || (!iv_cur->exp_sort) )
    cr_sort(iv_cur);
+
+/* No smoothing if vi is much smaller than the energy steps */
+ if (vi < ENG_TOLERANCE) return(1);
 
  list = the ? iv_cur->the_list : iv_cur->exp_list;
  leng = the ? iv_cur->the_leng : iv_cur->exp_leng;

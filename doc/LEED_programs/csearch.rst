@@ -181,9 +181,9 @@ Options
      - 2000, or no limit
      - Largest number of R factor evaluations. The default is 2000 for simplex, particle swarm and
        differential evolution. Powell's method and simulated annealing have no limit without this option. The
-       first simplex (number of parameters + 1, also for annealing), the first swarm and the
-       first population are always calculated completely. The simplex method does not count them, and checks the limit
-       after each step, so there can be some more evaluations. Structures which only get a penalty, because they are
+       simplex method and Powell's method count each evaluation, and never do more than this number. The first
+       simplex of simulated annealing (number of parameters + 1), the first swarm and the
+       first population are always calculated completely. Structures which only get a penalty, because they are
        outside of a range, count as well.
    * - ``--max-iters``
      - integer > 0
@@ -257,11 +257,11 @@ The names of the methods (capital letters are allowed):
      - Stops if
    * - ``si``, ``sx``, ``simplex``
      - Downhill simplex
-     - The values of all vertices agree to 5e-4, or ``--max-evals``.
+     - The best and the worst vertex agree to 5e-4, or ``--max-evals``.
    * - ``po``, ``powell``
      - Powell
      - The value changes less than about 2.5e-4 in one iteration, ``--max-evals`` or
-       ``--max-iters``. There is a line in the log file if a limit has ended the search.
+       ``--max-iters``.
    * - ``sa``, ``anneal``, ``annealing``, ``simulated``, ``simulated-annealing``
      - Simulated annealing
      - The temperature has fallen from 3.5 to 5e-4 (factor 0.75 for each step), or ``--max-evals``.
@@ -279,15 +279,22 @@ All methods minimise the R factor plus the penalty ``rg`` (see below). Particle 
 practically always run until one of the
 limits is reached, because the R factor of real data is never less than 5e-4.
 
+If a limit has ended a simplex or Powell search, a swarm or a differential evolution, the end of the log file has the line
+``=> The search has stopped at the largest number of calculations (--max-evals)`` (or ``iterations (--max-iters)``). Then
+the result is perhaps not a minimum yet. The exit status is 0. A simplex search can be continued with ``-v`` if all
+vertices of the first simplex were calculated, that is one more than the number of parameters. With a smaller
+``--max-evals`` there is no file :file:`.ver`.
+
 Other rules:
 
-- An argument which does not start with ``-`` is an error. The options ``-b`` and
-  ``-c`` in the help text do not exist: the bulk file and the control file are
-  found by their names.
-- Unknown options are ignored without a message.
-- If ``--max-evals`` ends a simplex search, the message is "simplex minimiser
-  failed", but the exit status is 0 and the files are complete. The search can be
-  continued with ``-v``.
+- An unknown option and an argument which does not start with ``-`` are errors. There are no options for the bulk file
+  and the control file: they are found by their names.
+- An option must be written exactly as in the table, and its value is a separate argument: ``-d 0.05``, not ``-d0.05``.
+  Versions until December 2026 only looked at the first letters, so ``-invalid x`` was read as ``-i nvalid``.
+- If no geometry with a penalty ``rg`` up to 1 was calculated (limits ``zr:`` and ``rm:``), there was
+  no real search. The last line of the log file is then
+  ``=> No useful result: no geometry inside the limits was found (zr, rm)``, and the program stops with an error
+  and the exit status 1. The files of the search remain.
 
 .. _csearch_rfactor:
 
@@ -299,16 +306,16 @@ For each geometry the program starts these two commands::
     "$CSEARCH_LEED" -b "p.bsr" -i "p.par" -o "p.res" > "p.out"
     "$CSEARCH_RFAC" -t "p.res" -c "p.ctr" -r "rp" -s -10.00,10.00,0.25 > "p.dum"
 
-``p`` is the name of the project. The type of the R factor and the range of the
-shifts are fixed. The keywords ``rft:`` and ``rfr:`` in the input file are read, but
-have no effect. The optical potential of the R factor is always the default of
-:ref:`crfac`, 4 eV.
+``p`` is the name of the project. The lines ``rft:`` and ``rfr:`` of the :ref:`input file <inp_search>` change the type
+of the R factor and the range of the shifts. For example ``rft: r2`` and ``rfr: 7`` give
+``-r "r2" -s -7.00,7.00,0.25``. The shifts are always multiples of 0.25 eV, and 0 is one of them, so the limits are
+rounded: ``rfr: 7.1`` gives the same command. Versions until December 2026 ignored these two lines.
 
-For other settings write a small script which adds options at the end, because
-``crfac`` uses the last value of an option. The file :file:`myrfac`::
+The optical potential of the R factor is the default of :ref:`crfac`, 4 eV. For another value write a small script
+which adds options at the end, because ``crfac`` uses the last value of an option. The file :file:`myrfac`::
 
     #!/bin/sh
-    exec crfac "$@" -r r2 -v 5.0
+    exec crfac "$@" -v 5.0
 
 Then::
 

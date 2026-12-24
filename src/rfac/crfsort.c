@@ -107,7 +107,9 @@ real f_aux;
     f_aux = iv_cur->exp_list[i].intens;
     iv_cur->exp_list[i].intens = iv_cur->exp_list[j].intens;
     iv_cur->exp_list[j].intens = f_aux;
+#ifdef CONTROL
     fprintf(STDCTR,"(cr_tsort): %i - %i - %f\n", i, j, f_aux);
+#endif
    }
   }
 

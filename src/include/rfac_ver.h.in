@@ -16,11 +16,11 @@ extern "C" {
 #ifndef RFAC_VER_H
 #define RFAC_VER_H
 
-#define PROG "rfac"
-#define PROG_COPYRIGHT "Copyright (c) 1994-2014 Georg Held" \
+#define PROG "crfac"
+#define PROG_COPYRIGHT "Copyright (c) 1994-2014 Georg Held\n" \
 "Copyright (C) 2014 Liam Deacon"
 #define PROG_LICENSE "@LICENSE@"
-#define PROG_VERSION "@RFAC_MAJOR@.@RFAC_MINOR@.@RFAC_PATCH@ @SOURCE_BRANCH@"
+#define PROG_VERSION "@CRFAC_VERSION_MAJOR@.@CRFAC_VERSION_MINOR@.@CRFAC_VERSION_PATCH@ @SOURCE_BRANCH@"
 #define PROG_AUTHOR "Georg Held (g.held@reading.ac.uk)"
 #define PROG_MAINTAINER "@RFAC_MAINTAINER@" 
 #define PROG_SHORTDESC "R-Factor program"
