@@ -26,13 +26,13 @@ Positions, sizes and radii of the figure are in points (1/72 inch). Positions be
 .SS Files
 .TP
 .BR \-i ", " \-\-input " \fI<files>\fR"
-one to six input files, drawn in the same figure (default: standard input)
+one to six input files, drawn in the same figure (default: standard input). The option can be repeated.
 .TP
 .BR \-o ", " \-\-output " \fI<file>\fR"
 output file (default: standard output)
 .TP
 .BR \-f ", " \-\-format " \fIps|eps|svg\fR"
-format of the output (default: svg if the name of the output file ends with .svg, otherwise ps)
+format of the output (default: svg if the name of the output file ends with .svg, otherwise ps). Endings of other picture formats are refused.
 
 .SS Texts
 .TP
@@ -60,7 +60,7 @@ only the indices of the substrate spots
 only the indices of the superstructure spots
 .TP
 .BR \-\-index " \fI<files> [<files>]\fR"
-indices of the substrate spots for the files of the first list, and of the superstructure spots for the files of the second list
+indices of the substrate spots for the files of the first list, and of the superstructure spots for the files of the second list. Of the options for indices only the last one is used.
 
 .SS Spots
 .TP
@@ -116,7 +116,7 @@ Files and domains have numbers which begin with 0. A list has numbers and ranges
 
 .SH INPUT FILE
 
-The sequence of the lines is fixed. Text behind the values is ignored. Empty lines and lines with # at the beginning are comments.
+The sequence of the lines is fixed. Text behind the values is ignored, with a warning if it begins with another number. Empty lines and lines with # at the beginning are comments.
 .IP 1. 4
 c and a title. Several lines are possible, or none.
 .IP 2. 4
@@ -124,14 +124,14 @@ Lattice vector a1 of the substrate: two numbers x and y.
 .IP 3. 4
 Lattice vector a2.
 .IP 4. 4
-Radius of the pattern, in units of the longest reciprocal lattice vector of the substrate. Spots up to 0.1 % outside of this circle are also drawn.
+Radius of the pattern, in units of the longest reciprocal lattice vector of the substrate, at least 0.01. Spots up to 0.1 % outside of this circle are also drawn.
 .IP 5. 4
 Number of domains. 0 gives the pattern of the clean surface.
 .IP 6. 4
 For each domain: two lines with the superstructure matrix, or R<angle> (the domain before, rotated by this angle in degrees), or Sx or Sy (the domain before, mirrored at the x or y axis).
 
 .PP
-If all numbers of the matrix are whole numbers (within 0.01), they are rounded, the superstructure is commensurate and the indices are fractions. This is also checked for the matrix of a rotated or mirrored domain. Otherwise the indices are decimal numbers, and the spots of multiple scattering are drawn without indices: the sums of a substrate beam in the figure and any reciprocal lattice vector of the superstructure, if the sum is in the circle.
+If all numbers of the matrix are whole numbers (within 0.01), they are rounded, the superstructure is commensurate and the indices are fractions. This is also checked for the matrix of a rotated or mirrored domain, with a warning if only the domain before is commensurate. Otherwise the indices are decimal numbers, and the spots of multiple scattering are drawn without indices: the sums of a substrate beam in the figure and any reciprocal lattice vector of the superstructure, if the sum is in the circle.
 .PP
 An index which several domains share is written once, in the colour of the first of them.
 
