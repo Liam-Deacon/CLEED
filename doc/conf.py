@@ -154,6 +154,7 @@ bibtex_reference_style = 'label'  # Use citation keys as labels to avoid duplica
 # Diagrams and flowcharts
 
 mermaid_version = "10.6.1"
+mermaid_height = "auto"  # as high as the diagram, not always 500 pixels
 mermaid_init_js = "mermaid.initialize({startOnLoad:true, theme:'neutral'});"
 
 

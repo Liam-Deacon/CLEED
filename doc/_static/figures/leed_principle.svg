@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 330" role="img" aria-label="Principle of a LEED I(V) experiment" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#257de0"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#666666"/></marker>
+  </defs>
+  <rect width="820" height="330" fill="#ffffff"/>
+  <!-- 1: experiment -->
+  <text x="20" y="28" font-weight="bold">1. Electrons hit the crystal</text>
+  <path d="M45 175 A115 115 0 0 1 245 175" fill="none" stroke="#666666" stroke-width="4"/>
+  <text x="232" y="112" fill="#666666">screen</text>
+  <rect x="133" y="52" width="24" height="30" rx="3" fill="#ffffff" stroke="#666666" stroke-width="2"/>
+  <text x="166" y="66" fill="#666666">electron gun</text>
+  <line x1="145" y1="84" x2="145" y2="222" stroke="#257de0" stroke-width="2.5" marker-end="url(#a)"/>
+  <g stroke="#257de0" stroke-width="1.6" marker-end="url(#a)">
+    <path d="M141 222L75 136" fill="none"/><path d="M149 222L215 136" fill="none"/>
+    <path d="M137 224L52 172" fill="none"/><path d="M153 224L238 172" fill="none"/>
+  </g>
+  <g fill="#9dc8f7" stroke="#1757ac">
+    <circle cx="70" cy="238" r="9"/><circle cx="100" cy="238" r="9"/><circle cx="130" cy="238" r="9"/><circle cx="160" cy="238" r="9"/><circle cx="190" cy="238" r="9"/><circle cx="220" cy="238" r="9"/>
+    <circle cx="85" cy="262" r="9"/><circle cx="115" cy="262" r="9"/><circle cx="145" cy="262" r="9"/><circle cx="175" cy="262" r="9"/><circle cx="205" cy="262" r="9"/>
+    <circle cx="70" cy="286" r="9"/><circle cx="100" cy="286" r="9"/><circle cx="130" cy="286" r="9"/><circle cx="160" cy="286" r="9"/><circle cx="190" cy="286" r="9"/><circle cx="220" cy="286" r="9"/>
+  </g>
+  <text x="96" y="318" fill="#666666">crystal surface</text>
+  <line x1="275" y1="175" x2="305" y2="175" stroke="#666666" stroke-width="2" marker-end="url(#g)"/>
+  <!-- 2: pattern -->
+  <text x="318" y="28" font-weight="bold">2. Beams make a pattern</text>
+  <circle cx="415" cy="175" r="92" fill="#191919"/>
+  <g fill="#ffffff">
+    <circle cx="415" cy="175" r="5"/>
+    <circle cx="465" cy="175" r="8"/><circle cx="365" cy="175" r="4"/>
+    <circle cx="440" cy="132" r="4"/><circle cx="390" cy="218" r="8"/>
+    <circle cx="390" cy="132" r="8"/><circle cx="440" cy="218" r="4"/>
+  </g>
+  <text x="472" y="164" fill="#ffffff" font-size="12">(1,0)</text>
+  <text x="421" y="168" fill="#ffffff" font-size="12">(0,0)</text>
+  <text x="343" y="318" fill="#666666">one spot for each beam</text>
+  <line x1="522" y1="175" x2="552" y2="175" stroke="#666666" stroke-width="2" marker-end="url(#g)"/>
+  <!-- 3: curve -->
+  <text x="565" y="28" font-weight="bold">3. Brightness against energy</text>
+  <line x1="590" y1="265" x2="800" y2="265" stroke="#666666" stroke-width="1.5"/>
+  <line x1="590" y1="265" x2="590" y2="85" stroke="#666666" stroke-width="1.5"/>
+  <path d="M595 250C608 250 612 180 624 180C637 180 640 246 654 246C664 246 666 215 675 215C685 215 686 250 697 250C712 250 712 105 726 105C741 105 742 244 756 244C766 244 768 200 777 200C786 200 788 246 797 248" fill="none" stroke="#257de0" stroke-width="2.5"/>
+  <text x="640" y="288" fill="#666666">energy (50 to 500 eV)</text>
+  <text x="600" y="98" fill="#666666">intensity</text>
+  <text x="590" y="318" fill="#666666">the I(V) curve of one beam</text>
+</svg>
