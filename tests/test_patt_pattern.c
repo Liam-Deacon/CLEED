@@ -1,0 +1,381 @@
+/* Model of the program patt: input, spots and indices, without drawing.
+
+   The spots are compared with those of patt_reference.py, which calculates them in another way. The input
+   files in the arguments (examples) are tested with the Laue conditions. */
+#include "pattern.h"
+#include "test_support.h"
+#include "patt_reference.h"
+
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define N_REFERENCES ((int)(sizeof(references) / sizeof(references[0])))
+#define INPUT "test_patt_pattern.tmp"
+
+static pattern_t *read_text(const char *text)
+{
+    FILE *file;
+    pattern_t *pat;
+
+    if (cleed_test_write_text_file(INPUT, text) || (file = fopen(INPUT, "r")) == NULL) {
+        return NULL;
+    }
+    pat = pattern_read(file, INPUT);
+    fclose(file);
+    remove(INPUT);
+    return pat;
+}
+
+static int all_spots(const pattern_t *pat, spots_t *spots, size_t *begin)
+{
+    size_t i;
+
+    spots_init(spots);
+    if (pattern_substrate_spots(pat, spots)) {
+        return 1;
+    }
+    for (i = 0; i < pat->n_domains; i++) {
+        begin[i] = spots->n_spots;
+        if (pattern_domain_spots(pat, i, spots)) {
+            return 1;
+        }
+    }
+    begin[pat->n_domains] = spots->n_spots;
+    return 0;
+}
+
+/* Every spot of the reference exactly once, and no other */
+static int test_reference(const reference_t *ref)
+{
+    pattern_t *pat = read_text(ref->input);
+    spots_t spots;
+    size_t begin[16], i;
+    int j, *used;
+
+    CLEED_TEST_ASSERT(pat != NULL && pat->n_domains < 15);
+    CLEED_TEST_ASSERT(pat->n_titles == 1 && strcmp(pat->titles[0], ref->name) == 0);
+    CLEED_TEST_ASSERT(all_spots(pat, &spots, begin) == 0);
+    fprintf(stderr, "%s: %d spots, %d expected\n", ref->name, (int)spots.n_spots, ref->n_spots);
+    CLEED_TEST_ASSERT((int)spots.n_spots == ref->n_spots);
+    used = (int *)calloc(spots.n_spots, sizeof(int));
+    CLEED_TEST_ASSERT(used != NULL);
+
+    for (j = 0; j < ref->n_spots; j++) {
+        const reference_spot_t *r = &ref->spots[j];
+        size_t first = (r->type == 0) ? 0 : begin[r->domain];
+        size_t end = (r->type == 0) ? ((pat->n_domains > 0) ? begin[0] : spots.n_spots) : begin[r->domain + 1];
+
+        for (i = first; i < end; i++) {
+            const spot_t *s = &spots.list[i];
+            if (!used[i] && (int)s->type == r->type && fabs(s->x - r->x) < 2e-6 && fabs(s->y - r->y) < 2e-6) {
+                break;
+            }
+        }
+        if (i == end || strcmp(spots.list[i].label, r->label) != 0) {
+            fprintf(stderr, "spot %d of %s: %g %g '%s', but '%s'\n", j, ref->name, r->x, r->y, r->label,
+                    (i == end) ? "no spot there" : spots.list[i].label);
+            return 1;
+        }
+        used[i] = 1;
+    }
+    free(used);
+    spots_free(&spots);
+    CLEED_TEST_ASSERT(spots.n_spots == 0 && spots.list == NULL);
+    pattern_free(pat);
+    return 0;
+}
+
+static int same(double a, double b)
+{
+    return fabs(a - b) < 1.e-12;
+}
+
+static double nearest(double value)
+{
+    return fabs(value - floor(value + 0.5));
+}
+
+/* The Laue conditions for all spots of a pattern: with the lattice vectors b1, b2 of the domain, the products
+   with the positions are whole numbers, different for all spots. All of them in the circle are there. */
+static int test_laue(const pattern_t *pat, const char *name)
+{
+    const double det_a = fabs(pat->a1[0] * pat->a2[1] - pat->a1[1] * pat->a2[0]);
+    const double length = fmax(hypot(pat->a1[0], pat->a1[1]), hypot(pat->a2[0], pat->a2[1])) / det_a;
+    const double reach = pat->radius * 1.001;
+    size_t i_lattice, i;
+
+    for (i_lattice = 0; i_lattice <= pat->n_domains; i_lattice++) {
+        const pattern_domain_t *domain = (i_lattice > 0) ? &pat->domains[i_lattice - 1] : NULL;
+        double b[2][2], det;
+        spots_t spots;
+        long most[2], n[2], n_expected = 0, n_found = 0;
+        char *seen;
+        int j;
+
+        for (j = 0; j < 2; j++) {
+            const double m1 = domain ? domain->M[j][0] : (j == 0), m2 = domain ? domain->M[j][1] : (j == 1);
+            b[j][0] = m1 * pat->a1[0] + m2 * pat->a2[0];
+            b[j][1] = m1 * pat->a1[1] + m2 * pat->a2[1];
+            most[j] = (long)(hypot(b[j][0], b[j][1]) * reach * length) + 1;
+        }
+        spots_init(&spots);
+        CLEED_TEST_ASSERT((domain ? pattern_domain_spots(pat, i_lattice - 1, &spots)
+                                  : pattern_substrate_spots(pat, &spots)) == 0);
+        seen = (char *)calloc((size_t)(2 * most[0] + 1) * (size_t)(2 * most[1] + 1), 1);
+        CLEED_TEST_ASSERT(seen != NULL);
+
+        for (i = 0; i < spots.n_spots; i++) {
+            const spot_t *s = &spots.list[i];
+            const double h = (s->x * pat->a1[0] + s->y * pat->a1[1]) * length;
+            const double k = (s->x * pat->a2[0] + s->y * pat->a2[1]) * length;
+            double p[2];
+
+            CLEED_TEST_ASSERT(hypot(s->x, s->y) <= pat->radius * 1.0010001);
+            CLEED_TEST_ASSERT_NEAR(s->h, h, (domain && domain->commensurate) ? 0.02 * (1. + fabs(h) + fabs(k)) : 1e-6);
+            CLEED_TEST_ASSERT_NEAR(s->k, k, (domain && domain->commensurate) ? 0.02 * (1. + fabs(h) + fabs(k)) : 1e-6);
+            if (s->type == SPOT_MULTIPLE) {
+                CLEED_TEST_ASSERT(domain && !domain->commensurate && s->label[0] == '\0');
+                continue;
+            }
+            n_found++;
+            for (j = 0; j < 2; j++) {
+                p[j] = (s->x * b[j][0] + s->y * b[j][1]) * length;
+                CLEED_TEST_ASSERT(nearest(p[j]) < 1e-6);
+                n[j] = (long)floor(p[j] + 0.5) + most[j];
+                CLEED_TEST_ASSERT(n[j] >= 0 && n[j] <= 2 * most[j]);
+            }
+            CLEED_TEST_ASSERT(!seen[n[0] * (2 * most[1] + 1) + n[1]]);
+            seen[n[0] * (2 * most[1] + 1) + n[1]] = 1;
+            if (domain == NULL) {
+                char label[SPOT_LABEL_SIZE];
+                snprintf(label, sizeof(label), "%d,%d", (int)floor(h + 0.5), (int)floor(k + 0.5));
+                CLEED_TEST_ASSERT(strcmp(label, s->label) == 0);
+            } else if (domain->commensurate && s->label[0] != '\0') {
+                int a, b1 = 1, c, d1 = 1;
+                CLEED_TEST_ASSERT(sscanf(s->label, "%d/%d, %d/%d", &a, &b1, &c, &d1) == 4 ||
+                                  (d1 = 1, sscanf(s->label, "%d/%d, %d", &a, &b1, &c) == 3) ||
+                                  (b1 = d1 = 1, sscanf(s->label, "%d, %d/%d", &a, &c, &d1) == 3));
+                CLEED_TEST_ASSERT(b1 > 0 && d1 > 0);
+                CLEED_TEST_ASSERT_NEAR((double)a / b1, s->h, 1e-9);
+                CLEED_TEST_ASSERT_NEAR((double)c / d1, s->k, 1e-9);
+            } else if (s->label[0] == '\0') {
+                CLEED_TEST_ASSERT(nearest(s->h) < 0.0051 && nearest(s->k) < 0.0051);
+            }
+        }
+
+        det = b[0][0] * b[1][1] - b[0][1] * b[1][0];
+        for (n[0] = -most[0]; n[0] <= most[0]; n[0]++) {
+            for (n[1] = -most[1]; n[1] <= most[1]; n[1]++) {
+                const double x = ((double)n[0] * b[1][1] - (double)n[1] * b[0][1]) / det / length;
+                const double y = ((double)n[1] * b[0][0] - (double)n[0] * b[1][0]) / det / length;
+                if (hypot(x, y) <= reach) {
+                    n_expected++;
+                }
+            }
+        }
+        if (n_found != n_expected) {
+            fprintf(stderr, "%s, domain %d: %ld spots instead of %ld\n", name, (int)i_lattice - 1, n_found, n_expected);
+            return 1;
+        }
+        free(seen);
+        spots_free(&spots);
+    }
+    return 0;
+}
+
+/* Real space vectors with three digits: the rotated and mirrored domains stay commensurate. */
+static int test_rounded_vectors(void)
+{
+    pattern_t *pat = read_text("c\n1.00 -1.73\n1.00 1.73\n1.1\n5\n16 1\n1 17\nR 120\nR-120.0 back\nSy\nS x\n");
+    int M[2][2] = {{16, 1}, {1, 17}}, i;
+
+    CLEED_TEST_ASSERT(pat != NULL && pat->n_domains == 5);
+    for (i = 0; i < 5; i++) {
+        const pattern_domain_t *d = &pat->domains[i];
+        CLEED_TEST_ASSERT(d->commensurate);
+        CLEED_TEST_ASSERT(abs(d->M_int[0][0] * d->M_int[1][1] - d->M_int[0][1] * d->M_int[1][0]) == 271);
+        /* R 120: a1 -> a2, a2 -> -a1 - a2.  Sy: a1 -> -a2, a2 -> -a1.  Sx: a1 -> a2, a2 -> a1 */
+        if (i == 1) {
+            const int N[2][2] = {{-M[0][1], M[0][0] - M[0][1]}, {-M[1][1], M[1][0] - M[1][1]}};
+            CLEED_TEST_ASSERT(memcmp(N, d->M_int, sizeof(N)) == 0);
+        } else if (i == 0 || i == 2) {
+            CLEED_TEST_ASSERT(memcmp(M, d->M_int, sizeof(M)) == 0);
+        } else if (i == 3) {
+            const int N[2][2] = {{-M[0][1], -M[0][0]}, {-M[1][1], -M[1][0]}};
+            CLEED_TEST_ASSERT(memcmp(N, d->M_int, sizeof(N)) == 0);
+        } else {
+            const int N[2][2] = {{-M[0][0], -M[0][1]}, {-M[1][0], -M[1][1]}};
+            CLEED_TEST_ASSERT(memcmp(N, d->M_int, sizeof(N)) == 0);
+        }
+    }
+    CLEED_TEST_ASSERT(test_laue(pat, "rounded vectors") == 0);
+    pattern_free(pat);
+    return 0;
+}
+
+/* Is a slightly different matrix or rotation taken for a commensurate one? */
+static int test_nearly_commensurate(void)
+{
+    static const struct {
+        const char *input;
+        int commensurate;
+    } tests[] = {
+        {"1 0\n0 1\n1\n1\n1.96 0\n0 2\n", 0},      {"1 0\n0 1\n1\n1\n2.001 0\n0 2\n", 1},
+        {"1 0\n0 1\n1\n1\n1 0\n0.95 2\n", 0},      {"1 0\n0 1\n1\n2\n1 0\n0 1\nR2\n", 0},
+        {"1 0\n0 1\n1\n1\n2 0\n0 2.3\n", 0},       {"1 0\n0 1\n10\n1\n2 0\n0 2\n", 1},
+        {"1 0\n0 1\n1\n2\n2 0\n0 2\nR90\n", 1},    {"1 0\n0 1\n1\n2\n2 0\n0 2\nR45\n", 0},
+        {"1 0\n0 1\n1\n2\n2 1\n-1 2\nR36.87\n", 1}, /* (r5 x r5) and its mirror image */
+        {"1 0\n0 1\n1\n2\n2 1\n-1 2\nR53.13\n", 0}
+    };
+    size_t i;
+
+    for (i = 0; i < sizeof(tests) / sizeof(tests[0]); i++) {
+        pattern_t *pat = read_text(tests[i].input);
+        CLEED_TEST_ASSERT(pat != NULL);
+        fprintf(stderr, "input %d\n", (int)i);
+        CLEED_TEST_ASSERT(pat->domains[pat->n_domains - 1].commensurate == tests[i].commensurate);
+        pattern_free(pat);
+    }
+    return 0;
+}
+
+/* What is allowed in input files */
+static int test_format(void)
+{
+    pattern_t *pat = read_text("\357\273\277# comment\r\n\r\n c  first title \r\n#\nc\nc third\n"
+                               "  2. .5e0 7 8 a1\r\n+1.0\t-3 a2\n# c no title\n\n1.5#radius\n1.0 domain\n -2 0 M\n  0 +2\n"
+                               "3 0\n");
+    double g[2][2];
+
+    CLEED_TEST_ASSERT(pat != NULL);
+    CLEED_TEST_ASSERT(pat->n_titles == 3 && strcmp(pat->titles[0], "first title") == 0);
+    CLEED_TEST_ASSERT(strcmp(pat->titles[1], "") == 0 && strcmp(pat->titles[2], "third") == 0);
+    CLEED_TEST_ASSERT(same(pat->a1[0], 2.) && same(pat->a1[1], 0.5) && same(pat->a2[0], 1.) && same(pat->a2[1], -3.));
+    CLEED_TEST_ASSERT(same(pat->radius, 1.5) && pat->n_domains == 1);
+    CLEED_TEST_ASSERT(same(pat->domains[0].M[0][0], -2.) && same(pat->domains[0].M[1][1], 2.));
+
+    /* a1* is perpendicular to a2 and on the side of a1, the longest one has the length 1 */
+    pattern_substrate_vectors(pat, g);
+    CLEED_TEST_ASSERT_NEAR(g[0][0] * pat->a2[0] + g[0][1] * pat->a2[1], 0., 1e-12);
+    CLEED_TEST_ASSERT_NEAR(g[1][0] * pat->a1[0] + g[1][1] * pat->a1[1], 0., 1e-12);
+    CLEED_TEST_ASSERT(g[0][0] * pat->a1[0] + g[0][1] * pat->a1[1] > 0.);
+    CLEED_TEST_ASSERT(g[1][0] * pat->a2[0] + g[1][1] * pat->a2[1] > 0.);
+    CLEED_TEST_ASSERT_NEAR(hypot(g[0][0], g[0][1]), 1., 1e-12);
+    pattern_domain_vectors(pat, 0, g);
+    CLEED_TEST_ASSERT_NEAR(hypot(g[0][0], g[0][1]), 0.5, 1e-12);
+    CLEED_TEST_ASSERT(g[0][0] * pat->a1[0] + g[0][1] * pat->a1[1] < 0.);
+    pattern_free(pat);
+    pattern_free(NULL);
+    return 0;
+}
+
+/* Wrong input is noticed. */
+static int test_wrong_input(void)
+{
+    static const char *const inputs[] = {
+        "",
+        "# only a comment\n",
+        "c title\n",
+        "title\n1 0\n0 1\n1\n0\n",
+        "1\n0 1\n1\n0\n",
+        "1 x\n0 1\n1\n0\n",
+        "1 0,5\n0 1\n1\n0\n",
+        "1 0\n",
+        "1 0\n0 1.d0\n1\n0\n",
+        "1 0\n0 0\n1\n0\n",
+        "1 2\n2 4\n1\n0\n",
+        "1 0\n1 1e-9\n1\n0\n",
+        "1 nan\n0 1\n1\n0\n",
+        "1 0\n0 1\n0\n0\n",
+        "1 0\n0 1\n-1\n0\n",
+        "1 0\n0 1\nr\n0\n",
+        "1 0\n0 1\n1e4\n0\n",                  /* too many spots */
+        "1 0\n0 1\n1\n",
+        "1 0\n0 1\n1\n-1\n",
+        "1 0\n0 1\n1\n1.5\n1 0\n0 1\n",
+        "1 0\n0 1\n1\n1e30\n1 0\n0 1\n",
+        "1 0\n0 1\n1\n1\n",
+        "1 0\n0 1\n1\n1\n1 0\n",
+        "1 0\n0 1\n1\n1\n1 0\nR90\n",
+        "1 0\n0 1\n1\n1\n1\n0 1\n",
+        "1 0\n0 1\n1\n1\n1 0\n2 0\n",
+        "1 0\n0 1\n1\n1\n1e5 0\n0 1\n",
+        "1 0\n0 1\n1\n1\n1000 0\n0 1000\n",    /* too many spots */
+        "1 0\n0 1\n10\n1\n1.5 0\n0 1.5\n",     /* too many spots of multiple scattering */
+        "1 0\n100 1\n1\n2\n1 0\n0 1\nR90\n",  /* the rotated matrix is too large */
+        "1 0\n0 1\n1\n1\nR90\n",
+        "1 0\n0 1\n1\n1\nSx\n",
+        "1 0\n0 1\n1\n2\n1 0\n0 1\n",
+        "1 0\n0 1\n1\n2\n1 0\n0 1\nR\n",
+        "1 0\n0 1\n1\n2\n1 0\n0 1\nR9O\n",
+        "1 0\n0 1\n1\n2\n1 0\n0 1\nS\n",
+        "1 0\n0 1\n1\n2\n1 0\n0 1\nSz\n",
+        "1 0\n0 1\n1\n2\n1 0\n0 1\nSxy\n",
+        "1 0\n0 1\n1\n2\n1 0\n0 1\nr90\n",
+    };
+    char *text = (char *)malloc(3000);
+    FILE *file;
+    size_t i;
+
+    for (i = 0; i < sizeof(inputs) / sizeof(inputs[0]); i++) {
+        pattern_t *pat = read_text(inputs[i]);
+        if (pat != NULL) {
+            fprintf(stderr, "wrong input was accepted:\n%s", inputs[i]);
+            return 1;
+        }
+    }
+
+    /* long lines: only comments */
+    CLEED_TEST_ASSERT(text != NULL);
+    memset(text, 'x', 2000);
+    strcpy(text + 2000, "\n1 0\n0 1\n1\n0\n");
+    text[0] = 'c';
+    CLEED_TEST_ASSERT(read_text(text) == NULL);
+    text[0] = '#';
+    {
+        pattern_t *pat = read_text(text);
+        CLEED_TEST_ASSERT(pat != NULL && pat->n_domains == 0);
+        pattern_free(pat);
+    }
+    free(text);
+
+    /* binary data */
+    file = fopen(INPUT, "wb");
+    CLEED_TEST_ASSERT(file != NULL);
+    fwrite("1 0\0 0\n0 1\n1\n0\n", 1, 15, file);
+    fclose(file);
+    file = fopen(INPUT, "r");
+    CLEED_TEST_ASSERT(file != NULL && pattern_read(file, INPUT) == NULL);
+    fclose(file);
+    remove(INPUT);
+    return 0;
+}
+
+int main(int argc, char *argv[])
+{
+    int i;
+
+    for (i = 0; i < N_REFERENCES; i++) {
+        if (test_reference(&references[i])) {
+            return 1;
+        }
+    }
+    if (test_rounded_vectors() || test_nearly_commensurate() || test_format() || test_wrong_input()) {
+        return 1;
+    }
+    for (i = 1; i < argc; i++) {
+        FILE *file = fopen(argv[i], "r");
+        pattern_t *pat;
+
+        CLEED_TEST_ASSERT(file != NULL);
+        pat = pattern_read(file, argv[i]);
+        fclose(file);
+        if (pat == NULL || test_laue(pat, argv[i])) {
+            fprintf(stderr, "error for %s\n", argv[i]);
+            return 1;
+        }
+        pattern_free(pat);
+    }
+    return 0;
+}
