@@ -201,6 +201,7 @@ ENDIF()
 ###############################################################################
 ADD_LIBRARY(mkivLib SHARED ${mkivLib_SRCS})
 ADD_LIBRARY(mkivLibStatic STATIC ${mkivLib_SRCS})
+CLEED_USE_REVISION(mkivLib mkivLibStatic)
 
 SET_TARGET_PROPERTIES(mkivLib PROPERTIES OUTPUT_NAME mkiv)
 IF (NOT WIN32)

@@ -733,6 +733,9 @@ ELSEIF (UNIX)
     LIST(PREPEND CMAKE_INSTALL_RPATH "$ORIGIN/../lib")
 ENDIF ()
 
+# commit and date for the files of the programs
+INCLUDE("${PROJECT_SOURCE_DIR}/CMakeModules/CleedRevision.cmake")
+
 ADD_SUBDIRECTORY(src)
 IF (EMSCRIPTEN AND WASM_FOR_WEB)
     # each program has two files, CMake only installs the .js file

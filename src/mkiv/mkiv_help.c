@@ -13,6 +13,7 @@ Changes:
 *********************************************************************/
 
 #include "mkiv_ver.h"
+#include "cleed_revision.h"
 #include <stdio.h>
 
 /* Print usage */
@@ -47,6 +48,7 @@ void mkiv_usage(FILE *output)
 void mkiv_info()
 {
     printf("%s - version %s (%s)\n", MKIV, MKIV_VERSION, PROG_PLAT);
+    printf("Revision: %s\n", CLEED_REVISION);
     printf("%s\n", MKIV_SHORTDESC);
     printf("%s\n", MKIV_COPYRIGHT);
     printf("%s\n", MKIV_LICENSE);

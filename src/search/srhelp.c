@@ -14,6 +14,7 @@ Changes:
 
 #include "search_optimizer.h"
 #include "search_ver.h"
+#include "cleed_revision.h"
 
 void search_usage(FILE *output) {
 	fprintf(output,"usage: \t%s -i <inp_file> \n", SEARCH);
@@ -49,6 +50,7 @@ void search_usage(FILE *output) {
 void search_info()
 {
     printf("%s - version %s (%s)\n", SEARCH, SEARCH_VERSION, PROG_PLAT);
+    printf("Revision: %s\n", CLEED_REVISION);
     printf("\n%s\n", SEARCH_SHORTDESC);
     printf("\n%s\n%s\n", SEARCH_COPYRIGHT, SEARCH_LICENSE);
     printf("\nContact either Georg Held (g.held@reading.ac.uk) " 

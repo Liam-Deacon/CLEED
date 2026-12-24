@@ -17,6 +17,7 @@ Changes:
  */
 
 #include "leed_ver.h"
+#include "cleed_revision.h"
 #include "proghelp.h"
 
 /**
@@ -55,6 +56,7 @@ void usage(FILE *output) {
 void info()
 {
     printf("%s - version %s (%s)\n", PROG, PROG_VERSION, PROG_PLAT);
+    printf("Revision: %s\n", CLEED_REVISION);
     printf("\n%s\n", PROG_SHORTDESC);
     printf("\n%s\n%s\n", PROG_COPYRIGHT, PROG_LICENSE);
     printf("\nContact either Georg Held (g.held@reading.ac.uk) " 
