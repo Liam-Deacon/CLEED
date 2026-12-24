@@ -104,6 +104,9 @@ for shell in bash zsh; do
     expect "$shell $script" "$angles" "$(run)"
     script=set_env_aoi_csym.sh
     expect "$shell $script" "$angles_symmetry" "$(run)"
+    # shellcheck disable=SC2016
+    expect "$shell shows the commands" 4 "$(with "$system" "$program" -c \
+        'source "$1" -x sym | grep -c "^export "' "$shell" "$top/bin/set_env.sh")"
     # the name alone, as in the manual; the shell must go on, also after an error
     # shellcheck disable=SC2016
     expect "$shell in PATH" "$top/bin/crfac, 0, on" "$(with "$top/bin:$system" "$program" -c \
@@ -112,6 +115,9 @@ for shell in bash zsh; do
     expect "$shell after an error" "1, , on" "$(with "$system" "$program" -c \
         'source "$1" --wrong 2>/dev/null; echo "$?, $CLEED_HOME, on"' "$shell" "$top/bin/set_env.sh")"
 done
+
+# with CDPATH the command cd may go to another folder and print its name
+expect CDPATH "$(sh "$top/bin/set_env.sh")" "$(cd "$top" && CDPATH="$work/other" sh bin/set_env.sh)"
 
 if command -v csh > /dev/null; then
     cat > run.csh <<'END'
@@ -152,6 +158,19 @@ CSEARCH_RFAC=$top/bin/crfac" "$(call -e "CSEARCH_LEED:my leed" X:1)"
     # shellcheck disable=SC2088
     expect "$script home folder" "CLEED_PHASE=$work/home/cleed/phase" "$(call -e "CLEED_PHASE:~/cleed/phase" | grep PHASE=)"
     expect "$script option" "CSEARCH_LEED=$work/run/leed" "$(cp "$top/bin/cleed_sym" leed; call --leed ./leed | grep LEED=)"
+    for name in search sym rfac aoi_leed aoi_rfac phsh; do cp "$top/bin/crfac" my_$name; done
+    expect "$script options" "$folders
+CSEARCH_LEED=$work/run/my_phsh
+PHASESHIFTS_LEED=$work/run/my_aoi_leed
+CAOI_LEED=$work/run/my_sym
+CSEARCH_RFAC=$work/run/my_aoi_rfac
+CAOI_RFAC=$work/run/my_rfac" "$(call --sym ./my_sym --rfac ./my_rfac --aoi-leed ./my_aoi_leed --aoi-rfac ./my_aoi_rfac \
+        --search ./my_search --phsh ./my_phsh -x aoi sym phsh --check 2> messages)"
+    grep -q "search: $work/run/my_search" messages || fail "$script --search: $(cat messages)"
+    for name in --help --version; do
+        expect "$script $name" "" "$(with "$system" "$start" "$file" $name 2> messages || echo "status $?")"
+        [ -s messages ] || fail "$script $name shows nothing"
+    done
     path="$work/other/bin:$system"
     expect "$script PATH" "CSEARCH_LEED=$work/other/bin/cleed_nsym" "$(call | grep LEED=)"
     path=$system
@@ -162,6 +181,9 @@ CSEARCH_RFAC=$top/bin/crfac" "$(call -e "CSEARCH_LEED:my leed" X:1)"
     file="$work/other/bin/copy"
     home=$top
     expect "$script CLEED_HOME" "$default" "$(call)"
+    home="../cleed it's"
+    expect "$script relative folders" "CLEED_HOME=$top
+CLEED_PHASE=$work/home/cleed/phase" "$(call -e CLEED_PHASE:../home/cleed/phase | grep "HOME=\|PHASE=")"
 
     file="$top/bin/$script"
     home=""
@@ -187,6 +209,7 @@ CSEARCH_RFAC=$top/bin/crfac" "$(call -e "CSEARCH_LEED:my leed" X:1)"
     wrong "--leed" --leed
     wrong "/none" --leed /none
     wrong "Ni.phs" --leed "$top/phase/Ni.phs"
+    wrong "phase" --leed "$top/phase"
     wrong "none" --rfac none
     wrong "CLEED_HOME" -e "CLEED_HOME:$work/none"
     wrong "CLEED_PHASE" -e "CLEED_PHASE:$work/none"
