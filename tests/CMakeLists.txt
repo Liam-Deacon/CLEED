@@ -413,13 +413,15 @@ add_test(
         -DNSYM=$<TARGET_FILE:cleed_nsym>
         -DSYM=$<TARGET_FILE:cleed_sym>
         -DAUTO=$<TARGET_FILE:cleed>
+        -DCSEARCH=$<TARGET_FILE:csearch>
+        -DCRFAC=$<TARGET_FILE:crfac>
         -DEXAMPLE=${PROJECT_SOURCE_DIR}/examples/models/nicu
         -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_cleed_options.cmake
 )
 add_test(
     NAME crfac.options
-    COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:crfac>
+    COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:crfac> -DDEBUG=$<CONFIG:Debug>
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_crfac_options.cmake
 )
 add_test(
@@ -728,6 +730,7 @@ add_test(
         -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
         -DCLEED_NSYM=$<TARGET_FILE:cleed_nsym>
         -DCRFAC=$<TARGET_FILE:crfac>
+        -DDEBUG=$<CONFIG:Debug>
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_start_here.cmake
 )
 
