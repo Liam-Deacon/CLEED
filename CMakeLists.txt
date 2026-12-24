@@ -118,7 +118,7 @@ SET(CPACK_PACKAGE_INSTALL_REGISTRY_KEY
 "CLEED ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}")
 SET(CPACK_PACKAGE_URL "http://www.reading.ac.uk/chemistry/about/staff/g-held.aspx")
 # (a Debian package needs the name and the address of a person here)
-SET(CPACK_DEBIAN_PACKAGE_MAINTAINER "${CPACK_PACKAGE_VENDOR} <liam.m.deacon@gmail.com>")
+SET(CPACK_DEBIAN_PACKAGE_MAINTAINER "${CPACK_PACKAGE_VENDOR} <Liam-Deacon@users.noreply.github.com>")
 SET(CPACK_INSTALL_CMAKE_PROJECTS "${CMAKE_BINARY_DIR};${CMAKE_PROJECT_NAME};ALL;/")
 
 # Set the options file that needs to be included inside CMakeCPackOptions.cmake
