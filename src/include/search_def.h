@@ -108,7 +108,7 @@ struct search_str
  real rf_range;        /**< Shift range for R factor (eV) */
 
 /* result */
- real rgeo_min;        /**< Penalty of the best structure (sr_evalrf), see sr_ckgeo */
+ real rgeo_min;        /**< Penalty of the best structure (sr_evalrf), see sr_ckgeo. Also a structure which was not calculated because of its penalty */
 };
 
 /** @} */ /* end of search_config group */
