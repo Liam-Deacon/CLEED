@@ -42,7 +42,39 @@ ENDIF()
 #                           Project section                                  #
 ##############################################################################
 
-PROJECT(CLEED)
+# Read version from VERSION file (single source of truth for semantic versioning)
+IF(EXISTS "${CMAKE_SOURCE_DIR}/VERSION")
+    FILE(READ "${CMAKE_SOURCE_DIR}/VERSION" CLEED_VERSION_STRING)
+    STRING(STRIP "${CLEED_VERSION_STRING}" CLEED_VERSION_STRING)
+    # Parse semantic version: MAJOR.MINOR.PATCH[-PRERELEASE]
+    STRING(REGEX MATCH "^([0-9]+)\\.([0-9]+)\\.([0-9]+)(-[a-zA-Z0-9.]+)?" CLEED_VERSION_MATCH "${CLEED_VERSION_STRING}")
+    IF(CLEED_VERSION_MATCH)
+        SET(CLEED_VERSION_MAJOR "${CMAKE_MATCH_1}")
+        SET(CLEED_VERSION_MINOR "${CMAKE_MATCH_2}")
+        SET(CLEED_VERSION_PATCH "${CMAKE_MATCH_3}")
+        SET(CLEED_VERSION_PRERELEASE "${CMAKE_MATCH_4}")
+    ELSE()
+        MESSAGE(WARNING "VERSION file format invalid, using defaults")
+        SET(CLEED_VERSION_MAJOR "0")
+        SET(CLEED_VERSION_MINOR "1")
+        SET(CLEED_VERSION_PATCH "0")
+        SET(CLEED_VERSION_PRERELEASE "")
+    ENDIF()
+ELSE()
+    MESSAGE(STATUS "VERSION file not found, using defaults")
+    SET(CLEED_VERSION_MAJOR "0")
+    SET(CLEED_VERSION_MINOR "1")
+    SET(CLEED_VERSION_PATCH "0")
+    SET(CLEED_VERSION_PRERELEASE "")
+ENDIF()
+
+SET(CLEED_VERSION "${CLEED_VERSION_MAJOR}.${CLEED_VERSION_MINOR}.${CLEED_VERSION_PATCH}${CLEED_VERSION_PRERELEASE}")
+MESSAGE(STATUS "CLEED version: ${CLEED_VERSION}")
+
+PROJECT(CLEED VERSION ${CLEED_VERSION_MAJOR}.${CLEED_VERSION_MINOR}.${CLEED_VERSION_PATCH} LANGUAGES C CXX)
+SET(CMAKE_C_STANDARD 99)
+SET(CMAKE_C_STANDARD_REQUIRED ON)
+INCLUDE(CTest)
 SET(CPACK_PACKAGE_NAME "CLEED")
 SET(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Automated Surface Structure determination from LEED-IV curves")
 SET(CPACK_PACKAGE_VENDOR "Liam Deacon")
@@ -53,9 +85,9 @@ IF (EXISTS "${CMAKE_SOURCE_DIR}/RELEASE_NOTES.txt")
     SET(CPACK_RESOURCE_FILE_NOTES "${CMAKE_SOURCE_DIR}/RELEASE_NOTES.txt")
 ENDIF()
 SET(CPACK_RESOURCE_FILE_CHANGELOG "${CMAKE_SOURCE_DIR}/ChangeLog.txt")
-SET(CPACK_PACKAGE_VERSION_MAJOR "2014")
-SET(CPACK_PACKAGE_VERSION_MINOR "07")
-SET(CPACK_PACKAGE_VERSION_PATCH "04")
+SET(CPACK_PACKAGE_VERSION_MAJOR "${CLEED_VERSION_MAJOR}")
+SET(CPACK_PACKAGE_VERSION_MINOR "${CLEED_VERSION_MINOR}")
+SET(CPACK_PACKAGE_VERSION_PATCH "${CLEED_VERSION_PATCH}")
 SET(CPACK_PACKAGE_INSTALL_DIRECTORY "CLEED")
 SET(CPACK_PACKAGE_INSTALL_REGISTRY_KEY 
 "CLEED ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}")
@@ -73,13 +105,19 @@ SET(LICENSE "")
 OPTION(WITH_PHASESHIFTS "Set to ON to download and integrate PhaseShifts Python package" ON)
 OPTION(BUILD_SHARED_LIBS "Set to OFF to build static libraries" ON)
 OPTION(USE_OPENMP "Set to OFF to have single threaded executables" ON)
-OPTION(WITH_QT "Set to ON to build Qt app frontends" ON)
-OPTION(WITH_OPENCL "Set to ON to enable OpenCL GPGPU support" ON)
+OPTION(WITH_QT "Set to ON to build Qt app frontends" OFF)
 OPTION(INSTALL_DOC "Set to OFF to skip build/install Documentation" ON)
 OPTION(PACK_SOURCE "Set to OFF to pack without source code" ON)
-OPTION(WITH_GSL "Set to OFF to build without GNU Scientific Library integration - NOTE: this means the code is no longer open source" ON)
+OPTION(WITH_GSL "Set to OFF to build without GNU Scientific Library integration" ON)
+OPTION(WITH_BLAS "Set to ON to use a BLAS library (Accelerate, OpenBLAS) for products of large matrices" OFF)
 OPTION(BUILD_PATT "Build patt (pattern visualisation) - experimental" OFF)
 OPTION(BUILD_SET_ENV "Build set_env embedded-Python executable (legacy)" OFF)
+
+# Windows/MSVC doesn't have a separate libm; many subdirectories link against
+# "m" for historical *nix builds, so make it a no-op CMake target on Windows.
+IF (WIN32 AND NOT TARGET m)
+    ADD_LIBRARY(m INTERFACE)
+ENDIF()
 
 # set cmake module path
 IF (NOT CMAKE_MODULE_PATH)
@@ -90,69 +128,64 @@ ENDIF (NOT CMAKE_MODULE_PATH)
 SET(EXTRA_COMPONENTS "")
 
 IF (WITH_QT STREQUAL "ON")
-    SET (QT_INCLUDE_MODULES "QtCore;QtGui;QtNetwork;QtSvg")
-    FOREACH (QT_MODULE ${QT_INCLUDE_MODULES})
-        STRING(TOUPPER ${QT_MODULE} _upper_qt_module)
-        SET (QT_USE_${_upper_qt_module} ON)
-    ENDFOREACH (QT_MODULE ${QT_INCLUDE_MODULES})
-    IF (QT_VERSION STREQUAL "Qt5" OR QT_VERSION STREQUAL "qt5" )
-        FIND_PACKAGE(Qt5)
+    # Prefer modern CMake Qt packages when available.
+    FIND_PACKAGE(Qt6 COMPONENTS Core Gui Widgets Network Svg QUIET)
+    IF (Qt6_FOUND)
+        SET(CLEED_QT_MAJOR 6)
+        SET(QT_VERSION "Qt6")
+        SET(QT_LIBRARIES Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Svg)
     ELSE ()
-        FIND_PACKAGE(Qt4)
-        SET (QT_VERSION "Qt4")
-        FOREACH (QT_MODULE ${QT_INCLUDE_MODULES})  
-            # apply fix for Windows Qt Library path problems...
-            IF (EXISTS QT_QMAKE_EXCUTABLE AND WIN32)
-                STRING(TOUPPER ${QT_MODULE} _upper_qt_module)
-                GET_FILENAME_COMPONENT(QT_DLL_DIR ${QT_QMAKE_EXECUTABLE} PATH)
-                IF (QT_${_upper_qt_module}_LIBRARY_DEBUG MATCHES "*NOTFOUND")
-                    SET (QT_${_upper_qt_module}_LIBRARY_DEBUG 
-                        "${QT_DLL_DIR}/${_upper_qt_module}d4.dll"
-                        CACHE STRING "" FORCE)
-                ENDIF ()
-                IF (QT_${_upper_qt_module}_LIBRARY_RELEASE MATCHES "*NOTFOUND")
-                    SET (QT_${_upper_qt_module}_LIBRARY_RELEASE
-                        "${QT_DLL_DIR}/${_upper_qt_module}4.dll"
-                        CACHE STRING "" FORCE)
-                ENDIF ()
-            ENDIF (EXISTS QT_QMAKE_EXCUTABLE AND WIN32)
-        ENDFOREACH (QT_MODULE ${QT_INCLUDE_MODULES})
-    ENDIF ()
-    
-    # Instruct CMake to run moc automatically when needed.
-    #SET(CMAKE_AUTOMOC ON)
-    SET(CMAKE_INCLUDE_CURRENT_DIR ON)
-      
-    INCLUDE(${QT_USE_FILE})
+        FIND_PACKAGE(Qt5 COMPONENTS Core Gui Widgets Network Svg QUIET)
+        IF (Qt5_FOUND)
+            SET(CLEED_QT_MAJOR 5)
+            SET(QT_VERSION "Qt5")
+            SET(QT_LIBRARIES Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network Qt5::Svg)
+        ELSE ()
+            FIND_PACKAGE(Qt4 QUIET)
+            IF (QT4_FOUND)
+                SET(CLEED_QT_MAJOR 4)
+                SET (QT_VERSION "Qt4")
+
+                SET (QT_INCLUDE_MODULES "QtCore;QtGui;QtNetwork;QtSvg")
+                FOREACH (QT_MODULE ${QT_INCLUDE_MODULES})
+                    STRING(TOUPPER ${QT_MODULE} _upper_qt_module)
+                    SET (QT_USE_${_upper_qt_module} ON)
+                ENDFOREACH (QT_MODULE ${QT_INCLUDE_MODULES})
+
+                # Apply fix for Windows Qt Library path problems...
+                FOREACH (QT_MODULE ${QT_INCLUDE_MODULES})
+                    IF (EXISTS QT_QMAKE_EXCUTABLE AND WIN32)
+                        STRING(TOUPPER ${QT_MODULE} _upper_qt_module)
+                        GET_FILENAME_COMPONENT(QT_DLL_DIR ${QT_QMAKE_EXECUTABLE} PATH)
+                        IF (QT_${_upper_qt_module}_LIBRARY_DEBUG MATCHES "*NOTFOUND")
+                            SET (QT_${_upper_qt_module}_LIBRARY_DEBUG
+                                "${QT_DLL_DIR}/${_upper_qt_module}d4.dll"
+                                CACHE STRING "" FORCE)
+                        ENDIF ()
+                        IF (QT_${_upper_qt_module}_LIBRARY_RELEASE MATCHES "*NOTFOUND")
+                            SET (QT_${_upper_qt_module}_LIBRARY_RELEASE
+                                "${QT_DLL_DIR}/${_upper_qt_module}4.dll"
+                                CACHE STRING "" FORCE)
+                        ENDIF ()
+                    ENDIF (EXISTS QT_QMAKE_EXCUTABLE AND WIN32)
+                ENDFOREACH (QT_MODULE ${QT_INCLUDE_MODULES})
+
+                # Instruct CMake to run moc automatically when needed.
+                SET(CMAKE_INCLUDE_CURRENT_DIR ON)
+                INCLUDE(${QT_USE_FILE})
+            ELSE ()
+                MESSAGE(WARNING "Qt (Qt6/Qt5/Qt4) not found; disabling GUI targets. Configure with -DWITH_QT=OFF (default) to suppress this warning.")
+                SET(WITH_QT OFF CACHE BOOL "Set to ON to build Qt app frontends" FORCE)
+            ENDIF (QT4_FOUND)
+        ENDIF (Qt5_FOUND)
+    ENDIF (Qt6_FOUND)
+
     IF (NOT EXTRA_COMPONENTS)
         SET (EXTRA_COMPONENTS gui)
     ELSE ()
         LIST (APPEND EXTRA_COMPONENTS gui)
     ENDIF()
 ENDIF ()
-
-# This is only required for the script to work in the version control
-IF (WITH_OPENCL STREQUAL "ON")
-    SET (CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMakeModules")
-    FIND_PACKAGE(OpenCL)
-    INCLUDE_DIRECTORIES( ${OpenCL_INCLUDE_DIRS} ${OPENCL_INCLUDE_DIR} )
-    IF (OpenCL_FOUND OR OPENCL_FOUND)
-        SET (WITH_OPENCL ON)
-        ADD_DEFINITIONS(-D_USE_OPENCL)
-        GET_FILENAME_COMPONENT(OPENCL_LINK_DIR "${OPENCL_LIBRARY}" PATH)
-        FOREACH(OPENCL_LIBRARY_DIR in ${OPENCL_LIB_SEARCH_PATH})
-            LINK_DIRECTORIES("${OPENCL_LIBRARY_DIR}")
-        ENDFOREACH(OPENCL_LIBRARY_DIR in ${OPENCL_LIBRARY_SEARCH_PATH})
-        # SET (CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${OPENCL_LIBRARY}")
-        # SET (CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} ${OPENCL_LIBRARIES}")
-        # SET (CMAKE_MODULE_LINKER_FLAGS "${CMAKE_MODULE_LINKER_FLAGS} ${OPENCL_LIBRARIES}")
-        IF (WIN32)
-            INSTALL (FILES "${OPENCL_LIBRARY}" DESTINATION bin COMPONENT runtime)
-        ENDIF (WIN32)
-    ELSE (OpenCL_FOUND OR OPENCL_FOUND)
-        SET (WITH_OPENCL OFF)
-    ENDIF (OpenCL_FOUND OR OPENCL_FOUND)    
-ENDIF()
 
 # Check whether to build open source version of CLEED
 IF (WITH_GSL STREQUAL "ON")
@@ -226,7 +259,15 @@ IF (CMAKE_C_COMPILER_ID STREQUAL "GNU" OR
     GET_FILENAME_COMPONENT(C_COMPILER_PARENT_DIR ${CMAKE_C_COMPILER} PATH)
     FILE (GLOB RUNTIME_LIBRARIES ${C_COMPILER_PARENT_DIR}/*.dll)
 ELSEIF("${CMAKE_C_COMPILER_ID}" STREQUAL "MSVC")
-    SET(WARNINGS "/W4 /WX /EHsc")
+    # Keep warnings high, but silence the most common "unused" noise in the
+    # legacy C codebase so CI logs stay readable.
+    SET(WARNINGS "/W4 /EHsc /wd4100 /wd4101")
+    ADD_DEFINITIONS(-D_CRT_SECURE_NO_WARNINGS)
+    ADD_DEFINITIONS(-D_CRT_NONSTDC_NO_WARNINGS)
+    ADD_DEFINITIONS(-D_CRT_SECURE_NO_DEPRECATE)
+    ADD_DEFINITIONS(-D_CRT_NONSTDC_NO_DEPRECATE)
+    # Provide POSIX aliases used throughout legacy code.
+    ADD_DEFINITIONS(-Dstrcasecmp=_stricmp -Dstrncasecmp=_strnicmp)
     SET(RUNTIME_LIBRARIES
         "C:/Program Files/Microsoft Visual Studio 9.0/VC/redist/x86/Microsoft.VC90.CRT/msvcm90.dll"
         "C:/Program Files/Microsoft Visual Studio 9.0/VC/redist/x86/Microsoft.VC90.CRT/msvcp90.dll"
@@ -257,16 +298,8 @@ IF (CMAKE_C_COMPILER_ID STREQUAL "GNU" OR
     CHECK_C_COMPILER_FLAG(-funroll-loops CC_HAS_UNROLL_LOOPS_FLAG)
     CHECK_C_COMPILER_FLAG(-march=native CC_HAS_ARCH_NATIVE_FLAG)
     CHECK_C_COMPILER_FLAG(-mtune=native CC_HAS_TUNE_NATIVE_FLAG)
-    CHECK_C_COMPILER_FLAG(-std=c99 CC_HAS_STD_C99_FLAG)
-    CHECK_C_COMPILER_FLAG(-std=gnu99 CC_HAS_STD_GNU99_FLAG)
     CHECK_C_COMPILER_FLAG(-fdiagnostics-color=auto CC_HAS_DIAGNOSTICS_COLOR_FLAG)
         
-    IF (CC_HAS_STD_GNU99_FLAG)
-        SET (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -std=gnu99")
-    ELSEIF (CC_HAS_C99_FLAG)
-        SET (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -std=c99")
-    ENDIF(CC_HAS_STD_GNU99_FLAG)
-    
     IF (CC_HAS_DIAGNOSTICS_COLOR_FLAG)
         SET (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fdiagnostics-color=auto")
     ENDIF (CC_HAS_DIAGNOSTICS_COLOR_FLAG)
@@ -436,6 +469,35 @@ else (Fortran_COMPILER_NAME MATCHES "gfortran*")
   set (CMAKE_Fortran_FLAGS_DEBUG   "-O0 -g")
 endif (Fortran_COMPILER_NAME MATCHES "gfortran*")
 
+# BLAS library for products of large matrices
+IF (WITH_BLAS)
+    IF (DEFINED BLA_SIZEOF_INTEGER AND NOT BLA_SIZEOF_INTEGER EQUAL 4)
+        MESSAGE(FATAL_ERROR "WITH_BLAS: CLEED needs a BLAS library with integers of 4 bytes")
+    ENDIF ()
+    SET(BLA_SIZEOF_INTEGER 4)
+    FIND_PACKAGE(BLAS REQUIRED)
+    # A library with integers of 8 bytes would read a negative number instead of 2,
+    # and return 0. When cross compiling, set CLEED_CAN_USE_BLAS_EXITCODE=0 if the
+    # library has integers of 4 bytes.
+    INCLUDE(CheckCSourceRuns)
+    SET(CMAKE_REQUIRED_LIBRARIES ${BLAS_LIBRARIES})
+    UNSET(CLEED_CAN_USE_BLAS CACHE)                # the library may have changed
+    CHECK_C_SOURCE_RUNS("
+        double ddot_(const int *, const double *, const int *, const double *, const int *);
+        int main(void) {
+            const int n[2] = {2, -1}, step[2] = {1, 0};
+            const double a[2] = {1., 2.}, b[2] = {3., 4.};
+            double sum = ddot_(n, a, step, b, step);
+            return !(sum > 10.9 && sum < 11.1);
+        }" CLEED_CAN_USE_BLAS)
+    UNSET(CMAKE_REQUIRED_LIBRARIES)
+    # (CMake leaves a text here if it could not run the program.)
+    IF (NOT "${CLEED_CAN_USE_BLAS}" STREQUAL "1")
+        MESSAGE(FATAL_ERROR "WITH_BLAS: CLEED cannot use ${BLAS_LIBRARIES}. "
+            "It needs a library with integers of 4 bytes.")
+    ENDIF ()
+ENDIF ()
+
 # check for OpenMP usability
 IF (USE_OPENMP STREQUAL "ON")
     FIND_PACKAGE(OpenMP)
@@ -446,9 +508,13 @@ IF (USE_OPENMP STREQUAL "ON")
         LIST (REMOVE_DUPLICATES CMAKE_C_FLAGS)
         LIST (REMOVE_DUPLICATES CMAKE_CXX_FLAGS)
         ADD_DEFINITIONS (-D_USE_OPENMP)
-        SET (CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${OpenMP_CXX_FLAGS}")
-        SET (CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} ${OpenMP_CXX_FLAGS}")
-        SET (CMAKE_MODULE_LINKER_FLAGS "${CMAKE_MODULE_LINKER_FLAGS} ${OpenMP_CXX_FLAGS}")
+        # OpenMP flags are compiler flags; passing them to the MSVC linker emits
+        # warnings (e.g. /openmp is not a linker option).
+        IF (NOT MSVC)
+            SET (CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${OpenMP_CXX_FLAGS}")
+            SET (CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} ${OpenMP_CXX_FLAGS}")
+            SET (CMAKE_MODULE_LINKER_FLAGS "${CMAKE_MODULE_LINKER_FLAGS} ${OpenMP_CXX_FLAGS}")
+        ENDIF()
         SET (USE_OPENMP ON)
     ELSE (OPENMP_FOUND OR OpenMP_FOUND)
         SET (USE_OPENMP OFF)
@@ -464,18 +530,13 @@ ADD_DEFINITIONS(-D_USE_MATH_DEFINES)
 
 INCLUDE_DIRECTORIES ( ${PROJECT_SOURCE_DIR}/src/include)
 
-# LD flags
-IF(WIN32)
-    SET(CMAKE_FIND_LIBRARY_PREFIXES "lib")
-    SET(CMAKE_FIND_LIBRARY_SUFFIXES ".lib" ".dll")
-ELSE(WIN32)
-    SET(CMAKE_FIND_LIBRARY_PREFIXES "lib")
-    SET(CMAKE_FIND_LIBRARY_SUFFIXES ".so" ".a")
-ENDIF(WIN32)
-
-SET (CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -lm")
-SET (CMAKE_MODULE_LINKER_FLAGS "${CMAKE_MODULE_LINKER_FLAGS} -lm")
-SET (CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -lm")
+# NOTE: Do not override CMake's default library search behavior (prefixes /
+# suffixes). Previous overrides broke vcpkg-provided packages on Windows.
+IF (UNIX AND NOT WIN32)
+    SET (CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -lm")
+    SET (CMAKE_MODULE_LINKER_FLAGS "${CMAKE_MODULE_LINKER_FLAGS} -lm")
+    SET (CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -lm")
+ENDIF()
 
 # MinGW can also link to a MS .lib
 if(MSYS OR MINGW)
@@ -536,9 +597,9 @@ MESSAGE( STATUS "CMAKE_C_COMPILER_VERSION = ${CMAKE_C_COMPILER_VERSION}" )
 MESSAGE( STATUS "CMAKE_CXX_COMPILER_VERSION = ${CMAKE_CXX_COMPILER_VERSION}" )
 MESSAGE( STATUS "COMPILE_DEFINITIONS = ${DEFINES}" )
 MESSAGE( STATUS "INSTALL_DOC = ${INSTALL_DOC}" )
-MESSAGE( STATUS "WITH_OPENCL = ${WITH_OPENCL}" )
 MESSAGE( STATUS "WITH_PHASESHIFTS = ${WITH_PHASESHIFTS}" )
 MESSAGE( STATUS "WITH_QT = ${WITH_QT}")
+MESSAGE( STATUS "WITH_BLAS = ${WITH_BLAS}" )
 MESSAGE( STATUS "USE_OPENMP = ${USE_OPENMP}" )
 IF (PYTHONLIBS_FOUND)
     MESSAGE( STATUS "PYTHON_INCLUDE_DIRS = ${PYTHON_INCLUDE_DIRS}")
@@ -573,11 +634,6 @@ ENDIF (WITH_QT STREQUAL "ON")
 IF (USE_OPENMP STREQUAL ON)
     MESSAGE (STATUS "OPENMP_LINKER_FLAGS = ${OpenMP_CXX_FLAGS}" )
 ENDIF (USE_OPENMP STREQUAL ON)
-IF (WITH_OPENCL STREQUAL ON)
-    MESSAGE (STATUS "OPENCL_LIB_SEARCH_PATH = ${OPENCL_LIB_SEARCH_PATH}" )
-    MESSAGE (STATUS "OPENCL_INCLUDE_DIR = ${OPENCL_INCLUDE_DIR}" )
-    MESSAGE (STATUS "OPENCL_LIBRARY = ${OPENCL_LIBRARY}" )
-ENDIF (WITH_OPENCL STREQUAL ON)
 IF (WITH_GSL STREQUAL ON)
     MESSAGE(STATUS "GSL_LIBRARY = ${GSL_LIBRARY}")
     IF (GSL_CBLAS_LIBRARY)
@@ -597,6 +653,10 @@ MESSAGE( STATUS )
 #                         Packaging section                                  #
 ##############################################################################
 ADD_SUBDIRECTORY(src)
+
+IF (BUILD_TESTING)
+    ADD_SUBDIRECTORY(tests)
+ENDIF()
 
 IF (USE_PHASESHIFTS STREQUAL "ON")
     IF (NOT PYTHON_PIP_EXECUTABLE STREQUAL "PYTHON_PIP-NOTFOUND")

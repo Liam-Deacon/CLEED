@@ -117,11 +117,7 @@ char *fname;                             // filename to write output e.g.
     /* Convert internal matrix into TIFF parameters so that XV is able to display 
        them and write the new data into output TIFF file */
 
-    if (strlen(fname) == 0)
-    {
-        realloc(fname, sizeof(char)*FILENAME_MAX);
-        strcpy(fname, "ima.byte");
-    }  
+    if (*fname == '\0') fname = "ima.byte";
     
     if(ind>=0)
         if (out_tif(image, fname))

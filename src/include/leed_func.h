@@ -24,6 +24,7 @@ extern "C" {
    /* Decide which atoms belong to which layer; file linplayer.c */
 int leed_leed_inp_bul_layer(leed_cryst_t *, leed_atom_t *, real *);
 int leed_leed_inp_bul_layer_sym(leed_cryst_t *, leed_atom_t *, real *);
+int leed_inp_bul_layer(leed_cryst_t *, leed_atom_t *, real *);
 real leed_inp_debye_temp(real , real , real );
 int leed_inp_overlayer(leed_cryst_t *, leed_atom_t *);
 int leed_inp_overlayer_sym(leed_cryst_t *, leed_atom_t *);
@@ -33,6 +34,7 @@ mat leed_inp_mat_lm(mat , int , const char *);
 
    /* read phase shifts; file linpphase.c */
 int leed_inp_phase(char * , real * , leed_phs_t **);
+int leed_leed_inp_phase(char * , real * , leed_phs_t **);
 int leed_leed_inp_phase_nd(char * , real * , int , leed_phs_t **);
 int leed_update_phase(int);
 
@@ -49,11 +51,11 @@ int leed_read_overlayer_sym(leed_cryst_t ** , leed_phs_t ** , leed_cryst_t * , c
 int leed_inp_leed_read_par(leed_var_t **, leed_energy_t **, leed_cryst_t * , char *);
    /* show all parameters; file linpshowbop.c */
 int leed_inp_show_beam_op(leed_cryst_t *, leed_cryst_t *, leed_phs_t *);
-   /* read and write parameters */
-int leed_write_par(leed_cryst_t *, leed_phs_t *, leed_var_t *,
-              leed_energy_t *, leed_beam_t *, FILE * );
-int leed_read_par(leed_cryst_t **, leed_phs_t **, leed_var_t **,
-             leed_energy_t **, leed_beam_t **, FILE * );
+   /* save and read bulk reflection matrices; file lbulkmat.c */
+int leed_bulk_write(FILE *, mat, const leed_cryst_t *, const leed_var_t *,
+              const leed_beam_t *);
+mat leed_bulk_read(mat, FILE *, const leed_cryst_t *, const leed_var_t *,
+              const leed_beam_t *);
 
 int leed_check_rotation_sym(leed_cryst_t *);
 int leed_check_mirror_sym(leed_cryst_t *);
@@ -100,6 +102,8 @@ int pc_mk_ms(mat * , mat *, mat *, mat *, mat *, mat *, int );
 *********************************************************************/
 int leed_out_head(FILE *);
 int leed_out_head_2(const char *, const char *, FILE *);
+int leed_energy_count(const leed_energy_t *);
+int leed_read_phase_row(char *, int, real *);
 int leed_output_beam_list(leed_beam_t **, leed_beam_t *, leed_energy_t *, FILE *);
 int leed_output_int(mat , leed_beam_t *, leed_beam_t *, leed_var_t *, FILE * );
 int leed_output_iint_sym(mat , leed_beam_t *, leed_beam_t *, leed_var_t *, FILE * );

@@ -30,6 +30,11 @@ void usage(FILE *output) {
     fprintf(output, "  *.inp: input file for LEED simulation\n");
     fprintf(output, "  *.bul: bulk variable file for LEED simulation\n");
     fprintf(output, "\n");
+    fprintf(output, "Environment variables:\n");
+    fprintf(output, "  CLEED_PHASE: directory of the phase shift files\n");
+    fprintf(output, "  CLEED_THREADS: number of energies calculated at the same time"
+                    " (default 1)\n");
+    fprintf(output, "\n");
     fprintf(output, "Output files:\n");
     fprintf(output, "  <res_file>: the results output file (usually *.res)" 
             " used for the R factor program\n");

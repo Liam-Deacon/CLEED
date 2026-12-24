@@ -43,7 +43,8 @@ mat Alu;
   check input matrix 
 *********************************************************************/
 /* check type of input matrix */
- if ( (A->mat_type != MAT_SQUARE) && (A->mat_type != MAT_DIAG) )
+ if ( (A->mat_type != MAT_SQUARE) && (A->mat_type != MAT_DIAG) &&
+      (A->mat_type != MAT_SCALAR) )           /* scalar: one beam or l_max = 1 */
  {
 #ifdef ERROR
   fprintf(STDERR," *** error (matinv): improper input type of matrix\n");
@@ -114,7 +115,11 @@ mat Alu;
 #endif
        matfree(A_1);
        matfree(Alu);
+#ifdef EXIT_ON_ERROR
+       leed_exit(1);      /* the callers use the result without a check */
+#else
        return(NULL);
+#endif
      }
 #ifdef CONTROL
      fprintf(STDCTR, " (matinv) indx: ");
@@ -129,7 +134,11 @@ mat Alu;
           " *** error (matinv): LU backsubstitution r1 (r_luinv)\n");
 #endif
        matfree(Alu);
+#ifdef EXIT_ON_ERROR
+       leed_exit(1);      /* the callers use the result without a check */
+#else
        return(NULL);
+#endif
      }
      matfree(Alu);
      break;
@@ -149,7 +158,11 @@ mat Alu;
 #endif
        matfree(A_1);
        matfree(Alu);
+#ifdef EXIT_ON_ERROR
+       leed_exit(1);      /* the callers use the result without a check */
+#else
        return(NULL);
+#endif
      }
 #ifdef CONTROL
      fprintf(STDCTR, " (matinv) indx: ");
@@ -165,7 +178,11 @@ mat Alu;
           " *** error (matinv): LU backsubstitution r1 (r_luinv)\n");
 #endif
        matfree(Alu);
+#ifdef EXIT_ON_ERROR
+       leed_exit(1);      /* the callers use the result without a check */
+#else
        return(NULL);
+#endif
      }
 
      matfree(Alu);

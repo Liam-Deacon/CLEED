@@ -27,6 +27,8 @@ GH/29.09.00 - calculate dr2 for dmt input in function leed_inp_debye_temp
 #include "stddef.h"
 #include "leed.h"
 #include "leed_def.h"
+#include "leed_func.h"
+#include "leed_comments.h"
 
 
 #ifndef GEO_TOLERANCE           /* should be defined in "leed_def.h" */
@@ -58,7 +60,7 @@ int leed_read_overlayer_nd (leed_cryst_t **p_over_par,
 
   FUNCTION CALLS
 
-   - leed_leed_leed_leed_inp_phase_nd
+   - leed_leed_inp_phase_nd
    - leed_inp_overlayer
 
   RETURN VALUES
@@ -161,16 +163,21 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
      input of comments to be stored
    ***********************************/
      {
-       over_par->comments = ( char * * ) realloc( 
-                           over_par->comments, (i_com+2) * sizeof(char *) ); 
-
-       *(over_par->comments + i_com) = (char *)calloc(
-            strlen(filename) + strlen(linebuffer) + 2 - i_str, 
-            sizeof(char));
-       *(over_par->comments + i_com+1) = NULL;
-
-       sprintf(*(over_par->comments + i_com), "(%s): %s",
-               filename, linebuffer+i_str+2);
+       if( leed_comment_add(&(over_par->comments), i_com,
+                            filename, linebuffer+i_str) != 0)
+       {
+#ifdef ERROR
+         fprintf(STDERR,
+           "*** error (leed_read_overlayer): could not allocate memory for comment\n");
+#endif
+#ifdef EXIT_ON_ERROR
+         exit(1);
+#else
+         fclose(inp_stream);
+         free(atoms_rd);
+         return(-1);
+#endif
+       }
        
        i_com ++;
        break;
@@ -296,7 +303,7 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
        }
 
      /* input of atomic phase shifts */
-       atoms_rd[i_atoms].type = leed_leed_leed_leed_inp_phase_nd(phaseinp, vaux, 
+       atoms_rd[i_atoms].type = leed_leed_inp_phase_nd(phaseinp, vaux, 
                                             atoms_rd[i_atoms].t_type, 
                                             p_phs_shifts);
        over_par->ntypes = MAX(atoms_rd[i_atoms].type+1, over_par->ntypes);

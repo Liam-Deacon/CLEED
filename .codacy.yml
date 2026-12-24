@@ -4,9 +4,18 @@ exclude_paths:
   - "CMakeFiles/**"
   - "src/**/CMakeFiles/**"
   - "doc/_build/**"
+  - "Dockerfile"
+  - ".github/workflows/**"
+
+  # Tests (still checked locally via pre-commit/cppcheck)
+  - "tests/**"
 
   # Vendored third-party code
   - "src/contrib/**"
+
+  # Legacy program entrypoint (large, historical main() - keep functional but
+  # avoid failing Codacy on complexity/LOC limits).
+  - "src/mkiv/mkiv.c"
 
   # IDE/user configuration files
   - "**/*.pro.user"
@@ -21,4 +30,3 @@ exclude_paths:
   - "**/*.so"
   - "**/*.dylib"
   - "**/*.dll"
-

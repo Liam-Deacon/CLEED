@@ -36,16 +36,10 @@ int offset_data(double *x, double *fx, int n_x, double offset,
 	 
     case OFFSET_X_TO_ZERO:
       /* check for lowest value of y */
-      #ifdef _USE_OPENMP
-      #pragma omp parallel for
-      #endif
 	  for (i=0;i<n_x;i++) 
 	    if (x[i] < xmin) xmin = x[i];
 	 
       /* offset f(x) by ymin */
-      #ifdef _USE_OPENMP
-	  #pragma omp parallel for
-      #endif
       for (i=0;i<n_x;i++) 
 	    x[i] = x[i] - xmin;
 	  break;
@@ -58,16 +52,10 @@ int offset_data(double *x, double *fx, int n_x, double offset,
 	 
     case OFFSET_Y_TO_ZERO:
       /* check for lowest value of y */
-      #ifdef _USE_OPENMP
-      #pragma omp parallel for
-      #endif
 	  for (i=0;i<n_x;i++) 
 	    if (fx[i] < ymin) ymin = fx[i];
 	 
       /* offset f(x) by ymin */
-      #ifdef _USE_OPENMP
-	  #pragma omp parallel for
-      #endif
       for (i=0;i<n_x;i++) 
 	    fx[i] = fx[i] - ymin;
 	  break;
