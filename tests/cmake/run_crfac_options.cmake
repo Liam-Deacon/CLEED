@@ -104,6 +104,42 @@ if(NOT code EQUAL 1 OR NOT out STREQUAL "" OR NOT err MATCHES "could not open th
     message(FATAL_ERROR "-o in a missing folder: ${code} ${out} ${err}")
 endif()
 
+# -o must not replace an input file, also with another spelling of its name
+set(others t.res all.ctr 2.dat)
+foreach(name IN LISTS others)
+    file(READ "${dir}/${name}" old)
+    foreach(output ${name} "./${name}" "${dir}/${name}")
+        crfac(-c all.ctr ${options} -o "${output}")
+        file(READ "${dir}/${name}" new)
+        if(NOT code EQUAL 1 OR NOT out STREQUAL "" OR NOT new STREQUAL old OR
+           NOT err MATCHES "the output file \"${output}\" is also the input file \"${name}\"")
+            message(FATAL_ERROR "-o ${output}: ${code} ${out} ${err}")
+        endif()
+    endforeach()
+endforeach()
+
+# without smoothing: a warning, and the curves are sorted all the same
+string(REGEX REPLACE "^([^\n]*\n)(.*)$" "\\2\\1" unsorted "${measured_2}")
+file(WRITE "${dir}/unsorted.dat" "${unsorted}")
+file(WRITE "${dir}/unsorted.ctr" "ef=unsorted.dat:ti=(1,0)\n")
+file(WRITE "${dir}/sorted.ctr" "ef=2.dat:ti=(1,0)\n")
+foreach(vi 0.19 0.000001 0.2 4)
+    foreach(order unsorted sorted)
+        crfac(-c ${order}.ctr -t t.res -r r2 -s -8,8,0.5 -v ${vi})
+        if(NOT code EQUAL 0 OR err MATCHES "error" OR NOT out MATCHES "^[0-9.]+ [0-9.]+ [-0-9.]+ [0-9.]+\t\t#  R2 [^\n]*\n$")
+            message(FATAL_ERROR "-v ${vi}, ${order}: ${code} ${out} ${err}")
+        endif()
+        set(${order} "${out}")
+        if((vi LESS 0.2 AND NOT err MATCHES "warning .crfac.: [^\n]* below 0.2 eV, the curves are not smoothed\n$") OR
+           (NOT vi LESS 0.2 AND err MATCHES "not smoothed"))
+            message(FATAL_ERROR "-v ${vi}, ${order}: ${err}")
+        endif()
+    endforeach()
+    if(NOT unsorted STREQUAL sorted)
+        message(FATAL_ERROR "-v ${vi}: the sequence of the energies changes the result: ${unsorted} ${sorted}")
+    endif()
+endforeach()
+
 # a group which has no energies in common with the theory for this shift
 file(WRITE "${dir}/far.dat" "300 1\n304 2\n308 1\n")
 file(WRITE "${dir}/far.ctr" "${curve_1}ef=far.dat:ti=(1,0):id=2\n")

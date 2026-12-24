@@ -45,7 +45,7 @@ causes the program to show a short list of arguments and to stop.
 .IP -o
 .I <output_file>
 .RS
-specifies the output file where the R factor values are written to (default: standard output). '\-' and 'stdout' mean the standard output.
+specifies the output file where the R factor values are written to (default: standard output). '\-' and 'stdout' mean the standard output. The name of an input file is an error.
 .RE
 .IP -r
 .I <R_factor>
@@ -80,7 +80,7 @@ for more information.
 .IP -v 
 .I <optical_potential>
 .RS 
-specifies the value of the optical potential $V sub i$ (in eV) used in the evaluation of Pendry's R-factor ($R sub p$). $2 V sub i$ determines smallest resolvable features in the IV curves. The default is 4 eV, however in situations where the interlayer spacings are very small, such as for intermetallic compounds, $V sub i$ may need to be increased (but should remain <5eV). 
+specifies the value of the optical potential $V sub i$ (in eV) used in the evaluation of Pendry's R-factor ($R sub p$). $2 V sub i$ determines smallest resolvable features in the IV curves. The default is 4 eV, however in situations where the interlayer spacings are very small, such as for intermetallic compounds, $V sub i$ may need to be increased (but should remain <5eV). With values below 0.2 eV the curves are not smoothed.
 .RE
 .IP -V 
 .RS 

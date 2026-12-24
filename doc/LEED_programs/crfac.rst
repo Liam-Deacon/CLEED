@@ -89,7 +89,7 @@ Options
      - file
      - standard output
      - File for the R factors. The standard output is then empty. An old file is
-       replaced. ``-`` and ``stdout`` mean the standard output.
+       replaced, but the name of an input file is an error. ``-`` and ``stdout`` mean the standard output.
    * - ``-h``, ``--help``
      - none
      -
@@ -118,7 +118,7 @@ to be increased (but should remain < 5 eV).
 Before the comparison, the theoretical and the experimental curves are smoothed with
 a Lorentzian function whose width follows from :math:`V_i`. This is done for all
 types of R factors, so ``-v`` also changes :math:`R_1`, :math:`R_2` and :math:`R_B`.
-With values below 0.2 eV the curves are not smoothed ("Vi is too small").
+With values below 0.2 eV the curves are not smoothed, and there is a warning.
 
 .. _crfac_output:
 
