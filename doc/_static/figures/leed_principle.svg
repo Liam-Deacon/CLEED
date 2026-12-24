@@ -26,14 +26,15 @@
   <text x="318" y="28" font-weight="bold">2. Beams make a pattern</text>
   <circle cx="415" cy="175" r="92" fill="#191919"/>
   <g fill="#ffffff">
-    <circle cx="415" cy="175" r="5"/>
+    <circle cx="415" cy="175" r="5" fill="none" stroke="#ffffff"/>
     <circle cx="465" cy="175" r="8"/><circle cx="365" cy="175" r="4"/>
     <circle cx="440" cy="132" r="4"/><circle cx="390" cy="218" r="8"/>
     <circle cx="390" cy="132" r="8"/><circle cx="440" cy="218" r="4"/>
   </g>
   <text x="472" y="164" fill="#ffffff" font-size="12">(1,0)</text>
   <text x="421" y="168" fill="#ffffff" font-size="12">(0,0)</text>
-  <text x="343" y="318" fill="#666666">one spot for each beam</text>
+  <text x="323" y="296" fill="#666666">One spot for each beam. The gun</text>
+  <text x="323" y="314" fill="#666666">hides (0,0) at normal incidence.</text>
   <line x1="522" y1="175" x2="552" y2="175" stroke="#666666" stroke-width="2" marker-end="url(#g)"/>
   <!-- 3: curve -->
   <text x="565" y="28" font-weight="bold">3. Brightness against energy</text>

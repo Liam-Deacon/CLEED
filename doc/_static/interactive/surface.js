@@ -37,11 +37,13 @@
       '<svg class="cleed-model" viewBox="0 0 230 330" role="img" aria-label="Side view of the surface"></svg>' +
       '<svg class="cleed-curves" viewBox="0 0 520 330" role="img" aria-label="Measured and calculated I(V) curves"></svg>' +
       "</div>" +
-      '<label for="cleed-height">Height of the copper atoms: <output class="cleed-z"></output></label>' +
+      '<label for="cleed-height">Height of the copper atoms: <span class="cleed-z"></span></label>' +
       '<input id="cleed-height" type="range" min="0" max="' + (structures.length - 1) + '" step="1">' +
-      '<p class="cleed-result" aria-live="polite"></p>' +
+      '<p class="cleed-result"></p>' +
       '<svg class="cleed-minimum" viewBox="0 0 760 190" role="img" aria-label="R factor against the height"></svg>' +
-      '<button type="button">Show all heights</button>';
+      '<button type="button">Show all heights</button> <span class="cleed-all" role="status"></span>' +
+      '<details><summary>Table of all heights</summary><table><thead><tr><th scope="col">height (Å)</th>' +
+      '<th scope="col">R factor</th><th scope="col">energy shift (eV)</th></tr></thead><tbody></tbody></table></details>';
     var slider = root.querySelector("input");
 
     /* structure: 1 angstrom = 26 pixels; the vertical movement is drawn three times larger */
@@ -68,7 +70,9 @@
     data.beams.forEach(function (name, beam) {
       function y(value) { return level(beam) - value * 0.46; }
       add(plot, "line", { x1: 50, x2: 505, y1: level(beam), y2: level(beam), stroke: GRID });
-      label(plot, 42, level(beam) - 4, name, { "text-anchor": "end", fill: INK });
+      name.split("+").forEach(function (part, i, parts) {
+        label(plot, 42, level(beam) - 4 + 14 * (i + 1 - parts.length), (i ? "+" : "") + part, { "text-anchor": "end", fill: INK });
+      });
       add(plot, "path", { d: path(data.experiment[beam], x, y), fill: "none", stroke: INK, "stroke-width": 1.3 });
       theory.push({ y: y, line: add(plot, "path", { fill: "none", stroke: THEORY, "stroke-width": 2 }) });
     });
@@ -119,16 +123,26 @@
       theory.forEach(function (curve, beam) { curve.line.setAttribute("d", path(item.theory[beam], x, curve.y)); });
       dot(index);
       marker.setAttribute("cx", px(item.z)); marker.setAttribute("cy", py(item.r));
-      root.querySelector(".cleed-z").textContent = item.z.toFixed(2) + " Å";
-      slider.setAttribute("aria-valuetext", item.z.toFixed(2) + " angstrom");
+      root.querySelector(".cleed-z").textContent = item.z.toFixed(2) + " Å (" + distance.toFixed(2) +
+        " Å above the first nickel layer)";
       root.querySelector(".cleed-result").textContent = "R factor " + item.r.toFixed(2) + ", energy shift " +
         item.shift.toFixed(1) + " eV. " + words(item.r);
+      slider.setAttribute("aria-valuetext", item.z.toFixed(2) + " angstrom, R factor " + item.r.toFixed(2));
     }
 
     slider.value = structures.map(function (item) { return item.z; }).indexOf(6.1);
     slider.addEventListener("input", function () { show(Number(slider.value)); });
     root.querySelector("button").addEventListener("click", function () {
+      var best = structures.reduce(function (a, b) { return b.r < a.r ? b : a; });
       structures.forEach(function (item, index) { dot(index); });
+      root.querySelector(".cleed-all").textContent = "The smallest R factor is " + best.r.toFixed(2) + " at " +
+        best.z.toFixed(2) + " Å.";
+    });
+    structures.forEach(function (item) {
+      var line = root.querySelector("tbody").insertRow();
+      [item.z.toFixed(2), item.r.toFixed(2), item.shift.toFixed(1)].forEach(function (value) {
+        line.insertCell().textContent = value;
+      });
     });
     show(Number(slider.value));
   }

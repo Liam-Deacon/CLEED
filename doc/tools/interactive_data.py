@@ -19,7 +19,7 @@ EXAMPLE = ROOT / "examples" / "models" / "nicu"
 TARGET = ROOT / "doc" / "_static" / "interactive" / "nicu_data.js"
 HEIGHTS = np.round(np.arange(5.80, 6.4001, 0.02), 2)
 ENERGY = np.arange(70, 499, 3)
-BEAMS = ["(1,1)", "(1,0)", "(0,1)", "(0,2)", "(2,0)"]  # sequence of the control file
+BEAMS = ["(1,1)+(2,-1)", "(1,0)", "(0,1)", "(0,2)", "(2,0)"]  # sequence of the control file
 
 
 def curve(energy, intensity):

@@ -22,7 +22,8 @@ input files, to <g.held@reading.ac.uk> when you encounter any problems (I am sur
 Installation
 ------------
 
-CLEED needs a C compiler, `CMake <https://cmake.org/>`_ (3.16 or newer) and libtiff:
+CLEED needs a C compiler, `CMake <https://cmake.org/>`_ (3.16 or newer, 3.20 for the commands below)
+and libtiff:
 
 .. list-table::
    :header-rows: 1
@@ -35,7 +36,9 @@ CLEED needs a C compiler, `CMake <https://cmake.org/>`_ (3.16 or newer) and libt
    * - macOS (Homebrew)
      - ``brew install cmake libtiff``
    * - Windows
-     - Visual Studio with the C++ tools, and ``vcpkg install tiff``
+     - Visual Studio with the C++ tools, and ``vcpkg install tiff``. Add
+       ``-DCMAKE_TOOLCHAIN_FILE=<folder of vcpkg>/scripts/buildsystems/vcpkg.cmake`` to the first
+       ``cmake`` command below.
 
 Compile the programs, test them, and install them into a folder of your choice:
 
@@ -147,8 +150,8 @@ final R factor after convergence should be around 0.1322 and it takes around 183
 iteration to get there from the start geometry specified in Ni111_2x2O.inp 
 (see attached :code:`*.log` file).
 
-The example in NICU leads to an R factor of 0.0633 after 63 iterations (*ca* 15s cpu 
-time per iteration).
+The example in NICU leads to an R factor of 0.068 after 39 iterations (about one second
+per iteration).
 
 All information necessary to restart the search at the current position is stored in
 :code:`*.ver`. If the search stops for any reason, e.g. because it has reached the limit

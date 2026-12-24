@@ -20,23 +20,29 @@ PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8">
 <script>
 document.addEventListener("DOMContentLoaded", function () {{
   var root = document.getElementById("cleed-interactive"), slider = root.querySelector("input");
+  var previous = "";
   function log(name) {{
+    var curves = Array.from(root.querySelectorAll(".cleed-curves path"), function (line) {{ return line.getAttribute("d"); }});
+    var changed = curves.map(function (line, i) {{ return line === previous[i] ? "-" : "x"; }}).join("");
+    previous = curves;
     document.getElementById("log").textContent += [name, root.querySelector(".cleed-z").textContent,
       root.querySelector(".cleed-result").textContent, root.querySelectorAll(".cleed-minimum g circle").length,
-      root.querySelectorAll(".cleed-curves path").length,
-      root.querySelectorAll(".cleed-curves path")[1].getAttribute("d").length > 200].join("|") + "\\n";
+      changed, curves.every(function (line) {{ return line.length > 200; }}),
+      root.querySelector(".cleed-all").textContent, root.querySelectorAll("tbody tr").length].join("|") + "\\n";
   }}
   function move(value) {{ slider.value = value; slider.dispatchEvent(new Event("input")); }}
   log("start"); move(18); log("best"); move(18); log("again"); move(0); log("first"); move(30); log("last");
   root.querySelector("button").click(); log("all");
 }});
 </script></body></html>"""
-EXPECTED = """start|6.10 Å|R factor 0.30, energy shift -5.5 eV. Some maxima agree, others do not.|1|10|true
-best|6.16 Å|R factor 0.07, energy shift -0.5 eV. Very good agreement.|2|10|true
-again|6.16 Å|R factor 0.07, energy shift -0.5 eV. Very good agreement.|2|10|true
-first|5.80 Å|R factor 0.56, energy shift -1.0 eV. The curves do not agree.|3|10|true
-last|6.40 Å|R factor 0.78, energy shift -9.5 eV. The curves do not agree.|4|10|true
-all|6.40 Å|R factor 0.78, energy shift -9.5 eV. The curves do not agree.|31|10|true
+# Name, height, result, number of points, curves which have changed (x) or not (-; black and blue
+# curves in turn, the black ones never change), all curves drawn, text of the button, lines of the table
+EXPECTED = """start|6.10 Å (2.02 Å above the first nickel layer)|R factor 0.30, energy shift -5.5 eV. Some maxima agree, others do not.|1|xxxxxxxxxx|true||31
+best|6.16 Å (2.08 Å above the first nickel layer)|R factor 0.07, energy shift -0.5 eV. Very good agreement.|2|-x-x-x-x-x|true||31
+again|6.16 Å (2.08 Å above the first nickel layer)|R factor 0.07, energy shift -0.5 eV. Very good agreement.|2|----------|true||31
+first|5.80 Å (1.72 Å above the first nickel layer)|R factor 0.56, energy shift -1.0 eV. The curves do not agree.|3|-x-x-x-x-x|true||31
+last|6.40 Å (2.32 Å above the first nickel layer)|R factor 0.78, energy shift -9.5 eV. The curves do not agree.|4|-x-x-x-x-x|true||31
+all|6.40 Å (2.32 Å above the first nickel layer)|R factor 0.78, energy shift -9.5 eV. The curves do not agree.|31|----------|true|The smallest R factor is 0.07 at 6.16 Å.|31
 """
 
 
