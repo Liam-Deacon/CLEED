@@ -713,6 +713,13 @@ add_test(
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_install.cmake
 )
 
+if (UNIX AND NOT CMAKE_CROSSCOMPILING)
+    add_test(NAME build.options COMMAND ${CMAKE_COMMAND} "-DSOURCE=${PROJECT_SOURCE_DIR}"
+        "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/options" "-DGENERATOR=${CMAKE_GENERATOR}"
+        "-DMAKE=${CMAKE_MAKE_PROGRAM}" "-DCC=${CMAKE_C_COMPILER}" "-DCXX=${CMAKE_CXX_COMPILER}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_options.cmake")
+endif()
+
 # the scripts which set the environment variables (bash, zsh, csh and Python, as far as they are there)
 if (UNIX)
     find_program(CLEED_PYTHON3 python3)

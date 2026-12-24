@@ -180,6 +180,9 @@ These options belong to the command ``cmake -S . -B build``, for example ``-DWIT
    * - ``CMAKE_BUILD_TYPE``
      - ``Release``
      - ``Debug`` and ``RelWithDebInfo`` keep the symbols for a debugger. With them, some programs print more. Visual Studio and Xcode choose the type with ``--config`` instead.
+   * - ``CMAKE_INSTALL_PREFIX``
+     - of CMake
+     - Folder of the installation. The default is :file:`/usr/local` on Linux and macOS. ``cmake --install build --prefix <folder>`` has priority.
    * - ``USE_OPENMP``
      - ``ON``
      - Compile with the flags for OpenMP, if the compiler has it. The threads of :envvar:`CLEED_THREADS` do not need it.
@@ -220,7 +223,7 @@ These options belong to the command ``cmake -S . -B build``, for example ``-DWIT
      - ``ON``
      - Has no effect: shared and static libraries are always built.
 
-Write ``ON`` or ``OFF`` in capital letters. The commands for an installation are in :ref:`Installation`.
+``ON``, ``YES``, ``TRUE`` and ``1`` mean the same, and also ``OFF``, ``NO``, ``FALSE`` and ``0``. The commands for an installation are in :ref:`Installation`.
 
 .. _settings_no_effect:
 
