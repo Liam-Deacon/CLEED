@@ -23,17 +23,13 @@
  *
  * @param[in,out] row  Matrix for the result, or NULL. It must not be the same as
  *                     @p M.
- * @param[in] M        Matrix (can be diagonal). A matrix with only one element
- *                     (MAT_SCALAR) is an error.
+ * @param[in] M        Matrix (can be diagonal, or have only one element).
  * @param[in] row_num  Number of the row, from 1 to M->rows.
  *
  * @return Row with M->cols columns. It is not necessarily equal to the first
  *         argument: use the returned value.
  * @retval NULL if failed (only if EXIT_ON_ERROR is not defined; otherwise the
  *              program ends).
- *
- * @warning Not used by the programs. The loops copy one element more than the row
- *          has, i.e. they write behind the end of the result.
  *
  * @ingroup matrix_fn_basic
  */
@@ -61,7 +57,7 @@ real *ptr_r, *ptr_M, *ptr_end;
  if ( (row_num > M->rows) || (row_num < 1) )
  {
 #ifdef ERROR
-   fprintf(STDERR," *** error (matcol): invalid row number\n");
+   fprintf(STDERR," *** error (matrow): invalid row number\n");
 #endif
 #ifdef EXIT_ON_ERROR
    exit(1);
@@ -76,14 +72,15 @@ real *ptr_r, *ptr_M, *ptr_end;
 
  row = matalloc(row, 1, M->cols, M->num_type);
 
- if ( (M->mat_type == MAT_NORMAL) || (M->mat_type == MAT_SQUARE) )
+ if ( (M->mat_type == MAT_NORMAL) || (M->mat_type == MAT_SQUARE) ||
+      (M->mat_type == MAT_SCALAR) )                            /* one beam */
  {
    switch(M->num_type)
    {
      case(NUM_REAL):
      {
        for (ptr_M = M->rel + M->cols*(row_num - 1) + 1, 
-            ptr_r = row->rel + 1, ptr_end = ptr_M + M->cols; 
+            ptr_r = row->rel + 1, ptr_end = ptr_M + M->cols - 1; 
             ptr_M <= ptr_end; ptr_r ++, ptr_M ++)
        { *ptr_r = *ptr_M; } 
 
@@ -94,13 +91,13 @@ real *ptr_r, *ptr_M, *ptr_end;
      {
      /* first real part */
        for (ptr_M = M->rel + M->cols*(row_num - 1) + 1, 
-            ptr_r = row->rel + 1, ptr_end = ptr_M + M->cols;
+            ptr_r = row->rel + 1, ptr_end = ptr_M + M->cols - 1;
             ptr_M <= ptr_end; ptr_r ++, ptr_M ++)
        { *ptr_r = *ptr_M; }
 
     /* now imaginary part */
        for (ptr_M = M->iel + M->cols*(row_num - 1) + 1, 
-            ptr_r = row->iel + 1, ptr_end = ptr_M + M->cols;
+            ptr_r = row->iel + 1, ptr_end = ptr_M + M->cols - 1;
             ptr_M <= ptr_end; ptr_r ++, ptr_M ++)
        { *ptr_r = *ptr_M; }
 
@@ -115,7 +112,7 @@ real *ptr_r, *ptr_M, *ptr_end;
    {
      case(NUM_REAL):
      {
-       for ( ptr_r = row->rel + 1, ptr_end = ptr_r + M->cols;
+       for ( ptr_r = row->rel + 1, ptr_end = ptr_r + M->cols - 1;
              ptr_r <= ptr_end; ptr_r ++)
        { *ptr_r = 0.; }
 
@@ -126,14 +123,14 @@ real *ptr_r, *ptr_M, *ptr_end;
      case(NUM_COMPLEX):
      {
      /* first real part */
-       for ( ptr_r = row->rel + 1, ptr_end = ptr_r + M->cols;
+       for ( ptr_r = row->rel + 1, ptr_end = ptr_r + M->cols - 1;
              ptr_r <= ptr_end; ptr_r ++)
        { *ptr_r = 0.; }
 
        *(row->rel + row_num) = *(M->rel + row_num);
 
     /* now imaginary part */
-       for ( ptr_r = row->iel + 1, ptr_end = ptr_r + M->cols;
+       for ( ptr_r = row->iel + 1, ptr_end = ptr_r + M->cols - 1;
              ptr_r <= ptr_end; ptr_r ++)
        { *ptr_r = 0.; }
 
