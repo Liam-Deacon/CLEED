@@ -2,8 +2,8 @@ Chapter 2: Qualitative Information: The LEED Pattern
 ====================================================
 
 .. note::
-   OCR transcription from `doc/CLEED_Manual.pdf` (pages 6-8). Figure references
-   are placeholders pending review.
+   Text of the printed manual (``doc/CLEED_Manual.pdf``, pages 6-8). The figures are
+   placeholders.
 
 2.1 LEED Pattern
 ----------------
@@ -101,8 +101,12 @@ can also easily be calculated from the coefficients of the superstructure matrix
 
 .. math::
 
-   A = m_{11} m_{22} - m_{12} m_{21}
+   A = \lvert m_{11} m_{22} - m_{12} m_{21} \rvert
    \tag{2.8}
+
+The matrix is given to the programs with the keywords ``m1:`` (:math:`m_{11}`, :math:`m_{12}`)
+and ``m2:`` (:math:`m_{21}`, :math:`m_{22}`), see :ref:`file_format_conventions`. The program
+:ref:`patt` draws the LEED pattern which belongs to it.
 
 Another, less general way is the notation according to Wood [10] where the lengths of the
 vectors :math:`\vec{b}_1` and :math:`\vec{b}_2` are specified in units of

@@ -2,9 +2,8 @@ Chapter 3: Theory: Calculating I-V curves
 =========================================
 
 .. note::
-   This chapter has been reconstructed based on standard LEED theory as described in
-   Pendry [4]_ and Van Hove & Tong [5]_. Cross-reference with the original PDF for
-   any specific CLEED implementation details.
+   The printed manual contains only the title of this chapter. The text was written later. It
+   follows Pendry [4]_ and Van Hove and Tong [5]_, and was compared with the source code.
 
 3.1 Introduction to Multiple Scattering Theory
 ----------------------------------------------
@@ -39,13 +38,18 @@ The optical potential includes both real and imaginary parts:
 
 .. math::
 
-   V = V_r + iV_i
+   V = V_r - iV_i
    \tag{3.2}
 
 where:
 
 - :math:`V_r` (real part) accounts for the inner potential, typically -5 to -15 eV
-- :math:`V_i` (imaginary part) accounts for inelastic scattering losses, typically 3-5 eV
+- :math:`V_i > 0` (imaginary part) accounts for inelastic scattering losses, typically 3-5 eV
+
+These are the values of the keywords ``vr:`` (negative) and ``vi:`` (positive), see
+:ref:`bul_potential`. For electrons with the energy :math:`E` in the vacuum, CLEED calculates
+with the complex energy :math:`E - V_r + iV_i` inside the crystal. Its positive imaginary part
+damps the waves on their way through the crystal.
 
 3.3 Atomic Scattering: Phase Shifts
 -----------------------------------
@@ -56,15 +60,16 @@ energy-dependent phase shifts :math:`\delta_l(E)` for each angular momentum chan
 
 .. math::
 
-   t_l = \frac{e^{i\delta_l}\sin\delta_l}{\kappa}
+   t_l = -\frac{e^{i\delta_l}\sin\delta_l}{\kappa}
    \tag{3.3}
 
-where :math:`\kappa = \sqrt{2mE}/\hbar` is the electron wave vector magnitude inside
-the crystal.
+where :math:`\kappa = \sqrt{2m(E - V_r + iV_i)}/\hbar` is the electron wave vector magnitude
+inside the crystal. The matrices of the program contain :math:`-\kappa t_l =
+e^{i\delta_l}\sin\delta_l`, see equation (10.6) in :doc:`../part-2/ch10-leed-specific-functions`.
 
 The phase shifts encode all information about the atomic scattering potential and
-are pre-calculated using self-consistent atomic potential programs. CLEED reads
-these from ``.phs`` files (see :doc:`ch08-input-files`).
+are pre-calculated using self-consistent atomic potential programs, for example with
+:ref:`phsh`. CLEED reads these from ``.phs`` files (see :ref:`phase_shift_file`).
 
 3.4 Layer Scattering Matrices
 -----------------------------
@@ -74,11 +79,19 @@ matrices :math:`R` and :math:`T` that relate incoming and outgoing plane wave am
 For a wave incident from above (+) or below (-):
 
 .. math::
+   :nowrap:
 
+   \begin{equation*}
    \begin{pmatrix} A^+_{out} \\ A^-_{out} \end{pmatrix} =
    \begin{pmatrix} R^{++} & T^{+-} \\ T^{-+} & R^{--} \end{pmatrix}
    \begin{pmatrix} A^+_{in} \\ A^-_{in} \end{pmatrix}
    \tag{3.4}
+   \end{equation*}
+
+In this chapter the signs are the two sides of the layer. In the names of the source code they
+are the directions of the waves (p: out of the crystal, m: into the crystal), first the outgoing
+and then the incoming wave. So ``Rpm`` is :math:`R^{++}`, ``Rmp`` is :math:`R^{--}`, ``Tmm`` is
+:math:`T^{-+}` and ``Tpp`` is :math:`T^{+-}`.
 
 3.5 Layer Doubling Algorithm
 ----------------------------
@@ -92,9 +105,18 @@ matrices, pairs of layers are combined recursively:
    R_{12} = R_1 + T_1^{+-}(1 - R_2 R_1)^{-1} R_2 T_1^{-+}
    \tag{3.5}
 
+Layer 1 is above layer 2. All reflections are for a wave from above, apart from :math:`R_1` in the
+bracket, which is the reflection of layer 1 from below. The factors for the propagation of the waves from
+one layer to the other are left out here.
+
 This geometric series accounts for all multiple scattering between layers.
 The algorithm is :math:`O(\log N)` in the number of layers, making it highly
-efficient for deep bulk penetration.
+efficient for deep bulk penetration. For the bulk, the program doubles the number of layers until the
+mean modulus of the elements of the transmission matrix is less than :math:`10^{-4}`. The layers of the
+overlayer are then added one by one.
+
+Layer doubling needs plane waves between the layers. It is inaccurate for small distances. Atoms whose
+heights differ by less than 1.5 Å are therefore treated as one layer, see :ref:`close_layers`.
 
 3.6 Thermal Effects: Debye-Waller Factor
 ----------------------------------------
@@ -124,8 +146,8 @@ several angular momenta. The displacement is related to the Debye temperature
    \tag{3.7}
 
 CLEED supports input of thermal vibrations via Debye temperatures or direct
-specification of RMS displacements (see ``dr1``, ``dr3``, ``dmt`` keywords in
-:doc:`ch08-input-files`).
+specification of RMS displacements (see the ``dr1``, ``dr3``, ``nd3`` and ``dmt`` keywords in
+:ref:`displacements`).
 
 3.7 Convergence Considerations
 ------------------------------
@@ -134,14 +156,17 @@ Key convergence parameters in LEED calculations include:
 
 - **Angular momentum cutoff** (:math:`l_{\max}`): Higher energies and larger atoms
   require larger :math:`l_{\max}`. Typical values range from 6-12.
-- **Number of beams**: Set automatically based on the energy range and lattice parameters.
-- **Epsilon** (convergence criterion): Controls precision of lattice sums and layer
-  doubling, typically :math:`10^{-4}`.
+- **Number of beams**: Set automatically based on the energy, the lattice parameters, the smallest
+  distance between the layers and epsilon.
+- **Epsilon** (convergence criterion, keyword ``ep:``): Controls the number of beams and the precision of the
+  lattice sums, typically :math:`10^{-4}` (the default) to :math:`10^{-3}`.
+
+See :ref:`bul_accuracy` for the keywords ``lm:`` and ``ep:``.
 
 .. seealso::
 
-   - :doc:`ch10-leed-specific-functions` for implementation details
-   - :doc:`ch11-quantum-mechanical-functions` for the mathematical functions used
+   - :doc:`../part-2/ch10-leed-specific-functions` for implementation details
+   - :doc:`../part-2/ch11-quantum-mechanical-functions` for the mathematical functions used
 
 References
 ----------

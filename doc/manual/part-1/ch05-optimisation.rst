@@ -2,8 +2,8 @@ Chapter 5: Optimisation: Finding the best agreement
 ===================================================
 
 .. note::
-   This chapter has been reconstructed based on standard optimization methods used
-   in LEED analysis. Cross-reference with the original PDF for CLEED-specific details.
+   The printed manual contains only the title of this chapter. The text was written later. What it
+   says about CLEED was compared with the program :ref:`csearch`.
 
 5.1 Introduction
 ----------------
@@ -13,8 +13,8 @@ finding the set of structural parameters that minimizes the R-factor. Given the
 complexity of the parameter space and the computational cost of each I-V curve
 calculation, choosing an appropriate optimization strategy is crucial.
 
-CLEED implements several optimization algorithms, ranging from local gradient-based
-methods to global search strategies.
+The program :ref:`csearch` implements several optimization algorithms, ranging from local downhill
+methods to global search strategies. None of them needs derivatives of the R-factor.
 
 5.2 The Parameter Space
 -----------------------
@@ -23,8 +23,13 @@ The structural parameters typically optimized include:
 
 - **Vertical positions** (:math:`z`-coordinates) of surface atoms
 - **Lateral positions** (:math:`x, y`-coordinates) for reconstructed or adsorbate atoms
+- **Angles of incidence**, if they are not known exactly
 - **Debye temperatures** or vibrational amplitudes
 - **Site occupancies** (in disordered systems)
+
+:ref:`csearch` varies the coordinates and, with ``sa: 1``, the angles of incidence. It does not vary the
+vibrations: compare several searches with different values for them. Occupancies other than 1 are not possible
+in CLEED.
 
 The parameter space can be high-dimensional (10-50+ parameters for complex structures),
 with many local minima, making global optimization challenging.
@@ -35,7 +40,7 @@ with many local minima, making global optimization challenging.
 5.3.1 Downhill Simplex (Nelder-Mead)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The simplex method [49]_ is a derivative-free optimization algorithm that works by
+The simplex method [49]_ (option ``-s simplex``, the default) is a derivative-free optimization algorithm that works by
 maintaining a simplex of :math:`n+1` vertices in :math:`n`-dimensional space. At each
 iteration, the worst vertex is reflected, expanded, or contracted to improve the
 objective function.
@@ -54,9 +59,10 @@ Disadvantages:
 5.3.2 Powell's Method
 ^^^^^^^^^^^^^^^^^^^^^
 
-Powell's method [50]_ performs sequential one-dimensional optimizations along a set
+Powell's method [50]_ (option ``-s powell``) performs sequential one-dimensional optimizations along a set
 of conjugate directions. It is more efficient than the simplex method for smooth
-objective functions but still finds only local minima.
+objective functions but still finds only local minima. It can stop too early in a narrow valley, see
+:ref:`algorithm-powell`.
 
 5.4 Global Optimization Methods
 -------------------------------
@@ -64,7 +70,7 @@ objective functions but still finds only local minima.
 5.4.1 Simulated Annealing
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Simulated annealing [48]_ is inspired by the physical annealing process. It allows
+Simulated annealing [48]_ (option ``-s sa``) is inspired by the physical annealing process. It allows
 uphill moves with a probability that decreases as the "temperature" parameter is
 lowered according to a cooling schedule:
 
@@ -81,10 +87,18 @@ Key parameters:
 - **Cooling schedule**: Rate of temperature decrease
 - **Final temperature**: When to terminate the search
 
+In :ref:`csearch` these values are fixed. The temperature starts at 3.5 and is multiplied by 0.75 until it is
+less than 0.0005, with up to 200 steps (``--max-iters``) at each temperature. Each step reflects the worst
+vertex of a simplex and adds a random displacement. In tests this method rarely found the minimum, see
+:ref:`corrections`. Use the simplex method or one of the methods in section 5.4.3.
+
 5.4.2 Genetic Algorithm
 ^^^^^^^^^^^^^^^^^^^^^^^
 
-Genetic algorithms [51, 52]_ maintain a population of candidate solutions that evolve
+.. note::
+   The genetic algorithm is not implemented. ``csearch -s ga`` stops with an error.
+
+Genetic algorithms [51]_, [52]_ maintain a population of candidate solutions that evolve
 through selection, crossover, and mutation operations:
 
 1. **Selection**: Prefer structures with lower R-factors
@@ -93,6 +107,15 @@ through selection, crossover, and mutation operations:
 
 While potentially capable of finding global minima, genetic algorithms require many
 more function evaluations than local methods.
+
+5.4.3 Particle Swarm and Differential Evolution
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+These two methods also work with a population of structures. Particle swarm optimisation (option ``-s pso``, see
+:ref:`algorithm-pso`) moves each structure towards the best places which it and the whole swarm have found.
+Differential evolution (option ``-s de``, see :ref:`algorithm-de`) is related to genetic algorithms. It makes new
+structures from the differences of others. Both need many more calculations than the simplex method. The usual
+number of structures in the population is ten times the number of parameters.
 
 5.5 Symmetry Constraints
 ------------------------
@@ -104,8 +127,11 @@ of the search:
 - **Mirror planes**: Reflection symmetries
 - **Translational symmetry**: Periodicity within the unit cell
 
-CLEED's ``sr:`` keyword specifies rotational symmetry, and the ``sz:`` parameter
-controls whether lateral parameters are varied or only vertical ones.
+In the search, the ``sr:`` keyword specifies a 2-, 3- or 4-fold rotation axis, and the ``sz:`` parameter
+controls whether lateral parameters are varied or only vertical ones. The search does not use mirror planes:
+``sm:`` has no effect there. Other constraints can be given by hand with ``spn:`` and ``spp:``, see
+:ref:`inp_search`. The LEED program ``cleed_sym`` uses rotation axes or mirror planes to save computing time, see
+:ref:`bul_symmetry`.
 
 5.6 Avoiding Unphysical Geometries
 ----------------------------------
@@ -116,7 +142,9 @@ Constraints are applied to prevent searches from exploring unphysical regions:
 - **z-range constraints**: Atoms confined to specified vertical range (``zr:``)
 
 When constraints are violated, a penalty is added to the R-factor to repel the
-search from these regions.
+search from these regions. If the penalty is greater than 1, the program saves the time for the LEED
+calculation of this geometry. The distances to the atoms of the bulk file are not checked. The line ``zr:``
+must always be there.
 
 5.7 Practical Search Strategy
 -----------------------------
@@ -124,7 +152,7 @@ search from these regions.
 A typical structure determination workflow:
 
 1. **Initial geometry**: Start from a reasonable model based on chemical intuition
-2. **Coarse search**: Use simulated annealing or simplex with large step sizes
+2. **Coarse search**: Use differential evolution, particle swarm or simplex with large step sizes
 3. **Refinement**: Switch to downhill simplex near the minimum
 4. **Verification**: Check symmetry-equivalent starting points
 5. **Error estimation**: Explore parameter space near the minimum
@@ -132,7 +160,7 @@ A typical structure determination workflow:
 5.8 Tensor LEED (Note)
 ----------------------
 
-CLEED does not implement tensor LEED [55, 56]_, which uses linear approximations to
+CLEED does not implement tensor LEED [55]_, [56]_, which uses linear approximations to
 speed up calculations near a reference structure. While tensor LEED can significantly
 reduce computation time for local searches, it:
 
