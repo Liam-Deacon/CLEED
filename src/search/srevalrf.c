@@ -76,7 +76,8 @@ real sr_evalrf(const real *par)
 
 ***********************************************************************/
 {
-static real rtot_min = 0.;   /* R factor + penalty, the function which is minimised */
+static real rtot_min = 0.;   /* smallest R factor + penalty, the function which is minimised */
+static real rtot_all = 0.;   /* the same, also of the structures which were not calculated */
 static real rfac_max = 0.;
 static real shift = 0.;
 static int n_eval  = 0;
@@ -86,6 +87,7 @@ static int n_calc  = 0;
 	int i_par;
 	real rgeo = 0.;
 	real rfac = 0.;
+	real range;
 
 struct tm *l_time;
 time_t t_time;
@@ -153,6 +155,11 @@ FILE *io_stream, *log_stream;
 */
  if( (rgeo > 1.) && (n_calc > 1) )
  {
+   if(rfac_max + rgeo < rtot_all)
+   {
+     rtot_all = rfac_max + rgeo;
+     sr_search->rgeo_min = rgeo;
+   }
 #ifdef CONTROL
    fprintf(STDCTR," return rfac_max: %.4f rtot = %.4f\n", 
            rfac_max, rgeo + rfac_max);
@@ -228,6 +235,9 @@ FILE *io_stream, *log_stream;
 
 /* changed for Sim. Ann.: range is independent of previous shift. */
 
+/* The shifts are multiples of the step, so that 0 is one of them, and not larger than the limit. */
+ range = RFAC_SHIFT_STEP * floor(sr_search->rf_range / RFAC_SHIFT_STEP + 1.e-6);
+
 #ifdef _WIN32
  (void)snprintf(line_buffer, sizeof(line_buffer),
          "cmd /S /C \"\"%s\" -t \"%s.res\" -c \"%s.ctr\" -r \"%s\" -s %.2f,%.2f,%.2f > \"%s.dum\"\"",
@@ -235,8 +245,8 @@ FILE *io_stream, *log_stream;
          sr_project,                  /* project name for the. file */
          sr_project,                  /* project name for control file */
          sr_search->rf_type,          /* type of R factor */
-         - sr_search->rf_range,       /* initial shift */
-         + sr_search->rf_range,       /* final shift */
+         0. - range,                  /* initial shift (no "-0.00") */
+         range,                       /* final shift */
          RFAC_SHIFT_STEP,             /* step of shift */
          sr_project);                 /* project name for output file */
 #else
@@ -246,8 +256,8 @@ FILE *io_stream, *log_stream;
          sr_project,                  /* project name for the. file */
          sr_project,                  /* project name for control file */
          sr_search->rf_type,          /* type of R factor */
-         - sr_search->rf_range,       /* initial shift */
-         + sr_search->rf_range,       /* final shift */
+         0. - range,                  /* initial shift (no "-0.00") */
+         range,                       /* final shift */
          RFAC_SHIFT_STEP,             /* step of shift */
          sr_project);                 /* project name for output file */
 #endif
@@ -346,10 +356,16 @@ FILE *io_stream, *log_stream;
    }
 
    rtot_min = rfac + rgeo;
-   sr_search->rgeo_min = rgeo;
 
    free(old_path);
    free(new_path);
+ }
+
+/* The same with the structures which were not calculated */
+ if((n_calc == 1) || (rfac + rgeo < rtot_all))
+ {
+   rtot_all = rfac + rgeo;
+   sr_search->rgeo_min = rgeo;
  }
 
  rfac_max = MAX(rfac, rfac_max);
