@@ -4,12 +4,12 @@ mkiv
 ====
 :code:`mkiv` - extract LEED IV curves from experimental data
 
-:code:`mkiv` is a program which extracts IV curves of all beams 
-(diffraction  spots) simultaneously from a series of LEED images 
-taken during the energy scan. The only input required is the 
-superstructure matrix as well as the image positions and indices of 
-at least three spots at an arbitrary energy. Within the program the 
-spot positions at any given energy are then calculated from the 
+:code:`mkiv` is a program which extracts IV curves of all beams
+(diffraction  spots) simultaneously from a series of LEED images
+taken during the energy scan. The only input required is the
+superstructure matrix as well as the image positions and indices of
+at least three spots at an arbitrary energy. Within the program the
+spot positions at any given energy are then calculated from the
 reciprocal lattice vectors and the position of the (0,0) beam
 determined from the spot positions at the preceding energy.
 
@@ -18,10 +18,10 @@ determined from the spot positions at the preceding energy.
 Background Information
 ----------------------
 The real space surface unit mesh can be worked out from the geometry of
-the LEED pattern, including any superstructure used by ordered 
+the LEED pattern, including any superstructure used by ordered
 adsorbates. It is the spot intensities, however, that carry information
 about the atomic positions in the unit cell. Therefore, for complete
-LEED  analysis, intensity-energy (IV) curves are measured for each 
+LEED  analysis, intensity-energy (IV) curves are measured for each
 diffraction beam.
 
 The use of LEED as a structural tool requires  using  trial  and  error
@@ -33,7 +33,7 @@ multiple scattering present in LEED IV spectra is recognised as a
 severe obstacle for direct methods.  To that effect, the agreement
 between calculated and experimental data is quantified by a reliability
 factor (R-factor), which is used to summarise the reliability of the
-structural result in an absolute sense and to provide a basis for comparison 
+structural result in an absolute sense and to provide a basis for comparison
 with other structural determinations of the same surface and
 with results obtained for other surfaces.
 
@@ -48,57 +48,97 @@ Syntax
 ------
 ::
 
-    mkiv [OPTIONS...]
+    mkiv -b <beam_current> [ OPTIONS... ]
+
+At least one option is necessary. Without any argument the program prints an error.
+
+The program asks for the indices and the positions of three or more spots in the reference
+image, and then for the energy of this image:
+
+1. the number of spots, or ``r`` to read the spots of the last run from :file:`mkiv.pos`,
+2. for each spot the two indices, then the horizontal and vertical position in pixels,
+3. the energy of the reference image in eV.
+
+The answers can also come from a file: ``mkiv -b 5 < answers.txt``.
 
 .. _mkiv_options:
-    
+
 Options
 ^^^^^^^
-:code:`-i <input_prefix>`
 
-:code:`--input <input_prefix>`
-  The filename prefix to input files [default='mkiv'].
+.. list-table::
+   :header-rows: 1
+   :widths: 26 16 18 40
 
-:code:`-o <output_prefix>`
+   * - Option
+     - Value
+     - Default
+     - Meaning
+   * - ``-b``, ``--current``
+     - number > 0
+     - from ``SMOOTH``
+     - Beam current. All intensities are divided by it. It must start with a digit.
+       Without this option the value of ``SMOOTH`` is used if it is greater than 0,
+       otherwise 100.
+   * - ``-i``, ``--input``
+     - prefix
+     - ``mkiv``
+     - Read :file:`<prefix>.inp` and :file:`<prefix>.var`. The file
+       :file:`<prefix>.pos` must also exist, but it is not used.
+   * - ``-o``, ``--output``
+     - file
+     - :file:`mkiv.ivdat`
+     - Name of the file for the IV curves. This is the full name, not a prefix.
+   * - ``-p``, ``--param``
+     - file
+     - :file:`mkiv.param`
+     - File for the list of the used parameters.
+   * - ``-P``, ``--pos``
+     - file
+     - :file:`mkiv.pos`
+     - Has no effect at present: the positions are always read from and written to
+       :file:`mkiv.pos` in the current directory.
+   * - ``-m``, ``--mask``
+     - file
+     - none
+     - Mask, see ``MASK_NAME``. If the input file contains ``MASK_NAME``, that name is
+       used instead.
+   * - ``-M``, ``--make-mask``
+     - none
+     - off
+     - Write a mask to the file of the mask: a ring between ``RINNER`` and ``ROUTER``.
+       **The file is overwritten.** It must exist before, because it is read first. The new
+       mask is used in the next run.
+   * - ``-s``, ``--save-images``
+     - none
+     - off
+     - Write the reference image with the marked spots to :file:`<image name>.byte` instead
+       of :file:`ima.byte`.
+   * - ``-q``, ``--quiet``, ``--quick``
+     - none
+     - off
+     - Print less. The spots are read from :file:`mkiv.pos` without a question. The first line of
+       the standard input is ignored, the energy of the reference image follows in the
+       second line.
+   * - ``-v``, ``--verbose``
+     - none
+     - off
+     - Print more about each step.
+   * - ``-h``, ``--help``
+     - none
+     -
+     - Print a help text and stop.
+   * - ``-V``, ``--version``
+     - none
+     -
+     - Print the version and stop.
 
-:code:`--output <output_prefix>`
-  The output filename prefix for the output files [default='mkiv'].
+Any other option is an error ("wrong arguments"). This includes ``-B`` and ``--beam``, which are
+in the help text: the files for the beam current are always :file:`beam.raw` and
+:file:`beam.smo`. The value is always a separate argument.
 
-:code:`-b`
+.. _mkiv_files:
 
-:code:`--current <value>`
-  Beam current value.
-
-:code:`-B <beam_prefix>`
-
-:code:`--beam prefix`
-  The filename prefix for :file:`.raw` and :file:`.smo` files [default='beam'].
-
-:code:`-h`
-
-:code:`--help`
-  Print help text and exit.
-
-
-:code:`-q`
-
-:code:`--quiet`
-
-:code:`--quick`
-  Faster with no graphical output and only a few prints to stdout.
-
-:code:`-v`
-
-:code:`--verbose`
-  Give more detailed information during program flow.
-
-:code:`-V`
-
-:code:`--version`
-  Provide version and additional information about this program.
-
-.. _mkiv_files:  
-  
 Files
 -----
 
@@ -110,27 +150,28 @@ Input files
   The primary input file used for determination of the output. See
   :ref:`input file <mkiv_input_file>` section for more details.
 :file:`mkiv.var`
-  The variable input file used for fine tuning of the data extraction. 
+  The variable input file used for fine tuning of the data extraction.
   See :ref:`variable file <mkiv_variable_file>` section for more details.
 :file:`mkiv.pos`
   The position input file with a list of  the  spot  positions  in
-  pixels from the reference image. See :ref:`position file <mkiv_position_file>` 
+  pixels from the reference image. See :ref:`position file <mkiv_position_file>`
   section for more details.
 :file:`<mask_file>`
   A black and white image masking the areas that should be ignored
   in black. This file must be of the same dimensions (width :math:`\times`
-  height) and format as the LEED image files.
+  height) and format as the LEED image files (TIFF, 8 or 16 bit). It is mandatory at
+  present, see ``MASK_NAME``.
 :file:`<LEED_image_files>`
-  The sequence of experimental images used for extracting the IV data. 
-  The files should end in an extension of the form :code:`.[0-9]+?.[0-9]+?[0-9]` 
-  which is the energy of the incident electron beam for a particular image.
+  The sequence of experimental images used for extracting the IV data.
+  They must be grey TIFF images with 8 or 16 bit. The ending of the name is the energy in eV
+  with three digits, for example :file:`spot.100`.
 
 .. _mkiv_output_files:
-      
+
 Output files
 ^^^^^^^^^^^^
 :file:`*.ivdat`
-  The extracted I(V) output data. See :ref:`IV data file <mkiv_data_file>` 
+  The extracted I(V) output data. See :ref:`IV data file <mkiv_data_file>`
   section for more details.
 :file:`*.param`
   The parameter file used as a log of the variables used for the data extraction.
@@ -138,105 +179,213 @@ Output files
   File containing the raw output from each of the spot beams.
 :file:`beam.smo`
   File contained smoothed output of beam.raw.
-:file:`mask.byte`
-  Local copy of the mask file or else generated mask from ``ROUTER``
-  and ``RINNER``.
+:file:`ima.byte`
+  The last image with the boundaries of the screen, the spots and the integration areas (TIFF).
+:file:`mkiv.pos`
+  The spots which were typed in, for the next run.
+
+Old files :file:`mkiv.ivdat`, :file:`beam.raw` and :file:`beam.smo` are kept with the
+ending :file:`.bak_<date>_<time>`.
 
 .. _mkiv_input_file:
-  
+
 Input file (input)
 ^^^^^^^^^^^^^^^^^^
-This file is the primary configuration file.
+This file is the primary configuration file. Each line contains a name and its value, separated
+by blanks. Text behind the value is ignored. Rules:
 
-``REF_NAME``
-  The name of the reference LEED image that is used to calculate
-  the basis. The coordinates must either be input at the beginning
-  of the program or be present in the file 
-  :ref:`position file <mkiv_position_file>`.
+- Capital and small letters are the same. Only the first seven characters of a name are
+  compared.
+- Lines which start with a punctuation mark (``#``, ``>``, ``*``, ...) are comments. A line which
+  starts with ``.`` ends the input.
+- An unknown name gives the message "wrong arguments in line ..." on the standard error
+  output. The program continues with the default. Look at this message and at
+  :file:`mkiv.param`, because a spelling mistake does not stop the program.
 
-  The  corresponding  energy  is  drawn  from the file header. The
-  trunk of filename also serves as filename for the following LEED
-  images. The extension :code:`.[0-9]+?[0-9]+?[0-9]` will be exchanged by
-  the according index number.
+.. list-table::
+   :header-rows: 1
+   :widths: 18 20 12 50
 
-``NSTART``
-  The first index of the LEED image sequence.
-
-``NSTOP``
-  The last index of the LEED image sequence.
-
-``N_STEP``
-  Determines the step width, may be used when calculating from 
-  high to low energies or for a fast run for test purposes.
-
-``MASK_NAME``
-  Part of the LEED image is covered by the electron gun and the
-  support. This and the outer boundaries may by excluded from 
-  calculations by using the mask. The VIFF-image should be of type
-  VFF_TYPE_BYTE, a value of 0 indicating covered areas and 255
-  indicating the visible  screen. The file might be produced by
-  illuminating the LEED-screen from the back and taking a picture
-  like a regular LEED-image. Then it may be converted into
-  byte-type and into mask-type using a threshold color-value.
-
-``H_CENTER``
-
-``C_CENTER``
-  Determine the geometric center of the LEED-screen.
-
-``ROUTER``
-
-``RINNER``
-  Determine the radius of the LEED-screen and the electron gun in
-  the same way as the former program version. Must be set even
-  when a mask is used and therefore are not taken into account.
-
-``BACKGROUND``
-  2 or 3
-  <2 - not implemented anymore (former program versions)
-  2  - performing background-subtraction
-  3  - no background-treatment
-
-``SMOOTH``
-  >0 - The value >0 is taken as constant beam-current value
-  0  - Beam-current is taken as it is.
-  -1 - The beam-current is smoothed (10 point backwards)
-
-``KP_LEN_10``
-  The parallel (to surface) length of the (1,0)-vector in k-space.
-
-``NDOM``
-  Number of superstructure domains.
-
-``DOMAIN``
-  Superstructure matrices in real-space. Each domain preceded by
-  the word ``DOMAIN``.
-
-``NDESIRE``
-  Number  of  spots that are stored in :file:`mkiv.ivdat`, followed by the
-  Miller indices of the ``NDESIRE`` spots:
-  :math:`h_1`  :math:`k_1`    > spot 1
-  :math:`h_2`  :math:`k_2`    > spot 2, etc.
-  .       .
-  .       .
+   * - Name
+     - Value
+     - Default
+     - Meaning
+   * - ``REF_NAME``
+     - file
+     - mandatory
+     - The name of the reference LEED image that is used to calculate the basis, for example
+       :file:`spot.100`. The positions of the spots in this image are asked at the start or
+       are read from the :ref:`position file <mkiv_position_file>`, its energy is asked at
+       the start. The name without its ending also serves for the other LEED images: the
+       ending is replaced by the number of the image (three digits).
+   * - ``MASK_NAME``
+     - file
+     - mandatory
+     - Part of the LEED image is covered by the electron gun and the support. This and the
+       outer boundaries are excluded from the calculation by the mask, a TIFF image of the
+       same size: the value 0 indicates covered areas, 255 the visible screen. The file might
+       be produced by illuminating the LEED screen from the back and taking a picture like a
+       regular LEED image. The mask can also be given with ``-m``. Without a mask the program
+       stops: "cannot read tiff file ''".
+   * - ``NSTART``
+     - integer
+     - 40
+     - Number of the first LEED image. The number is also the energy in eV.
+   * - ``NSTOP``
+     - integer
+     - 400
+     - Number of the last LEED image. The program stops with an error if an image is
+       missing.
+   * - ``NSTEP``
+     - integer
+     - 1
+     - Step from image to image. It may be negative when calculating from high to low energies.
+   * - ``H_CENTER``, ``V_CENTER``
+     - integer, pixels
+     - 250, 250
+     - Horizontal and vertical position of the centre of the LEED screen.
+   * - ``ROUTER``, ``RINNER``
+     - number, pixels
+     - 230, 0
+     - Radius of the LEED screen and of the electron gun. They must be set even when a mask is
+       used.
+   * - ``BACKGROUND``
+     - 2 or 3
+     - 2
+     - 2: subtract the background. 3: do not subtract it. 1 or less: the program stops with
+       "no more implemented background".
+   * - ``SMOOTH``
+     - integer
+     - -1
+     - Beam current if there is no option ``-b``. Greater than 0: this value is used for all
+       energies. 0 and -1: the value 100 is used. (In former versions 0 stood for the current in the
+       header of the image, and -1 for its average over ten images. The present program does not
+       read the header.)
+   * - ``KP_LEN_10``
+     - number, Å\ :sup:`-1`
+     - 2.6771
+     - The length of the reciprocal lattice vector (1,0), with the factor
+       :math:`2\pi`.
+   * - ``NDOM``
+     - integer
+     - 0
+     - Number of superstructure domains.
+   * - ``DOMAIN``
+     - four numbers
+     - none
+     - Superstructure matrix in real space, ``m11 m12 m21 m22``. One line for each domain.
+   * - ``NDESIRE``
+     - integer
+     - 0
+     - Number of the spots in the output, followed by one line for each spot with its indices
+       h and k. The letter ``r`` before the indices: the spot is used as a reference for the
+       calculation of the basis. The letter ``i``: the maximum of this spot is not searched, the
+       calculated position is used. Text behind the indices is ignored. **Put this at the end
+       of the file:** the line after the last spot is skipped.
 
 .. _mkiv_variable_file:
-               
+
 Variable file (input)
 ^^^^^^^^^^^^^^^^^^^^^
 This file contains additional configuration parameters for fine tuning
-the IV extraction process. The parameters available are:
+the IV extraction process. It must exist, but it may be empty: then all values have their
+default. The rules are the same as for the input file.
+
+.. list-table:: Defaults
+   :header-rows: 1
+   :widths: 22 14 14 22 14 14
+
+   * - Name
+     - Default
+     - Unit
+     - Name
+     - Default
+     - Unit
+   * - ``COS_MIN``
+     - 0.6
+     -
+     - ``COS_MAX``
+     - 0.9
+     -
+   * - ``VERH``
+     - 1.5
+     -
+     - ``DISTANCE``
+     - 120
+     - pixels
+   * - ``ACCI``
+     - 0.9
+     -
+     - ``ACCB``
+     - 0.7
+     -
+   * - ``UPDATE``
+     - 10
+     - images
+     - ``STEP``
+     - 2
+     - pixels
+   * - ``TRIP_MAX``
+     - 599
+     -
+     - ``REF_MIN``
+     - 10
+     - spots
+   * - ``SCALE_MIN``
+     - 3
+     - pixels
+     - ``RANGE_MIN``
+     - 3
+     - pixels
+   * - ``S2N_GOOD``
+     - 0.9
+     -
+     - ``S2N_BAD``
+     - 0.2
+     -
+   * - ``S2N_REF``
+     - 1.2
+     -
+     - ``SEC_RANGE``
+     - 3
+     -
+   * - ``REF_DEV``
+     - 2.5
+     - pixels
+     - ``BAS_RAT``
+     - 0.7
+     -
+   * - ``RANGE``
+     - 0.045
+     - (1,0) vector
+     - ``RATIO``
+     - 0.22
+     -
+   * - ``SCALE_A``
+     - 0.055
+     - (1,0) vector
+     - ``SCALE_B``
+     - 0.055
+     - (1,0) vector
+   * - ``ANGLE``
+     - 0
+     - degrees
+     -
+     -
+     -
+
+The meaning of the parameters is:
 
 ``COS_MIN``
 
 ``COS_MAX``
-  The minimum and maximum value for the spots used for the recalculation 
+  The minimum and maximum value for the spots used for the recalculation
   of the basis. Diffraction spots close to the boundaries
   may be excluded this way.
 
 ``VERH``
-  The ratio of the axes of the underground-area to the integration-area. 
-  ``VERH`` = 1.4 indicates disks or elliptical areas with almost the same 
+  The ratio of the axes of the underground-area to the integration-area.
+  ``VERH`` = 1.4 indicates disks or elliptical areas with almost the same
   area of underground and signal.
 
 ``ACCI``
@@ -250,10 +399,10 @@ the IV extraction process. The parameters available are:
 ``DISTANCE``
   Minimum distance between two  spots  that  are  used  for  basis
   recalculation. Bigger values lead to more exact basis, too big
-  values may cause too few reference spots thus preventing  sensible 
+  values may cause too few reference spots thus preventing  sensible
   basis recalculation. The value must be scaled with the size
-  of the LEED-images, like ``SCALE_MIN``, ``RANGE_MIN``, 
-  ``ROUTER``, ``RINNER`` and spot positions are given 
+  of the LEED-images, like ``SCALE_MIN``, ``RANGE_MIN``,
+  ``ROUTER``, ``RINNER`` and spot positions are given
   according to the resolution of the images.
 
 ``UPDATE``
@@ -261,10 +410,10 @@ the IV extraction process. The parameters available are:
   if output is buffered).
 
 ``STEP``
-  The routine :code:`fimax4` normally carries out the matrix-weighted 
+  The routine :code:`fimax4` normally carries out the matrix-weighted
   summation for every pixel within range. This time-consuming habit
   isn't  always  sensible, therefore a step-size may be used. STEP
-  has no effect on the second run for the spots with bad signal-to-noise 
+  has no effect on the second run for the spots with bad signal-to-noise
   ratios.
 
 ``TRIP_MAX``
@@ -297,6 +446,14 @@ the IV extraction process. The parameters available are:
   ratio greater than ``S2N_REF`` are taken instead. Reference spots
   are indicated by a 'r' preceding the indices in file :file:`mkiv.inp`.
 
+``REF_DEV``
+  If the origin or a basis vector changes by more than this value from one image to the next,
+  the image is evaluated again (at most ten times).
+
+``BAS_RAT``
+  The new basis is ``BAS_RAT`` times the basis from the found spots plus (1 - ``BAS_RAT``) times
+  the old basis.
+
 ``SEC_RANGE``
   Tells  the ratio between the axes of search-area of first run to
   second run. spots with bad S2N are therefore searched within an
@@ -320,37 +477,36 @@ the IV extraction process. The parameters available are:
 
 ``RATIO``
   This  is  the ratio of LEED-screen radius to the distance of the
-  camera to the LEED-screen and is used within a geometrical correction 
+  camera to the LEED-screen and is used within a geometrical correction
   formula. The finite  distance  of  the camera and the
   spherical LEED-screen lead to this distortion. The formula is
   used when calculating the spot positions and in reverse when
   recalculating the basis with the found spot positions at the end
   of each energy loop.
 
-``<spots>``
-  A list of diffraction spots are needed for :code:`mkiv` to determine
-  which reciprocal lattice indices should be extracted. They take
-  the form: :code:`h  k (d_par: d k_r: kx, ky, kz)`, where h and k are
-  the Miller indices of the spot. The bracketed line section is
-  optional. Furthermore list entries which start with 'r' are used
-  as reference indices in order to calculate the reciprocal lattice 
-  mesh (a minimum of 3 are required).
-
 .. _mkiv_position_file:
-              
+
 Position file (input)
 ^^^^^^^^^^^^^^^^^^^^^
-A list of reference spot positions from the reference image are used to
-calculate the reciprocal lattice are provided in this file, which takes
-the following format:
+The positions of the reference spots in the reference image, which are used to calculate the
+reciprocal lattice. The program writes this file when the spots are typed in, and reads it if the
+answer is ``r`` or with ``-q``. The name is always :file:`mkiv.pos`, in the current directory. The
+format is:
+
+- first line: number of spots, at least 3 (at most 100),
+- then two lines for each spot: the indices h and k, and the horizontal and vertical position in
+  pixels.
 
 .. _mkiv_data_file:
-       
+
 IV data file (output)
 ^^^^^^^^^^^^^^^^^^^^^
-This is a matrix of the energy (first column) and each spot reflection
-stated in the list of Miller indices within the :file:`*.inp` file. 
-The first two rows provide h and k for that column, respectively.
+This is a matrix of the energy (first column, in eV) and the intensity of each spot
+stated in the list of Miller indices within the :file:`*.inp` file.
+The first two rows provide h and k for that column, respectively. Spots which could not be
+measured have the value -999. One curve for :ref:`crfac` is made from the first column and
+one of the others, for example with
+``awk 'NR>3 && $2>-900 {print $1,$2}' mkiv.ivdat > spot1.dat``.
 
 .. _mkiv_input_examples:
 
@@ -362,7 +518,7 @@ Input examples
     # Take care that the data is consistent;
     # e.g. number of desired spots and indices you specify.
     REF_NAME    ~/Pt531_clean.100   > name of the reference image
-    MASK_NAME   ~/mask.byte   > name of mask image (visible screen)
+    MASK_NAME   ~/mask.tif    > name of mask image (visible screen)
     NSTART      50      > number of first LEED image (in eV)
     NSTOP       205     > number of last LEED image (in eV)
     NSTEP       1       > step size for LEED images (in eV)
@@ -370,7 +526,7 @@ Input examples
     V_CENTER    285     > vertical centre of LEED screen
     ROUTER      225     > radius of screen in pixels
     RINNER      40      > electron gun shade radius
-    BACKGROUND  2       > background subtraction YES|NO = 2|1
+    BACKGROUND  2       > background subtraction YES|NO = 2|3
     SMOOTH     -1       > smooth of beam current
     KP_LEN_10   1.3000  > k_parallel(1,0) for Pt{531}
     NDOM        1       > number of domains
@@ -428,17 +584,16 @@ Input examples
     470.0 340.0  > x_3 y_3
 
 .. _mkiv_notes:
-    
+
 Notes
 -----
-Both :file:`*.inp` and :file:`*.var` input files contain the parameters 
-in arbitrary sequence. The values are preceded by the parameter names that 
+Both :file:`*.inp` and :file:`*.var` input files contain the parameters
+in arbitrary sequence. The values are preceded by the parameter names that
 are mentioned above. If a parameter occurs more than one time, the last value
-is taken. If it doesn't occur at all and a sensible value can be preset, 
+is taken. If it doesn't occur at all and a sensible value can be preset,
 the program takes such values. Be careful with that option because
 the program will not mention if you forget a value and it is preset by
-its own value. The used parameter values might be controlled in output
-file.
+its own value. The used parameter values are in :file:`mkiv.param`.
 
 .. _mkiv_references:
 
@@ -452,17 +607,17 @@ References
   (1996) 378
 
 .. _mkiv_caveats:
-  
+
 Caveats
 -------
-Until recently, :code:`mkiv` relied on an internal conversion to/from the archaic 
-xvimage (VIFF) format for the image matrix data. VIFF is a proprietary format and 
-is incompatible with the :ref:`open source <license>` philosophy of CLEED and 
-therefore efforts have been made to use the TIFF format instead (which currently 
-only supports 8 or 16 bit images) but undoubtedly there will be a number of bugs to address. As such, you can help 
-the development of :code:`mkiv` by 
+Until recently, :code:`mkiv` relied on an internal conversion to/from the archaic
+xvimage (VIFF) format for the image matrix data. VIFF is a proprietary format and
+is incompatible with the :ref:`open source <license>` philosophy of CLEED and
+therefore efforts have been made to use the TIFF format instead (which currently
+only supports 8 or 16 bit images) but undoubtedly there will be a number of bugs to address. As such, you can help
+the development of :code:`mkiv` by
 `reporting them <mailto:liam.deacon@diamond.ac.uk?Subject=mkiv%20bug>`_.
 
-In light of the cumbersome nature of the command line version, work is currently 
-in progress to develop a modern GUI version using Python and Qt to allow easier use 
+In light of the cumbersome nature of the command line version, work is currently
+in progress to develop a modern GUI version using Python and Qt to allow easier use
 and flexibility.
