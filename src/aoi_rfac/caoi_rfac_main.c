@@ -141,7 +141,7 @@ int main(int argc, char *argv[])
   if (control == NULL) aoi_fail("no control file (option -c)");
 
   const char letter = (char)tolower((unsigned char)type[1]);       /* crfac also reads two characters */
-  if (potential[0] != '\0' && atof(potential) < 0.1) aoi_fail("the potential (-v) must be 0.1 eV or more");
+  if (potential[0] != '\0' && !(atof(potential) > 0.)) aoi_fail("the potential (-v) must be larger than 0");
   if (tolower((unsigned char)type[0]) != 'r' || letter == '\0' || strchr("12bps", letter) == NULL)
     aoi_fail("wrong value of -r: %s, it can be r1, r2, rb, rp or rs", type);
 
