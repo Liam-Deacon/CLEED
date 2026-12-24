@@ -56,7 +56,7 @@ real norm_te;
  for(i_eng = 0; 
      ! IS_EQUAL_REAL(eng[i_eng], F_END_OF_LIST); i_eng ++)
  {
-   exp_sum += R_fabs( e_int[i_eng] );
+   exp_sum += e_int[i_eng];
    the_sum += t_int[i_eng];
  }
  n_eng = i_eng;

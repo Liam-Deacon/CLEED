@@ -63,6 +63,9 @@ void cri_div(real *res_r, real *res_i,
 
  res = num/den
 
+ Numerator and denominator are divided by the larger part of den, so that |den|^2
+ cannot overflow (R. L. Smith, Algorithm 116, Commun. ACM 5 (1962) 435).
+
  res_r, res_i  - result ( input of pointers ).
  num_r, num_i  - numerator (argument)
  den_r, den_i  - denominator (argument);
@@ -102,36 +105,37 @@ void cri_sqrt(real *res_r, real *res_i, real arg_r, real arg_i)
 
 ************************************************************************/
 {
- real x, y, w, r;
+ real larger, other;
+
  if (IS_EQUAL_REAL(arg_r, 0.0) && IS_EQUAL_REAL(arg_i, 0.0))
  {
    *res_i = *res_r = 0.;
+   return;
+ }
+
+/*
+  (u + iv)^2 = arg:  u^2 - v^2 = arg_r,  2uv = arg_i  and  u^2 + v^2 = |arg|.
+  Therefore the larger one of u^2 and v^2 is (|arg| + |arg_r|)/2, a sum without
+  cancellation. The other part follows from the product.
+*/
+ larger = R_sqrt(0.5 * (R_hypot(arg_r, arg_i) + R_fabs(arg_r)));
+ other = 0.5 * arg_i / larger;
+
+/* The sign is chosen such that the real part of the result is not negative. */
+ if (arg_r > 0.0)
+ {
+   *res_r = larger;
+   *res_i = other;
+ }
+ else if (arg_i < 0.)
+ {
+   *res_r = -other;
+   *res_i = -larger;
  }
  else
  {
-   x = R_fabs(arg_r); 
-   y = R_fabs(arg_i);
-
-   if (x >= y) 
-   {
-     r=y/x;
-     w=R_sqrt(x)*R_sqrt(0.5*(1.0+R_sqrt(1.0+r*r)));
-   }
-   else
-   {
-     r=x/y;
-     w=R_sqrt(y)*R_sqrt(0.5*(r+R_sqrt(1.0+r*r)));
-   } 
-   if (arg_r > 0.0)
-   {
-     *res_r = w;
-     *res_i = arg_i/(2. * w);
-   }
-   else
-   {
-     *res_i = (arg_i >= 0.) ? w:-w;
-     *res_r = arg_i/(2. * *res_i);
-   }
+   *res_r = other;
+   *res_i = larger;
  }
 } /* end of function cri_sqrt */
 

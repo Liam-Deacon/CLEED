@@ -22,37 +22,50 @@ input files, to <g.held@reading.ac.uk> when you encounter any problems (I am sur
 Installation
 ------------
 
-In order to target as many different systems in the simplest way the CLEED package has been 
-developed using `CMake <http://www.cmake.org/>`_ as a dependency tracking and makefile generation program. CMake is 
-available on all major desktop platforms and a `GUI <http://www.cmake.org/cmake/resources/software.html>`_ is also available for Windows users.
+CLEED needs a C compiler, `CMake <https://cmake.org/>`_ (3.16 or newer, 3.20 for the commands below)
+and libtiff:
 
-Use the following command in order to install CLEED for your system: ::
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
 
-    cd /path/to/cleed/source
-    cmake -G <generator-name> --build build/ -i
-    cd build/
-    <make> install
+   * - System
+     - Command
+   * - Debian, Ubuntu
+     - ``sudo apt-get install build-essential cmake libtiff-dev``
+   * - macOS (Homebrew)
+     - ``brew install cmake libtiff``
+   * - Windows
+     - Visual Studio with the C++ tools, and ``vcpkg install tiff``. Add
+       ``-DCMAKE_TOOLCHAIN_FILE=<folder of vcpkg>/scripts/buildsystems/vcpkg.cmake`` to the first
+       ``cmake`` command below.
 
-Where :code:`<generator-name>` is the target platform e.g. "Unix Makefiles" or "MinGW Makefiles".
-<make> is usually :command:`make` (Unix/GNU Linux) or :command:`mingw32-make` (Windows). The ':code:`-i`' option is
-voluntary, but is useful if you wish to be lead through the setup in a step-by-step fashion.
+Compile the programs, test them, and install them into a folder of your choice:
 
-Note Windows users will require `MinGW <http://sourceforge.net/projects/mingw/>`_ installed (other 
-compiler tool chains such as `MSVC <http://www.visualstudio.com/>`_ and 
-`Cygwin <http://cygwin.com/index.html>`_ have not been tested). 
+.. code-block:: console
 
-If you are unable to compile the programs, pre-compiled packages are also available.
+   $ git clone https://github.com/Liam-Deacon/CLEED.git
+   $ cd CLEED
+   $ cmake -S . -B build -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
+   $ cmake --build build --config Release --parallel
+   $ ctest --test-dir build -C Release
+   $ cmake --install build --config Release --prefix ~/cleed
 
+The programs are in ``~/cleed/bin``, the phase shifts in ``~/cleed/phase`` and the
+examples in ``~/cleed/examples``. The programs need to know where the phase shifts
+are, and ``csearch`` which programs it should use:
+
+.. code-block:: console
+
+   $ export PATH="$HOME/cleed/bin:$PATH"
+   $ export CLEED_PHASE="$HOME/cleed/phase"
+   $ export CSEARCH_LEED="$HOME/cleed/bin/cleed_nsym"
+   $ export CSEARCH_RFAC="$HOME/cleed/bin/crfac"
 
 Getting Started
 ---------------
 
-On other operating systems check the compatibility of the trigonometric functions
-and data type used for real in :file:`real.h` (in the :file:`include` directory)
-
-We have had a few problems on OSs different from DEC alpha with the
-symmetrised version of CLEED (:ref:`cleed_sym`), therefore this is currently not supported
-in this distribution, but the non-symmetrised version should be running okay.
+:ref:`start_here` explains every step of a first structure determination.
 
 A set of sample input files for Er/Si(111) (no expt. IV curves), Benzene on Ru(0001) 
 and O and Cu/Ni(111) can be found in under SIER, RUBENZ, NIO and NICU in the :file:`examples/`
@@ -137,8 +150,8 @@ final R factor after convergence should be around 0.1322 and it takes around 183
 iteration to get there from the start geometry specified in Ni111_2x2O.inp 
 (see attached :code:`*.log` file).
 
-The example in NICU leads to an R factor of 0.0633 after 63 iterations (*ca* 15s cpu 
-time per iteration).
+The example in NICU leads to an R factor of 0.068 after 39 iterations (about one second
+per iteration).
 
 All information necessary to restart the search at the current position is stored in
 :code:`*.ver`. If the search stops for any reason, e.g. because it has reached the limit

@@ -1,0 +1,275 @@
+# cleed_sym calculates one beam of several equivalent ones. The intensities must be the
+# same as with cleed_nsym, which does not use the symmetry.
+#
+# Variables: SYM, NSYM, AUTO (program cleed), COMPARE (programs), PHASE (directory)
+cmake_minimum_required(VERSION 3.16)
+
+set(dir "${CMAKE_CURRENT_BINARY_DIR}/symmetry")
+file(REMOVE_RECURSE "${dir}")
+file(MAKE_DIRECTORY "${dir}")
+set(ENV{CLEED_PHASE} "${PHASE}")
+
+# write(name cell super symmetry overlayer bulk): input files; bulk with a3 and atoms
+function(write name cell super symmetry overlayer bulk)
+    file(WRITE "${dir}/${name}.inp" "${cell}${super}${overlayer}")
+    file(WRITE "${dir}/${name}.bul" "${cell}${bulk}${super}${symmetry}"
+        "vr: -10.\nvi: 4.\nei: 60.\nef: 140.\nes: 40.\nit: 0.\nip: 0.\nep: 1.e-3\nlm: 6\n")
+endfunction()
+
+function(run program name)
+    execute_process(COMMAND "${${program}}" -i ${name}.inp -b ${name}.bul -o ${name}.${program}
+        WORKING_DIRECTORY "${dir}" RESULT_VARIABLE code OUTPUT_QUIET ERROR_VARIABLE err)
+    set(code "${code}" PARENT_SCOPE)
+    set(err "${err}" PARENT_SCOPE)
+endfunction()
+
+# check(name [cell super symmetry overlayer bulk [tolerance]])
+function(check name)
+    set(tolerance 1e-4)
+    if(ARGC GREATER 6)
+        set(tolerance ${ARGV6})
+    endif()
+    if(ARGC GREATER 1)
+        write(${name} ${ARGN})
+    endif()
+    if(NOT compare_with)
+        set(compare_with ${name})
+    endif()
+    foreach(program SYM NSYM)
+        run(${program} ${name})
+        if(NOT code EQUAL 0)
+            message(FATAL_ERROR "${program} ${name} failed (${code}): ${err}")
+        endif()
+    endforeach()
+    execute_process(COMMAND "${COMPARE}" ${name}.SYM ${name}.NSYM ${compare_with}.bul ${tolerance}
+        WORKING_DIRECTORY "${dir}" RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
+    message(STATUS "${name}: ${out}")
+    if(NOT code EQUAL 0)
+        message(SEND_ERROR "${name}: ${err}")
+    endif()
+endfunction()
+
+function(expect_error name message)
+    run(SYM ${name})
+    if(NOT code EQUAL 1 OR NOT err MATCHES "${message}")
+        message(SEND_ERROR "${name}: '${code}' ${err} instead of '${message}'")
+    endif()
+endfunction()
+
+set(square "a1: 3. 0. 0.\na2: 0. 3. 0.\n")
+set(square_bulk "a3: 1.5 1.5 -2.\npb: Ni 0. 0. 0. dr1 0.05\n")
+# the same crystal with a3 perpendicular to the surface, as needed for the superstructures
+set(tall_bulk "a3: 0. 0. -4.\npb: Ni 0. 0. 0. dr1 0.05\npb: Ni 1.5 1.5 -2. dr1 0.05\n")
+set(1x1 "m1: 1. 0.\nm2: 0. 1.\n")
+set(2x1 "m1: 2. 0.\nm2: 0. 1.\n")
+set(one "po: Ni 0. 0. 2. dr1 0.05\n")
+set(two "po: Ni 0. 0. 2. dr1 0.05\npo: Cu 1.5 1.5 2.3 dr1 0.05\n")
+set(row "po: Ni 0. 0.4 2. dr1 0.05\npo: Cu 0. 1.8 2.3 dr1 0.05\n")
+set(pair "po: Ni 0.7 0. 2. dr1 0.05\npo: Ni -0.7 0. 2. dr1 0.05\n")
+set(axis "sr: 1 0. 0.\n")
+
+# mirror planes along x, along y and along the diagonal
+foreach(plane "x;1. 0." "y;0. 1." "xy;1. 1.")
+    list(GET plane 0 label)
+    list(GET plane 1 direction)
+    foreach(layer one two)
+        check(mirror_${label}_${layer} "${square}" "${1x1}" "${axis}sm: ${direction}\n" "${${layer}}" "${square_bulk}")
+    endforeach()
+endforeach()
+check(mirror_row "${square}" "${1x1}" "${axis}sm: 0. 1.\n" "${row}" "${square_bulk}")
+# composite layers with a mirror plane which also reflect from below
+check(mirror_two_rows "${square}" "${1x1}" "${axis}sm: 0. 1.\n"
+    "${row}po: Ni 0. 1. 4.3 dr1 0.05\npo: Cu 0. 2.4 4.6 dr1 0.05\n" "${square_bulk}")
+check(mirror_bulk_row "${square}" "${1x1}" "${axis}sm: 0. 1.\n" "${row}"
+    "a3: 0. 0. -2.5\npb: Ni 0. 0. 0. dr1 0.05\npb: Cu 0. 1.5 -0.4 dr1 0.05\n")
+check(two_mirrors "${square}" "${1x1}" "${axis}sm: 1. 0.\nsm: 0. 1.\n" "${two}" "${square_bulk}")
+check(two_mirrors_2x1 "${square}" "${2x1}" "${axis}sm: 1. 0.\nsm: 0. 1.\n" "${pair}" "${tall_bulk}")
+foreach(n 2 4)
+    check(rotation_${n} "${square}" "${1x1}" "sr: ${n} 0. 0.\n" "${two}" "${square_bulk}")
+endforeach()
+
+# the same superstructure with other vectors, some of them much longer
+foreach(super "a;1. 0.;0. 2." "b;1. 6.;0. 2." "c;1. 0.;60000. 2." "d;1. 6.;0. 10." "e;6. 1.;10. 0.")
+    list(GET super 0 label)
+    list(GET super 1 m1)
+    list(GET super 2 m2)
+    check(vectors_${label} "${square}" "m1: ${m1}\nm2: ${m2}\n" "sr: 2 0. 0.\n" "${one}" "${tall_bulk}")
+endforeach()
+
+# lattice vectors of the superstructure with three or four digits instead of m1, m2
+set(hexagonal "a1: 1.3875 -2.4032 0.\na2: 1.3875 2.4032 0.\n")
+set(hexagonal_bulk "a3: 0. 1.6 -2.1\npb: Ni 0. 0. 0. dr1 0.05\n")
+check(digits_exact "${hexagonal}" "m1: 2. 0.\nm2: 0. 1.\n" "${axis}" "${one}" "${hexagonal_bulk}")
+check(digits_three "${hexagonal}" "b1: 2.775 -4.806\nb2: 1.388 2.403\n" "${axis}" "${one}" "${hexagonal_bulk}")
+foreach(program SYM NSYM)
+    foreach(name digits_exact digits_three)
+        file(STRINGS "${dir}/${name}.${program}" ${name} REGEX "^(#bi| *[0-9])")
+    endforeach()
+    if(NOT digits_exact STREQUAL digits_three)
+        message(SEND_ERROR "${program}: ${digits_exact}\nand with b1 and b2\n${digits_three}")
+    endif()
+endforeach()
+
+# The last energy can be a little above ef: 66.86 instead of 66.84. With this ep, the
+# beam (3,0) is used from 66.85 eV on.
+foreach(name last alone)
+    write(${name}_energy "${square}" "${1x1}" "sr: 4 0. 0.\n" "${one}" "${square_bulk}")
+endforeach()
+file(APPEND "${dir}/last_energy.bul" "ei: 46.86\nef: 66.84\nes: 20.\nep: 1.5254e-4\n")
+file(APPEND "${dir}/alone_energy.bul" "ei: 66.86\nef: 66.86\nes: 20.\nep: 1.5254e-4\n")
+check(last_energy)
+check(alone_energy)
+foreach(name last alone)
+    file(STRINGS "${dir}/${name}_energy.SYM" ${name} REGEX "^ *66[.]86 ")
+endforeach()
+if(last STREQUAL "" OR NOT last STREQUAL alone)
+    message(SEND_ERROR "66.86 eV: ${last}\nalone: ${alone}")
+endif()
+
+# Inclined mirror planes of a hexagonal crystal. The beams on the plane must not get lost
+# when the direction or the lattice vectors have few digits.
+#
+# hexagonal(name y t planes [super]): (111) surface with a1 = (1.245, -y), atoms at +-t
+function(hexagonal name y t planes)
+    set(super "${1x1}")
+    if(ARGC GREATER 4)
+        set(super "${ARGV4}")
+    endif()
+    set(over "po: Cu 0. 0. 6.09 dr1 0.05\n")
+    set(bulk "a3: 0. 0. -6.099\npb: Ni 0. 0. 0. dr1 0.05\n")
+    string(APPEND bulk "pb: Ni 1.245 -${t} -2.033 dr1 0.05\npb: Ni 1.245 ${t} -4.066 dr1 0.05\n")
+    string(REGEX REPLACE "([^;]+)" "sm: \\1\n" planes "${planes}")
+    string(REPLACE ";" "" planes "${planes}")
+    write(${name} "a1: 1.245 -${y} 0.\na2: 1.245 ${y} 0.\n" "${super}" "sr: 1 0. 0.\n${planes}" "${over}" "${bulk}")
+    if(name MATCHES "few_digits")
+        # leed_compare needs the direction with more digits
+        string(REPLACE "0.87 -0.5" "1.7320508 -1." planes "${planes}")
+        write(exact "a1: 1.245 -${y} 0.\na2: 1.245 ${y} 0.\n" "${super}" "sr: 1 0. 0.\n${planes}" "${over}" "${bulk}")
+        set(compare_with exact)
+    endif()
+    if(name MATCHES "^wrong")
+        expect_error(${name} "does not have mirror plane")
+    else()
+        check(${name})
+    endif()
+endfunction()
+set(2x2 "m1: 2. 0.\nm2: 0. 2.\n")
+set(exact 2.15640326 0.71880109)
+hexagonal(plane_90 ${exact} "0. 1.")
+hexagonal(plane_30 ${exact} "1.7320508 1.")
+hexagonal(plane_30_digits ${exact} "1.732 1.")
+hexagonal(plane_330 ${exact} "1.7320508 -1.")
+hexagonal(plane_330_digits ${exact} "1.245 -0.7188")
+hexagonal(plane_330_few_digits ${exact} "0.87 -0.5")
+hexagonal(plane_150 ${exact} "-1.245 0.7188")
+hexagonal(plane_330_2x2 ${exact} "1.245 -0.7188" "${2x2}")
+hexagonal(planes_2x2 ${exact} "0. 1.;1.245 -0.7188;1.245 0.7188" "${2x2}")
+hexagonal(lattice_digits 2.1564 0.7188 "1.245 -0.7188")
+hexagonal(lattice_digits_2x2 2.1564 0.7188 "0. 1.;1.245 -0.7188;1.245 0.7188" "${2x2}")
+hexagonal(wrong_angle ${exact} "1.245 -0.75")
+hexagonal(wrong_lattice 2.2 0.7333 "1.732 1.")
+
+# four mirror planes of a square crystal with different superstructures
+set(four "sm: 1. 0.\nsm: 1. 1.\nsm: 0. 1.\nsm: -1. 1.\n")
+check(four_1x1 "${square}" "${1x1}" "${axis}${four}" "${two}" "${square_bulk}")
+check(four_c2x2 "${square}" "m1: 1. 1.\nm2: -1. 1.\n" "${axis}${four}" "${one}" "${tall_bulk}")
+check(four_2x2 "${square}" "${2x2}" "${axis}${four}" "${one}" "${tall_bulk}")
+check(four_3x3 "${square}" "m1: 3. 0.\nm2: 0. 3.\n" "${axis}${four}" "${one}" "${tall_bulk}")
+check(diagonal_2x2 "${square}" "${2x2}" "${axis}sm: 1. 1.\nsm: 1. -1.\n" "${one}" "${tall_bulk}")
+check(diagonal_1_2x2 "${square}" "${2x2}" "${axis}sm: 1. 1.\n" "${one}" "${tall_bulk}")
+check(rotation_4_2x2 "${square}" "${2x2}" "sr: 4 0. 0.\n" "${one}" "${tall_bulk}")
+# the same planes in another order and with opposite directions
+check(four_order "${square}" "${2x2}" "${axis}sm: 0. -1.\nsm: -1. -1.\nsm: 1. 0.\nsm: -1. 1.\n" "${one}" "${tall_bulk}")
+# centred superstructures given by the vectors of the primitive cell, two mirror planes
+set(axes "sm: 1. 0.\nsm: 0. 1.\n")
+check(centred_c2x2 "${square}" "m1: 1. 1.\nm2: -1. 1.\n" "${axis}${axes}" "${one}" "${tall_bulk}")
+check(centred_c4x2 "${square}" "m1: 2. 1.\nm2: -2. 1.\n" "${axis}${axes}" "${one}" "${tall_bulk}")
+check(centred_c4x2_1 "${square}" "m1: 2. 1.\nm2: -2. 1.\n" "${axis}sm: 0. 1.\n" "${row}" "${tall_bulk}")
+set(flat_hexagonal "a1: 1.25 -2.16506351 0.\na2: 1.25 2.16506351 0.\n")
+set(flat_bulk "a3: 0. 0. -2.1\npb: Ni 0. 0. 0. dr1 0.05\n")
+check(hexagonal_2 "${flat_hexagonal}" "${1x1}" "${axis}${axes}" "${one}" "${flat_bulk}")
+check(hexagonal_2_c4x2 "${flat_hexagonal}" "m1: 2. 0.\nm2: 1. 2.\n" "${axis}sm: 1.7320508 1.\n" "${one}" "${flat_bulk}")
+# the same lattice, but the vectors are not the shortest ones
+check(centred_c2x2_long "${square}" "m1: 1. 1.\nm2: 2. 0.\n" "${axis}${four}" "${one}" "${tall_bulk}")
+# every type of lattice can have an axis with n = 2, some also with n = 4 or 6
+check(rotation_2_hexagonal "${flat_hexagonal}" "${1x1}" "sr: 2 0. 0.\n" "${one}" "${flat_bulk}")
+check(rotation_6 "${flat_hexagonal}" "${1x1}" "sr: 6 0. 0.\n" "${one}" "${flat_bulk}")
+check(rotation_6_2x2 "${flat_hexagonal}" "${2x2}" "sr: 6 0. 0.\n" "${one}" "${flat_bulk}")
+check(rotation_6_r3 "${flat_hexagonal}" "m1: 2. 1.\nm2: -1. 1.\n" "sr: 6 0. 0.\n" "${one}" "${flat_bulk}")
+check(rotation_6_r7 "${flat_hexagonal}" "m1: 3. 1.\nm2: -1. 2.\n" "sr: 6 0. 0.\n" "${one}" "${flat_bulk}")
+check(rotation_3_2x2 "${flat_hexagonal}" "${2x2}" "sr: 3 0. 0.\n" "${one}" "${flat_bulk}")
+check(rotation_4_3x3 "${square}" "m1: 3. 0.\nm2: 0. 3.\n" "sr: 4 0. 0.\n" "${one}" "${tall_bulk}")
+check(rotation_4_r5 "${square}" "m1: 2. 1.\nm2: -1. 2.\n" "sr: 4 0. 0.\n" "${one}" "${tall_bulk}")
+check(rotation_4_c2x2_long "${square}" "m1: 1. 1.\nm2: 2. 0.\n" "sr: 4 0. 0.\n" "${one}" "${tall_bulk}")
+set(six "sm: 1. 0.\nsm: 1.7320508 1.\nsm: 1. 1.7320508\nsm: 0. 1.\nsm: -1. 1.7320508\nsm: -1.7320508 1.\n")
+check(six_1x1 "${flat_hexagonal}" "${1x1}" "${axis}${six}" "${one}" "${flat_bulk}")
+check(six_2x2 "${flat_hexagonal}" "${2x2}" "${axis}${six}" "${one}" "${flat_bulk}")
+check(six_r3 "${flat_hexagonal}" "m1: 2. 1.\nm2: -1. 1.\n" "${axis}${six}" "${one}" "${flat_bulk}")
+check(six_3x3 "${flat_hexagonal}" "m1: 3. 0.\nm2: 0. 3.\n" "${axis}${six}"
+    "po: Ni 0. 0. 2. dr1 0.05\npo: Cu 0. 4.33012702 2.2 dr1 0.05\npo: Cu 0. -4.33012702 2.2 dr1 0.05\n" "${flat_bulk}")
+# Au(111) with a1 along -x: a small y component must not change the result
+set(gold "a1: -2.884 0. 0.\na2: 1.4420 2.4976 0.\n")
+set(gold_bulk "a3: 0. 0. -7.065\npb: Ni 0. 0. 0. dr1 0.05\n")
+string(APPEND gold_bulk "pb: Ni 0. 1.6651 -2.355 dr1 0.05\npb: Ni 0. -1.6651 -4.71 dr1 0.05\n")
+check(hexagonal_minus_x "${gold}" "${1x1}" "${axis}sm: 0. 1.\nsm: 2.4976 1.4420\nsm: 2.4976 -1.4420\n"
+    "po: Cu 0. 0. 2.2 dr1 0.05\n" "${gold_bulk}")
+# below 15 eV, some sets of beams have only one beam
+write(one_beam "a1: 2.49 0. 0.\na2: 0. 2.49 0.\n" "m1: 1. 1.\nm2: -1. 1.\n" "${axis}${four}"
+    "po: Ni 0. 0. 2.2 dr1 0.05\n"
+    "a3: 0. 0. -3.52\npb: Ni 1.245 1.245 0. dr1 0.05\npb: Ni 0. 0. -1.76 dr1 0.05\n")
+file(APPEND "${dir}/one_beam.bul" "ei: 15.\nef: 24.\nes: 3.\nep: 1.e-2\n")
+check(one_beam)
+
+# Lattice vectors which are not exactly perpendicular. The mirror plane fits to the
+# lattice only if its direction is between that of a1 and the perpendicular of a2. The
+# intensities differ by up to 1 % because only cleed_sym calculates a rectangular lattice.
+set(tilted "a1: 2.4 -0.001 0.\na2: 0. 3.6 0.\n")
+check(tilted "${tilted}" "${1x1}" "${axis}sm: 1. 0.\n" "${one}" "a3: 0. 0. -3.2\npb: Ni 0. 0. 0. dr1 0.05\n" 1e-2)
+# b1 and b2 are exact multiples of a1 and a2
+set(tilted "a1: 3. 0. 0.\na2: -0.0012 3. 0.\n")
+check(tilted_m "${tilted}" "m1: 4. 0.\nm2: 0. 4.\n" "${axis}sm: 1. 0.\n" "${one}" "${tall_bulk}" 1e-2)
+check(tilted_b "${tilted}" "b1: 12. 0.\nb2: -0.0048 12.\n" "${axis}sm: 1. 0.\n" "${one}" "${tall_bulk}" 1e-2)
+
+write(half_group "${square}" "${2x2}" "${axis}sm: 1. 0.\nsm: 1. 1.\n" "${one}" "${tall_bulk}")
+expect_error(half_group "2 mirror planes must be 90 degrees apart")
+write(same_plane "${square}" "${2x2}" "${axis}sm: 1. 0.\nsm: -1. 0.\n" "${one}" "${tall_bulk}")
+expect_error(same_plane "2 mirror planes must be 90 degrees apart")
+write(three_of_four "${square}" "${2x2}" "${axis}sm: 1. 0.\nsm: 0. 1.\nsm: 1. 1.\n" "${one}" "${tall_bulk}")
+expect_error(three_of_four "3 mirror planes must be 60 degrees apart")
+
+write(both "${square}" "${1x1}" "sr: 2 0. 0.\n${axes}" "${one}" "${square_bulk}")
+expect_error(both "either mirror planes .sm:. or a rotational axis")
+
+write(no_direction "${square}" "${1x1}" "${axis}sm: 0. 0.\n" "${one}" "${square_bulk}")
+expect_error(no_direction "direction of the mirror plane")
+write(oblique "${square}" "${1x1}" "${axis}" "${one}" "${square_bulk}")
+file(APPEND "${dir}/oblique.bul" "it: 5.\n")
+expect_error(oblique "only for normal incidence")
+string(REPLACE "dr1 0.05" "nd3 0.05 0.05 0.05" directions "${one}")
+write(directions_overlayer "${square}" "${1x1}" "${axis}" "${directions}" "${square_bulk}")
+expect_error(directions_overlayer "overlayer.: nd3 is only possible with cleed_nsym")
+string(REPLACE "dr1 0.05" "nd3 0.05 0.05 0.05" directions "${square_bulk}")
+write(directions_bulk "${square}" "${1x1}" "${axis}" "${one}" "${directions}")
+expect_error(directions_bulk "bul.: nd3 is only possible with cleed_nsym")
+
+# cleed selects the program itself. "Symmetry" in the first lines of the results differs.
+function(check_selection name expected)
+    run(AUTO ${name})
+    if(NOT code EQUAL 0)
+        message(SEND_ERROR "cleed ${name}: ${code} ${err}")
+    endif()
+    run(${expected} ${name})
+    foreach(program AUTO ${expected})
+        file(STRINGS "${dir}/${name}.${program}" ${program} REGEX "^(#b| *[0-9])")
+    endforeach()
+    if(AUTO STREQUAL "" OR NOT AUTO STREQUAL ${expected})
+        message(SEND_ERROR "cleed ${name}: ${AUTO}\ninstead of the result of ${expected}: ${${expected}}")
+    endif()
+endfunction()
+check_selection(rotation_4 SYM)
+check_selection(plane_330 SYM)
+write(oblique_rotation "${square}" "${1x1}" "sr: 4 0. 0.\n" "${one}" "${square_bulk}")
+file(APPEND "${dir}/oblique_rotation.bul" "it: 5.\n")
+check_selection(oblique_rotation NSYM)
+check_selection(directions_overlayer NSYM)
+check_selection(directions_bulk NSYM)

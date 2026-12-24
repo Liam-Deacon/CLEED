@@ -47,6 +47,7 @@ SET (rfaclib_SRCS
     crfrmin.c
     crfrb.c
     crfrp.c
+    crfrs.c
     crfr1.c
     crfr2.c
     crfsort.c
@@ -83,8 +84,7 @@ ELSE (WIN32)
     
         IF(APPLE)
         
-            ADD_EXECUTABLE(crfac MACOSX_BUNDLE ${crfac_SRCS})
-            INSTALL(TARGETS crfac BUNDLE DESTINATION ../Applications)
+            ADD_EXECUTABLE(crfac ${crfac_SRCS})
             
         ELSE(APPLE)
         
@@ -106,14 +106,12 @@ ENDIF()
 
 IF (WIN32)
     INSTALL (TARGETS crfac rfac
-        BUNDLE DESTINATION ../Applications
         RUNTIME DESTINATION bin
         LIBRARY DESTINATION bin
         COMPONENT runtime
     )
 ELSE (WIN32)
     INSTALL (TARGETS crfac rfac
-        BUNDLE DESTINATION ../Applications
         RUNTIME DESTINATION bin
         LIBRARY DESTINATION lib
         COMPONENT runtime

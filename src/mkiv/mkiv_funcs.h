@@ -78,6 +78,7 @@ int readvar(int verb, char *var_path, char *param_path,
             float *ref_dev, float *bas_rat, float *range, struct vector *scale, 
             float *angle, float *ratio);
 
+#define REF_MAX 100    /* max. number of reference spots */
 int ref_inp(int *naux, struct spot *aux, int verb);
 
 char *reverse(char *s);

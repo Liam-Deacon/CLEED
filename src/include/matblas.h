@@ -1,0 +1,27 @@
+/*********************************************************************
+  matblas.h
+
+  Product of complex matrices with a BLAS library (matblas.c, only with the
+  CMake option WITH_BLAS)
+*********************************************************************/
+#ifndef MATBLAS_H
+#define MATBLAS_H
+
+#include "real.h"
+
+/* The library is faster if each dimension has at least this size. */
+#define MAT_BLAS_MIN 32
+
+/* Use one thread within the library: the threads of the energy loop are
+   enough, and the last digits do not depend on the number of threads. To be
+   called at first by the main thread, then by each other thread (Accelerate has
+   a separate setting for each of them).
+   Return value: 1 if o.k., 0 if this is not possible for this library. */
+int mat_blas_one_thread(void);
+
+/* C = A * B for C(rows,cols), A(rows,len), B(len,cols), which are stored by rows.
+   The first index is 0; C must be another matrix than A and B. */
+void mat_blas_product(real *c_r, real *c_i, const real *a_r, const real *a_i,
+                      const real *b_r, const real *b_i, int rows, int len, int cols);
+
+#endif /* MATBLAS_H */

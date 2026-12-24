@@ -37,7 +37,10 @@ SET (searchlib_SRCS
 	    sr_alloc.c
 	    sr_rng.c
 	    sr_parse.c
+	    sr_optimizers.c
 	    sr_simplex.c
+	    srpso.c
+	    srde.c
 	    sr_vertex_stats.c
 	    sr_amoeba.c
 	    sr_amebsa.c
@@ -88,8 +91,7 @@ ELSE (WIN32)
     
         IF(APPLE)
         
-            ADD_EXECUTABLE(csearch MACOSX_BUNDLE ${csearch_SRCS})
-            INSTALL(TARGETS csearch BUNDLE DESTINATION ../Applications)
+            ADD_EXECUTABLE(csearch ${csearch_SRCS})
             
         ELSE(APPLE)
         
@@ -132,14 +134,12 @@ ENDIF()
 IF (WIN32)
     INSTALL (TARGETS csearch search
         COMPONENT runtime
-        BUNDLE DESTINATION ../Applications
         RUNTIME DESTINATION bin
         LIBRARY DESTINATION bin
     )
 ELSE (WIN32)
     INSTALL (TARGETS csearch search
         COMPONENT runtime
-        BUNDLE DESTINATION ../Applications
         RUNTIME DESTINATION bin
         LIBRARY DESTINATION lib
     )
