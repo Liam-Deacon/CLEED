@@ -1,7 +1,8 @@
 /*
  * mkiv_exact CASE            write an image with known spots, a mask and the input files for mkiv
  * mkiv_exact CASE OUT LOG    compare the intensities (OUT) and the signal to noise ratios (LOG) of
- *                            mkiv with the exact ones
+ *                            mkiv with the exact ones, and the marked pixels in ima.byte with
+ *                            the two ellipses
  *
  * The exact values are sums over the pixels of the image, which is calculated again. A pixel belongs
  * to the integration area if its distance from the true centre of the spot, along the two axes of
@@ -195,6 +196,51 @@ static int exact(const test_case *t, int i, double *intensity, double *sn, doubl
     return 0;
 }
 
+/* the two ellipses around each spot have the largest value of the image, also at their ends */
+static int check_marks(const test_case *t, const char *name)
+{
+    static unsigned char marked[SIZE][SIZE];
+    int i, x, y, largest = 0, count, errors = 0;
+    double cx, cy, value;
+    FILE *f = fopen(name, "rb");
+
+    /* 8 bits, not compressed, directly behind the header */
+    if (f == NULL || fseek(f, 8, SEEK_SET) || fread(marked, 1, sizeof marked, f) != sizeof marked) return 1;
+    fclose(f);
+    for (y = 0; y < SIZE; y++)
+        for (x = 0; x < SIZE; x++)
+            if (marked[y][x] > largest) largest = marked[y][x];
+    for (i = 0; i < N_SPOTS; i++) {
+        centre(t, i, &cx, &cy);
+        cx = floor(cx + 0.5);
+        cy = floor(cy + 0.5);
+        count = 0;
+        for (y = (int)cy - 20; y <= cy + 20; y++)
+            for (x = (int)cx - 20; x <= cx + 20; x++) {
+                /* a circle around the point of the lattice is drawn over the ellipses */
+                if (hypot(x - ORIGIN - LENGTH * h[i], y - ORIGIN - LENGTH * k[i]) <= t->range + 1.) continue;
+                value = ellipse(x - cx, y - cy, t->a, t->b, t->angle);
+                if (fabs(value - 1.) < 0.06 || fabs(value - t->verh * t->verh) < 0.12) {
+                    count++;
+                    if (marked[y][x] == largest) continue;
+                }
+                /* nothing is marked between them, except for the two lines through the centre of the screen */
+                else if (value < 1.08 || value > t->verh * t->verh - 0.14 || x == ORIGIN || y == ORIGIN ||
+                         marked[y][x] < largest)
+                    continue;
+                fprintf(stderr, "%s (%d,%d): pixel %d %d has the value %d in %s\n", t->name, h[i], k[i], x, y,
+                        marked[y][x], name);
+                errors++;
+            }
+        printf("%s (%2d,%2d): %d marked pixels\n", t->name, h[i], k[i], count);
+        if (count < 8 && t->a > t->range) {
+            fprintf(stderr, "%s (%d,%d): only %d pixels of the ellipses\n", t->name, h[i], k[i], count);
+            errors++;
+        }
+    }
+    return errors > 0;
+}
+
 static int check_case(const test_case *t, const char *out, const char *log)
 {
     char row[2000], line[2000], *p, *end;
@@ -241,7 +287,7 @@ static int check_case(const test_case *t, const char *out, const char *log)
             errors++;
         }
     }
-    return errors > 0;
+    return errors > 0 || check_marks(t, "ima.byte");
 }
 
 int main(int argc, char *argv[])
