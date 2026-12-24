@@ -74,7 +74,7 @@ size_t n_elts;              /* number of elements which are stored */
 */
    case (NUM_REAL):
    { 
-    if( IS_EQUAL_REAL(num_i, 0.))         /* num is real */
+    if( num_i == 0. )                     /* num is real */
     {
       register real *ptr_end;
       register real *ptrr;
