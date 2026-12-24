@@ -279,8 +279,15 @@ shown in Table 8.4.
 
 Table 8.4: Sample phase shifts input file for Ru.
 
-The first line contains the number of energies and the largest angular momentum. Then follow two
-lines for each energy: the energy, and the phase shifts (in radians) for :math:`l = 0` to the largest
-angular momentum. The energies are measured from the inner potential. In this file they are given in
-Hartree (27.2 eV). If the third word in the first line is ``eV`` or ``Ry``, they are read as eV or
-Rydberg, see :ref:`phase_shift_file`.
+The first line specifies the number of energy values and the maximum angular momentum
+quantum number :math:`l_{\max}` for which phase shifts are stored in the file. The third word can be the unit of the
+energies, ``eV`` or ``Ry``. The rest of the first line is treated as comment and ignored by the program. The rest of the
+file consists of pairs of lines containing the energy value (in Hartree, 27.2 eV, if there is no unit) in the first and
+the phase shifts :math:`\delta_l` in radians (in the order :math:`l = 0, 1, 2, \ldots, l_{\max}`) for this energy in the
+second line. The energies are measured from the inner potential. The phase shifts are either separated by
+blanks or by ``-`` which is interpreted as sign of the following number.
+
+Inside the program the phase shifts are interpolated for each energy of the I-V curve or
+extrapolated, respectively, when the I-V curve surpasses the energy range of the input
+file. It is, however, not extrapolated to energies below the lowest energy value in the input
+list: the program stops with an error. See :ref:`phase_shift_file`.
