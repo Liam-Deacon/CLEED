@@ -36,8 +36,8 @@ Options
    * - ``-t``, ``--theory``
      - file
      - mandatory
-     - Result file of :ref:`caoi_leed`, for example :file:`p.res`. The files
-       :file:`pia_N.res` of the single angles are read.
+     - Result file of :ref:`caoi_leed`, for example :file:`p.res`, or the file
+       :file:`p.rmin` with the best structure of a search. It has one part for each angle.
    * - ``-r``, ``--rfactor``
      - ``r1``, ``r2``, ``rb``, ``rp``, ``rs``
      - ``rp``
@@ -69,11 +69,12 @@ Input
   ``sa:`` with the number of angles is read.
 - :file:`<control>.ctr`: a line of the :ref:`control file <control_file>` with the
   beginning ``ia: N`` belongs to the angle *N*. Lines without ``ia:`` are used for all
-  angles. Each angle needs at least one curve.
-- :file:`<theory>ia_N.res`: written by :ref:`caoi_leed`.
+  angles. Each angle needs at least one curve. Lines of angles above ``sa`` are not used,
+  with a warning.
 
-The program writes :file:`<control>ia_N.ctr` and :file:`<control>ia_N.dum` (output of
-``crfac``) for each angle.
+For each angle the program writes the files :file:`<control>ia_N.ctr`,
+:file:`<control>ia_N.the` (its part of the theory) and :file:`<control>ia_N.dum` (output of
+``crfac``).
 
 Output
 ------
@@ -86,7 +87,8 @@ Output
 
 First the output of ``crfac`` for each angle, then the result. Its numbers are
 
-- the average of the R factors, with the lengths of the energy ranges as weights,
+- the average of the R factors, with the lengths of the energy ranges as weights. The
+  weights ``wt`` in the control file only count between the curves of one angle.
 - the relative error :math:`RR = (\sum_N 1 / RR_N^2)^{-1/2}`,
 - the mean value of the energy shifts in eV. Each angle has its own best shift.
 - the sum of the energy ranges in eV.
