@@ -480,33 +480,49 @@ add_test(
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_bulk_cells.cmake
 )
 
+string(TOUPPER "${CMAKE_BUILD_TYPE}" build_type)
+string(FIND "${CMAKE_C_FLAGS} ${CMAKE_C_FLAGS_${build_type}}" "fast" fast_math) # -ffast-math, -Ofast
+if(fast_math EQUAL -1)
+    set(fast_math OFF)
+else()
+    set(fast_math ON)
+endif()
 add_test(
     NAME leed.beam_list
     COMMAND ${CMAKE_COMMAND}
         -DNSYM=$<TARGET_FILE:cleed_nsym>
         -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
-        -DFAST_MATH=$<CONFIG:MinSizeRel>
+        -DFAST_MATH=${fast_math}
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_beam_list.cmake
 )
 
 # Radial displacement of copper at 293 K from the integral of the Debye model; at
 # 1000 K it is nearly 3 * sqrt(T / (m kB)) * hbar / T_D = 0.2417.
-add_test(NAME debye.default COMMAND debye -D 343 -M 63.546)
-set_tests_properties(debye.default PROPERTIES PASS_REGULAR_EXPRESSION "^0[.]1332")
-add_test(NAME debye.temperature COMMAND debye -T 1000 -D 343 -M 63.546)
-set_tests_properties(debye.temperature PROPERTIES PASS_REGULAR_EXPRESSION "^0[.]2420")
-add_test(NAME debye.zero COMMAND debye -T 0 -D 343 -M 63.546)
-set_tests_properties(debye.zero PROPERTIES PASS_REGULAR_EXPRESSION "^0[.]0707")
-if(UNIX)
-    add_test(NAME debye.input COMMAND sh -c "printf '63.546\\n293\\n343 \\n' | \"$<TARGET_FILE:debye>\"")
-    set_tests_properties(debye.input PROPERTIES PASS_REGULAR_EXPRESSION "0[.]1332")
-endif()
-add_test(NAME debye.wrong_mass COMMAND debye -D 343 -M x)
-set_tests_properties(debye.wrong_mass PROPERTIES PASS_REGULAR_EXPRESSION "Wrong mass")
-add_test(NAME debye.kilograms COMMAND debye --kg -T 1000 -D 343 -M 1.055206e-25)
-set_tests_properties(debye.kilograms PROPERTIES PASS_REGULAR_EXPRESSION "^0[.]2420")
-add_test(NAME debye.kilograms_last COMMAND debye -T 1000 -D 343 -M 1.055206e-25 --kg)
-set_tests_properties(debye.kilograms_last PROPERTIES PASS_REGULAR_EXPRESSION "^0[.]2420")
+# The arguments are separated by "|"; a unit can follow the number.
+function(add_debye_test name expected arguments)
+    add_test(NAME debye.${name}
+        COMMAND ${CMAKE_COMMAND}
+            -DPROGRAM=$<TARGET_FILE:debye>
+            "-DARGUMENTS=${arguments}"
+            "-DINPUT=${ARGN}"
+            "-DEXPECTED=${expected}"
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_debye.cmake
+    )
+endfunction()
+add_debye_test(default "0.1332" "-D|343|-M|63.546")
+add_debye_test(units "0.1332" "-D|343 K|-M|63.546 Da|-T|293K")
+add_debye_test(temperature "0.2420" "-T|1000|-D|343|-M|63.546")
+add_debye_test(zero "0.0707" "-T|0|-D|343|-M|63.546")
+add_debye_test(nearly_zero "0.0707" "-T|1e-200|-D|343|-M|63.546")
+add_debye_test(last_value "0.1332" "-M|x|-D|343|-M|63.546")
+add_debye_test(kilograms "0.2420" "--kg|-T|1000|-D|343|-M|1.055206e-25")
+add_debye_test(kilograms_last "0.2420" "-T|1000|-D|343|-M|1.055206e-25|--kg")
+add_debye_test(input "0.1332" "" "63.546 Da|x|293|343 K")
+add_debye_test(input_mass "0.1332" "-D|343" "63.546|293")
+add_debye_test(wrong_mass "error" "-D|343|-M|x")
+add_debye_test(wrong_number "error" "-D|343|-M|63,546")
+add_debye_test(wrong_debye_temperature "error" "-D|0|-M|63.546")
+add_debye_test(wrong_temperature "error" "-T|-5|-D|343|-M|63.546")
 
 # An option without its value must give an error message, not a crash.
 # (PASS_REGULAR_EXPRESSION alone would ignore the exit status.)
@@ -514,7 +530,7 @@ foreach(option
     cleed_sym:-b cleed_sym:-i cleed_sym:-o cleed_sym:-r cleed_sym:-w
     cleed_nsym:-b cleed_nsym:-i cleed_nsym:-o
     latt:-a latt:-b latt:-c latt:-d latt:-k latt:-l latt:-n latt:-o latt:-s latt:-t
-    mkiv:-i mkiv:-o ftsmooth:-c ftsmooth:-i ftsmooth:-o ftsmooth:-r)
+    debye:-D debye:-M debye:-T debye:-o mkiv:-i mkiv:-o ftsmooth:-c ftsmooth:-i ftsmooth:-o ftsmooth:-r)
     string(REPLACE ":" ";" pair "${option}")
     list(GET pair 0 program)
     list(GET pair 1 flag)
