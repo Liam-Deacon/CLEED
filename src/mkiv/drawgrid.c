@@ -65,7 +65,7 @@ int drawgrid(
     
     if (write)      /* write to "ima.byte" if desired */ 
     {
-        if (out_tif(image, fname))
+        if (out_tif(image, fname, MARKED_IMAGE))
             ERR_EXIT_X("(drawgrid): writing image '%s' failed!", fname);
     }
     

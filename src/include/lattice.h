@@ -28,6 +28,7 @@ extern "C" {
 #define  NAMSZ 128
 
 #define TOLERANCE (1E-2)
+#define LATT_ANGLE_TOLERANCE 1.e-3 /* for a right angle (radian), as ANGLE_TOLERANCE in leed_def.h */
 #define IMAGE_LEN 30.
 
 #ifndef MAX_INP_ATOMS
@@ -126,6 +127,26 @@ size_t lattice_get_n_atoms(const lattice_t *lat);
 const atom_t *lattice_get_atom_list(const lattice_t *lat);
 atom_t *lattice_get_atom(const lattice_t *lat, size_t index);
 void lattice_atom_index_swap(const lattice_t *lat, size_t i, size_t j);
+
+/*
+  Reduce the three vectors with the indices n[i] (with respect to a[0], a[1], a[2]) to the shortest
+  vectors of the same lattice. Return value: 0, or 1 if the vectors are in one plane.
+*/
+int lattice_reduce(const coord_t a[3], long long n[3][3]);
+
+/*
+  Unit cell of the surface: b1 = n[0], b2 = n[1] are the shortest vectors parallel to the lattice
+  planes, b3 = n[2] is the shortest vector to the next plane. A vector v (n1, n2, n3) is in the plane
+  number planes[0]*n1 + planes[1]*n2 + planes[2]*n3. The planes must be perpendicular to z, b3 points down.
+  Return value: 0, or 1 if all three numbers planes[] are 0.
+*/
+int lattice_surface_cell(const coord_t a[3], const long long planes[3], long long n[3][3]);
+
+/* the numbers of the planes for the primitive vectors of lattice_setup */
+void lattice_get_planes(const lattice_t *lat, long long planes[3]);
+
+/* true if the letters at the beginning of the name are the symbol of an element */
+int lattice_is_element(const char *name);
 
 coord_t *lattice_get_surface_normal(const lattice_t *lat, const coord_t *a1,
                                     const coord_t *a2, const coord_t *a3);
