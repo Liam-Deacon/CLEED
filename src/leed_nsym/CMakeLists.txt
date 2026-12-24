@@ -234,6 +234,7 @@ SET (cleed_SRCS
 ###############################################################################
 ADD_LIBRARY(leed ${leedlib_SRCS})
 ADD_LIBRARY(leedStatic STATIC ${leedlib_SRCS})
+CLEED_USE_REVISION(leed leedStatic)
 FIND_PACKAGE(Threads REQUIRED)
 TARGET_LINK_LIBRARIES(leed Threads::Threads)
 TARGET_LINK_LIBRARIES(leedStatic Threads::Threads)
