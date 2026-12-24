@@ -482,3 +482,14 @@ add_test(
         -DMESSAGE_ON_STDOUT=1
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_missing_value.cmake
 )
+
+add_test(
+    NAME doc.start_here
+    COMMAND ${CMAKE_COMMAND}
+        -DPAGE=${PROJECT_SOURCE_DIR}/doc/start_here.rst
+        -DEXAMPLE=${PROJECT_SOURCE_DIR}/examples/models/nicu
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -DCLEED_NSYM=$<TARGET_FILE:cleed_nsym>
+        -DCRFAC=$<TARGET_FILE:crfac>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_start_here.cmake
+)
