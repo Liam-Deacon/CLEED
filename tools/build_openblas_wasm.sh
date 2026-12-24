@@ -17,7 +17,7 @@ mkdir -p "$1"
 target=$(cd "$1" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-curl -fsSL -o "$work/source.tar.gz" "https://github.com/OpenMathLib/OpenBLAS/archive/refs/tags/v$VERSION.tar.gz"
+curl -fsSL --proto '=https' -o "$work/source.tar.gz" "https://github.com/OpenMathLib/OpenBLAS/archive/refs/tags/v$VERSION.tar.gz"
 found=$( (sha256sum "$work/source.tar.gz" 2>/dev/null || shasum -a 256 "$work/source.tar.gz") | cut -d ' ' -f 1)
 [ "$found" = "$CHECKSUM" ] || { echo "wrong checksum of the source code: $found" >&2; exit 1; }
 tar -xzf "$work/source.tar.gz" -C "$work"

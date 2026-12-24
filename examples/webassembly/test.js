@@ -3,8 +3,8 @@
      node examples/webassembly/test.js <folder with cleed_nsym.js> <result of cleed_nsym>
 
    The second argument is a result file of another build. All intensities must be the same. */
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 const calculate = require("./calculate.js");
 
 const [folder, expected] = process.argv.slice(2);
