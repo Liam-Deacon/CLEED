@@ -37,8 +37,7 @@ static int sr_run_simplex(int ndim, real dpos, const char *bak_file,
 static int sr_run_powell(int ndim, real dpos, const char *bak_file,
                          const char *log_file)
 {
-  (void)dpos;
-  SR_PO(ndim, bak_file, log_file);
+  SR_PO(ndim, dpos, bak_file, log_file);
   return 0;
 }
 
@@ -97,7 +96,7 @@ static const sr_optimizer_entry sr_optimizers[] = {
             .aliases_help = "powell",
             .type = SR_POWELL,
             .implemented = 1,
-            .uses_delta = 0,
+            .uses_delta = 1,
             .is_default = 0,
         },
         .aliases = {"po", "powell", NULL},
@@ -274,6 +273,7 @@ void sr_optimizer_config_apply(const sr_optimizer_config *cfg)
 {
   if (!cfg) return;
   sr_amoeba_eval_limit = (cfg->max_evals > 0) ? cfg->max_evals : MAX_ITER_AMOEBA;
+  sr_eval_limit = (cfg->max_evals > 0) ? cfg->max_evals : 0;
   if (cfg->max_iters > 0) {
     sr_powell_iter_limit = cfg->max_iters;
     sr_sa_iter_limit = cfg->max_iters;

@@ -129,7 +129,7 @@ this is an error for an option. Text behind a number is not noticed: ``5abc`` is
 .. envvar:: CSEARCH_MAX_EVALS
 
    Same as ``--max-evals``. Integer greater than 0. Default: 2000 for simplex,
-   particle swarm and differential evolution. Not used by the other methods.
+   particle swarm and differential evolution, no limit for Powell and simulated annealing.
 
 .. envvar:: CSEARCH_MAX_ITERS
 

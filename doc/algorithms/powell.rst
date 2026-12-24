@@ -119,38 +119,38 @@ Algorithm Pseudocode
    21. UNTIL ||x - x_start|| < tolerance
    22. RETURN x, f(x)
 
-Parameter Configuration
-=======================
+In CLEED
+========
 
-.. list-table:: Powell's Method Parameters
+``csearch -s powell`` (see :ref:`csearch`) starts with the directions of the single parameters.
+
+.. list-table:: Settings
    :header-rows: 1
-   :widths: 25 15 60
+   :widths: 30 20 50
 
-   * - Parameter
-     - Default
-     - Description
-   * - Tolerance
-     - 1e-6
-     - Convergence tolerance on displacement
-   * - Max iterations
-     - 1000
-     - Maximum number of outer iterations
-   * - Line search tolerance
-     - 1e-4
-     - Precision of 1D line searches
-   * - Reset frequency
-     - n
-     - Reset directions to coordinate axes every n cycles
+   * - Setting
+     - Value
+     - Meaning
+   * - ``-d``
+     - 0.1 Å
+     - First step along each direction. The program first looks one step forward and one step back, and then goes
+       on in larger and larger steps until the R factor rises again.
+   * - Accuracy on a line
+     - 2 % of the step
+     - A line search ends if the position of the minimum is known so accurately (0.002 Å for ``-d 0.1``).
+   * - Tolerance of the R factor
+     - 0.00025
+     - The search ends if one iteration (all directions) improves the R factor by less than this.
+   * - ``--max-iters``
+     - 100
+     - Largest number of iterations. One iteration needs about 10 calculated structures for each parameter.
+   * - ``--max-evals``
+     - no limit
+     - Largest number of calculated structures.
 
-Implementation Notes
-====================
-
-CLEED implementation details:
-
-1. **Brent's line search**: Robust 1D minimization with parabolic interpolation
-2. **Direction reset**: Periodic reset to prevent direction degeneracy
-3. **Bound handling**: Truncated line searches at boundaries
-4. **Scaling**: Automatic parameter scaling for numerical stability
+There are no hard limits for the parameters. The ranges in the input file (``zr:``) and too short distances (``rm:``)
+add a penalty to the R factor, like for the other methods. The directions are never reset, and there is no restart from
+other places: start the program again with another structure to find out whether there are several minima.
 
 References
 ==========

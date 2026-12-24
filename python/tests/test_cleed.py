@@ -321,6 +321,15 @@ def test_search_of_the_angles(bulk, tmp_path):
     np.testing.assert_allclose(curves[1, 0], result.curves[1, 0], rtol=1e-2, atol=1e-6)
 
 
+@pytest.mark.parametrize("method", ["powell", "sa"])
+def test_limit_of_evaluations(method, bulk, tmp_path):
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    result = cleed.search(tmp_path / "Ni111_Cu.inp", method=method, options=["--max-evals", "7"])
+    assert len(result.r_factors) == 7
+
+
 def test_failed_search_keeps_the_earlier_result(bulk, tmp_path):
     for path in NICU.iterdir():
         shutil.copy(path, tmp_path)

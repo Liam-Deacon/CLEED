@@ -228,6 +228,7 @@ static int test_config_apply(void)
     sr_optimizer_config_apply(&cfg);
 
     CLEED_TEST_ASSERT(sr_amoeba_eval_limit == 1234);
+    CLEED_TEST_ASSERT(sr_eval_limit == 1234);
     CLEED_TEST_ASSERT(sr_powell_iter_limit == 456);
     CLEED_TEST_ASSERT(sr_sa_iter_limit == 456);
     CLEED_TEST_ASSERT(sa_idum == 0);
@@ -239,6 +240,7 @@ static int test_config_apply(void)
     sr_optimizer_config_apply(&cfg);
 
     CLEED_TEST_ASSERT(sr_amoeba_eval_limit == default_amoeba);
+    CLEED_TEST_ASSERT(sr_eval_limit == 0);
     CLEED_TEST_ASSERT(sr_powell_iter_limit == 456);
     CLEED_TEST_ASSERT(sr_sa_iter_limit == 456);
     CLEED_TEST_ASSERT(sa_idum == 0);
