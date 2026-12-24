@@ -21,6 +21,18 @@ Changes:
 #include <malloc.h>
 
 
+static void check_name(const char *filename, int size)
+/* the name must fit into the command line for uncompress */
+{
+ if( (int)strlen(filename) + 16 > size )
+ {
+#ifdef ERROR
+  printf(" *** error: file name is too long: \"%s\"\n", filename);
+#endif
+  exit(1);
+ }
+}
+
 char *file2buffer (char *filename)
 
 /********************************************************************
@@ -48,23 +60,22 @@ char *file2buffer (char *filename)
  - open file;
  - try uncompressing, if not successful otherwise
 */
- if( strcmp((filename+len-2),".Z") != 0 )
+ if( len < 2 || strcmp((filename+len-2),".Z") != 0 )
  {
   if ((in_stream = fopen(filename, "r") ) == NULL)
   {
 #ifdef ERROR
    printf(" *** could not open \"%s\"\n", filename);
-   fclose(in_stream);
 /*   exit(1); */
 #endif
 /* try uncompressing */
    printf(" *** trying to uncompress \"%s.Z\"\n", filename);
+   check_name(filename, sizeof(line_buffer));
    sprintf(line_buffer,"uncompress \"%s.Z\"",filename);
    if (system(line_buffer))
    {
 #ifdef ERROR
     printf(" *** error: uncompressing was also unsuccessful!\n");
-    fclose(in_stream);
     exit(1);
 #endif
    } /* if system.. */
@@ -74,7 +85,6 @@ char *file2buffer (char *filename)
     {
 #ifdef ERROR
      printf(" *** error: could not open \"%s\"\n", filename);
-     fclose(in_stream);
      exit(1);
 #endif
     }
@@ -86,6 +96,7 @@ char *file2buffer (char *filename)
  else
  {
 /* uncompressed filename is stored in filename */
+  check_name(filename, sizeof(line_buffer));
   strncpy(line_buffer,filename, len-2);
   line_buffer[len-2] = '\0';
   strcpy(filename,line_buffer);
@@ -106,7 +117,6 @@ char *file2buffer (char *filename)
    {
 #ifdef ERROR
     printf(" *** error: could not open \"%s\"\n",line_buffer);
-    fclose(in_stream);
     exit(1);
 #endif
    }
@@ -145,14 +155,16 @@ char *file2buffer (char *filename)
  Read file to buffer
 ************************************************************/
 
- if ( (signed int)(ntest = fread(buffer, 1, nbytes, in_stream) ) == nbytes) 
+ /* on Windows fewer than nbytes are read if lines end with CR LF */
+ ntest = fread(buffer, 1, nbytes, in_stream);
+ if ( !ferror(in_stream) && ((ntest > 0) || (nbytes == 0)) )
  {
-  buffer[nbytes] = '\0';
-  buffer[nbytes+1] = '\0';
+  buffer[ntest] = '\0';
+  buffer[ntest+1] = '\0';
 
 #ifdef CONTROL  /* control output, if required */
   fprintf(stdout,"(file2buffer): %ld bytes read from \"%s\"\n",
-	 nbytes, filename);
+	 (long)ntest, filename);
   /* fprintf(stdout,"(file2buffer): %s",buffer); */
 #endif
 
@@ -168,8 +180,8 @@ char *file2buffer (char *filename)
  else
  {
 #ifdef ERROR
-  printf(">file2buffer: %d of %ld bytes read from \"%s\"\n",
-	 ntest, nbytes, filename);
+  printf(">file2buffer: %ld of %ld bytes read from \"%s\"\n",
+	 (long)ntest, nbytes, filename);
 #endif
   free(buffer);
   if (uncomp) 

@@ -21,6 +21,18 @@ GH/29.08.95 - adjust to crfac format.
 #include "crfac.h"          /* specific definitions etc. */
 
 
+/* Y = L/(1 + L^2 vi^2) with L = I'/I between two points, multiplied by I^2:
+   the intensity may be 0. Y is 0 where the beam has neither intensity nor
+   slope. */
+static real y_function(real i_1, real i_2, real e_step, real vi)
+{
+ real intens = 0.5 * (i_1 + i_2);
+ real slope  = (i_2 - i_1) / e_step;
+ real norm   = SQUARE(intens) + SQUARE(vi*slope);
+
+ return( (norm > 0.) ? intens*slope / norm : 0. );
+}
+
 real cr_rp( real *eng, real *e_int, real *t_int, real vi)
 
 /********************************************************************
@@ -40,12 +52,13 @@ DESIGN:
 
 RETURN VALUE: 
   Rp, if successful.
+  F_FAIL, if both curves are constant.
 
 ********************************************************************/
 {
 int i_eng;
 real rf_sum, exp_y_sum, the_y_sum;
-real Y_exp, Y_the, L, e_step;
+real Y_exp, Y_the, e_step;
 
 /* 
  compute integrals
@@ -60,17 +73,11 @@ real Y_exp, Y_the, L, e_step;
   e_step = eng[i_eng] - eng[i_eng-1];
 
 /* theoretical Y function */
-  L = ( t_int[i_eng] - t_int[i_eng-1] ) / 
-      ( e_step * 0.5 * (t_int[i_eng] + t_int[i_eng-1]) );
-
-  Y_the = L/ ( 1. + L*L*vi*vi);
+  Y_the = y_function(t_int[i_eng-1], t_int[i_eng], e_step, vi);
   the_y_sum += SQUARE(Y_the)*e_step;
 
 /* experimental Y function */
-  L = (e_int[i_eng] - e_int[i_eng-1]) / 
-      ( e_step * 0.5 * (e_int[i_eng] + e_int[i_eng-1]) );
-
-  Y_exp = L/ ( 1. + L*L*vi*vi);
+  Y_exp = y_function(e_int[i_eng-1], e_int[i_eng], e_step, vi);
   exp_y_sum += SQUARE(Y_exp)*e_step;
 
 /* compute R-factor sum */
@@ -84,8 +91,9 @@ real Y_exp, Y_the, L, e_step;
 
 /* 
    Divide rf_sum by the normalizing factor (exp_y_sum + the_y_sum)
-   and return result
+   and return result. There is no result for two constant curves.
 */
+ if(IS_EQUAL_REAL(exp_y_sum + the_y_sum, 0.)) return (F_FAIL);
  rf_sum /= (exp_y_sum + the_y_sum);
  return (rf_sum);
 }
