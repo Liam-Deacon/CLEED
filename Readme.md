@@ -36,26 +36,31 @@ On Windows, add `-DCMAKE_TOOLCHAIN_FILE=<folder of vcpkg>/scripts/buildsystems/v
 first command. CMake then installs libtiff itself.
 
 The programs are in `~/cleed/bin`, the phase shifts in `~/cleed/phase` and the examples in
-`~/cleed/examples`. The programs need to know where the phase shifts are:
+`~/cleed/examples`. The programs need to know where the phase shifts are, and `csearch` which
+programs it should use:
 
     export PATH="$HOME/cleed/bin:$PATH"
     export CLEED_PHASE="$HOME/cleed/phase"
+    export CSEARCH_LEED="$HOME/cleed/bin/cleed_nsym"
+    export CSEARCH_RFAC="$HOME/cleed/bin/crfac"
 
 In the PowerShell of Windows:
 
     $env:PATH = "$HOME\cleed\bin;$env:PATH"
     $env:CLEED_PHASE = "$HOME\cleed\phase"
+    $env:CSEARCH_LEED = "$HOME\cleed\bin\cleed_nsym.exe"
+    $env:CSEARCH_RFAC = "$HOME\cleed\bin\crfac.exe"
 
 
 Getting Started
 ---------------
 
-On other operating systems check the compatibility of the trigonometric functions
-and data type used for real in "real.h" (in directory INCLUDE)
+New to LEED? The documentation has a [first structure determination, step by
+step](https://liam-deacon.github.io/CLEED/start_here.html) and
+[Jupyter notebooks](https://liam-deacon.github.io/CLEED/notebooks.html).
 
-We have had a few problems on OSs different from DEC alpha with the
-symmetrised version of CLEED (cleed_sym), therefore this is currently not supported
-in this distribution, but the non-symmetrised version should be running okay.
+`cleed_nsym` calculates any surface. `cleed_sym` uses rotation axes and mirror planes and is
+faster for symmetric surfaces at normal incidence. The tests compare both programs.
 
 A set of sample input files for Er/Si(111) (no expt. IV curves), Benzene on Ru(0001) 
 and O and Cu/Ni(111) can be found in under SIER, RUBENZ, NIO and NICU in the 'examples/'
