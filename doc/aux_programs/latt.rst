@@ -36,15 +36,11 @@ Options
    * - ``-t``, ``--lattice``
      - ``fcc``, ``bcc``, ``hcp``, ``dia``
      - ``fcc``
-     - Type of the lattice. Another value gives a message and is ignored.
+     - Type of the lattice. Another value is an error.
    * - ``-a``
      - number in Å
      - 1.0
      - Lattice constant a.
-   * - ``-b``
-     - number in Å
-     - 0
-     - Accepted, but not needed for any of the four types.
    * - ``-c``
      - number in Å
      - 0
@@ -56,12 +52,12 @@ Options
    * - ``-n``, ``--atom``
      - text
      - ``C``
-     - Name of the atoms.
+     - Name of the atoms. It must start with a letter.
    * - ``-i``, ``--input``
      - file
      - none
      - Read the lattice from a file, see :ref:`latt_input`. ``-a``, ``-c`` and ``-n`` are not used then. The Miller
-       indices refer to ``a1``, ``a2`` and ``a3`` of the file. Do not add ``-t``: the file is ignored if it is behind
+       indices refer to ``a1``, ``a2`` and ``a3`` of the file. ``-t`` is ignored with a warning, before and behind
        ``-i``.
    * - ``--max-layers``
      - integer
@@ -85,7 +81,8 @@ Options
    * - ``-s``, ``--script``
      - text
      - none
-     - Additional comment line in the output.
+     - Text for the comment line of the output, for example a script for Jmol: ``-s "jmolscript: spacefill 50%"``.
+       The end of a line is replaced by a blank.
    * - ``-o``, ``--output``
      - file
      - standard output
@@ -100,9 +97,12 @@ Options
      -
      - Print the version and stop.
 
-Without any argument the program reads the lattice from the standard input. Unknown
-options are ignored without a message. The values of ``nl:`` and ``uc:`` in the input
-file have priority over ``--max-layers`` and ``--max-cells``.
+Without any argument the program reads the lattice from the standard input. The values of ``nl:`` and
+``uc:`` in the input file have priority over ``--max-layers`` and ``--max-cells``.
+
+The names of the options must be complete. An unknown option, or a value which is not a valid number, is an
+error with the exit status 1. This includes ``-b``: none of the four types has a second constant b, use an input
+file.
 
 .. _latt_input:
 
@@ -113,6 +113,7 @@ The program can read :file:`*.bul`, :file:`*.inp` and :file:`*.pmin` files of CL
 own files, usually :file:`*.latt`. The file must contain ``a1``, ``a2`` and ``a3``. Most :file:`*.inp` files have no
 ``a3`` and :file:`*.pmin` files have no lattice at all: add the lines. The keys must be at the start of the line, without a
 blank before them, in small letters. All other lines are ignored without a message, except lines which start with ``q``.
+If the values behind a key are missing or not numbers, the program stops with an error.
 
 .. list-table::
    :header-rows: 1
@@ -134,7 +135,7 @@ blank before them, in small letters. All other lines are ignored without a messa
      - name x y z, in Å
      - at least one
      - Position of an atom. Text behind z is ignored. The two keys have the same meaning
-       here. At most 256 atoms.
+       here. More than 256 atoms are an error.
    * - ``nl:``
      - integer
      - 20
@@ -146,7 +147,7 @@ blank before them, in small letters. All other lines are ignored without a messa
    * - ``il:``
      - number in Å
      - 30
-     - Length of the image. Atoms outside are left out, for all values of ``uc``.
+     - Length of the image, greater than 0. Atoms outside are left out, for all values of ``uc``.
    * - ``q``
      - none
      -
@@ -176,10 +177,29 @@ A complete example, a p(2×2) layer of oxygen on one layer of Ni(111)::
 Output
 ------
 
-The first line of the file of ``-o`` is the number of atoms, the second line contains the
-Miller indices, and each other line an atom: name, x, y, z in Å. This is the XYZ format.
-With ``-s`` there is one more comment line, which some programs do not accept. Without
-``-o`` the control output is mixed with the atoms.
+The first line of the file of ``-o`` is the number of atoms, the second line is a comment, and each
+other line an atom: element, x, y, z in Å. This is the XYZ format, which has exactly one line of comment::
+
+    10
+    #jmolscript: spacefill 50% # (1;1;1)
+    Ni   0.000   0.000   0.000
+    ...
+
+The comment contains the text of ``-s``, if there is one, and the Miller indices. The element is the name of the
+atom up to the first character which is not a letter, for example ``Ni`` for ``Ni_BVH``, because other programs do not
+know the names of the phase shift files. The full names are in the control output. Without ``-o`` the control output is
+mixed with the atoms.
+
+The control output contains the vectors of the unit cell of the surface: ``b1`` and ``b2`` are the shortest vectors
+parallel to the surface, ``b1`` is parallel to x, and the angle between them is 90 degrees or more. A right angle may be
+up to 0.057 degrees (0.001 radian) smaller, because the numbers in the files are rounded. The other programs of
+CLEED use the same limit, see :ref:`file_format_conventions`.
+
+.. note::
+
+   Versions before January 2027 wrote the text of ``-s`` into an additional line, which other programs did not accept. They
+   also used a limit in Å\ :sup:`2` for the angle. For large cells whose right angle was rounded, ``b2`` was then
+   the vector with an angle of 135 degrees or similar.
 
 .. _latt_examples:
 
