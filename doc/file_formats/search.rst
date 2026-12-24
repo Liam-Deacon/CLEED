@@ -8,7 +8,7 @@ Purpose
 =======
 
 :ref:`csearch` writes these files to the current directory. ``<project>`` is the name of the input file
-without its ending. Files of an earlier search with the same name are overwritten.
+up to its first dot. Files of an earlier search with the same name are overwritten.
 
 .. list-table::
    :header-rows: 1
@@ -54,7 +54,12 @@ without its ending. Files of an earlier search with the same name are overwritte
 
 There are no files with the endings :file:`.vtx` and :file:`.bak`.
 
-The result of the search is in :file:`.pmin`. Calculate it again with::
+The result of the search is in :file:`.pmin`. "Best" means the smallest R factor ``rf`` without the penalty
+``rg`` for distances and ranges. The search itself minimises the sum ``rt``. If the line with the smallest ``rf``
+in the protocol has a penalty, compare it with the line with the smallest ``rt``: the structure in :file:`.pmin` then
+has atoms which are too close, or out of the range ``zr``.
+
+Calculate the best structure again with::
 
     cleed -i <project>.pmin -b <project>.bmin -o best.res > best.out
 
@@ -73,8 +78,8 @@ The :file:`.log` file starts with the atoms, their coefficients for each paramet
    * - Name
      - Meaning
    * - ``par``
-     - Parameters. For coordinates they are the displacements from the start geometry in Å, for ``sa: 1`` the
-       last two belong to the angles.
+     - Parameters: the displacements from the start geometry in Å. With ``sa: 1``, ``theta:`` and ``phi:`` follow, the
+       changes of the angles in degrees.
    * - ``rf``
      - R factor.
    * - ``sh``

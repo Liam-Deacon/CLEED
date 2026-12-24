@@ -182,7 +182,7 @@ These options belong to the command ``cmake -S . -B build``, for example ``-DWIT
      - ``Debug`` and ``RelWithDebInfo`` keep the symbols for a debugger. With them, some programs print more. Visual Studio and Xcode choose the type with ``--config`` instead.
    * - ``USE_OPENMP``
      - ``ON``
-     - Compile with the flags for OpenMP. The threads of :envvar:`CLEED_THREADS` do not need it.
+     - Compile with the flags for OpenMP, if the compiler has it. The threads of :envvar:`CLEED_THREADS` do not need it.
    * - ``WITH_BLAS``
      - ``OFF``
      - Use a BLAS library (for example Accelerate or OpenBLAS) for the products of large matrices. ``BLA_VENDOR`` or ``BLAS_LIBRARIES`` choose the library.
@@ -197,7 +197,7 @@ These options belong to the command ``cmake -S . -B build``, for example ``-DWIT
      - Build and install this documentation.
    * - ``WITH_PHASESHIFTS``
      - ``ON``
-     - Download and install the Python package :ref:`phaseshifts <phsh>`.
+     - Download and install the Python package :ref:`phaseshifts <phsh>`. Needs Python, Cython and F2PY.
    * - ``WITH_QT``
      - ``OFF``
      - Build the graphical programs. Needs Qt.
@@ -237,7 +237,7 @@ not use them.
      - Read by :ref:`csearch`, but mirror planes do not reduce the number of
        parameters.
    * - ``vr:`` in the :file:`*.inp` file
-     - Ignored if there is a bulk file (``-b``). ``vr:`` belongs to the bulk file.
+     - Only changes the printed value if there is a bulk file (``-b``). ``vr:`` belongs to the bulk file.
    * - ``crfac -a all``
      - The output is the same as with ``average``.
    * - ``crfac -o <file>``

@@ -41,7 +41,7 @@ Options
      - Output file.
    * - ``-f``, ``--format``
      - ``ps``, ``png``, ``pdf``, ``svg``
-     - Format of the output.
+     - Format of the output. Planned: the program does not read the value yet.
    * - ``-t``, ``--title``
      - text [x y]
      - Title and its position.

@@ -31,17 +31,19 @@ Each line contains one keyword with a colon and its values, separated by blanks:
 
 - Blanks before the keyword are allowed, but no tab, and no blank between keyword and colon:
   ``ei :`` is not recognised. (``latt`` does not even allow blanks before the keyword.)
-- Write keywords in small letters. :ref:`csearch` also accepts capital letters, the LEED programs do
-  not.
+- Write keywords in small letters. :ref:`csearch` also accepts capital letters, the LEED programs only
+  for some keywords.
 - Lines beginning with ``#`` are comments. The LEED programs also have ``c:`` for comments. Text
   behind the values is ignored.
-- The sequence of the lines is arbitrary. If a keyword occurs several times, the last one is
+- The sequence of the lines is arbitrary, with two exceptions: ``spn:`` must be before ``spp:``, and ``dmt`` without a
+  temperature takes the one of the line before. If a keyword occurs several times, the last one is
   used. Atoms (``pb:``, ``po:``), mirror planes (``sm:``), radii (``rm:``) and ``spp:`` are lists:
   all lines are used.
 - A line has at most 255 characters.
 - A keyword which a program does not know is ignored with the warning "could not interpret line".
   This is normal, because the same file is read by several programs.
-- A value which is not a number is mostly treated like a missing value, without a message.
+- A value which is not a number is mostly treated like a missing value, without a message. For the energies this can
+  change the calculation: look at the first lines of the result file.
 
 Control files (``.ctr``) have other rules, see :ref:`control_file`.
 
@@ -76,7 +78,7 @@ contains everything.
    * - ``it`` ``ip``
      - bulk file
      - bulk file
-     - ``.bul``, then ``.inp`` (start values)
+     - ``.bul``, then ``.inp`` (also used for the LEED calculation)
    * - ``po``
      - file of ``-i``
      - file of ``-i``

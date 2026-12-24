@@ -33,7 +33,8 @@ Lines which start with ``#`` are the header, all other lines are data.
      - Date and time of the start.
    * - ``#en``
      - n ei ef es
-     - Number of energies, first energy, last energy and step in eV.
+     - Number of energies, first energy, upper limit (``ef``) and step in eV. The last energy can be less than the
+       limit.
    * - ``#bn``
      - n
      - Number of beams.

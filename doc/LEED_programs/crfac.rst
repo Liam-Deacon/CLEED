@@ -5,9 +5,10 @@ crfac
 
 crfac performs a comparison between theoretical and experimental IV curves.
 The agreement is quantified in terms of the reliability factor (or R factor),
-which can vary between 0 (perfect fit) and 1 (uncorrelated). For most applications
-an acceptable R factor is <0.1 for very simple models and <0.3 for complicated
-structures. The program offers the choice between five different R-factors
+which is 0 for a perfect fit. For Pendry's R factor :math:`R_p`, about 1 means that the curves are
+uncorrelated, and values up to 2 are possible if maxima are at the positions of minima. For most applications
+an acceptable :math:`R_p` is <0.1 for very simple models and <0.3 for complicated
+structures. The other types have other scales, so do not compare values of different types. The program offers the choice between five different R-factors
 that can be used when minimising a structural search. These are :math:`R_1`,
 :math:`R_2`, :math:`R_p`, :math:`R_s` and :math:`R_B`. The output R-factor value is the
 optimum achieved by shifting the energy axes of the experimental and theoretical I-V
@@ -62,7 +63,8 @@ Options
        E(experiment) = E(theory) + shift. One number means one shift only. With two
        numbers the step is 0.5. ``last`` must not be less than ``first`` and the
        step must be greater than 0, otherwise there is an error. No blanks between
-       the numbers.
+       the numbers. The curves are also compared at energies with this distance, so
+       the R factor depends slightly on the step.
    * - ``-v``, ``--potential``
      - number in eV
      - 4.0
@@ -75,8 +77,8 @@ Options
      - Write the compared curves to files: :file:`<prefix>.01e` (experiment) and
        :file:`<prefix>.01t` (theory) for the first line of the control file,
        :file:`<prefix>.02e` for the second, and so on. The curves are
-       smoothed and normalised. Both have the energies of the experiment, the
-       theory with the best shift.
+       smoothed and normalised. Both have the same evenly spaced energies in the common range, on the scale of the
+       experiment, and the theory is shown with the best shift.
    * - ``-a``, ``--print``
      - ``average``, ``all``
      - ``average``
@@ -254,9 +256,13 @@ Error of the R factor
 
 The relative error is :math:`RR = \sqrt{8 V_i / \Delta E}`, where :math:`V_i` is the
 imaginary component of the optical potential and :math:`\Delta E` is the energy range
-of the data. This provides the error bars: geometries with an R factor up to
+of the data. The program prints it for all types, but it was derived for :math:`R_p` [Pendry1980]_. For :math:`R_p`
+it provides the error bars: geometries with an R factor up to
 :math:`(1 + RR) \, R_{\text{min}}` cannot be excluded, where :math:`R_{\text{min}}`
 is the minimum R factor for the data.
+
+.. [Pendry1980] J. B. Pendry, "Reliability factors for LEED calculations", J. Phys. C: Solid State Phys. 13,
+   937 (1980).
 
 .. [Imre2025] Alexander M. Imre, Lutz Hammer, Ulrike Diebold, Michele Riva,
    Michael Schmid, "An improved reliability factor for quantitative low-energy

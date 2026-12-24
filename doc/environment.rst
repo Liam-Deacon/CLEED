@@ -21,7 +21,7 @@ Set them before the program is started::
      - Option with priority
    * - :envvar:`CLEED_PHASE`
      - ``cleed``, ``cleed_sym``, ``cleed_nsym``
-     - none, mandatory
+     - none, mandatory except for names with a full path
      - none
    * - :envvar:`CLEED_THREADS`
      - ``cleed``, ``cleed_sym``, ``cleed_nsym``
@@ -113,7 +113,7 @@ Search
    program is found in :envvar:`PATH`. Otherwise give the full path.
 
    Options are not possible here: ``CSEARCH_LEED="cleed --nsym"`` fails with
-   "No such file or directory". Use the program ``cleed_nsym`` or the variable
+   "command not found". Use the program ``cleed_nsym`` or the variable
    :envvar:`CLEED_SYM` instead.
 
 .. envvar:: CSEARCH_RFAC
@@ -123,8 +123,8 @@ Search
    how to use another R factor.
 
 The following variables set the default of an option of :ref:`csearch`. The option
-has priority. A wrong value of a variable is ignored without a message, whereas a
-wrong value of an option is an error.
+has priority. A variable with a text or a number out of the range is ignored without a message, whereas
+this is an error for an option. Text behind a number is not noticed: ``5abc`` is read as 5.
 
 .. envvar:: CSEARCH_MAX_EVALS
 
@@ -165,16 +165,16 @@ wrong value of an option is an error.
 
 .. envvar:: CSEARCH_DE_POP
 
-   Same as ``--de-pop``. Integer, at least 4. Default: 10 times the number of
+   Same as ``--de-pop``. Integer, at least 4, with less the program stops. Default: 10 times the number of
    parameters, at least 20.
 
 .. envvar:: CSEARCH_DE_WEIGHT
 
-   Same as ``--de-weight``. Greater than 0, at most 2, default 0.8.
+   Same as ``--de-weight``. Greater than 0, default 0.8. Values above 2 are set to 2.
 
 .. envvar:: CSEARCH_DE_CR
 
-   Same as ``--de-cr``. Greater than 0, at most 1, default 0.9.
+   Same as ``--de-cr``. Greater than 0, default 0.9. Values above 1 are set to 1.
 
 .. envvar:: CSEARCH_DE_SPAN
 
@@ -187,7 +187,7 @@ Several angles of incidence
 
    The program which is started by :ref:`caoi_leed` for each angle, for example
    ``cleed_nsym``. If it is not set, each call fails with "(null): command not
-   found", but the exit status of ``caoi_leed`` is 0.
+   found". The exit status of ``caoi_leed`` is 0 if there are results of an earlier run.
 
 .. envvar:: CAOI_RFAC
 
@@ -214,18 +214,9 @@ Other variables
 
 .. envvar:: PHASESHIFTS_LEED
 
-   Path of the LEED program for the phase shift tools. It is written by the
-   ``set_env`` scripts. No program of CLEED reads it.
-
-.. envvar:: PHASESHIFT_LEED
-
    Path of the LEED program which is started by the ``phsh.py`` script, see
-   :ref:`phsh`. It belongs to the separate package ``phaseshifts``.
-
-.. envvar:: PHASHSHIFTS_LEED
-
-   A spelling mistake for :envvar:`PHASESHIFTS_LEED` in old documents. No program
-   reads it.
+   :ref:`phsh`. It belongs to the separate package ``phaseshifts``; no program of CLEED
+   reads it. Old documents contain the wrong spellings ``PHASESHIFT_LEED`` and ``PHASHSHIFTS_LEED``.
 
 Example
 =======

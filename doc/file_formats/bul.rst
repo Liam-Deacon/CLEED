@@ -12,7 +12,8 @@ fixed during a search. They also carry LEED calculation parameters such as
 energy ranges and optical potentials.
 
 The file is read by :ref:`cleed` (option ``-b``). :ref:`csearch` makes a copy of it for each step
-(:file:`*.bsr`), in which only the angles of incidence are changed. The rules for the lines are in
+(:file:`*.bsr`), in which only the angles of incidence are changed (to those of the :file:`*.inp` file, if it has
+any). The rules for the lines are in
 :ref:`keyword_rules`.
 
 .. _bul_geometry:
@@ -46,14 +47,14 @@ Lattice and atoms
    * - ``b1:``, ``b2:``
      - x y, in Å
      - from ``m1``, ``m2``
-     - Lattice vectors of the superstructure. They have priority over ``m1`` and ``m2``. They must
-       fit to the bulk lattice (to 0.001), otherwise the program stops.
+     - Lattice vectors of the superstructure. Give both. They have priority over ``m1`` and ``m2``. They must
+       be combinations of ``a1`` and ``a2`` with whole numbers (to 0.001), otherwise the program stops.
    * - ``pb:``
      - name x y z [displacement]
      - mandatory, at least one
      - Atom of the bulk unit cell: name of the :ref:`phase shift file <phase_shift_file>`, position
        in Å, and optionally the :ref:`displacement <displacements>`. Atoms which are deeper than
-       the length of ``a3`` below the highest one are left out with a warning.
+       the z component of ``a3`` below the highest one are left out with a warning.
    * - ``c:``
      - text
      - none
@@ -114,13 +115,14 @@ Energies and angles
    * - ``ei:``
      - eV
      - mandatory
-     - First energy, measured in the vacuum. A missing or negative value is an error: "no initial energy
-       available".
+     - First energy, measured in the vacuum. A missing value, 0 or a negative value is an error: "no
+       initial energy available".
    * - ``ef:``
      - eV
      - ``ei``
-     - Last energy. If it is missing or less than ``ei``, only the first energy is calculated, with a
-       warning.
+     - Upper limit of the energies. The last energy is ``ei`` plus a whole number of steps: 70 to 79 eV with a step
+       of 4 eV gives 70, 74 and 78. If it is missing or less than ``ei``, only the first energy is calculated, with
+       a warning.
    * - ``es:``
      - eV
      - 4.0
@@ -161,14 +163,14 @@ Accuracy
      - Smallest amplitude which is taken into account when a wave travels to the next layer. It
        determines the number of beams and the end of the lattice sums. A smaller value is more
        accurate and slower. The largest parallel wave vector is given by
-       :math:`k_{max}^2 = (\ln \epsilon / d)^2 + 2E` in atomic units, where *d* is the smallest distance
+       :math:`k_{max}^2 = (\ln \epsilon / d)^2 + 2 (E - V_r)` in atomic units, where *d* is the smallest distance
        between layers. 0 and negative values are an error ("too many beams"). Values of 1 or more
-       give wrong results without an error message.
+       give wrong results: there is the message "matfree: improper input", but the exit status is 0.
    * - ``lm:``
      - integer > 0
      - from ``ef``
-     - Largest angular momentum *l*. If it is missing or 0, the program takes
-       :math:`l_{max} = 2.0 \sqrt{2 E_f}` (atomic units, muffin-tin radius of 2.0 bohr), for example 9
+     - Largest angular momentum *l*. If it is missing, 0 or negative, the program takes
+       :math:`l_{max} = 2.0 \sqrt{2 E_f}`, rounded (atomic units, muffin-tin radius of 2.0 bohr), for example 9
        for 260 eV, with a warning. Phase shifts with larger *l* in the files are not used. The computing
        time increases quickly with ``lm``.
 
@@ -253,16 +255,16 @@ atom does not vibrate.
        temperature of a line before is used, or 300 K. A temperature below 0 or a Debye temperature or mass
        of 0 is an error.
 
-An unknown token gives a displacement of 0. The formula of ``dmt``, with the mass *m* in amu and the
-displacement in bohr², is
+An unknown token gives a displacement of 0. ``dmt`` uses the Debye model with the zero-point motion. With the mass *m*
+in amu and the displacement in bohr² it is
 
 .. math::
 
-   \langle r^2 \rangle = \frac{1559.04}{m \, \Theta_D} \,
-   \sqrt{\frac{1}{16} + \left( \frac{T}{\Theta_D} \right)^2}
+   \langle r^2 \rangle = \frac{1559.04}{m \, \Theta_D}
+   \left[ \frac{1}{4} + \left( \frac{T}{\Theta_D} \right)^2
+   \int_0^{\Theta_D / T} \frac{x}{e^x - 1} \, dx \right]
 
-for temperatures between :math:`\Theta_D / 8` and :math:`8 \Theta_D`, and the limits of the Debye function for lower and
-higher temperatures. :ref:`debye` calculates the same without the approximation.
+:ref:`debye` calculates the same.
 
 In a search all displacements of ``po:`` are written as ``dr1`` to the :file:`*.par` file. They are not varied.
 

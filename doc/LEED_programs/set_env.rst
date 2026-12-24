@@ -158,8 +158,8 @@ with the updated value.
 Notes
 -----
 A crude bash version of :file:`set_env.py` is included in the CLEED
-package as :file:`set_env.sh` (:file:`src/scripts`) for environments without Python. It
-has similar options, but it isn't as rigorously tested and therefore your mileage may
-vary. The other scripts in this directory (:file:`set_env.csh`, :file:`set_env.bat` and
+package as :file:`set_env.sh` (:file:`src/scripts`). It contains a syntax error and does not start at
+present. A program cannot change the variables of the shell which starts it, so use the ``export`` lines
+above in any case. The other scripts in this directory (:file:`set_env.csh`, :file:`set_env.bat` and
 :file:`set_env_*.sh`) contain paths and program names of old versions and must be
 adapted before use.

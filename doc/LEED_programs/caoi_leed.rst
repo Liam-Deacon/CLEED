@@ -39,8 +39,8 @@ Options
    * - ``-b``
      - file
      - file of ``-i``
-     - Bulk file, usually :file:`p.bsr`. Always give it: the overlayer file has no bulk
-       atoms.
+     - Bulk file. Always give it: the overlayer file has no bulk atoms. It must be
+       :file:`<project>.bsr`, here :file:`p.bsr`.
    * - ``-o``
      - file
      - :file:`<project>.res`
@@ -63,8 +63,8 @@ Input
 -----
 
 The angles are in the bulk file. The number of angles is read from a file with the fixed
-name :file:`<project>.bsr`. So this file must exist, even if another file is given with
-``-b``. (:ref:`csearch` writes it.)
+name :file:`<project>.bsr`, and the calculations also look for files with the name of the
+project. With another name for ``-b`` all calculations fail. (:ref:`csearch` writes the file with the right name.)
 
 .. list-table::
    :header-rows: 1
@@ -80,7 +80,7 @@ name :file:`<project>.bsr`. So this file must exist, even if another file is giv
    * - ``ipt:``
      - number of the angle, azimuth, polar angle
      - One line for each angle: the number (1, 2, ...), then ``ip`` and ``it`` in
-       degrees. Note the sequence: the azimuth is first.
+       degrees, rounded to 0.01. Note the sequence: the azimuth is first.
 
 The bulk file must not contain ``it:`` and ``ip:`` lines of its own. All other lines are
 those of a normal :ref:`bulk file <bulk_file>`. The LEED programs print a harmless warning
@@ -90,8 +90,13 @@ For each angle *N* the program writes :file:`<project>ia_N.bsr`, starts ::
 
     "$CAOI_LEED" -b "pia_N.bsr" -i "p.par" -o "pia_N.res" > "pia_N.out"
 
-and joins the files :file:`pia_N.res` in :file:`p.res`. If a calculation fails there is a
-message, but the exit status is 0.
+and joins the files :file:`pia_N.res` in :file:`p.res`. They are joined with a line ``Copy of ...`` between them, so
+:ref:`crfac` cannot read :file:`p.res`. :ref:`caoi_rfac` reads the single files.
+
+.. warning::
+
+   If a calculation fails there is a message, but the exit status can be 0, and an old file :file:`pia_N.res` is joined
+   as if it were new. Delete old ``*ia_N.res`` files before you start, and look at the messages.
 
 Environment
 -----------

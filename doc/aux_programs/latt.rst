@@ -48,7 +48,7 @@ Options
    * - ``-c``
      - number in Å
      - 0
-     - Lattice constant c, only for ``hcp``.
+     - Lattice constant c, only for ``hcp``. 0: 1.59 times a.
    * - ``-h``, ``-k``, ``-l``
      - integer
      - 0, 0, 1
@@ -60,8 +60,9 @@ Options
    * - ``-i``, ``--input``
      - file
      - none
-     - Read the lattice from a file, see :ref:`latt_input`. The options for the simple
-       lattice are not used then.
+     - Read the lattice from a file, see :ref:`latt_input`. ``-a``, ``-c`` and ``-n`` are not used then. The Miller
+       indices refer to ``a1``, ``a2`` and ``a3`` of the file. Do not add ``-t``: the file is ignored if it is behind
+       ``-i``.
    * - ``--max-layers``
      - integer
      - 20
@@ -69,8 +70,8 @@ Options
    * - ``--max-cells``
      - integer
      - 5
-     - Number of unit cells in each lateral direction. 0: fill the image, whose
-       length is ``il:`` (30 Å).
+     - Number of unit cells in each lateral direction. 0: fill the image. The length of the image, ``il:``, always limits
+       the sample (30 Å).
    * - ``--max-atoms``
      - integer
      - 0
@@ -109,8 +110,9 @@ Input file
 ----------
 
 The program can read :file:`*.bul`, :file:`*.inp` and :file:`*.pmin` files of CLEED and
-own files, usually :file:`*.latt`. The keys must be at the start of the line, without a
-blank before them, in small letters. All other lines are ignored without a message.
+own files, usually :file:`*.latt`. The file must contain ``a1``, ``a2`` and ``a3``. Most :file:`*.inp` files have no
+``a3`` and :file:`*.pmin` files have no lattice at all: add the lines. The keys must be at the start of the line, without a
+blank before them, in small letters. All other lines are ignored without a message, except lines which start with ``q``.
 
 .. list-table::
    :header-rows: 1
@@ -144,11 +146,11 @@ blank before them, in small letters. All other lines are ignored without a messa
    * - ``il:``
      - number in Å
      - 30
-     - Length of the image. Only used with ``uc: 0``.
+     - Length of the image. Atoms outside are left out, for all values of ``uc``.
    * - ``q``
      - none
      -
-     - End of the input.
+     - End of the input. Each line which starts with this letter ends it.
 
 All atoms of the file together are the content of one unit cell. The cell is repeated with
 ``b1``, ``b2`` (from ``a1``, ``a2``, ``m1``, ``m2``) and, for more than one layer, with ``a3``.
@@ -184,7 +186,7 @@ With ``-s`` there is one more comment line, which some programs do not accept. W
 Examples
 --------
 
-Three layers of Ni(111) with 2 × 2 cells::
+Three layers of Ni(111) with 2 × 2 cells. Atoms with negative x or y are left out, so there are 10 atoms::
 
     latt -t fcc -a 3.52 -n Ni -h 1 -k 1 -l 1 --max-layers 3 --max-cells 2 -o ni111.xyz
 

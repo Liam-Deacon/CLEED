@@ -6,8 +6,8 @@ mkiv
 
 :code:`mkiv` is a program which extracts IV curves of all beams
 (diffraction  spots) simultaneously from a series of LEED images
-taken during the energy scan. The only input required is the
-superstructure matrix as well as the image positions and indices of
+taken during the energy scan. The input is the series of images (TIFF), a mask, the
+superstructure matrix, and the image positions and indices of
 at least three spots at an arbitrary energy. Within the program the
 spot positions at any given energy are then calculated from the
 reciprocal lattice vectors and the position of the (0,0) beam
@@ -112,8 +112,8 @@ Options
    * - ``-s``, ``--save-images``
      - none
      - off
-     - Write the reference image with the marked spots to :file:`<image name>.byte` instead
-       of :file:`ima.byte`.
+     - Also write each image to :file:`<image name>.byte`. The name is that of the reference image, so
+       only the last image remains.
    * - ``-q``, ``--quiet``, ``--quick``
      - none
      - off
@@ -176,16 +176,16 @@ Output files
 :file:`*.param`
   The parameter file used as a log of the variables used for the data extraction.
 :file:`beam.raw`
-  File containing the raw output from each of the spot beams.
+  Current of the electron beam for each energy. At present always 100.
 :file:`beam.smo`
-  File contained smoothed output of beam.raw.
+  Current which was used to normalise the intensities: the value of ``-b`` or ``SMOOTH``, or 100.
 :file:`ima.byte`
   The last image with the boundaries of the screen, the spots and the integration areas (TIFF).
 :file:`mkiv.pos`
   The spots which were typed in, for the next run.
 
 Old files :file:`mkiv.ivdat`, :file:`beam.raw` and :file:`beam.smo` are kept with the
-ending :file:`.bak_<date>_<time>`.
+ending :file:`.bak_<date>_<time>`. A file with another name, given with ``-o``, is overwritten.
 
 .. _mkiv_input_file:
 
@@ -239,7 +239,8 @@ by blanks. Text behind the value is ignored. Rules:
    * - ``NSTEP``
      - integer
      - 1
-     - Step from image to image. It may be negative when calculating from high to low energies.
+     - Step from image to image. It may be negative when calculating from high to low energies. If it is 0 or has the
+       wrong sign, the program ends without a message and without data.
    * - ``H_CENTER``, ``V_CENTER``
      - integer, pixels
      - 250, 250
@@ -247,12 +248,12 @@ by blanks. Text behind the value is ignored. Rules:
    * - ``ROUTER``, ``RINNER``
      - number, pixels
      - 230, 0
-     - Radius of the LEED screen and of the electron gun. They must be set even when a mask is
-       used.
+     - Radius of the LEED screen and of the electron gun. Only used to make a mask with ``-M``. With a mask they, and the
+       centre, have no effect on the result.
    * - ``BACKGROUND``
      - 2 or 3
      - 2
-     - 2: subtract the background. 3: do not subtract it. 1 or less: the program stops with
+     - 2: subtract the background. 3 or more: do not subtract it. 1 or less: the program stops with
        "no more implemented background".
    * - ``SMOOTH``
      - integer
@@ -269,7 +270,7 @@ by blanks. Text behind the value is ignored. Rules:
    * - ``NDOM``
      - integer
      - 0
-     - Number of superstructure domains.
+     - Number of superstructure domains, at most 20.
    * - ``DOMAIN``
      - four numbers
      - none
@@ -277,10 +278,9 @@ by blanks. Text behind the value is ignored. Rules:
    * - ``NDESIRE``
      - integer
      - 0
-     - Number of the spots in the output, followed by one line for each spot with its indices
+     - Number of the spots in the output, at most 2048, followed by one line for each spot with its indices
        h and k. The letter ``r`` before the indices: the spot is used as a reference for the
-       calculation of the basis. The letter ``i``: the maximum of this spot is not searched, the
-       calculated position is used. Text behind the indices is ignored. **Put this at the end
+       calculation of the basis. The letter ``i``: the spot is left out, its column contains -999. Text behind the indices is ignored. **Put this at the end
        of the file:** the line after the last spot is skipped.
 
 .. _mkiv_variable_file:
@@ -379,9 +379,9 @@ The meaning of the parameters is:
 ``COS_MIN``
 
 ``COS_MAX``
-  The minimum and maximum value for the spots used for the recalculation
-  of the basis. Diffraction spots close to the boundaries
-  may be excluded this way.
+  Limits for the spots used for the recalculation of the basis: the cosine of the
+  angle between the diffracted beam and the surface normal. Diffraction spots close to the
+  boundaries may be excluded this way.
 
 ``VERH``
   The ratio of the axes of the underground-area to the integration-area.
@@ -391,10 +391,9 @@ The meaning of the parameters is:
 ``ACCI``
 
 ``ACCB``
-  The  minimum  percentage  of the integration and background area
-  compared to the complete disk area that must  be  within  masked
-  area so that the intensity value is stored. A percentage < 1.0
-  allows an overlap of integration areas with screen-boundaries.
+  The part of the integration area (``ACCI``) and of the background area (``ACCB``) which must be
+  on the visible screen of the mask, so that the intensity is stored. A value less than 1.0
+  allows an overlap of the areas with the edge of the screen.
 
 ``DISTANCE``
   Minimum distance between two  spots  that  are  used  for  basis
@@ -461,8 +460,8 @@ The meaning of the parameters is:
 
 ``RANGE``
   Indicates  the size of the searching area in units of the length
-  of the (1,0) basis-vector. The searching area therefore scales
-  like the basis-vectors with the square root of the energy.
+  of the (1,0) basis-vector. The basis-vectors in the image become shorter with
+  increasing energy, with one over the square root of the energy, and so does the searching area.
 
 ``SCALE_A``
 
@@ -512,13 +511,15 @@ one of the others, for example with
 
 Input examples
 ^^^^^^^^^^^^^^
+The names of files are relative to the current directory, or full paths. ``~`` is not replaced by the home directory.
+
 - :file:`mkiv.inp`::
 
     # Contains necessary input data for evaluation of LEED images
     # Take care that the data is consistent;
     # e.g. number of desired spots and indices you specify.
-    REF_NAME    ~/Pt531_clean.100   > name of the reference image
-    MASK_NAME   ~/mask.tif    > name of mask image (visible screen)
+    REF_NAME    Pt531_clean.100     > name of the reference image
+    MASK_NAME   mask.tif      > name of mask image (visible screen)
     NSTART      50      > number of first LEED image (in eV)
     NSTOP       205     > number of last LEED image (in eV)
     NSTEP       1       > step size for LEED images (in eV)
@@ -575,13 +576,16 @@ Input examples
 
 - :file:`mkiv.pos`::
 
-    3            > NREF (no. reference spots); must be > 2
-      2.0   0.0  > h_1 k_1
-    220.0 120.0  > x_1 y_1
-     -1.0   2.0  > h_2 k_2
-    160.0 320.0  > x_2 y_2
-     -1.0  -1.0  > h_3 k_3
-    470.0 340.0  > x_3 y_3
+    3
+    2.0 0.0
+    220.0 120.0
+    -1.0 2.0
+    160.0 320.0
+    -1.0 -1.0
+    470.0 340.0
+
+  The first line is the number of spots, at least 3. Then follow the indices h and k of each spot and its position
+  x and y in pixels. No other text is allowed in this file.
 
 .. _mkiv_notes:
 

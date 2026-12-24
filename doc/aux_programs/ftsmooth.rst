@@ -41,7 +41,7 @@ Options
      - ``s``, ``n``
      - ``n``
      - ``s``: smooth the data. ``n``: do not smooth. **Without** ``-m s`` **the data are not
-       smoothed.** Another value is an error.
+       smoothed.** Only the first letter counts, another one is an error.
    * - ``-c``, ``--cutoff``
      - number, > 0 to 1
      - 0.5
@@ -56,7 +56,7 @@ Options
    * - ``-y``, ``--offset``
      - number, or nothing
      - no offset
-     - Add this number to all intensities. Without a number, or with ``*``, the smallest
+     - Add this number to all intensities. Without a number, or with ``*`` or ``z``, the smallest
        value becomes 0.
    * - ``-d``, ``--delete``
      - none
@@ -80,9 +80,9 @@ Options
 The steps are made in this order: offset, smoothing, deletion, range. Smoothing needs at least
 three points.
 
-The help text of the program contains two errors: the option ``--yoffset`` is an error (the
+The help text of the program contains two errors: the option ``--yoffset`` does not exist (the
 name is ``--offset``), and the example ``-r i 300`` does not work (write ``-r i:300``).
-Unknown short options are ignored.
+Unknown options are ignored.
 
 .. _ftsmooth_examples:
 

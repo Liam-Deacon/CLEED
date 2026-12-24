@@ -17,14 +17,14 @@ The name in a ``pb:`` or ``po:`` line is:
 
 - the name of the file without the ending: ``Ni_BVH`` means :file:`$CLEED_PHASE/Ni_BVH.phs`. The variable
   :envvar:`CLEED_PHASE` must be set then,
-- or a full path which starts with ``/`` and contains the ending.
+- or a full path which starts with ``/``, with the ending if the file has one.
 
 Capital and small letters are different. If the file does not exist, the program stops with an error.
 
 Format
 ======
 
-1. Lines with ``#`` at the start of the file are comments.
+1. Lines with ``#`` at the start of the file are comments. Between the energies they are an error.
 2. The first line contains the number of energies, the largest angular momentum *l*, and the unit of the
    energies: ``eV``, ``Ry`` (13.6 eV), or anything else for Hartree (27.2 eV). Text behind it is ignored.
 3. For each energy one line with the energy, and one line with the phase shifts for l = 0 to the
@@ -46,6 +46,8 @@ Format
      - Only the phase shifts up to ``lm`` are used, with a warning.
    * - Values are missing in a line
      - They are set to 0, with a warning.
+   * - A line without numbers, or the end of the file, before the last energy
+     - The table ends there, with a warning. It is an error if there is no energy at all.
 
 The number of energies and the values must fit: write one number for each *l*, separated by blanks. Numbers
 without a blank between them, such as ``0.1000-0.2000``, are also read.
