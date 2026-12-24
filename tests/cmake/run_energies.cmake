@@ -1,0 +1,22 @@
+# Order of the results of several threads, see test_leed_energies.c
+# Variables: PROGRAM
+foreach(fail 40 25 0)
+    set(expected "")
+    foreach(i RANGE 39)
+        if(i LESS fail)
+            math(EXPR square "${i} * ${i}")
+            string(APPEND expected "${i} ${square}\n")
+        endif()
+    endforeach()
+    set(status 3)
+    if(fail EQUAL 40)
+        set(status 0)
+    endif()
+    foreach(threads 1 2 7 64)
+        execute_process(COMMAND "${PROGRAM}" ${threads} ${fail} TIMEOUT 60
+            RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
+        if(NOT code EQUAL status OR NOT out STREQUAL expected)
+            message(FATAL_ERROR "${threads} threads, error at ${fail} (${code}): ${out}${err}")
+        endif()
+    endforeach()
+endforeach()

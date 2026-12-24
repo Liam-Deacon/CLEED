@@ -22,14 +22,19 @@ void usage_sym(FILE *output) {
     fprintf(output, "  -i <par_file>        : filepath to parameter input file\n");
     fprintf(output, "  -o <res_file>        : filepath to output file\n");
     fprintf(output, "  -b <bul_file>        : filepath to bulk parameter file\n");
-    fprintf(output, "  -r <pro_name>        : read project file for matrices\n");
-    fprintf(output, "  -w <pro_name>        : write project file for matrices\n");
+    fprintf(output, "  -r <pro_name>        : read the bulk matrices saved with -w\n");
+    fprintf(output, "  -w <pro_name>        : save the bulk matrices\n");
     fprintf(output, "  -h --help            : print help and exit\n");
     fprintf(output, "  -V --version         : print version and information about this program\n");
     fprintf(output, "\n");
     fprintf(output, "Input files:\n");
     fprintf(output, "  *.inp: input file for LEED simulation\n");
     fprintf(output, "  *.bul: bulk variable file for LEED simulation\n");
+    fprintf(output, "\n");
+    fprintf(output, "Environment variables:\n");
+    fprintf(output, "  CLEED_PHASE: directory of the phase shift files\n");
+    fprintf(output, "  CLEED_THREADS: number of energies calculated at the same time"
+                    " (default 1)\n");
     fprintf(output, "\n");
     fprintf(output, "Output files:\n");
     fprintf(output, "  <res_file>: the results output file (usually *.res)" 

@@ -11,6 +11,8 @@ Changes:
 GH/05.10.00 - early return option (-e).
 LD/27.03.14 - added OMP parallel for loop for energy and inverted
               (use '-D_USE_OPENMP' & '-fopenmp' flags when compiling)
+              (removed again: the inverted loop returned no intensities for
+              increasing energies and shared its matrices between threads)
 LD/02.04.14 - added '--help', '-h' & '-V' options for usage and info,
               respectively (added functions usage() & info() )
 
@@ -22,12 +24,10 @@ LD/02.04.14 - added '--help', '-h' & '-V' options for usage and info,
 
 #include "gh_stddef.h"
 #include "leed.h"
+#include "leed_args.h"
 #include "leed_ver.h"   /* version information */
 #include "proghelp.h"
-
-#ifdef _USE_OPENMP
-#include <omp.h>        /* compile with '-fopenmp' */
-#endif
+#include "leed_energies.h"
 
 #define CONTROL_FLOW
 
@@ -45,6 +45,8 @@ LD/02.04.14 - added '--help', '-h' & '-V' options for usage and info,
 
 /*======================================================================*/
 
+static void cleed_nsym_energies(leed_energies_t *);
+
 int cleed_nsym_main(int argc, char *argv[])
 
 /*********************************************************************
@@ -61,24 +63,16 @@ leed_cryst_t *over;
 leed_phs_t *phs_shifts;
 leed_beam_t *beams_all;
 leed_beam_t *beams_out;
-leed_beam_t *beams_now;
-leed_beam_t *beams_set;
 leed_var_t *v_par;
 leed_energy_t *eng;
 
-mat Tpp,   Tmm,   Rpm,   Rmp;
-mat Tpp_s, Tmm_s, Rpm_s, Rmp_s;
-mat R_bulk, R_tot;
-mat Amp;
 
 int ctr_flag;
-int i_c, i_arg;
-int n_beams_now, n_beams_set;
-int i_set, n_set, offset;
-int i_layer;
+int i_arg;
+int n_set;
 
-real energy;
-real vec[4];
+int n_eng, n_threads;
+leed_energies_t run;
 
 char linebuffer[STRSZ];
 
@@ -89,17 +83,14 @@ char res_file[STRSZ];
 
 FILE *res_stream;
 
-  Tpp   =  Tmm   =  Rpm   =  Rmp   = NULL;
-  Tpp_s =  Tmm_s =  Rpm_s =  Rmp_s = NULL;
-  R_bulk = R_tot = NULL;
-  Amp = NULL;
 
   res_stream = NULL;
+
+/* a wrong value is an error before the output file is opened */
+ n_threads = leed_energies_threads();
   bulk = over = NULL;
   phs_shifts  = NULL;
   beams_all   = NULL;
-  beams_now   = NULL;
-  beams_set   = NULL;
   beams_out   = NULL;
   v_par = NULL;
   eng   = NULL;
@@ -160,22 +151,19 @@ FILE *res_stream;
 /* Read parameter input file */
       if(strncmp(argv[i_arg], "-b", 2) == 0)
       {
-        i_arg++;
-        strncpy(bul_file, argv[i_arg], STRSZ);
+        leed_arg_value(bul_file, STRSZ, argc, argv, &i_arg, "CLEED_NSYM");
       } /* -b */
 
 /* Read parameter input file */
       if(strncmp(argv[i_arg], "-i", 2) == 0)
       {
-        i_arg++;
-        strncpy(par_file, argv[i_arg], STRSZ);
+        leed_arg_value(par_file, STRSZ, argc, argv, &i_arg, "CLEED_NSYM");
       } /* -i */
 
 /* Read and open results file */
       if(strncmp(argv[i_arg], "-o", 2) == 0)
       {
-        i_arg++;
-        strncpy(res_file, argv[i_arg], STRSZ);
+        leed_arg_value(res_file, STRSZ, argc, argv, &i_arg, "CLEED_NSYM");
         if ((res_stream = fopen(res_file,"w")) == NULL)
         {
 #ifdef ERROR
@@ -257,13 +245,6 @@ FILE *res_stream;
   leed_out_head(res_stream);
   leed_output_beam_list(&beams_out, beams_all, eng, res_stream);
 
-/*********************************************************************
- Prepare some often used parameters.
-*********************************************************************/
-
-  mk_cg_coef (2*v_par->l_max);
-  mk_ylm_coef(2*v_par->l_max);
-
 #ifdef CONTROL
   fprintf(STDCTR, "(CLEED_NSYM): E_ini = %.1f, E_fin = %.1f, E_stp %.1f\n", 
           eng->ini*HART, eng->fin*HART, eng->stp*HART);
@@ -275,36 +256,119 @@ FILE *res_stream;
  Energy Loop
 *********************************************************************/
 
-#ifdef _USE_OPENMP
-  
-  /* OpenMP loop index must be a signed integral type on MSVC. */
-  const real energy_start = eng->ini;
-  const real energy_stop = eng->fin + E_TOLERANCE;
-  const real energy_step = eng->stp;
-
-  int n_steps = 0;
-  if (energy_step < 0)
+  if(over->nlayers < 1)
   {
-    const real delta = energy_start - energy_stop;
-    if (delta > 0)
-    {
-      const real steps_real = ceil(delta / (-energy_step));
-      if (steps_real < 2147483647.0)
-      {
-        n_steps = (int)steps_real;
-      }
-	  }
-	}
-
-	int step_index;
-	  #pragma omp parallel for
-	  for (step_index = 0; step_index < n_steps; step_index++)
-	  {
-	    energy = energy_start + (real)step_index * energy_step;
-#else
-  for( energy = eng->ini; energy > eng->fin + E_TOLERANCE; energy += eng->stp)
-  {
+#ifdef ERROR
+    fprintf(STDERR, "*** error (%s): no overlayer atoms in input\n", "CLEED_NSYM");
 #endif
+    exit(1);
+  }
+
+  n_eng = leed_energy_count(eng);
+  if(n_eng < 1)
+  {
+#ifdef ERROR
+    fprintf(STDERR,
+    "*** error (%s): no energies between ei = %.1f and ef = %.1f with es = %.1f\n",
+    "CLEED_NSYM", eng->ini*HART, eng->fin*HART, eng->stp*HART);
+#endif
+    exit(1);
+  }
+
+/* The threads share this table and do not change it: 2*l_max is the highest
+   value which they need. */
+  mk_cg_coef(2*v_par->l_max);
+
+  run.bulk = bulk;
+  run.over = over;
+  run.phs_shifts = phs_shifts;
+  run.beams_all = beams_all;
+  run.beams_out = beams_out;
+  run.v_par = v_par;
+  run.n_set = n_set;
+  run.ctr_flag = ctr_flag;
+  run.pro_stream = NULL;
+  leed_energies_run(&run, cleed_nsym_energies, eng, n_eng, res_stream,
+                    n_threads);
+
+
+#ifdef CONTROL_IO
+  fprintf(STDCTR, "(LEED): end of energy loop: close files\n");
+#endif
+
+  if(fclose(res_stream) != 0)
+  {
+#ifdef ERROR
+    fprintf(STDERR, "*** error (LEED): could not write the results\n");
+#endif
+    exit(1);
+  }
+
+#ifdef CONTROL
+  fprintf(STDCTR, "\n\n(LEED):\tCORRECT TERMINATION");
+#endif
+
+/********************************************
+    Write cpu time to output 
+********************************************/
+
+  leed_cpu_time(STDCPU,"");
+
+/********************************************
+    set exit status explicitly 
+********************************************/
+
+  exit(0);
+  return(0);
+
+} /* end of cleed_nsym_main */
+
+/*======================================================================*/
+
+static void cleed_nsym_energies(leed_energies_t *run)
+
+/*********************************************************************
+ Energy loop. May run in several threads at the same time, therefore
+ everything which is changed here belongs to this thread.
+*********************************************************************/
+{
+leed_cryst_t *bulk = run->bulk;
+leed_cryst_t *over = run->over;
+leed_phs_t *phs_shifts = run->phs_shifts;
+leed_beam_t *beams_all = run->beams_all;
+leed_beam_t *beams_out = run->beams_out;
+leed_beam_t *beams_now = NULL;
+leed_beam_t *beams_set = NULL;
+leed_var_t par = *run->v_par;
+leed_var_t *v_par = &par;
+
+mat Tpp,   Tmm,   Rpm,   Rmp;
+mat Tpp_s, Tmm_s, Rpm_s, Rmp_s;
+mat R_bulk, R_tot;
+mat Amp;
+
+int i_c;
+int n_beams_now, n_beams_set;
+int i_set, n_set = run->n_set, offset;
+int i_layer;
+
+real energy;
+real vec[4];
+
+char linebuffer[STRSZ];
+
+FILE *res_stream;
+
+  Tpp   =  Tmm   =  Rpm   =  Rmp   = NULL;
+  Tpp_s =  Tmm_s =  Rpm_s =  Rmp_s = NULL;
+  R_bulk = R_tot = NULL;
+  Amp = NULL;
+  par.p_tl = NULL;
+
+  mk_ylm_coef(2*v_par->l_max);
+
+  while( leed_energies_next(run, &energy) )
+  {
 
     leed_par_update_nd(v_par, phs_shifts, energy);
     n_beams_now = leed_beam_get_selection(&beams_now, beams_all, v_par, bulk->dmin);
@@ -588,7 +652,9 @@ FILE *res_stream;
 ********************************************/
 
     Amp = leed_ld_potstep0(Amp, R_tot, beams_now, v_par->eng_v, vec);
+    res_stream = leed_energies_begin_output(run);
     leed_output_int(Amp, beams_now, beams_out, v_par, res_stream);
+    leed_energies_end_output(run);
 
 /********************************************
     Write cpu time to output 
@@ -599,32 +665,7 @@ FILE *res_stream;
 
 
   } /* end of energy loop */
-
-
-#ifdef CONTROL_IO
-  fprintf(STDCTR, "(LEED): end of energy loop: close files\n");
-#endif
-
-  fclose(res_stream);
-
-#ifdef CONTROL
-  fprintf(STDCTR, "\n\n(LEED):\tCORRECT TERMINATION");
-#endif
-
-/********************************************
-    Write cpu time to output 
-********************************************/
-
-  leed_cpu_time(STDCPU,"");
-
-/********************************************
-    set exit status explicitly 
-********************************************/
-
-  exit(0);
-  return(0);
-
-} /* end of cleed_nsym_main */
+} /* end of cleed_nsym_energies */
 
 #ifndef CLEED_NO_MAIN
 int main(int argc, char *argv[])

@@ -106,6 +106,13 @@ varied during the optimisation. Consequently, the search program has to produce
 only the parameter file containing the optimised atom positions of the 
 overlayer in each iteration step of an automated search.
 
+If several overlayers are calculated for the same bulk, the symmetrised program
+can save the reflection matrices of the bulk with :code:`-w <storage_file>` and
+use them again with :code:`-r <storage_file>`. With :code:`-r`, all parameters
+must be given as usual. The program stops with an error if the bulk, the
+energies or the beams differ from those of the saved matrices. The list of beams
+also depends on the smallest distance between layers, including the overlayer.
+
 Mode selection
 ^^^^^^^^^^^^^^
 

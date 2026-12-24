@@ -46,7 +46,7 @@ long int nn;
    fprintf(STDERR," *** error (matabs): invalid input matrix\n");
 #endif
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #else
    return(-1.);
 #endif
@@ -119,7 +119,7 @@ long int nn;
            M->mat_type);
 #endif
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #else
    return(-1.);
 #endif
