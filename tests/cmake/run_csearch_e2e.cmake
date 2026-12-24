@@ -175,11 +175,13 @@ check_best(plain)
 
 # The smallest R factor alone, at z = 1.2, is outside the range of z.
 string(REGEX REPLACE "zr:[^\n]*" "zr: 0.00 1.10" limited "${text}")
-search(limited "${limited}" -s sx -d 0.1)
-check_best(limited)
-if(par_rt STREQUAL par_rf)
-  message(FATAL_ERROR "the penalty has no effect: ${log_contents}")
-endif()
+foreach(step 0.1 0.03)
+  search(limited "${limited}" -s sx -d ${step})
+  check_best(limited)
+  if(par_rt STREQUAL par_rf)
+    message(FATAL_ERROR "the penalty has no effect: ${log_contents}")
+  endif()
+endforeach()
 
 # Continue a finished search, whose first vertex is the best one: its files must exist also here.
 file(WRITE "${workdir}/start.ver" "1 2 start\n1.0e-01 2.0e-01\n1.4e-01 4.0e-01\n")
