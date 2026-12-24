@@ -22,7 +22,7 @@ extern "C" {
 #define PROG_LICENSE ""
 #define PROG_VERSION ".. Development"
 #define PROG_AUTHOR "Georg Held (g.held@reading.ac.uk)"
-#define PROG_MAINTAINER "" 
+#define PROG_MAINTAINER "https://github.com/Liam-Deacon/CLEED/issues" 
 #define PROG_SHORTDESC "R-Factor program"
 
 /* platform information */

@@ -49,6 +49,5 @@ void info()
     printf("%s - version %s (%s)\n", PROG, PROG_VERSION, PROG_PLAT);
     printf("\n%s\n", PROG_SHORTDESC);
     printf("\n%s\n%s\n", PROG_COPYRIGHT, PROG_LICENSE);
-    printf("\nContact either Georg Held (g.held@reading.ac.uk) " 
-        "or %s for reporting bugs or submitting fixes.\n", PROG_MAINTAINER);
+    printf("\nQuestions, error reports and corrections: %s\n", PROG_MAINTAINER);
 }

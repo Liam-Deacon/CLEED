@@ -276,7 +276,7 @@ char linebuffer[STRSZ];         /* input buffer */
            sscanf(linebuffer+i_str+3 ,"%d", &(var_par->l_max) );
            break; }
        }
-
+       break;
      } /* case 'l' */
 
      case ('v'): case ('V'):

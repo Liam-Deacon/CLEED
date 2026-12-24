@@ -439,6 +439,12 @@ else()
     target_link_libraries(test_leed_inputs PRIVATE leed m)
 endif()
 add_test(NAME leed.inputs COMMAND test_leed_inputs)
+# a file which contains only comments
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/only_comments.dat" "# 1 2.\n# text\n")
+add_test(NAME leed.inputs_only_comments
+    COMMAND ${CMAKE_COMMAND} "-DPROGRAM=$<TARGET_FILE:test_leed_inputs>"
+        "-DFLAG=${CMAKE_CURRENT_BINARY_DIR}/only_comments.dat"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_missing_value.cmake")
 
 add_executable(test_leed_lattice_sum
     test_leed_lattice_sum.c
@@ -771,6 +777,15 @@ foreach(program cleed_sym cleed_nsym)
             -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_atom_lines.cmake
     )
 endforeach()
+# RF_HELP_FILE: a text for crfac -h; the built-in help if there is no such file
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/crfac_help.txt" "help of the laboratory: 100%s\n")
+add_test(NAME args.crfac-help-file COMMAND crfac -h)
+add_test(NAME args.crfac-help-no-file COMMAND crfac -h)
+set_tests_properties(args.crfac-help-file PROPERTIES PASS_REGULAR_EXPRESSION "help of the laboratory: 100%s"
+    FAIL_REGULAR_EXPRESSION "SYNTAX:"
+    ENVIRONMENT "RF_HELP_FILE=${CMAKE_CURRENT_BINARY_DIR}/crfac_help.txt")
+set_tests_properties(args.crfac-help-no-file PROPERTIES PASS_REGULAR_EXPRESSION "SYNTAX:"
+    ENVIRONMENT "RF_HELP_FILE=${CMAKE_CURRENT_BINARY_DIR}/no_such_file.txt")
 add_test(
     NAME args.crfac-missing-file
     COMMAND ${CMAKE_COMMAND}
@@ -784,11 +799,26 @@ add_test(
     NAME doc.start_here
     COMMAND ${CMAKE_COMMAND}
         -DPAGE=${PROJECT_SOURCE_DIR}/doc/start_here.rst
+        "-DCONTROL_OUTPUT=$<OR:$<CONFIG:Debug>,$<CONFIG:RelWithDebInfo>>"
         -DEXAMPLE=${PROJECT_SOURCE_DIR}/examples/models/nicu
         -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
         -DCLEED_NSYM=$<TARGET_FILE:cleed_nsym>
         -DCRFAC=$<TARGET_FILE:crfac>
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_start_here.cmake
+)
+
+set(contact_programs)
+foreach(program cleed cleed_nsym cleed_sym crfac csearch latt ftsmooth caoi_leed caoi_rfac mkiv)
+    if(TARGET ${program})
+        list(APPEND contact_programs "$<TARGET_FILE:${program}>")
+    endif()
+endforeach()
+add_test(
+    NAME doc.contact
+    COMMAND ${CMAKE_COMMAND}
+        "-DPROGRAMS=${contact_programs}"
+        -DSOURCE=${PROJECT_SOURCE_DIR}
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_contact.cmake
 )
 
 add_test(
@@ -805,6 +835,24 @@ add_test(
         "-DSYSROOT=${CMAKE_OSX_SYSROOT}"
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_install.cmake
 )
+
+if (UNIX AND NOT CMAKE_CROSSCOMPILING)
+    add_test(NAME build.options COMMAND ${CMAKE_COMMAND} "-DSOURCE=${PROJECT_SOURCE_DIR}"
+        "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/options" "-DGENERATOR=${CMAKE_GENERATOR}"
+        "-DMAKE=${CMAKE_MAKE_PROGRAM}" "-DCC=${CMAKE_C_COMPILER}" "-DCXX=${CMAKE_CXX_COMPILER}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_options.cmake")
+endif()
+
+# the scripts which set the environment variables (bash, zsh, csh and Python, as far as they are there)
+if (UNIX)
+    find_program(CLEED_PYTHON3 python3)
+    mark_as_advanced(CLEED_PYTHON3)
+    if (NOT CLEED_PYTHON3)
+        set(CLEED_PYTHON3 "")
+    endif()
+    add_test(NAME scripts.set_env COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/test_set_env.sh"
+        "${PROJECT_SOURCE_DIR}/src/scripts" "${CMAKE_CURRENT_BINARY_DIR}/set env" ${CLEED_PYTHON3})
+endif()
 
 if (EMSCRIPTEN)
     # these need two threads

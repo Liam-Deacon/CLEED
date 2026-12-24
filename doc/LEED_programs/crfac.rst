@@ -219,8 +219,7 @@ with :math:`\alpha = 4` and :math:`\beta = 0.15`.
 Environment
 -----------
 
-:envvar:`RF_HELP_FILE`: file for the help text instead of the built-in one. Do not
-set it at present, because ``crfac -h`` then prints nothing.
+:envvar:`RF_HELP_FILE`: text file which ``crfac -h`` shows instead of the built-in help.
 
 .. _crfac_examples:
 
