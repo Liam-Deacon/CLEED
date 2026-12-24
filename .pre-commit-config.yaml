@@ -43,7 +43,7 @@ repos:
         name: duplicated code (report)
         language: python
         additional_dependencies: [lizard==1.26.2]
-        entry: lizard -Eduplicate -i -1 -l c -l cpp -l python -x "src/contrib/*" -x "src/scripts/set_env.c" src tools tests
+        entry: lizard -Eduplicate -w -i -1 -l c -l cpp -l python -x "src/contrib/*" -x "src/scripts/set_env.c" src tools tests
         pass_filenames: false
         always_run: true
         verbose: true
