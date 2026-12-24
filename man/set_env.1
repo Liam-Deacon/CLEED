@@ -12,15 +12,34 @@ set_env \- setup CLEED environment
 
 set_env sets the environment in which CLEED is run. Program paths are checked 
 in the order: command line METAVAR > SYSTEM PATH > CLEED_HOME.  
+.PP
+A program cannot change the variables of the shell which starts it. Therefore
+the shell must read the script itself (bash, zsh):
+.PP
+.B source <folder of CLEED>/bin/set_env.sh
+.PP
+This prints nothing if all is well, because scp, sftp and rsync fail if a start file of 
+the shell prints something.
+.PP
+Both set_env.sh and set_env.py print the commands for the shell. So this is also possible, 
+in every shell like sh (dash and ksh need it):
+.PP
+.B eval \(dq$(<folder of CLEED>/bin/set_env.sh)\(dq
+.PP
+All messages go to the standard error. If a folder or a program is not there, or an 
+option is wrong, the exit status is not 0 and no variable is changed.
 
 .SH SYNTAX
 
-.B set_env.py 
+.B set_env.sh 
 [-h] [-c] [-x <ext> [<ext> ...]] [-e <env> [<env> ...]]
-[-i <INI_FILE>] [-o <INI_FILE>]
 [--aoi-leed <AOI_LEED>] [--aoi-rfac <AOI_RFAC>]
 [--leed <LEED>] [--search <SEARCH>] [--sym <LEED_SYM>]
 [--rfac <RFAC>] [--phsh <PHSH>] [-v] [-V]
+.PP
+.B set_env.py 
+has the same options and
+[-i <INI_FILE>] [-o <INI_FILE>]
 
 .SH OPTIONS
 
@@ -32,15 +51,15 @@ show this help message and exit.
 .IP -c 
 .IP --check
 .RS
-perform post-processing checks to ensure all paths and executables are set correctly.
+check all variables and that there are phase shifts, and show the programs of a search.
 .RE
 .IP -x 
 .I <ext> [<ext> ...]
 .IP --ext 
 .I <ext> [<ext> ...]
 .RS
-set enabled extensions; can be any of 'aoi', 'sym' or
-'phsh'. Note: Multiple extensions can be enabled simultaneously.
+set enabled extensions; can be any of 'aoi' (several angles of incidence), 'sym' 
+(symmetrised program) or 'phsh' (phase shifts in each step). Note: Multiple extensions can be enabled simultaneously.
 .RE
 .IP -e 
 .I <env> [<env> ...]
@@ -54,44 +73,46 @@ set custom environment values of the form: "<var>:<value>".
 .IP --input
 .I <INI_FILE>
 .RS
-load custom environment from <INI_FILE>.
+load custom environment from the section [ENVIRONMENT] of <INI_FILE>. Only set_env.py.
 .RE
 .IP -o
 .I <INI_FILE>
 .IP --output
 .I <INI_FILE>
 .RS
-save custom environment to <INI_FILE> [default: "cleed.ini"]. Note <INI_FILE> is always written.
+save custom environment to <INI_FILE> [default: "cleed.ini"]. Only set_env.py. Note <INI_FILE> is always written.
+If this is not possible, there is a message, and the commands for the shell are printed all the same. The exit status 
+is then 1 with this option, and 0 without it.
 .RE
 .IP --aoi-leed
 .I <AOI_LEED>
 .RS
-path to angle of incidence LEED program wrapper [default: "caoi_leed.exe"].
+path to angle of incidence LEED program wrapper [default: "caoi_leed"].
 .RE
 .IP --aoi-rfac
 .I <AOI_RFAC>
 .RS
-path to angle of incidence R-Factor wrapper program [default: "caoi_rfac.exe"].
+path to angle of incidence R-Factor wrapper program [default: "caoi_rfac"].
 .RE
 .IP --leed 
 .I <LEED>
 .RS
-path to LEED program [default: "cleed_nsym.exe"].
+path to LEED program [default: "cleed_nsym"].
 .RE
 .IP --search 
 .I <SEARCH>
 .RS
-path to search program [default: "csearch.exe"].
+path to search program [default: "csearch"]. Only used by --check.
 .RE
 .IP --sym 
 .I <LEED_SYM>
 .RS 
-path to symmetrised LEED program [default:"cleed_sym.exe"].
+path to symmetrised LEED program [default: "cleed_sym"].
 .RE
 .IP --rfac 
 .I <RFAC>
 .RS
-path to R-Factor program [default: "crfac.exe"].
+path to R-Factor program [default: "crfac"].
 .RE
 .IP --phsh 
 .I <PHSH>
@@ -101,7 +122,7 @@ path to phase shifts program [default: "phsh.py"].
 .IP -v
 .IP --verbose
 .RS
-set verbosity level [default: None].
+show the commands for the shell on the standard error, too.
 .RE
 .IP -V
 .IP --version
@@ -111,7 +132,7 @@ show program's version number and exit.
 
 .SH EXAMPLES
 
-.B set_env --check
+.B source set_env.sh --check
 .RS
 This will set the 
 .I CLEED_HOME
@@ -124,7 +145,7 @@ This will set the
 (to 'crfac') environment variables and check to verify all paths are correct.
 .RE
 .PP
-.B set_env --check --ext aoi sym phsh 
+.B source set_env.sh --check --ext aoi sym phsh 
 .RS
 In addition to the above example, this will set the 
 .I CAOI_LEED
@@ -135,14 +156,14 @@ and
 environment variables.
 .RE
 .PP
-.B set_env --env "CLEED_PHASE":"~/cleed/phase"
+.B source set_env.sh --env \(dqCLEED_PHASE:~/cleed/phase\(dq
 .RS
 This will set the 
 .I CLEED_PHASE
-environment variable to "~/cleed/phase"
+environment variable to the folder cleed/phase in the home folder.
 .RE
 .PP
-.B set_env -i "env.ini" --env "CLEED_PHASE":"%APPDATA%/CLEED/phase" -o "env.ini"
+.B set_env.py -i env.ini --env \(dqCLEED_PHASE:%APPDATA%/CLEED/phase\(dq -o env.ini
 .RS
 This will load the environment from 
 .I "env.ini"
@@ -162,11 +183,10 @@ Liam Deacon <liam.deacon@diamond.ac.uk>
 
 .SH AVAILABILITY
 
-set_env.py should run on any system with a Python interpreter installed.
-In circumstances where Python is unavailable, basic 'set_env' scripts are 
-available in bash and Windows batch, however they require
-manual editing to correctly set up the environment values and are not as
-dynamic as the Python version.
+set_env.sh needs a shell, and set_env.py needs Python 3. set_env_csym.sh, set_env_aoi.sh 
+and set_env_aoi_csym.sh are short forms of set_env.sh with the option --ext, and take the same options. 
+set_env.csh is for csh and tcsh. For the command prompt of Windows there are set_env.cmd, 
+set_env_csym.bat, set_env_aoi.bat and set_env_aoi_csym.bat. These have no options.
 
 .SH COPYRIGHT
 
@@ -182,7 +202,7 @@ Distributed on an "AS IS" basis without warranties
 or conditions of any kind, either express or implied.
 .PP
 Please send your feedback, including bug notifications 
-and fixes to: liam.deacon@diamond.ac.uk
+and fixes to: https://github.com/Liam-Deacon/CLEED/issues
 
 .SH SEE ALSO
 

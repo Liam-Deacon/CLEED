@@ -11,6 +11,9 @@ Set them before the program is started::
     setenv CLEED_PHASE $HOME/cleed/phase        # csh, tcsh
     set CLEED_PHASE=C:\cleed\phase              # Windows, this window only
 
+:ref:`set_env` describes scripts which set the variables of an installation:
+``source <folder of CLEED>/bin/set_env.sh``.
+
 .. list-table:: Overview
    :header-rows: 1
    :widths: 26 26 24 24
@@ -57,7 +60,7 @@ Set them before the program is started::
      - built-in help
      - none
    * - :envvar:`CLEED_HOME`
-     - ``set_env`` scripts
+     - :ref:`set_env` scripts
      - set by the scripts
      - none
 
@@ -198,13 +201,12 @@ Other variables
 
 .. envvar:: RF_HELP_FILE
 
-   Path of a text file for ``crfac -h``. At present the file is read, but not
-   shown: the help is empty if the variable is the name of a file which can be read.
-   Do not set it.
+   Path of a text file which ``crfac -h`` shows instead of the built-in help. If the
+   file cannot be read or is empty, the built-in help is shown.
 
 .. envvar:: CLEED_HOME
 
-   Parent directory of the CLEED distribution. It is used by the ``set_env``
+   Parent directory of the CLEED distribution. It is used by the :ref:`set_env`
    scripts only. The compiled programs do not read it.
 
 .. envvar:: PATH

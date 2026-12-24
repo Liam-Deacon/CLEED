@@ -2,7 +2,7 @@
 GH/07.09.95
 file contains function:
 
-   real cr_r1( real *eng, real *e_int, real *t_int)
+   real cr_r1( const real *eng, const real *e_int, const real *t_int)
 
 Calculate R2-factor
 
@@ -16,7 +16,7 @@ Changes:
 
 #include "crfac.h"          /* specific definitions etc. */
 
-real cr_r1( real *eng, real *e_int, real *t_int)
+real cr_r1( const real *eng, const real *e_int, const real *t_int)
 
 /********************************************************************
  compute R1-factor:
