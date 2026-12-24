@@ -9,4 +9,4 @@ manual and tutorials.
 
 .. bibliography:: references.bib
    :all:
-
+   :keyprefix: all-
