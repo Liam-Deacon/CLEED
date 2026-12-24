@@ -26,7 +26,7 @@ CONFIGURE_FILE( "${PROJECT_SOURCE_DIR}/src/include/caoi_leed.h.in"
 
 # sources
 SET (caoi_leed_SRCS
-    caoi_leed_bsr.c
+    aoi_tools.c
     caoi_leed_help.c
     caoi_leed_main.c
 )
@@ -56,8 +56,7 @@ ELSE (WIN32)
     
         IF(APPLE)
         
-            ADD_EXECUTABLE(caoi_leed MACOSX_BUNDLE ${caoi_leed_SRCS})
-            INSTALL(TARGETS caoi_leed BUNDLE DESTINATION ../Applications)
+            ADD_EXECUTABLE(caoi_leed ${caoi_leed_SRCS})
             
         ELSE(APPLE)
         
@@ -72,7 +71,6 @@ ENDIF (WIN32)
 TARGET_LINK_LIBRARIES (caoi_leed m)
 
 INSTALL (TARGETS caoi_leed 
-    BUNDLE DESTINATION ../Applications
     RUNTIME DESTINATION bin
     COMPONENT runtime
 )

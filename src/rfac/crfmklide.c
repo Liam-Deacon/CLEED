@@ -44,7 +44,7 @@ INPUT:
  real *t_int - (output) theoretical intensity values corresponding
               to eng.
 
- real de - (input) step for energy axis.
+ real de - (input) largest step for energy axis.
  real shift - (input) offset between experimental and theoretical 
               energy axes (Et = Ee - shift).
  struct crelist *exp_list - (input) list of energy/intensity/deriv2
@@ -68,30 +68,33 @@ RETURN VALUE:
  Number of energy points in lists.
 ********************************************************************/
 {
-int i_elo, n_eng;
-real energy;
+int n_eng, n_step;
+real e_lo, e_hi;
 real e_max = 0., t_max = 0.;
 
 #ifdef WRITE
 FILE *str_e_int, *str_t_int;
 #endif
 
-/* Find first expt. energy (i_elo) within the theor. energy range */
- for( i_elo = 0; 
-      (i_elo < exp_leng) &&
-      ( (exp_list+i_elo)->energy < (the_list->energy - shift) );
-      i_elo ++)
- { ; }
-/* Return zero if no overlap */
- if(i_elo == exp_leng) return(0); 
+/* Common energy range on the experimental axis */
+ e_lo = MAX(exp_list->energy, the_list->energy + shift);
+ e_hi = (exp_list+exp_leng-1)->energy;
+ if(e_hi > (the_list+the_leng-1)->energy + shift)
+   e_hi = (the_list+the_leng-1)->energy + shift;
 
-/* Write lists eng, e_int/2 */
- for(energy = (exp_list+i_elo)->energy, n_eng = 0;
-     (energy <= (exp_list+exp_leng-1)->energy) && 
-     (energy < ((the_list+the_leng-1)->energy - shift) );
-     energy += de, n_eng ++)
+/* Equal steps between both ends of the range. They are smaller than de if the
+   range is not a multiple of de. */
+ n_step = -1;                                     /* no overlap */
+ if(e_hi - e_lo > E_ROUND)
  {
-   eng[n_eng]  = energy;
+   n_step = (int)ceil((e_hi - e_lo)/de - E_ROUND);
+   de = (e_hi - e_lo) / n_step;
+ }
+
+/* Write lists eng, e_int, t_int */
+ for(n_eng = 0; n_eng <= n_step; n_eng ++)
+ {
+   eng[n_eng]  = e_lo + n_eng*de;
    e_int[n_eng] = cr_splint(eng[n_eng],         exp_list, exp_leng);
    t_int[n_eng] = cr_splint(eng[n_eng] - shift, the_list, the_leng);
    e_max = MAX(e_int[n_eng], e_max);

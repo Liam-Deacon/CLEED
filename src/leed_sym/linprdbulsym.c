@@ -32,6 +32,8 @@ GH/29.09.00 - calculate dr2 for dmt input in function leed_inp_debye_temp
 #include "leed.h"
 #include "leed_def.h"
 #include "leed_func.h"
+#include "leed_comments.h"
+#include "read_number.h"
 
 /*
 #define CONTROL_X
@@ -165,6 +167,7 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
 
  for(i_c = 0; i_c < 4; i_c ++) a1[i_c] = a2[i_c] = a3[i_c] = 0.;
  for(i_c = 0; i_c < 5; i_c ++) bulk_par->b[i_c] = 0.;
+ bulk_par->vr = bulk_par->vi = 0.;
 
  bulk_par->temp = DEF_TEMP;
 
@@ -200,6 +203,7 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
 #endif
    /* find first non blank character */
    for( i_str = 0;  *(linebuffer+i_str) == ' '; i_str ++);
+   check_input_line(linebuffer+i_str);
    switch( *(linebuffer+i_str) )
    {
      case ('a'): case ('A'):
@@ -335,16 +339,21 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
      input of comments to be stored
    ***********************************/
      {
-       bulk_par->comments = ( char * * ) realloc( 
-                           bulk_par->comments, (i_com+2) * sizeof(char *) ); 
-
-       *(bulk_par->comments + i_com) = (char *)calloc(
-            strlen(filename) + strlen(linebuffer) + 2 - i_str, 
-            sizeof(char));
-       *(bulk_par->comments + i_com+1) = NULL;
-
-       sprintf(*(bulk_par->comments + i_com), "(%s): %s",
-               filename, linebuffer+i_str+2);
+       if( leed_comment_add(&(bulk_par->comments), i_com,
+                            filename, linebuffer+i_str) != 0)
+       {
+#ifdef ERROR
+         fprintf(STDERR,
+           "*** error (leed_inp_read_bul): could not allocate memory for comment\n");
+#endif
+#ifdef EXIT_ON_ERROR
+         exit(1);
+#else
+         fclose(inp_stream);
+         free(atoms_rd);
+         return(-1);
+#endif
+       }
        
        i_com ++;
        break;
@@ -416,6 +425,7 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
               atoms_rd[i_atoms].pos+3,
               whatnext, vaux+1, vaux+2, vaux+3);
 
+
        for(i=1; i<=3; i++) atoms_rd[i_atoms].pos[i] /= BOHR;
        
      /**********************************
@@ -483,6 +493,14 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
              fprintf(STDCTR, "(leed_inp_read_bul): temp = %.1f dr = %.3f\n", 
              bulk_par->temp, vaux[1] * SQRT3*BOHR);
 #endif
+           }
+     /* different displacements in each direction are not possible here */
+         else if( !strncmp(whatnext, "nd3", 3) )
+           {
+#ifdef ERROR
+             fprintf(STDERR, "*** error (leed_inp_read_bul): nd3 is only possible with cleed_nsym\n");
+#endif
+             exit(1);
            }
          else
            {
@@ -619,6 +637,15 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
              return(-1);
 #endif
          }
+         if( IS_EQUAL_REAL(bulk_par->m_plane[j], 0.) &&
+             IS_EQUAL_REAL(bulk_par->m_plane[i], 0.) )
+         {
+#ifdef ERROR
+           fprintf(STDERR,
+             "*** error (leed_inp_read_bul): sm: needs the direction of the mirror plane, not 0 0\n");
+#endif
+           exit(1);
+         }
          bulk_par->m_plane[j] /= BOHR; 
          bulk_par->m_plane[i] /= BOHR;
          bulk_par->m_plane[i+1] = F_END_OF_LIST; 
@@ -705,6 +732,20 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
  } 
 
 /************************************************************************
+ The beams are generated either for a rotational axis or for mirror planes,
+ whatever the type of the lattice is.
+*************************************************************************/
+ if( (bulk_par->n_mir > 0) && (bulk_par->n_rot > 1) )
+ {
+#ifdef ERROR
+   fprintf(STDERR,
+   "*** error (leed_inp_read_bul): use either mirror planes (sm:) or a rotational axis (sr:),\n"
+   "    not both together. The planes also define the axis.\n");
+#endif
+   exit(1);
+ }
+
+/************************************************************************
  Check the number of bulk atoms. Exit if zero
 *************************************************************************/
  if(i_atoms < 1)
@@ -747,14 +788,17 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
 #endif
  }
 
-/* check the direction of a3 */
- if( a3[3] > 0.0 ) a3[3] = - a3[3]; 
+/* check the direction of a3 (-a3 is also a lattice vector) */
+ if( a3[3] > 0.0 )
+   for(i_c = 1; i_c <= 3; i_c ++) a3[i_c] = - a3[i_c];
 
 /* 
    Check the angle between a1 and a2 (1: must be >= pi/2, i.e. a1*a2 < 0).
    if not: take a1 and -a2 as basic vectors and modify transformation matrix.
+   A right angle may be a little smaller: it is written with some digits only. Otherwise the
+   names of the beams would depend on the last digit.
 */
- if( (a1[1] * a2[1] + a1[2] * a2[2]) > 0.0)
+ if( (a1[1] * a2[1] + a1[2] * a2[2]) > ANGLE_TOLERANCE * R_hypot(a1[1], a1[2]) * R_hypot(a2[1], a2[2]) )
  {
    for(i=0; i<3; i++) a2[i] = - a2[i];
    bulk_par->m_trans[2] = - bulk_par->m_trans[2];
@@ -785,8 +829,48 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
  bulk_par->a[1] = a1[1]; bulk_par->a[2] = a2[1];
  bulk_par->a[3] = a1[2]; bulk_par->a[4] = a2[2];
 
+ leed_make_lattice_symmetric(bulk_par);
+
+/* b1 and b2 change in the same way as a1 and a2 */
+ faux = a1[1]*a2[2] - a1[2]*a2[1];
+ if(R_fabs(faux) > GEO_TOLERANCE)
+   for(i = 1; i <= 2; i ++)
+   {
+     vaux[1] = (bulk_par->b[i]*a2[2] - bulk_par->b[i+2]*a2[1]) / faux;
+     vaux[2] = (bulk_par->b[i+2]*a1[1] - bulk_par->b[i]*a1[2]) / faux;
+     bulk_par->b[i]   = vaux[1]*bulk_par->a[1] + vaux[2]*bulk_par->a[2];
+     bulk_par->b[i+2] = vaux[1]*bulk_par->a[3] + vaux[2]*bulk_par->a[4];
+   }
+
+ a1[1] = bulk_par->a[1]; a2[1] = bulk_par->a[2];
+ a1[2] = bulk_par->a[3]; a2[2] = bulk_par->a[4];
+
  faux = a1[1]*a2[2] - a1[2]*a2[1];
  bulk_par->area = R_fabs(faux);
+ if( !(bulk_par->area > GEO_TOLERANCE) )    /* also true for nan */
+ {
+#ifdef ERROR
+   fprintf(STDERR, "*** error (leed_inp_read_bul): a1 and a2 do not span a unit cell\n");
+#endif
+#ifdef EXIT_ON_ERROR
+   exit(1);
+#else
+   return(-1);
+#endif
+ }
+
+/* the lattice sums do not converge without damping */
+ if( !(bulk_par->vi > 1.e-3/HART) )
+ {
+#ifdef ERROR
+   fprintf(STDERR, "*** error (leed_inp_read_bul): the optical potential vi must be > 0.001 eV\n");
+#endif
+#ifdef EXIT_ON_ERROR
+   exit(1);
+#else
+   return(-1);
+#endif
+ }
 
  faux = 2.* PI/faux;
  bulk_par->a_1[1] =  faux*a2[2]; bulk_par->a_1[2] = -faux*a2[1];
@@ -874,6 +958,20 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
  }
 
 /*
+   Lattice vectors b1/b2 in the input file have few digits. Use the integers and the
+   vectors which belong to them. Otherwise the fractional order beams are inaccurate,
+   and leed_beam_gen could choose a wrong set of them.
+*/
+ for(i = 1; i <= 4; i ++) bulk_par->m_super[i] = R_nint(bulk_par->m_super[i]);
+ for(i = 1; i <= 2; i ++)
+ {
+   bulk_par->b[i]   = bulk_par->m_super[2*i-1] * bulk_par->a[1] +
+                      bulk_par->m_super[2*i]   * bulk_par->a[2];
+   bulk_par->b[i+2] = bulk_par->m_super[2*i-1] * bulk_par->a[3] +
+                      bulk_par->m_super[2*i]   * bulk_par->a[4];
+ }
+
+/*
    Check the angle between b1 and b2 (2: must be < pi, i.e. b1*b2 > 0)
    if not: exchange b1 and b2 and modify transformation matrix.
 */
@@ -907,6 +1005,17 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
  faux = bulk_par->m_super[1] * bulk_par->m_super[4] -
         bulk_par->m_super[2] * bulk_par->m_super[3] ;
  bulk_par->rel_area_sup = R_fabs(faux);
+ if( !(bulk_par->rel_area_sup > GEO_TOLERANCE) )    /* also true for nan */
+ {
+#ifdef ERROR
+   fprintf(STDERR, "*** error (leed_inp_read_bul): invalid superstructure matrix\n");
+#endif
+#ifdef EXIT_ON_ERROR
+   exit(1);
+#else
+   return(-1);
+#endif
+ }
 
 /* m_recip = m* = (m_super)t^-1 */
  faux = 1./faux;
@@ -1034,8 +1143,8 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
 #ifdef ERROR
   fprintf(STDERR,"(leed_inp_read_bul): n_rot is not set to a real positve number\n");
   fprintf(STDERR,"(leed_inp_read_bul): check the inputfile.\n exit now\n");
-  exit(0);
 #endif
+  exit(1);
  }
  
  i_layer = i_layer; /* remove unused warning */
@@ -1048,137 +1157,6 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
    bulk_par->dmin = 
             MIN(bulk_par->dmin, R_fabs(bulk_par->layers[i].vec_to_next[3]) );
  }
-
-/************************************************************************
-  Set the symmetry flags
-  first number shows the geometry (1=monocline)(2=rec)
-                                  (3=hexagonal)(4=quadrat)
-  second number shows rotationaxe (2-fold,3-fold,4-fold)
-  third number shows mirrorplanes (1,2,3,4)
-*************************************************************************/
- vaux[1] = R_atan2(bulk_par->b[3],bulk_par->b[1]); 
- vaux[2] = R_atan2(bulk_par->b[4],bulk_par->b[2]);
- faux = R_fabs(vaux[1] - vaux[2]);
-
- vaux[0] = bulk_par->b[1]*bulk_par->b[2] + bulk_par->b[3]*bulk_par->b[4];
- vaux[1] = R_hypot(bulk_par->b[1],bulk_par->b[3]);
- vaux[2] = R_hypot(bulk_par->b[2],bulk_par->b[4]);
-
- if(bulk_par->n_mir > 0 || bulk_par->n_rot > 1)
- {
-  if((R_fabs(faux - PI/3) < GEO_TOLERANCE || R_fabs(faux - 2*PI/3) < GEO_TOLERANCE) &&
-     (R_fabs(vaux[1] - vaux[2]) < GEO_TOLERANCE)                                      )
-  {
-     bulk_par->symmetry = 300 + 10 * bulk_par->n_mir +  bulk_par->n_rot;
-  }
-
-  else if(R_fabs(vaux[0]) < GEO_TOLERANCE && 
-     R_fabs(vaux[1] - vaux[2]) < GEO_TOLERANCE)
-  {
-    bulk_par->symmetry = 400 + 10 * bulk_par->n_mir +  bulk_par->n_rot;
-  }   
- 
-  else if(R_fabs(vaux[0]) < GEO_TOLERANCE && 
-     R_fabs(vaux[1] - vaux[2]) > GEO_TOLERANCE)
-  {
-    bulk_par->symmetry = 200 + 10 * bulk_par->n_mir +  bulk_par->n_rot;
-  }
-
-  else
-  {
-    bulk_par->symmetry = 100 + 10 * bulk_par->n_mir + bulk_par->n_rot;
-  }
- } 
-
- else
- {
-   bulk_par->symmetry = 101;
- }
-
-#ifdef CONTROL
- switch(bulk_par->symmetry)
- {
-   case NOSYM:
-   { 
-     fprintf(STDOUT,"\n(leed_inp_read_bul)SYMMETRY :\tTHE STRUCTURE HAS NO SYMMETRY\n\n");
-      break;
-   }
-   case MONO_2ROT:
-   { 
-     fprintf(STDOUT,"\n(leed_inp_read_bul)SYMMETRY :\tTHE MONOCLINE STRUCTURE HAS ROTATIONSYMMETRY 2!\n\n");
-     break;
-   }
-   case MONO_1MIR:
-   {
-     fprintf(STDOUT,"\n(leed_inp_read_bul)SYMMETRY :\tTHE MONOCLINE STRUCTURE HAS ONE MIRRORPLANE\n\n");
-     break;
-   }
-   case REC_2ROT:
-   { 
-     fprintf(STDOUT,"\n(leed_inp_read_bul)SYMMETRY :\tTHE RECTANGULAR STRUCTURE HAS ROTATIONSYMMETRY 2!\n\n");
-     break;
-   }
-   case REC_1MIR:
-   { 
-     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE RECTANGULAR STRUCTURE HAS ONE MIRRORPLANE\n\n");
-     break;
-   }
-   case REC_2MIR:
-   { 
-     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE RECTANGULAR STRUCTURE HAS TWO MIRRORPLANES\n\n");
-     break;
-   }
-   case HEX_3ROT:
-   { 
-     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE HEXAGONAL STRUCTURE HAS ROTATIONSYMMETRY 3!\n\n");
-     break;
-   }
-   case HEX_1MIR:
-   {
-     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE HEXAGONAL STRUCTURE HAS ONE MIRRORPLANES\n\n");
-     break;
-   }
-
-   case HEX_3MIR:
-   { 
-     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE HEXAGONAL STRUCTURE HAS THREE MIRRORPLANES\n\n");
-     break;
-   }
-   case SQ_2ROT:
-   { 
-     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE SQUARE STRUCTURE HAS ROTATIONSYMMETRY 2! \n\n");
-     break;
-   }
-   case SQ_4ROT:
-   {
-     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE SQUARE STRUCTURE HAS ROTATIONSYMMETRY 4! \n\n");
-     break;
-   }
-   case SQ_1MIR:
-   { 
-     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE SQUARE STRUCTURE HAS ONE MIRRORPLANE \n\n");
-     break;
-   }
-   case SQ_2MIR:
-   { 
-     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE SQUARE STRUCTURE HAS TWO MIRRORPLANES\n\n");
-     break;
-   }
-   case SQ_4MIR:
-   { 
-     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE SQUARE STRUCTURE HAS FOUR MIRRORPLANES\n\n");
-     break;
-   }
-   default:
-   {
-     fprintf(STDERR,"(leed_inp_read_bul)SYMMETRY :\tREAD NO SYMMETRY FLAGS\nexit now\n");
-     exit(0);
-     break;
-   }
-
- }/* switch */
-   
-#endif
 
 /************************************************************************
  write the structures phs_shifts and bulk_par back.

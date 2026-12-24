@@ -54,7 +54,7 @@ mat Maux = NULL;
   fprintf(STDOUT," *** error (matext): input matrix Mbg does not exist \n");
 #endif
 #ifdef EXIT_ON_ERROR
-  exit(1);
+  leed_exit(1);
 #else
   return(NULL);
 #endif
@@ -66,7 +66,7 @@ mat Maux = NULL;
   fprintf(STDOUT," *** error (matext): improper matrix Msm\n");
 #endif
 #ifdef EXIT_ON_ERROR
-  exit(1);
+  leed_exit(1);
 #else
   return(NULL);
 #endif
@@ -86,7 +86,7 @@ mat Maux = NULL;
           off_row, end_row, Mbg->rows, off_col, end_col, Mbg->cols);
 #endif
 #ifdef EXIT_ON_ERROR
-  exit(1);
+  leed_exit(1);
 #else
   return(NULL);
 #endif
@@ -102,7 +102,7 @@ mat Maux = NULL;
    " *** error (matext): diagonal input matrix not implemented.\n");
 #endif
 #ifdef EXIT_ON_ERROR
-  exit(1);
+  leed_exit(1);
 #else
   return(NULL);
 #endif

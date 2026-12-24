@@ -36,6 +36,8 @@ public:
     void loadSettings();
     void saveSettings();
     QString AdvancedScript(QString rawScript);
+    bool findLatt();
+    void keepLattPath();
     void addScript(QString script, QString filePath);
 
     //variables
@@ -59,7 +61,7 @@ public slots:
     void updateInput();
     void updateOutput();
     QString AdvancedXYZ();
-    QString pressedAdvancedBtn();
+    void chooseLatt();
     QString pressedInputBtn();
     QString pressedOutputBtn();
     int Go();
@@ -74,6 +76,7 @@ public slots:
 
 private:
     Ui::LatticeMainWindow lattui;
+    QLabel *lblResult;
     QString lattExePath;
 
 };

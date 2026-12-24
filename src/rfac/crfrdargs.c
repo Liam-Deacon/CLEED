@@ -55,7 +55,7 @@ struct crargs cr_rdargs (int argc, char **argv)
 
   --rfactor
   -r <r_factor>: specify a particular R-factor to be used for comparison.
-	     valid arguments: "r1", "r2", "rb", "rp".
+	     valid arguments: "r1", "r2", "rb", "rp", "rs".
 	     default: "rp".
 	     program parameter: r_type
 
@@ -109,6 +109,7 @@ structure containing all program parameters:
 *********************************************************************/
 
   args.ctrfile = NULL;
+  args.thefile = NULL;
 
   args.s_ini = -10.;
   args.s_fin =  10.;
@@ -127,7 +128,6 @@ structure containing all program parameters:
 /*********************************************************************
  decode arguments 
 *********************************************************************/
-  printf("got here\n");
   if( argc == 1)
   {
     rf_help(stderr);
@@ -219,7 +219,7 @@ structure containing all program parameters:
       {
         /* 
          -r <r_factor>: specify which R-factor should be used for comparison.
-                Valid arguments are: "r1", "r2", "rb", "rp".
+                Valid arguments are: "r1", "r2", "rb", "rp", "rs".
                 default: "rp".
         */
     
@@ -227,6 +227,8 @@ structure containing all program parameters:
         {
           if( !strncasecmp(argv[i],"rp", 2) )
             args.r_type = RP_FACTOR;
+          else if( !strncasecmp(argv[i],"rs", 2) )
+            args.r_type = RS_FACTOR;
           else if( !strncasecmp(argv[i],"r1", 2) )
             args.r_type = R1_FACTOR;
           else if( !strncasecmp(argv[i],"r2", 2) )
@@ -296,6 +298,12 @@ structure containing all program parameters:
               exit(1);
             }
           } /* switch j */
+          if( !(args.s_step > 0.) || !(args.s_fin >= args.s_ini) )
+          {
+            fprintf(stderr, " *** error in argument list: \"%s %s\" is not a range "
+                    "of shifts with a positive step\n", argv[i-1], argv[i]);
+            exit(1);
+          }
         }  /* if i++ < argc */
         else
         {
@@ -390,6 +398,14 @@ structure containing all program parameters:
     fprintf(stderr, 
             " *** error in argument list: No control file specified\n");
     fprintf(stderr, "     use option -c to specify\n");
+    exit(1);
+  }
+
+  if (args.thefile == NULL)
+  {
+    fprintf(stderr,
+            " *** error in argument list: No theoretical input file specified\n");
+    fprintf(stderr, "     use option -t to specify\n");
     exit(1);
   }
 

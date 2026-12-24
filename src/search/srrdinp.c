@@ -31,6 +31,7 @@ GH/31.03.03 - Added theta_0 and phi_0 for the angle search, use i_par_theta/phi
 #include <stdlib.h>
 
 #include "search.h"
+#include "read_number.h"
 
 #ifdef ERROR
 #ifdef EXIT_ON_ERROR
@@ -294,6 +295,7 @@ struct type_str *types;      /* this vector of structure type_str is
 /* find first non blank character */
    for( i_str = 0;  *(buf+i_str) == ' '; i_str ++)
    { ; }
+   check_input_line(buf+i_str);
 
 /***********************************
 a1 a2:  (*.bul)
@@ -491,6 +493,7 @@ it:  (*.bul)
 /* find first non blank character */
    for( i_str = 0;  *(buf+i_str) == ' '; i_str ++)
    { ; }
+   check_input_line(buf+i_str);
 
 /***********************************
 a1 a2:

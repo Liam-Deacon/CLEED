@@ -70,7 +70,7 @@ SET (csearch_SRCS csearch.c)
 ADD_LIBRARY(search SHARED ${searchlib_SRCS})
 ADD_LIBRARY(searchStatic STATIC ${searchlib_SRCS})
 
-IF (NOT WIN32)
+IF (NOT WIN32 AND NOT EMSCRIPTEN) # both libraries are static there
     SET_TARGET_PROPERTIES(searchStatic PROPERTIES OUTPUT_NAME search)
 ENDIF()
 
@@ -91,8 +91,7 @@ ELSE (WIN32)
     
         IF(APPLE)
         
-            ADD_EXECUTABLE(csearch MACOSX_BUNDLE ${csearch_SRCS})
-            INSTALL(TARGETS csearch BUNDLE DESTINATION ../Applications)
+            ADD_EXECUTABLE(csearch ${csearch_SRCS})
             
         ELSE(APPLE)
         
@@ -135,14 +134,12 @@ ENDIF()
 IF (WIN32)
     INSTALL (TARGETS csearch search
         COMPONENT runtime
-        BUNDLE DESTINATION ../Applications
         RUNTIME DESTINATION bin
         LIBRARY DESTINATION bin
     )
 ELSE (WIN32)
     INSTALL (TARGETS csearch search
         COMPONENT runtime
-        BUNDLE DESTINATION ../Applications
         RUNTIME DESTINATION bin
         LIBRARY DESTINATION lib
     )

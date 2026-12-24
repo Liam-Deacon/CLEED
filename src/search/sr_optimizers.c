@@ -4,10 +4,16 @@
  *  Optimizer registry + configuration helpers for SEARCH (csearch).
  *********************************************************************/
 
+// cppcheck-suppress missingIncludeSystem
 #include <limits.h>
+// cppcheck-suppress missingIncludeSystem
 #include <stdlib.h>
+// cppcheck-suppress missingIncludeSystem
 #include <string.h>
+// cppcheck-suppress missingIncludeSystem
 #include <strings.h>
+// cppcheck-suppress missingIncludeSystem
+#include <errno.h>
 
 #include "search.h"
 #include "search_optimizer.h"
@@ -31,8 +37,7 @@ static int sr_run_simplex(int ndim, real dpos, const char *bak_file,
 static int sr_run_powell(int ndim, real dpos, const char *bak_file,
                          const char *log_file)
 {
-  (void)dpos;
-  SR_PO(ndim, bak_file, log_file);
+  SR_PO(ndim, dpos, bak_file, log_file);
   return 0;
 }
 
@@ -91,7 +96,7 @@ static const sr_optimizer_entry sr_optimizers[] = {
             .aliases_help = "powell",
             .type = SR_POWELL,
             .implemented = 1,
-            .uses_delta = 0,
+            .uses_delta = 1,
             .is_default = 0,
         },
         .aliases = {"po", "powell", NULL},
@@ -157,8 +162,7 @@ static const sr_optimizer_entry sr_optimizers[] = {
 
 static const sr_optimizer_entry *sr_optimizer_entry_by_type(int type)
 {
-  size_t i;
-  for (i = 0; i < sr_optimizer_count(); i++) {
+  for (size_t i = 0; i < sr_optimizer_count(); i++) {
     if (sr_optimizers[i].def.type == type) {
       return &sr_optimizers[i];
     }
@@ -169,17 +173,15 @@ static const sr_optimizer_entry *sr_optimizer_entry_by_type(int type)
 static int sr_optimizer_matches(const char *name,
                                 const sr_optimizer_entry *entry)
 {
-  size_t i;
   if (!name || !entry) {
     return 0;
   }
-  for (i = 0; entry->aliases[i] != NULL; i++) {
+  for (size_t i = 0; entry->aliases[i] != NULL; i++) {
     const char *alias = entry->aliases[i];
-    size_t len = strlen(alias);
-    if (len == 0) {
+    if (alias[0] == '\0') {
       continue;
     }
-    if (strncasecmp(name, alias, len) == 0) {
+    if (strcasecmp(name, alias) == 0) {
       return 1;
     }
   }
@@ -197,6 +199,10 @@ void sr_optimizer_config_init(sr_optimizer_config *cfg)
   cfg->pso_c1 = (real)0.0;
   cfg->pso_c2 = (real)0.0;
   cfg->pso_vmax = (real)0.0;
+  cfg->de_population = 0;
+  cfg->de_weight = (real)0.0;
+  cfg->de_crossover = (real)0.0;
+  cfg->de_init_span = (real)0.0;
 }
 
 static int sr_optimizer_read_int_env(const char *name, int *out_value)
@@ -205,9 +211,14 @@ static int sr_optimizer_read_int_env(const char *name, int *out_value)
   const char *raw = getenv(name);
   long parsed = 0;
 
-  if (!raw || !out_value) return 0;
+  if (!raw || !out_value) {
+    return 0;
+  }
+  errno = 0;
   parsed = strtol(raw, &end, 10);
-  if (end == raw || parsed <= 0) return 0;
+  if (end == raw || errno == ERANGE || parsed <= 0 || parsed > INT_MAX) {
+    return 0;
+  }
   *out_value = (int)parsed;
   return 1;
 }
@@ -219,8 +230,10 @@ static int sr_optimizer_read_seed_env(const char *name, uint64_t *out_value)
   unsigned long long parsed = 0;
 
   if (!raw || !out_value) return 0;
+  errno = 0;
   parsed = strtoull(raw, &end, 10);
-  if (end == raw || parsed == 0) return 0;
+  /* CSEARCH_SEED=0 means "use the default seed", so ignore it here. */
+  if (end == raw || errno == ERANGE || parsed == 0) return 0;
   *out_value = (uint64_t)parsed;
   return 1;
 }
@@ -232,8 +245,9 @@ static int sr_optimizer_read_real_env(const char *name, real *out_value)
   double parsed = 0.0;
 
   if (!raw || !out_value) return 0;
+  errno = 0;
   parsed = strtod(raw, &end);
-  if (end == raw || parsed <= 0.0) return 0;
+  if (end == raw || errno == ERANGE || !(parsed > 0.0 && parsed <= 1.e30)) return 0;
   *out_value = (real)parsed;
   return 1;
 }
@@ -249,31 +263,36 @@ void sr_optimizer_config_from_env(sr_optimizer_config *cfg)
   (void)sr_optimizer_read_real_env("CSEARCH_PSO_C1", &cfg->pso_c1);
   (void)sr_optimizer_read_real_env("CSEARCH_PSO_C2", &cfg->pso_c2);
   (void)sr_optimizer_read_real_env("CSEARCH_PSO_VMAX", &cfg->pso_vmax);
+  (void)sr_optimizer_read_int_env("CSEARCH_DE_POP", &cfg->de_population);
+  (void)sr_optimizer_read_real_env("CSEARCH_DE_WEIGHT", &cfg->de_weight);
+  (void)sr_optimizer_read_real_env("CSEARCH_DE_CR", &cfg->de_crossover);
+  (void)sr_optimizer_read_real_env("CSEARCH_DE_SPAN", &cfg->de_init_span);
 }
 
 void sr_optimizer_config_apply(const sr_optimizer_config *cfg)
 {
   if (!cfg) return;
-  if (cfg->max_evals > 0) {
-    sr_amoeba_eval_limit = cfg->max_evals;
-  }
+  sr_amoeba_eval_limit = (cfg->max_evals > 0) ? cfg->max_evals : MAX_ITER_AMOEBA;
+  sr_eval_limit = (cfg->max_evals > 0) ? cfg->max_evals : 0;
   if (cfg->max_iters > 0) {
     sr_powell_iter_limit = cfg->max_iters;
     sr_sa_iter_limit = cfg->max_iters;
     sr_pso_iter_limit = cfg->max_iters;
     sr_de_iter_limit = cfg->max_iters;
-    if (cfg->max_evals <= 0) {
-      sr_amoeba_eval_limit = cfg->max_iters;
-    }
+  } else {
+    sr_powell_iter_limit = MAX_ITER_POWELL;
+    sr_sa_iter_limit = MAX_ITER_SA;
+    sr_pso_iter_limit = MAX_ITER_PSO;
+    sr_de_iter_limit = MAX_ITER_DE;
   }
   if (cfg->max_evals > 0) {
     sr_pso_eval_limit = cfg->max_evals;
     sr_de_eval_limit = cfg->max_evals;
+  } else {
+    sr_pso_eval_limit = MAX_EVAL_PSO;
+    sr_de_eval_limit = MAX_EVAL_DE;
   }
-  if (cfg->seed > 0) {
-    sa_idum = (long)(cfg->seed > (uint64_t)LONG_MAX ? LONG_MAX : cfg->seed);
-    sa_idum = -sa_idum;
-  }
+  sa_idum = (cfg->seed > 0) ? cfg->seed : 0;
   if (cfg->pso_swarm_size > 0) {
     sr_pso_swarm_size = cfg->pso_swarm_size;
   }
@@ -289,37 +308,63 @@ void sr_optimizer_config_apply(const sr_optimizer_config *cfg)
   if (cfg->pso_vmax > 0.0) {
     sr_pso_vmax = cfg->pso_vmax;
   }
+  if (cfg->de_population > 0) {
+    sr_de_population = cfg->de_population;
+  }
+  if (cfg->de_weight > 0.0) {
+    sr_de_weight = cfg->de_weight;
+  }
+  if (cfg->de_crossover > 0.0) {
+    sr_de_crossover = cfg->de_crossover;
+  }
+  if (cfg->de_init_span > 0.0) {
+    sr_de_init_span = cfg->de_init_span;
+  }
+}
+
+static int sr_optimizer_config_is_default(const sr_optimizer_config *cfg)
+{
+  if (!cfg) return 1;
+  if (cfg->max_evals > 0) return 0;
+  if (cfg->max_iters > 0) return 0;
+  if (cfg->seed != 0) return 0;
+  return 1;
+}
+
+static void sr_optimizer_log_int(FILE *output, const char *label, int value)
+{
+  if (!output || !label) return;
+  if (value > 0) {
+    fprintf(output, " %s=%d", label, value);
+  } else {
+    fprintf(output, " %s=default", label);
+  }
+}
+
+static void sr_optimizer_log_seed(FILE *output, const char *label, uint64_t value)
+{
+  if (!output || !label) return;
+  if (value > 0) {
+    fprintf(output, " %s=%llu", label, (unsigned long long)value);
+  } else {
+    fprintf(output, " %s=default", label);
+  }
 }
 
 void sr_optimizer_log_config(FILE *output, const sr_optimizer_config *cfg)
 {
-  if (!output || !cfg) return;
+  if (!output) return;
+  if (!cfg) return;
 
   fprintf(output, "=> Optimizer config:");
-  if (cfg->max_evals <= 0 && cfg->max_iters <= 0 && cfg->seed == 0 &&
-      cfg->pso_swarm_size <= 0 && cfg->pso_inertia <= 0.0 &&
-      cfg->pso_c1 <= 0.0 && cfg->pso_c2 <= 0.0 && cfg->pso_vmax <= 0.0) {
+  if (sr_optimizer_config_is_default(cfg)) {
     fprintf(output, " defaults\n");
     return;
   }
 
-  if (cfg->max_evals > 0) {
-    fprintf(output, " max_evals=%d", cfg->max_evals);
-  } else {
-    fprintf(output, " max_evals=default");
-  }
-
-  if (cfg->max_iters > 0) {
-    fprintf(output, " max_iters=%d", cfg->max_iters);
-  } else {
-    fprintf(output, " max_iters=default");
-  }
-
-  if (cfg->seed > 0) {
-    fprintf(output, " seed=%llu", (unsigned long long)cfg->seed);
-  } else {
-    fprintf(output, " seed=default");
-  }
+  sr_optimizer_log_int(output, "max_evals", cfg->max_evals);
+  sr_optimizer_log_int(output, "max_iters", cfg->max_iters);
+  sr_optimizer_log_seed(output, "seed", cfg->seed);
 
   if (cfg->pso_swarm_size > 0) {
     fprintf(output, " pso_swarm=%d", cfg->pso_swarm_size);
@@ -349,6 +394,30 @@ void sr_optimizer_log_config(FILE *output, const sr_optimizer_config *cfg)
     fprintf(output, " pso_vmax=%.3f", (double)cfg->pso_vmax);
   } else {
     fprintf(output, " pso_vmax=default");
+  }
+
+  if (cfg->de_population > 0) {
+    fprintf(output, " de_pop=%d", cfg->de_population);
+  } else {
+    fprintf(output, " de_pop=default");
+  }
+
+  if (cfg->de_weight > 0.0) {
+    fprintf(output, " de_weight=%.3f", (double)cfg->de_weight);
+  } else {
+    fprintf(output, " de_weight=default");
+  }
+
+  if (cfg->de_crossover > 0.0) {
+    fprintf(output, " de_cr=%.3f", (double)cfg->de_crossover);
+  } else {
+    fprintf(output, " de_cr=default");
+  }
+
+  if (cfg->de_init_span > 0.0) {
+    fprintf(output, " de_span=%.3f", (double)cfg->de_init_span);
+  } else {
+    fprintf(output, " de_span=default");
   }
 
   fprintf(output, "\n");
@@ -426,4 +495,64 @@ void sr_optimizer_print_help(FILE *output)
     }
     fprintf(output, "\n");
   }
+}
+
+int sr_parse_int_arg(const char *val, int *out)
+{
+  char *end = NULL;
+  long parsed;
+  if (!val || !out) return 0;
+  errno = 0;
+  parsed = strtol(val, &end, 10);
+  if (end == val || errno == ERANGE || parsed <= 0 || parsed > INT_MAX) return 0;
+  *out = (int)parsed;
+  return 1;
+}
+
+int sr_parse_real_arg(const char *val, real *out)
+{
+  char *end = NULL;
+  double parsed;
+  if (!val || !out) return 0;
+  errno = 0;
+  parsed = strtod(val, &end);
+  if (end == val || errno == ERANGE || !(parsed > 0.0 && parsed <= 1.e30)) return 0;
+  *out = (real)parsed;
+  return 1;
+}
+
+int sr_parse_seed_arg(const char *val, uint64_t *out)
+{
+  char *end = NULL;
+  unsigned long long parsed;
+  if (!val || !out) return 0;
+  errno = 0;
+  parsed = strtoull(val, &end, 10);
+  if (end == val || errno == ERANGE) return 0;
+  *out = (uint64_t)parsed;
+  return 1;
+}
+
+void sr_optimizer_log_results(FILE *log_stream, const char *name, int ndim,
+                              int evals, const real *best, real best_val)
+{
+  if (!log_stream || !name || !best) return;
+  fprintf(log_stream, "\n=> No. of function evaluations in %s: %3d\n", name, evals);
+  fprintf(log_stream, "=> Best parameter set:\n");
+  for (int j = 1; j <= ndim; j++) {
+    fprintf(log_stream, "%.6f ", (double)best[j]);
+  }
+  fprintf(log_stream, "\n");
+  fprintf(log_stream, "=> Best function value:\n");
+  fprintf(log_stream, "rmin = %.6f\n", (double)best_val);
+}
+
+uint64_t sr_optimizer_get_seed(void)
+{
+  if (sa_idum < 0) {
+    return (uint64_t)(-sa_idum);
+  } else if (sa_idum > 0) {
+    return (uint64_t)sa_idum;
+  }
+  return 0;
 }

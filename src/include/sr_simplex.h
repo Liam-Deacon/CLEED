@@ -100,16 +100,22 @@ void sr_simplex_buffers_free(sr_simplex_buffers *b);
  * @param func Objective function to evaluate at each vertex.
  * @return 0 on success, non-zero on invalid inputs.
  */
-int sr_simplex_build_initial(sr_simplex_buffers *b, real dpos, real (*func)(real *));
+int sr_simplex_build_initial(sr_simplex_buffers *b, real dpos,
+                             real (*func)(const real *));
 
 /**
  * @brief Populate simplex buffers by reading a vertex file via sr_rdver().
  *
+ * The function values are calculated again. They may be from other data, and
+ * the files of the best geometry must exist also if a vertex stays the best.
+ *
  * @param b Allocated simplex buffers.
  * @param bak_file Vertex file path.
+ * @param func Function to evaluate each vertex.
  * @return 0 on success, non-zero on failure.
  */
-int sr_simplex_read_vertex(sr_simplex_buffers *b, const char *bak_file);
+int sr_simplex_read_vertex(sr_simplex_buffers *b, const char *bak_file,
+                           real (*func)(const real *));
 
 #ifdef __cplusplus
 } /* extern "C" */

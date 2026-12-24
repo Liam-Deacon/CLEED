@@ -50,7 +50,7 @@ ADD_LIBRARY(ftsmoothLib SHARED ${ftsmoothlib_SRCS})
 ADD_LIBRARY(ftsmoothLibStatic STATIC ${ftsmoothlib_SRCS})
 
 SET_TARGET_PROPERTIES(ftsmoothLib PROPERTIES OUTPUT_NAME ftsmooth)
-IF (NOT WIN32)
+IF (NOT WIN32 AND NOT EMSCRIPTEN) # both libraries are static there
     SET_TARGET_PROPERTIES(ftsmoothLibStatic PROPERTIES OUTPUT_NAME ftsmooth)
 ENDIF()
 
@@ -71,8 +71,7 @@ ELSE (WIN32)
     
         IF(APPLE)
         
-            ADD_EXECUTABLE(ftsmooth MACOSX_BUNDLE ${ftsmooth_SRCS})
-            INSTALL(TARGETS ftsmooth BUNDLE DESTINATION ../Applications)
+            ADD_EXECUTABLE(ftsmooth ${ftsmooth_SRCS})
             
         ELSE(APPLE)
         
@@ -95,14 +94,12 @@ ENDIF()
 IF (WIN32)
     INSTALL (TARGETS ftsmooth ftsmoothLib
         COMPONENT runtime
-        BUNDLE DESTINATION ../Applications
         RUNTIME DESTINATION bin
         LIBRARY DESTINATION bin
     )
 ELSE (WIN32)
     INSTALL (TARGETS ftsmooth ftsmoothLib
         COMPONENT runtime
-        BUNDLE DESTINATION ../Applications
         RUNTIME DESTINATION bin
         LIBRARY DESTINATION lib
     )

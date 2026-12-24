@@ -22,10 +22,11 @@ Changes:
 #include <strings.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "cleed_string.h"
-#include "cleed_cstring.h"
 #include "crfac.h"
+#include "read_number.h"
 
 /*
 #define CONTROL
@@ -108,12 +109,36 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
  fprintf(STDCTR,"(cr_input): read control data from \"%s\"\n", ctr_file);
 #endif
  ctr_buffer = file2buffer(ctr_file);
+ if ((the_buffer == NULL) || (ctr_buffer == NULL))
+ {
+#ifdef ERROR
+   fprintf(STDERR,"*** error (cr_input): could not read \"%s\"\n",
+           (ctr_buffer == NULL) ? ctr_file : the_file);
+#endif
+   exit(1);
+ }
 
  n_cur = rf_nclines(ctr_buffer) ;
 #ifdef CONTROL_X
  fprintf(STDCTR,"(cr_input): n_cur = %d\n", n_cur);
 #endif
- cur_list = (struct crivcur *) calloc(n_cur, sizeof(struct crivcur));
+ if (n_cur < 1)
+ {
+#ifdef ERROR
+   fprintf(STDERR,"*** error (cr_input): no IV curves in \"%s\"\n", ctr_file);
+#endif
+   exit(1);
+ }
+
+ /* one more element for the termination */
+ cur_list = (struct crivcur *) calloc(n_cur + 1, sizeof(struct crivcur));
+ if (cur_list == NULL)
+ {
+#ifdef ERROR
+   fprintf(STDERR,"*** error (cr_input): allocation error (cur_list)\n");
+#endif
+   exit(1);
+ }
 
 /*********************************************************************
  Scan through control file.
@@ -129,14 +154,28 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
  {
    /* initialise variables */
    exp_file[0] = '\0';
+   index_list[0] = '\0';
    cur_list[i_cur].eng_0 = 0.;
    cur_list[i_cur].group_id = DEFAULT_GROUP_ID;
    cur_list[i_cur].weight = 1.;
 
-   if (line_buffer[0] != '#')         /* exclude comments */
+   /* exclude comments and blank lines */
+   if ((line_buffer[0] != '#') && !rf_blank(line_buffer))
    {
+     /* has bgets cut off the end of the line? */
+     i = offs + (long)cleed_strnlen(line_buffer, STRSZ);
+     if ((ctr_buffer[i] != '\n') && (ctr_buffer[i] != '\r') && (ctr_buffer[i] != '\0'))
+     {
+       #ifdef ERROR
+       fprintf(STDERR,
+         "*** error (cr_input): control file line is too long (max. %d): %s\n",
+         STRSZ-1, line_buffer);
+       #endif
+       exit(1);
+     }
      for (i=0; i < (long)cleed_strnlen(line_buffer, STRSZ); i++)
      {
+       if (line_buffer[i] == '#') break;     /* comment */
 
 /* ef: experimental input file */
        if ( !strncmp("ef=", line_buffer+i, 3) )
@@ -159,34 +198,27 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
        if ( !strncmp("ti=", line_buffer+i, 3) )
        {
          i+=3;
-         for(j=0; (line_buffer[i] != '\0') && (line_buffer[i] != ':')
-	      && (line_buffer[i] != ' '); j++, i++)
-         { index_list[j] = line_buffer[i]; }
+         for(j=0; (line_buffer[i] != '\0') && (line_buffer[i] != ':'); j++, i++)
+         {
+           /* the list goes on behind blanks, but not with a comment or the next keyword, e.g. "wt=" */
+           if (strchr(" \t#", line_buffer[i]) &&
+               (line_buffer[i + strspn(line_buffer+i, " \t")] == '#' ||
+                (strlen(line_buffer+i) > 3 && line_buffer[i+3] == '='))) break;
+           index_list[j] = line_buffer[i];
+         }
          index_list[j] = '\0';
   
-         if (the_buffer == NULL)
-         {
-           #ifdef ERROR
-           fprintf(STDERR,
-                  "(cr_input): *** No theoretical input file present \"%s\"\n",
-	          index_list);
-           #endif
-           exit(1);
-         }
-         else
-         {
-           cur_list[i_cur].the_list = 
-                cr_rdcleed(
-                        cur_list+i_cur, /* IV curve structure */
-                        the_buffer,      /* theoretical input */
-                        index_list);     /* control list for beam average */
-    /* 
+         cur_list[i_cur].the_list =
+             cr_rdcleed(cur_list+i_cur, /* IV curve structure */
+                        the_buffer,     /* theoretical input */
+                        index_list);    /* control list for beam average */
+    /*
        If the energy of appearance is not specified, use first energy
        in the theoretical file.
     */
-           if ( IS_EQUAL_REAL(cur_list[i_cur].eng_0, 0.)) 
-           {  cur_list[i_cur].eng_0 = cur_list[i_cur].the_first_eng; }
-         }
+         if ( IS_EQUAL_REAL(cur_list[i_cur].eng_0, 0.))
+         {  cur_list[i_cur].eng_0 = cur_list[i_cur].the_first_eng; }
+         if (line_buffer[i] == '#') break;
        }/* if "ti=" */
 
 /* id: group ID */
@@ -200,24 +232,26 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
        if ( !strncmp("wt=", line_buffer+i, 3) )
        {
          i+=3;
-#ifdef REAL_IS_DOUBLE
-         sscanf(line_buffer+i,"%lf",&(cur_list[i_cur].weight));
+         if (read_number(line_buffer+i, " \t:#", &(cur_list[i_cur].weight)) == NULL)
+         {
+#ifdef ERROR
+           fprintf(STDERR, "*** error (cr_input): a number is expected behind \"wt=\": %s\n", line_buffer);
 #endif
-#ifdef REAL_IS_FLOAT
-         sscanf(line_buffer+i,"%f",&(cur_list[i_cur].weight));
-#endif
+           exit(1);
+         }
        }/* if "id=" */
 
 /* e0: energy of beam appearence */
        if ( !strncmp("e0=", line_buffer+i, 3) )
        {
          i+=3;
-#ifdef REAL_IS_DOUBLE
-         sscanf(line_buffer+i,"%lf",&(cur_list[i_cur].eng_0));
+         if (read_number(line_buffer+i, " \t:#", &(cur_list[i_cur].eng_0)) == NULL)
+         {
+#ifdef ERROR
+           fprintf(STDERR, "*** error (cr_input): a number is expected behind \"e0=\": %s\n", line_buffer);
 #endif
-#ifdef REAL_IS_FLOAT
-         sscanf(line_buffer+i,"%f",&(cur_list[i_cur].eng_0));
-#endif
+           exit(1);
+         }
        }/* if "e0=" */
 
 
@@ -234,6 +268,24 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
       cur_list[i_cur].eng_0, cur_list[i_cur].group_id,
       cur_list[i_cur].weight);
 #endif
+     if ((cur_list[i_cur].the_list == NULL) && (index_list[0] != '\0'))
+     {
+#ifdef WARNING
+       fprintf(STDWAR,"* warning (cr_input): curve is ignored: %s\n", line_buffer);
+#endif
+       free(cur_list[i_cur].exp_list);
+       cur_list[i_cur].exp_list = NULL;
+       offs += (long)len;
+       continue;
+     }
+     if ((cur_list[i_cur].exp_list == NULL) || (cur_list[i_cur].the_list == NULL))
+     {
+#ifdef ERROR
+       fprintf(STDERR,"*** error (cr_input): \"ef=\" or \"ti=\" missing in \"%s\"\n",
+               line_buffer);
+#endif
+       exit(1);
+     }
      i_cur ++;
      cur_list[i_cur].exp_list = NULL;
      cur_list[i_cur].the_list = NULL;
@@ -245,7 +297,15 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
  }  /* while: scan through control file */
 
 
- cur_list[i_cur -1].group_id = I_END_OF_LIST;
+ if (i_cur < 1)
+ {
+#ifdef ERROR
+   fprintf(STDERR,"*** error (cr_input): no IV curve in \"%s\" can be used\n", ctr_file);
+#endif
+   exit(1);
+ }
+
+ cur_list[i_cur].group_id = I_END_OF_LIST;
 
 /*
  free previously allocated memory.

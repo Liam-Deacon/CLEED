@@ -2,11 +2,15 @@
 # Process this file with automake to produce Makefile.in
 lib_LIBRARIES = libleed.a
 
-bin_PROGRAMS = cleed_nsym
+bin_PROGRAMS = cleed_nsym cleed
 
 cleed_nsym_SOURCES = cleed_nsym.c
 
 cleed_nsym_LTADD = libleed_la
+
+cleed_SOURCES = cleed.c cleed_nsym.c ../leed_sym/cleed_sym.c
+cleed_CPPFLAGS = -DCLEED_NO_MAIN
+cleed_LTADD = libleed_la
 
 if WIN32
 bin_LTLIBRARY = libleed.la
@@ -14,7 +18,7 @@ else
 lib_LTLIBRARY = libleed.la
 endif
 
-libsearch_la_SOURCES =              \
+libleed_la_SOURCES =               \
 # basic quantum mechanics functions    
     qmbessm.c                       \
     qmcgc.c                         \
@@ -27,7 +31,7 @@ libsearch_la_SOURCES =              \
     matarrfree.c                    \
     matcgau.c                       \
     matcheck.c                      \
-    matclu.c                        \
+    matlu.c                         \
     matcol.c                        \
     matconj.c                       \
     matcop.c                        \
@@ -36,10 +40,10 @@ libsearch_la_SOURCES =              \
     matfree.c                       \
     matins.c                        \
     matinv.c                        \
+    matrows.c                       \
     matmul.c                        \
     matnattovht.c                   \
     matread.c                       \
-    matrlu.c                        \
     matrow.c                        \
     matrm.c                         \
     matscal.c                       \
@@ -65,8 +69,7 @@ libsearch_la_SOURCES =              \
     ../leed_sym/linprdbulsym.c      \
     ../leed_sym/linprdovlsym.c      \
     ../leed_sym/linpphase.c         \     
-    ../leed_sym/lwritepar.c         \     
-    ../leed_sym/lreadpar.c          \
+    ../leed_sym/lbulkmat.c          \
     ../leed_sym/lsymcheck.c         \
 # output for LEED programs    
     loutbmlist.c                    \
@@ -115,6 +118,7 @@ libsearch_la_SOURCES =              \
 # program objects    
     cribasfun.c                     \
     prgcheck.c                      \
-    lhelp.c
+    lhelp.c                         \
+    cleed_mode.c
     
 libleed_a_SOURCES = $(libleed_la_SOURCES)
