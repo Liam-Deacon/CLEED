@@ -18,10 +18,8 @@ Changes:
 
 #include "proghelp.h"
 
-/**
- * @brief Print the options and files of the program (not part of the programs).
- *
- * @param[in] output  Stream for the output.
+/*
+ * Print the options and files of the program (not part of the programs).
  */
 void usage(FILE *output) {
     fprintf(output,"\tusage: \t%s -i <par_file> -o <res_file>", PROG);
