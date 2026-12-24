@@ -67,6 +67,10 @@ Look for the features which you have used.
    * - Numbers like ``1.d-4`` or ``0,1``, also in phase shift files
      - always
      - :ref:`correction_numbers`
+   * - ``IT:``, ``IP:``, ``LM:``, ``VE:``, ``EI:``, ``EF:``, ``ES:`` or ``EP:`` in capital letters, a tab in front of a
+       keyword, or a wrong keyword
+     - always, can be large
+     - :ref:`correction_keywords`
    * - A phase shift file with energies in Rydberg (``Ry`` in its first line)
      - always
      - :ref:`correction_rydberg`
@@ -388,6 +392,46 @@ Numbers which the programs did not understand
 
 For the options of ``crfac`` see :ref:`correction_crfac_options`, for ``rm:`` in searches :ref:`correction_search_input`.
 
+.. _correction_keywords:
+
+Lines which the programs did not use
+------------------------------------
+
+.. list-table::
+   :widths: 18 82
+
+   * - Programs
+     - ``cleed_sym``, ``cleed_nsym``
+   * - Input
+     - 1. The keywords ``EI``, ``EF``, ``ES``, ``EP``, ``IT``, ``IP``, ``LM`` and ``VE`` in capital letters. ``Ei``
+          and the other keywords were right.
+       2. A tab in front of a keyword.
+       3. Keywords with a typing error, for example ``pp:`` for ``po:``.
+   * - Effect
+     - The line was not used: an atom was missing, or a parameter had its default value, for example normal incidence.
+       For capital letters there was no message, except for ``LM`` ("l_max = 0"). For a tab and for some wrong keywords
+       there was the warning "could not interpret line", which is also normal for lines of other programs.
+   * - Size
+     - ``Ni111_Cu`` with ``cleed_nsym``: 103 % for ``IT: 10`` (the result is the one for normal incidence), 29 % for
+       ``VE: 0.25``, 27 % for ``LM: 5``, and 22 % for a bulk atom behind a tab.
+   * - Since
+     - 2014
+   * - In your files
+     - Capital letters, tabs and unknown words in front of the colon in :file:`*.bul` and :file:`*.inp`. The result file
+       shows only the energies which were used (``#en``), not the angles.
+   * - What to do
+     - Start the same input again. Capital letters and tabs are read now, and there is a warning "unknown keyword" for
+       other lines. If the result changes, use the new one.
+   * - Corrected
+     - 24 December 2026, pull request `#113`_
+
+Two inputs are an error since `#113`_:
+
+- A keyword of two letters in the last line, without a number and without a line end. It took the number of the line
+  before.
+- A keyword without a colon behind it, for example ``ef 78``. The LEED programs used such a line, but ``csearch``
+  ignored it.
+
 .. _correction_rydberg:
 
 Phase shifts in Rydberg
@@ -624,6 +668,8 @@ These faults are in the version of 2014 and were corrected on 24 December 2026 (
   -8 eV and 0.248 at the best shift. The third number in the output is the shift.
 - ``-a all`` did not print the R factor of each group ``id=``, and ``-o`` wrote no file. The average on the screen was
   right.
+- With ``-v`` below 0.2 eV, measured curves were not sorted. If the energies in the file do not always increase, for
+  example after a second sweep, the R factor was wrong: 1.657 instead of 1.461 in a test.
 
 .. _correction_angles:
 
@@ -674,12 +720,19 @@ come in addition:
      - A minimum closer to the start than one step was missed, and the last structure was not always the best one. The
        first step was always 1 Å, whatever ``-d`` said. Search again.
      - 17 December 2025 (`#31`_) to 24 December 2026, `#104`_. The method of 2014 was another one.
+   * - ``it:`` and ``ip:`` with more than two decimals
+     - ``csearch`` rounded the angles of the LEED calculation to 0.01 degrees.
+     - 2014 to 24 December 2026, `#113`_
+   * - A tab before ``it:`` or ``ip:`` in the :file:`.bul` file
+     - The LEED program ignored this line, so all structures were calculated for normal incidence.
+     - 2014 to 24 December 2026, `#113`_
    * - ``--max-evals`` with ``powell`` or ``sa``
      - Had no effect, so the search was longer than wanted.
      - 9 January to 24 December 2026, `#104`_
    * - ``--max-evals`` with the simplex method, or 2000 structures without this option
      - The search was not finished, but the :file:`.log` file did not say so. The message was "simplex minimiser failed",
-       with the exit status 0. The best structure so far was right. Continue the search with ``-v``.
+       with the exit status 0. The first simplex was not counted, so there were more calculations than allowed: 6 with
+       ``--max-evals 1`` and three parameters. The best structure so far was right. Continue the search with ``-v``.
      - 9 January (`#65`_) to 24 December 2026, `#112`_
 
 .. _correction_search_input:
@@ -704,6 +757,10 @@ in the version of 2014 and were corrected on 24 December 2026 (`#112`_).
      - Look at "Atoms in search" at the start of the :file:`.log` file. Find an atom *n* with ``nref: 0``. If another atom
        with ``ref:`` *n* has numbers different from 0 behind ``x_par`` or ``y_par``, repeat the search. Nearly all its
        structures are wrong, not only the best one.
+   * - ``sr:`` with an axis which the lattice does not have, for example ``sr: 4`` in a cell of 4 × 6 Å
+     - Accepted if the atoms in the file alone had this axis. They were only moved in this symmetry, and atoms on the axis
+       only along z. The surface does not have this symmetry, so the search had too few parameters.
+     - Compare the superstructure vectors with ``sr:``. Correct one of them and search again.
    * - ``sr:``, and the same atom twice in the file
      - The copy could count as an equivalent atom which was missing. Then the structure did not have the symmetry of
        ``sr:``.
@@ -719,11 +776,19 @@ in the version of 2014 and were corrected on 24 December 2026 (`#112`_).
      - No search. The penalty was infinite or very large, and such structures are not calculated. The exit status was 0, and
        :file:`.pmin` contains the start or another structure without meaning.
      - ``rg:inf`` in the :file:`.log` file, or ``**rfmax:`` in all lines except the first two. Correct ``zr:`` and ``rm:``
-       and search again. The program now ends with an error.
+       and search again. The program now ends with an error if it has calculated no structure with ``rg`` up to 1.
+   * - ``zr:`` with 0 as one of the limits
+     - Each atom outside of this limit gave an infinite penalty, also at 0.001 Å. Such structures were not calculated, and
+       the search could turn back too early.
+     - ``rg:inf`` in the :file:`.log` file. The other structures are right, but search again if the best one is near to
+       this limit.
    * - ``sa: 1``, or ``it:`` and ``ip:`` in the :file:`.inp` file, without ``it:`` and ``ip:`` in the bulk file
      - All structures were calculated for normal incidence. The angles in the results mean nothing.
      - No line ``it:`` in :file:`*.bul`. In the :file:`.log` file, ``rf`` is the same for different ``theta`` and ``phi``.
        Add the lines to the bulk file and search again.
+   * - ``sa: 1`` with a start near 90 degrees
+     - Trial angles above 90 degrees were calculated.
+     - ``it:`` in :file:`.bmin`. If it is 90 or more, the result means nothing.
    * - ``spp:`` without ``spn:`` in front of it
      - A warning only. The parameters came from ``sr:`` and ``sz:``.
      - Count the numbers behind ``par:`` in the :file:`.log` file. Add ``spn:`` and search again.
@@ -733,6 +798,10 @@ in the version of 2014 and were corrected on 24 December 2026 (`#112`_).
    * - ``rm: O 1,9`` with a decimal comma. Missing or incomplete numbers in ``zr:``, ``sz:``, ``sa:``, ``spn:``, ``spp:``
      - ``1,9`` was read as 1 Å, so atoms could come closer than wanted. A missing number kept an old value.
      - ``r_min`` in the list of atoms in the :file:`.log` file. If two atoms of :file:`.pmin` are too close, search again.
+   * - ``rm:``, and atoms which are written more than one cell away from each other, or superstructure vectors with a very
+       small angle between them
+     - The penalty did not include such pairs. In a test, two atoms with 0.3 Å between them had no penalty.
+     - Calculate the distances in :file:`.pmin`, also to the images in other cells. If they are too small, search again.
    * - No ``m1:`` and ``m2:`` in both files
      - The penalty of ``rm:`` did not include the atoms of the next cells. In a test two atoms ended 1.2 Å from each other
        instead of 2.8 Å. The LEED program used the (1×1) cell, so the intensities were right.
@@ -835,8 +904,10 @@ These ended with a message, a crash or an empty file. They are listed here to ex
      - Writing outside of an array for the types of the atoms.
      - `#31`_
    * - ``csearch``
-     - "Number of atoms does not match with symmetry" for each ``sr: 6`` with an atom outside of the axis, and for about
-       half of the structures with ``sr: 3`` and only two decimals. Now 0.03 Å are allowed, see :ref:`inp_accuracy`.
+     - "Number of atoms does not match with symmetry" for each ``sr: 6`` with an atom outside of the axis, for about
+       half of the structures with ``sr: 3`` and only two decimals, and for some superstructure vectors with a very small
+       angle between them. Now each atom may be 0.03 Å away from the place where a rotation puts another one. Two
+       decimals are still not enough for most superstructures, see :ref:`inp_accuracy`.
      - `#112`_
    * - ``csearch``
      - Crash for names with 256 characters or more in ``po:``. ``ip: 1e20`` did not end.
@@ -1037,3 +1108,4 @@ If you find a wrong result, please open an issue: https://github.com/Liam-Deacon
 .. _#108: https://github.com/Liam-Deacon/CLEED/pull/108
 .. _#110: https://github.com/Liam-Deacon/CLEED/pull/110
 .. _#112: https://github.com/Liam-Deacon/CLEED/pull/112
+.. _#113: https://github.com/Liam-Deacon/CLEED/pull/113
