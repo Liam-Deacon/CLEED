@@ -21,7 +21,6 @@ CHANGES:
 
 #include "leed.h"
 #include "leed_def.h"
-#include "read_number.h"
 
 
 #ifndef WAVE_TOLERANCE         /* should be defined in "leed_def.h" */
@@ -182,7 +181,6 @@ char linebuffer[STRSZ];         /* input buffer */
 
    /* find first non blank character */
    for( i_str = 0;  *(linebuffer+i_str) == ' '; i_str ++);
-   check_input_line(linebuffer+i_str);
    switch( *(linebuffer+i_str) )
    {
      case ('e'): case ('E'):

@@ -64,7 +64,7 @@ endif()
 foreach(list "(0,0)*0.2 + (1,0)*0.8" "0.2*(0,0)+0.8*(1,0)" " ( 0 , 0 ) * 0.2+( 1.0 , 0 )*.8 " "\t(0,\t0)*0.2\t+\t(1,0)*0.8" "(1,0)*0.8+(0,0)*0.2"
         "+(0,0)*2e-1+(1,0)*8e-1" "(0,0)*0.1+(1,0)*0.8+(0,0)*0.1" "0.4*(0,0)*0.5+(1,0)*0.8" "-(0,0)*-0.2+(1,0)*0.8" "(0,0)*0.2-(1,0)*-0.8"
         "(0,0)*0.2+(1,0)*0.8+(7,7)")
-    foreach(end ":id=1:wt=0.5" " id=1 wt=0.5" " # comment wt=0.5" "\t:id=1" "# e0=100 (1,0)")
+    foreach(end ":id=1:wt=0.5" " id=1 wt=0.5" " # comment wt=0.5" "\t:id=1" "# ti=(1,0)" " # ti=(1,0)")
         r_factor(value "ef=other.dat:ti=${list}${end}\n")
         if(NOT value STREQUAL sum)
             message(FATAL_ERROR "ti=${list}${end}: ${value} instead of ${sum}")
