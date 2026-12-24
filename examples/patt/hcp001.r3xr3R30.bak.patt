@@ -1,6 +1,6 @@
 # input file for pattern
 c 
-c hcp (0001)-( !Uo!N3x !Uo!N3)R30°
+c hcp (0001)-(${SQRT}3x${SQRT}3)R30°
 1.6248  -2.8142  a1
 1.6248   2.8142  a2
 3.0        radius
