@@ -6,8 +6,7 @@ Differential Evolution
 
 Differential Evolution (DE) is a population-based stochastic optimization
 algorithm introduced by Storn and Price :cite:`Storn1997`. It is particularly
-effective for continuous optimization problems and is well-suited for
-LEED-IV structural refinement.
+useful if there are several minima and the start structure is only roughly known.
 
 .. contents:: On this page
    :local:
@@ -24,9 +23,8 @@ derivatives and can escape local minima through its stochastic nature.
 **Advantages for LEED-IV:**
 
 * No gradient information required
-* Good global search capability
-* Robust to noise in objective function
-* Few control parameters
+* Finds minima which are far from the start structure
+* Only three settings
 
 Mathematical Formulation
 ========================
@@ -34,20 +32,20 @@ Mathematical Formulation
 Population Initialization
 -------------------------
 
-The initial population of :math:`NP` vectors is randomly generated within
-the search bounds:
+The initial population of :math:`NP` vectors is random. In CLEED the parameters are the changes of the start structure, and
+each one starts between :math:`-s` and :math:`+s`:
 
 .. math::
 
-   x_{i,j}^{(0)} = x_j^{min} + r_{i,j} \cdot (x_j^{max} - x_j^{min})
+   x_{i,j}^{(0)} = (2 r_{i,j} - 1) \cdot s
 
-where :math:`r_{i,j} \sim U(0,1)` is a uniform random number.
+where :math:`r_{i,j} \sim U(0,1)` is a uniform random number and :math:`s` is the setting ``--de-span``.
 
 Mutation
 --------
 
 For each target vector :math:`\mathbf{x}_i`, a mutant vector :math:`\mathbf{v}_i`
-is generated. The classic DE/rand/1 strategy uses:
+is generated. CLEED uses the classic DE/rand/1 strategy:
 
 .. math::
 
@@ -56,7 +54,7 @@ is generated. The classic DE/rand/1 strategy uses:
 where :math:`r1, r2, r3` are distinct random indices different from :math:`i`,
 and :math:`F \in [0, 2]` is the differential weight (mutation factor).
 
-Other mutation strategies include:
+Other strategies from the literature, which CLEED does not have:
 
 * **DE/best/1**: :math:`\mathbf{v}_i = \mathbf{x}_{best} + F \cdot (\mathbf{x}_{r1} - \mathbf{x}_{r2})`
 * **DE/rand/2**: :math:`\mathbf{v}_i = \mathbf{x}_{r1} + F \cdot (\mathbf{x}_{r2} - \mathbf{x}_{r3}) + F \cdot (\mathbf{x}_{r4} - \mathbf{x}_{r5})`
@@ -96,69 +94,66 @@ Algorithm Pseudocode
 .. code-block:: text
 
    Algorithm: Differential Evolution
-   Input: objective function f, bounds [lb, ub], NP, F, CR, max_gen
+   Input: objective function f, span s, NP, F, CR, max_gen
    Output: best solution x*, best fitness f*
 
-   1. Initialize population P = {x_1, ..., x_NP} randomly in bounds
+   1. Initialize population P = {x_1, ..., x_NP} randomly in [-s, s]
    2. Evaluate fitness f(x_i) for all i
    3. FOR g = 1 TO max_gen DO
    4.   FOR i = 1 TO NP DO
    5.     Select distinct random indices r1, r2, r3 != i
    6.     Generate mutant: v = x_r1 + F * (x_r2 - x_r3)
-   7.     Apply bounds constraints to v
-   8.     Generate trial u by crossover of x_i and v with rate CR
-   9.     IF f(u) <= f(x_i) THEN
-   10.      x_i = u
-   11.    END IF
-   12.  END FOR
-   13.  Update best solution
-   14.  Check convergence criteria
-   15. END FOR
-   16. RETURN best x*, f*
+   7.     Generate trial u by crossover of x_i and v with rate CR
+   8.     IF f(u) <= f(x_i) THEN
+   9.       x_i = u, update best solution
+   10.    END IF
+   11.  END FOR
+   12.  Stop if the lowest R factor is below 0.0005
+   13. END FOR
+   14. RETURN best x*, f*
 
-Parameter Configuration
-=======================
+In CLEED
+========
 
-.. list-table:: DE Parameters
+Start this method with ``csearch -s de`` (see :ref:`csearch`).
+
+.. list-table:: Settings
    :header-rows: 1
-   :widths: 20 15 15 50
+   :widths: 30 20 50
 
-   * - Parameter
-     - Symbol
-     - Default
-     - Description
-   * - Population size
-     - NP
-     - 10 * dim
-     - Number of candidate solutions. Larger values improve exploration but increase computation.
-   * - Differential weight
-     - F
+   * - Setting
+     - Value
+     - Meaning
+   * - ``--de-pop`` (NP)
+     - 10 for each parameter, at least 20
+     - Number of structures in the population, at least 4. More structures find the lowest minimum more often, but each
+       generation needs so many calculations.
+   * - ``--de-weight`` (F)
      - 0.8
-     - Controls mutation step size. Range [0.4, 1.0] typically works well.
-   * - Crossover rate
-     - CR
+     - Size of the changes, up to 2.
+   * - ``--de-cr`` (CR)
      - 0.9
-     - Probability of trial inheriting from mutant. Higher values increase exploration.
-   * - Max generations
-     - max_gen
-     - 1000
-     - Maximum number of generations before termination.
+     - Probability that a parameter comes from the mutant vector, from 0 to 1.
+   * - ``--de-span`` (s)
+     - value of ``-d`` (0.1 Å)
+     - The first structures have changes from -s to +s. The start structure itself is not one of them.
+   * - ``--max-iters``
+     - 200
+     - Largest number of generations.
+   * - ``--max-evals``
+     - 2000
+     - Largest number of evaluations of the R factor.
+   * - ``--seed``
+     - fixed
+     - Start value of the random numbers. The same value gives the same search.
 
-**Recommended Settings for LEED-IV:**
-
-* For initial exploration: NP=50, F=0.8, CR=0.9
-* For fine-tuning: NP=20, F=0.5, CR=0.7
-* For noisy objectives: Increase NP, decrease F
-
-Implementation Notes
-====================
-
-The CLEED implementation includes several enhancements:
-
-1. **Bound handling**: Parameters violating bounds are reflected back
-2. **Parallel evaluation**: Population members can be evaluated concurrently
-3. **Adaptive strategies**: Optional self-adaptive F and CR
-4. **Restart mechanism**: Population is reinitialized if stagnation detected
+- The search practically always runs until one of the two limits is reached. It only ends earlier if the R factor is below
+  0.0005, which does not happen with measured curves. So choose the limits yourself.
+- There are no hard limits for the parameters. The ranges in the input file (``zr:``) and too short distances (``rm:``) add a
+  penalty to the R factor.
+- The structures are calculated one after the other. To use several processors, let ``cleed_nsym`` calculate several
+  energies at the same time (:envvar:`CLEED_THREADS`), or start several searches with different values of ``--seed`` in different folders.
+- The end of the search is not exact. Continue with ``-s simplex`` from the best structure.
 
 References
 ==========
