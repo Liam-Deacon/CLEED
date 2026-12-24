@@ -184,7 +184,7 @@ static void sr_amebsa_finalize(sr_amebsa_ctx *ctx)
 int sr_amebsa(real **p, real *y, int ndim, real *pb, real *yb,
               const sr_amebsa_cfg *cfg, int *iter)
 {
-  sr_amebsa_ctx ctx;
+  sr_amebsa_ctx ctx = {0};
   if (sr_amebsa_init_ctx(&ctx, p, y, ndim, pb, yb, cfg, iter) != 0) {
     sr_amebsa_free(&ctx);
     return -1;
