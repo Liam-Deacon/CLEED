@@ -1118,19 +1118,18 @@ spp:
          sr_rdinp_stop("x, y or z is expected behind the number of the atom", buf);
 
 /* read parameter reference list */
-       for( i_par = 1; i_par <= n_par; i_par ++)
+       for( i_par = 1; ; i_par ++)
        {
-         const char *next = read_number(text, " \t\r\n#", paux + i_par);
+         real value;
+         const char *next = read_number(text, " \t\r\n#", &value);
 
-         if(next == NULL)
-         {
-           text += strspn(text, " \t");
-           if( (i_par == 1) || begins_like_number(text) )
-             sr_rdinp_stop("a coefficient is missing or not complete", buf);
-           break;                                /* the others are 0 */
-         }
+         if(next == NULL) break;
+         if(i_par <= n_par) paux[i_par] = value; /* missing ones are 0, more have no effect */
          text = next;
        }
+       text += strspn(text, " \t");
+       if( (i_par == 1) || (strchr("\r\n#", *text) == NULL) )
+         sr_rdinp_stop("a coefficient is missing or not complete", buf);
 
 /* copy paux into respective parameter list */
        if(i_c == 'x')
@@ -1249,7 +1248,7 @@ zr:
            "\"ip:\" in \"%s.bul\"\n", sr_project);
    exit(1);
  }
- if( !(R_fabs(sr_search->phi_0) <= MAX_PHI) || !(R_fabs(sr_search->theta_0) < 90.) )
+ if( !(R_fabs(sr_search->phi_0) <= MAX_PHI) || !(R_fabs(sr_search->theta_0) < MAX_THETA) )
  {
    fprintf(STDERR, "*** error (sr_rdinp): the angles of incidence it = %.6g and ip = %.6g are not possible: "
            "it must be between -90 and 90 and ip between -%.0f and %.0f\n",

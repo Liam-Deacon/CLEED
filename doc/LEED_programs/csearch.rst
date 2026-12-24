@@ -281,8 +281,9 @@ limits is reached, because the R factor of real data is never less than 5e-4.
 
 If a limit has ended a simplex or Powell search, a swarm or a differential evolution, the end of the log file has the line
 ``=> The search has stopped at the largest number of calculations (--max-evals)`` (or ``iterations (--max-iters)``). Then
-the result is perhaps not a minimum yet. The exit status is 0 and the files are complete. A simplex search can be
-continued with ``-v``.
+the result is perhaps not a minimum yet. The exit status is 0. A simplex search can be continued with ``-v`` if all
+vertices of the first simplex were calculated, that is one more than the number of parameters. With a smaller
+``--max-evals`` there is no file :file:`.ver`.
 
 Other rules:
 
@@ -290,7 +291,7 @@ Other rules:
   and the control file: they are found by their names.
 - An option must be written exactly as in the table, and its value is a separate argument: ``-d 0.05``, not ``-d0.05``.
   Versions until December 2026 only looked at the first letters, so ``-invalid x`` was read as ``-i nvalid``.
-- If all geometries are far outside of the limits ``zr:`` and ``rm:`` (penalty ``rg`` of the best one above 1), there was
+- If no geometry with a penalty ``rg`` up to 1 was calculated (limits ``zr:`` and ``rm:``), there was
   no real search. The last line of the log file is then
   ``=> No useful result: no geometry inside the limits was found (zr, rm)``, and the program stops with an error
   and the exit status 1. The files of the search remain.

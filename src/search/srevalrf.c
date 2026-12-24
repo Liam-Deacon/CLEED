@@ -76,8 +76,7 @@ real sr_evalrf(const real *par)
 
 ***********************************************************************/
 {
-static real rtot_min = 0.;   /* smallest R factor + penalty, the function which is minimised */
-static real rtot_all = 0.;   /* the same, also of the structures which were not calculated */
+static real rtot_min = 0.;   /* R factor + penalty (the function which is minimised) of the best structure */
 static real rfac_max = 0.;
 static real shift = 0.;
 static int n_eval  = 0;
@@ -85,6 +84,7 @@ static int n_calc  = 0;
 
 	int iaux;
 	int i_par;
+	int no_theta = 0;          /* no LEED calculation with this angle */
 	real rgeo = 0.;
 	real rfac = 0.;
 	real range;
@@ -137,6 +137,16 @@ FILE *io_stream, *log_stream;
 
  rgeo = sr_ckgeo(par);
 
+ if(sr_search->sr_angle)
+ {
+   const real theta = R_fabs(sr_search->theta_0 + par[sr_search->i_par_theta] * FAC_THETA);
+   if(theta >= MAX_THETA)
+   {
+     no_theta = 1;
+     rgeo += 2. + theta - MAX_THETA;        /* always above 1 */
+   }
+ }
+
 #ifdef CONTROL
 #ifdef SHORTCUT
  fprintf(STDCTR," rgeo = %.4f", rgeo);
@@ -153,13 +163,9 @@ FILE *io_stream, *log_stream;
 
 /*
 */
- if( (rgeo > 1.) && (n_calc > 1) )
+ if( (rgeo > 1.) && ((n_calc > 1) || no_theta) )
  {
-   if(rfac_max + rgeo < rtot_all)
-   {
-     rtot_all = rfac_max + rgeo;
-     sr_search->rgeo_min = rgeo;
-   }
+   if(n_calc == 0) sr_search->rgeo_min = rgeo;        /* no structure was calculated yet */
 #ifdef CONTROL
    fprintf(STDCTR," return rfac_max: %.4f rtot = %.4f\n", 
            rfac_max, rgeo + rfac_max);
@@ -236,7 +242,7 @@ FILE *io_stream, *log_stream;
 /* changed for Sim. Ann.: range is independent of previous shift. */
 
 /* The shifts are multiples of the step, so that 0 is one of them, and not larger than the limit. */
- range = RFAC_SHIFT_STEP * floor(sr_search->rf_range / RFAC_SHIFT_STEP + 1.e-6);
+ range = RFAC_SHIFT_STEP * floor(sr_search->rf_range / RFAC_SHIFT_STEP + 1.e-9);
 
 #ifdef _WIN32
  (void)snprintf(line_buffer, sizeof(line_buffer),
@@ -308,9 +314,12 @@ FILE *io_stream, *log_stream;
 /***********************************************************************
   If this is the minimum of R factor + penalty copy *.res file to *.rmin.
   Without the penalty this could be a geometry outside the limits.
+  A geometry with a penalty above 1 is only the best one if no other one
+  was calculated.
 ***********************************************************************/
 
- if((n_calc == 1) || (rfac + rgeo < rtot_min))
+ if( (n_calc == 1) ||
+     (((rgeo > 1.) == (sr_search->rgeo_min > 1.)) ? (rfac + rgeo < rtot_min) : (rgeo <= 1.)) )
  {
    /* removed dependence on cp system call (no VLA for MSVC builds) */
    const size_t project_len = cleed_strnlen(sr_project, 4096);
@@ -356,16 +365,10 @@ FILE *io_stream, *log_stream;
    }
 
    rtot_min = rfac + rgeo;
+   sr_search->rgeo_min = rgeo;
 
    free(old_path);
    free(new_path);
- }
-
-/* The same with the structures which were not calculated */
- if((n_calc == 1) || (rfac + rgeo < rtot_all))
- {
-   rtot_all = rfac + rgeo;
-   sr_search->rgeo_min = rgeo;
  }
 
  rfac_max = MAX(rfac, rfac_max);
