@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,18 +8,16 @@ dynamic = ["version"]
 description = "Python interface to the CLEED programs for low energy electron diffraction"
 readme = "Readme.md"
 requires-python = ">=3.9"
-license = { text = "GPL-3.0-or-later" }
+license = "GPL-3.0-or-later"
 authors = [{ name = "Liam Deacon" }]
 keywords = ["LEED", "diffraction", "surface", "crystallography"]
 classifiers = [
   "Development Status :: 3 - Alpha",
-  "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
   "Programming Language :: Python :: 3",
 ]
 dependencies = ["numpy"]
 
 [project.optional-dependencies]
-phaseshifts = ["phaseshifts"]
 test = ["pytest"]
 
 [project.urls]

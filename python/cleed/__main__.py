@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 from . import __version__
-from .programs import PROGRAMS, CleedError, find_program
+from .programs import PROGRAMS, CleedError, _environment, find_program
 
 
 def main(arguments: list[str]) -> int:
@@ -22,7 +22,13 @@ def main(arguments: list[str]) -> int:
         print(f"unknown program '{arguments[0]}', known: {', '.join(PROGRAMS)}", file=sys.stderr)
         return 2
     try:
-        code = subprocess.run([find_program(arguments[0]), *arguments[1:]], check=False).returncode
+        program = find_program(arguments[0])
+        environment = _environment(program, None)
+        if arguments[0] == "csearch":
+            for variable, name in (("CSEARCH_LEED", "cleed_nsym"), ("CSEARCH_RFAC", "crfac")):
+                if not environment.get(variable):
+                    environment[variable] = find_program(name)
+        code = subprocess.run([program, *arguments[1:]], env=environment, check=False).returncode
     except CleedError as error:
         print(error, file=sys.stderr)
         return 127
