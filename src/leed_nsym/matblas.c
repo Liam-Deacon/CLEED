@@ -4,7 +4,7 @@
   Product of complex matrices with a BLAS library, for example Accelerate or
   OpenBLAS. Only used with the CMake option WITH_BLAS.
 
-  Matrices are still inverted by c_ludcmp and c_luinv. They select the pivots
+  Matrices are still inverted by mat_inverse (matlu.c). It selects the pivots
   with the size of the rows, LAPACK does not and fails for some matrices without
   a message.
 *********************************************************************/

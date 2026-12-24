@@ -4,31 +4,32 @@ Guard against re-introducing non-redistributable legacy code markers.
 
 This is intentionally conservative and only scans the current source tree:
   - src/
-  - src/include/
+
+Upper and lower case letters are not distinguished, and line breaks within a
+marker are ignored.
 """
 
 from __future__ import annotations
 
 import os
+import re
 import sys
 from pathlib import Path
 
 
-BANNED_SUBSTRINGS = (
-    "Numerical Recipes",
-    "Num. Rec.",
-    "Num. Rec",
+BANNED_MARKERS = (
+    r"numerical[\W_]+recipes",
+    r"num\.?\s*rec\b",
+    r"\bnrutil\b",
+    r"\bNR\s+eq",
 )
 
 
 def iter_source_files(root: Path) -> list[Path]:
     paths: list[Path] = []
-    for base in (root / "src", root / "src" / "include"):
-        if not base.exists():
-            continue
-        for path in base.rglob("*"):
-            if path.is_file():
-                paths.append(path)
+    for path in sorted((root / "src").rglob("*")):
+        if path.is_file():
+            paths.append(path)
     return paths
 
 
@@ -51,9 +52,11 @@ def main() -> int:
             failures.append(f"{rel}: failed to read ({exc})")
             continue
 
-        for needle in BANNED_SUBSTRINGS:
-            if needle in text:
-                failures.append(f"{rel}: contains banned marker {needle!r}")
+        for marker in BANNED_MARKERS:
+            match = re.search(marker, text, re.IGNORECASE)
+            if match:
+                line = text.count("\n", 0, match.start()) + 1
+                failures.append(f"{rel}:{line}: contains banned marker {match.group()!r}")
 
     if failures:
         sys.stderr.write("NR guard failed:\n")
