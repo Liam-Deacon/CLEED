@@ -1,0 +1,35 @@
+# Calculate the example with cleed_nsym and crfac. TEST gets for each comparison the options and the result of crfac,
+# and must find the same with the library.
+file(REMOVE_RECURSE "${DIR}")
+file(COPY "${EXAMPLE}/" DESTINATION "${DIR}")
+set(ENV{CLEED_PHASE} "${PHASE}")
+
+function(run)
+    execute_process(COMMAND ${ARGN} WORKING_DIRECTORY "${DIR}" RESULT_VARIABLE status OUTPUT_VARIABLE out ERROR_VARIABLE err)
+    if(NOT status EQUAL 0)
+        message(FATAL_ERROR "${ARGN}\nstatus ${status}\n${out}\n${err}")
+    endif()
+    set(out "${out}" PARENT_SCOPE)
+endfunction()
+
+run("${NSYM}" -i Ni111_Cu.inp -b Ni111_Cu.bul -o theory.res)
+
+set(cases)
+foreach(options "rp|4|-10,10,0.5" "r1|4|-10,10,0.5" "r2|3|-5,5,0.25" "rb|6|-4,8,1" "rs|4|-10,10,0.5" "rp|0.1|0,0,0.5"
+        "rp|5|-3,-3,0.5")
+    string(REPLACE "|" ";" list "${options}")
+    list(GET list 0 type)
+    list(GET list 1 vi)
+    list(GET list 2 shift)
+    run("${CRFAC}" -t theory.res -c Ni111_Cu.ctr -r ${type} -v ${vi} "-s" "${shift}")
+    if(NOT out MATCHES "([0-9.]+) ([0-9.]+) ([-0-9.]+) ([0-9.]+)[\t ]+#")
+        message(FATAL_ERROR "no result of crfac: ${out}")
+    endif()
+    list(APPEND cases "${type},${vi},${shift},${CMAKE_MATCH_1},${CMAKE_MATCH_2},${CMAKE_MATCH_3},${CMAKE_MATCH_4}")
+endforeach()
+list(LENGTH cases n)
+run("${TEST}" theory.res ${cases})
+message(STATUS "${out}")
+if(NOT out MATCHES "${n} comparisons")
+    message(FATAL_ERROR "not all of the ${n} comparisons were done")
+endif()

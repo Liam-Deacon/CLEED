@@ -56,7 +56,7 @@ real *old;
 #ifdef ERROR
    fprintf(STDERR,"*** error (cr_lorentz): allocation error\n");
 #endif
-   exit(1);
+   return(I_NO_MEMORY);
  }
  for(i = 0; i < leng; i++) old[i] = list[i].intens;
 
@@ -108,6 +108,7 @@ int cr_lorentz( struct crivcur *iv_cur, real vi, char *ctr)
 
  return value: 1, if successful.
 	       I_FAIL, if failed.
+	       I_NO_MEMORY, if there is not enough memory.
 ********************************************************************/
 
 {

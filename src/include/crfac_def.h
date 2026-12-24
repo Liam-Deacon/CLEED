@@ -113,6 +113,7 @@ struct crargs
 				  are considered to be zero */
 
 #define I_FAIL       -1        /* integer return value if failed */
+#define I_NO_MEMORY  -2        /* integer return value if there is not enough memory */
 #define F_FAIL       -1.       /* real return value if failed */
 
 #define SM_LORENTZ    1        /* flag for Lorentzian smooth */

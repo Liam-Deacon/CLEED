@@ -131,12 +131,15 @@ static void cr_compute_rfactor(const struct crargs *args, const real *eng,
   }
 }
 
-static void cr_accumulate_shift(const struct crargs *args,
-                                const struct crivcur *iv_cur, int n_list,
-                                real shift, real *eng, real *e_int,
-                                real *t_int, real *rfac, real *norm,
-                                real *e_range)
+/* The sums over all curves for one shift. Returns the number of curves which are used. */
+static int cr_accumulate_shift(const struct crargs *args,
+                               const struct crivcur *iv_cur, int n_list,
+                               real shift, real *eng, real *e_int,
+                               real *t_int, real *rfac, real *norm,
+                               real *e_range, FILE *warnings)
 {
+  int n_curves = 0;
+
   *rfac = 0.0;
   *norm = 0.0;
   *e_range = 0.0;
@@ -152,30 +155,31 @@ static void cr_accumulate_shift(const struct crargs *args,
 
       cr_compute_rfactor(args, eng, e_int, t_int, &r_single, NULL);
       if (r_single == F_FAIL) {
-#ifdef WARNING
-        fprintf(STDWAR,
-                "* warning (cr_rmin): IV curve No. %d is not used for shift %.1f eV: no structure\n",
-                i_list, shift);
-#endif
+        if (warnings != NULL)
+          fprintf(warnings,
+                  "* warning (cr_rmin): IV curve No. %d is not used for shift %.1f eV: no structure\n",
+                  i_list, shift);
         continue;
       }
+      n_curves++;
       *e_range += range;
       *norm += weighted;
       *rfac += weighted * r_single;
     }
-#ifdef WARNING
-    else
-      fprintf(STDWAR,
+    else if (warnings != NULL)
+      fprintf(warnings,
               "* warning (cr_rmin): No overlap in IV curve No. %d for shift %.1f eV\n",
               i_list, shift);
-#endif
   }
+  return n_curves;
 }
 
-static void cr_find_best_shift(const struct crargs *args,
-                               const struct crivcur *iv_cur, int n_list,
-                               real *eng, real *e_int, real *t_int,
-                               real *p_r_min, real *p_s_min, real *p_e_range)
+/* Returns the number of curves which are used for the best shift, 0: there is nothing to compare */
+static int cr_find_best_shift(const struct crargs *args,
+                              const struct crivcur *iv_cur, int n_list,
+                              real *eng, real *e_int, real *t_int,
+                              real *p_r_min, real *p_s_min, real *p_e_range,
+                              FILE *warnings)
 {
   real shift;
   real shift_rfac;
@@ -185,18 +189,17 @@ static void cr_find_best_shift(const struct crargs *args,
   *p_r_min = 100.;
 
   /* number of steps; the last shift is included in spite of rounding errors */
-  int n_shift = 0, n_used = 0;
+  int n_shift = 0, n_best = 0;
   if(args->s_step > 0.)
     n_shift = (int)floor((args->s_fin - args->s_ini)/args->s_step + 1.e-6);
 
   for(int i_shift = 0; i_shift <= n_shift; i_shift ++)
   {
     shift = args->s_ini + i_shift*args->s_step;
-    cr_accumulate_shift(args, iv_cur, n_list, shift, eng, e_int, t_int,
-                        &shift_rfac, &shift_norm, &shift_range);
+    const int n_curves = cr_accumulate_shift(args, iv_cur, n_list, shift, eng, e_int, t_int,
+                                             &shift_rfac, &shift_norm, &shift_range, warnings);
 
     if(IS_EQUAL_REAL(shift_norm, 0.)) continue;       /* no curves to compare */
-    n_used ++;
 
     shift_rfac /= shift_norm;
 
@@ -210,23 +213,40 @@ static void cr_find_best_shift(const struct crargs *args,
       *p_r_min = shift_rfac;
       *p_s_min = shift;
       *p_e_range = shift_range;
+      n_best = n_curves;
     }
   }  /* for shift ... */
-
-  if(n_used == 0)
-  {
-#ifdef ERROR
-    fprintf(STDERR,
-    "*** error (cr_rmin): no curves to compare for shifts of %.1f to %.1f eV\n",
-    args->s_ini, args->s_fin);
-#endif
-    exit(1);
-  }
 
 #ifdef CONTROL
   fprintf(STDCTR,"(cr_rmin): r_min = %.6f (shift = %4.1f)\n",
           *p_r_min, *p_s_min);
 #endif
+  return n_best;
+}
+
+/********************************************************************
+ The best shift without any output of curves, and without stopping the program.
+
+ FILE *warnings - (input) for messages about curves which are not used, or NULL.
+
+RETURN VALUE:
+  number of curves which are used for the best shift,
+  0, if there are no curves to compare,
+  -1, if there is not enough memory.
+********************************************************************/
+int cr_best_shift( const struct crivcur *iv_cur, const struct crargs *args, FILE *warnings,
+                   real *p_r_min, real *p_s_min, real *p_e_range)
+{
+  const int n_list = cr_count_iv_curves(iv_cur);
+  const size_t n_leng = (size_t)cr_max_overlap_length(iv_cur, n_list, args);
+  real *eng = (real *)malloc(3 * n_leng * sizeof(real));
+  int n_curves;
+
+  if (eng == NULL) return -1;
+  n_curves = cr_find_best_shift(args, iv_cur, n_list, eng, eng + n_leng, eng + 2 * n_leng,
+                                p_r_min, p_s_min, p_e_range, warnings);
+  free(eng);
+  return n_curves;
 }
 
 static void cr_write_iv_curves(const struct crivcur *iv_cur, int n_list,
@@ -331,8 +351,13 @@ real cr_rmin( struct crivcur *iv_cur, const struct crargs *args,
 
 int n_list;
 int n_leng;
+FILE *warnings = NULL;
 
 real *eng, *e_int, *t_int;
+
+#ifdef WARNING
+ warnings = STDWAR;
+#endif
  n_list = cr_count_iv_curves(iv_cur);
  n_leng = cr_max_overlap_length(iv_cur, n_list, args);
 
@@ -345,8 +370,16 @@ real *eng, *e_int, *t_int;
  eng   = (real *)malloc( n_leng * sizeof(real)*13);
  e_int = (real *)malloc( n_leng * sizeof(real)*13);
  t_int = (real *)malloc( n_leng * sizeof(real)*13);
- cr_find_best_shift(args, iv_cur, n_list, eng, e_int, t_int,
-                    p_r_min, p_s_min, p_e_range);
+ if(cr_find_best_shift(args, iv_cur, n_list, eng, e_int, t_int,
+                       p_r_min, p_s_min, p_e_range, warnings) == 0)
+ {
+#ifdef ERROR
+   fprintf(STDERR,
+   "*** error (cr_rmin): no curves to compare for shifts of %.1f to %.1f eV\n",
+   args->s_ini, args->s_fin);
+#endif
+   exit(1);
+ }
 
  if(args->iv_out == 1)
  {

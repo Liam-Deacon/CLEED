@@ -89,6 +89,26 @@ of its own:
    with ThreadPoolExecutor(4) as pool:
        print(list(pool.map(value, heights)))
 
+.. _python_core:
+
+R factor of arrays
+==================
+
+``cleed.core.r_factor`` compares arrays in memory, without files and without starting a program. This is useful if you
+calculate the R factor many times, for example for a fit or to see how sure its value is:
+
+.. code-block:: python
+
+   import numpy as np
+   from cleed import core
+
+   experiment = np.loadtxt("nicu_10.fsm", usecols=(0, 1)).T    # energies, intensities
+   theory = curves.energy, curves[1, 0]
+   print(core.r_factor([(experiment, theory)]))
+
+Give one pair for each beam. The result is the same as that of ``cleed.r_factor``. It needs the library
+``cleed_core``, which is installed together with the programs, see :ref:`library`.
+
 Command line
 ============
 
@@ -122,3 +142,6 @@ Reference
 .. autoexception:: cleed.CleedError
 
 .. autoexception:: cleed.CleedWarning
+
+.. automodule:: cleed.core
+   :members: r_factor, find_library, version

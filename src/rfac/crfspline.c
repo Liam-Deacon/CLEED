@@ -3,6 +3,8 @@
  *
  *  Prepare natural cubic spline second derivatives for a list of
  *  (energy, intensity) points.
+ *
+ *  Returns 1, I_FAIL without a list, or I_NO_MEMORY.
  ********************************************************************/
 
 // cppcheck-suppress missingIncludeSystem
@@ -10,19 +12,19 @@
 
 #include "crfac.h"
 
-void cr_spline(struct crelist *list, int leng)
+int cr_spline(struct crelist *list, int leng)
 {
-  if (list == NULL) return;
+  if (list == NULL) return I_FAIL;
   if (leng <= 1) {
     if (leng == 1) list[0].deriv2 = 0.0;
-    return;
+    return 1;
   }
 
   /* Natural spline boundary conditions. */
   list[0].deriv2 = 0.0;
   list[leng - 1].deriv2 = 0.0;
 
-  if (leng <= 2) return;
+  if (leng <= 2) return 1;
 
   int n_unknown = leng - 2;
   real *c_prime = (real *)calloc((size_t)n_unknown, sizeof(real));
@@ -30,7 +32,7 @@ void cr_spline(struct crelist *list, int leng)
   if (c_prime == NULL || d_prime == NULL) {
     free(c_prime);
     free(d_prime);
-    return;
+    return I_NO_MEMORY;
   }
 
   /* Build and solve the tridiagonal system for M[1..leng-2]. */
@@ -69,4 +71,5 @@ void cr_spline(struct crelist *list, int leng)
 
   free(c_prime);
   free(d_prime);
+  return 1;
 }
