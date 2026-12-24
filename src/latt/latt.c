@@ -34,7 +34,8 @@ FILE *ctr_stream;
 #endif
 FILE *inf_stream;
 
-#define EPSILON 1e-6    /* lengths of equivalent vectors, rounding errors */
+#define EPSILON 1e-6    /* rounding errors */
+#define CELLS_MAX 1e9   /* number of cells times number of atoms in the cell */
 
 /* Are both names the same existing file? Other spellings and links count, too. */
 static int same_file(const char *a, const char *b)
@@ -50,81 +51,49 @@ static int same_file(const char *a, const char *b)
 #endif
 }
 
-static int in_image(double x, double y, double image_len)
+static int in_image(double x, double y, double image_len, double tolerance)
 {
-  return (x >= -TOLERANCE) && (x < image_len - TOLERANCE) &&
-         (y >= -TOLERANCE) && (y < image_len - TOLERANCE);
+  return (x >= -tolerance) && (x < image_len - tolerance) &&
+         (y >= -tolerance) && (y < image_len - tolerance);
 }
 
 /*
   Find the unit cell of the surface perpendicular to z:
   b1, b2: shortest independent lattice vectors parallel to the surface,
   b3:     shortest lattice vector to the next lattice plane below.
+  ind:    indices with respect to a1, a2, a3.
 
-  Vectors of equal length (within EPSILON) are not exchanged, the choice does
-  not depend on rounding errors. ind: indices with respect to a1, a2, a3.
-
-  Return value: 0, or 1 if b1, b2, b3 are not a primitive cell of the lattice.
+  Return value: 0, or 1 if one of the vectors is longer than max_len.
 */
-static int find_unit_cell(const coord_t *a1, const coord_t *a2, const coord_t *a3,
-                          double max_len, int n_max,
+static int find_unit_cell(const lattice_t *lat, const coord_t *a1, const coord_t *a2,
+                          const coord_t *a3, double max_len,
                           coord_t *b1, coord_t *b2, coord_t *b3, int ind[3][3])
 {
-  int n1, n2, n3, i, step, det;
-  double len, length[3];
-  coord_t v;
-  coord_t *b[3];
+  coord_t a[3], *b[3];
+  long long planes[3], n[3][3];
+  int i, too_long = 0;
 
+  a[0] = *a1;
+  a[1] = *a2;
+  a[2] = *a3;
   b[0] = b1;
   b[1] = b2;
   b[2] = b3;
-  length[0] = length[1] = length[2] = max_len;
-  coord_set(b3, 0., 0., -max_len);
 
-  /* b2 depends on b1 */
-  for (step = 0; step < 2; step ++)
+  lattice_get_planes(lat, planes);
+  if (lattice_surface_cell(a, planes, n) != 0) return 1;
+
+  for (i = 0; i < 3; i ++)
   {
-    for (n1 = -n_max; n1 <= n_max; n1 ++)
-    {
-      for (n2 = -n_max; n2 <= n_max; n2 ++)
-      {
-        for (n3 = -n_max; n3 <= n_max; n3 ++)
-        {
-          coord_set(&v, n1 * a1->x + n2 * a2->x + n3 * a3->x,
-                        n1 * a1->y + n2 * a2->y + n3 * a3->y,
-                        n1 * a1->z + n2 * a2->z + n3 * a3->z);
-          len = coord_get_magnitude(&v);
-          i = -1;
-
-          if (fabs(v.z) < TOLERANCE)
-          {
-            if ( (len > TOLERANCE) && (len < length[step] - EPSILON) &&
-                 ( (step == 0) || (fabs(v.x*b1->y - v.y*b1->x) >
-                                   LATT_ANGLE_TOLERANCE * len * length[0]) ) )
-              i = step;
-          }
-          else if ( (step == 0) && (v.z < 0.) && (len < max_len) &&
-                    ( (v.z > b3->z + TOLERANCE) ||
-                      ( (v.z > b3->z - TOLERANCE) && (len < length[2] - EPSILON) ) ) )
-            i = 2;
-
-          if (i >= 0)
-          {
-            coord_copy(b[i], &v);
-            length[i] = len;
-            ind[i][0] = n1;
-            ind[i][1] = n2;
-            ind[i][2] = n3;
-          }
-        }
-      }
-    }
+    coord_set(b[i], n[i][0] * a1->x + n[i][1] * a2->x + n[i][2] * a3->x,
+                    n[i][0] * a1->y + n[i][1] * a2->y + n[i][2] * a3->y,
+                    n[i][0] * a1->z + n[i][1] * a2->z + n[i][2] * a3->z);
+    ind[i][0] = (int)n[i][0];
+    ind[i][1] = (int)n[i][1];
+    ind[i][2] = (int)n[i][2];
+    if (coord_get_magnitude(b[i]) >= max_len) too_long = 1;
   }
-
-  det = ind[0][0] * (ind[1][1] * ind[2][2] - ind[1][2] * ind[2][1])
-      - ind[0][1] * (ind[1][0] * ind[2][2] - ind[1][2] * ind[2][0])
-      + ind[0][2] * (ind[1][0] * ind[2][1] - ind[1][1] * ind[2][0]);
-  return (abs(det) != 1);
+  return too_long;
 }
 
 int main(int argc, char *argv[])
@@ -152,8 +121,8 @@ int main(int argc, char *argv[])
   
   int n_atoms;
   int n1_max, n2_max, n3_min, n3_max;
-  int n_max;
   double layer_x, layer_y, z_min, max_len;
+  double tol_xy, tol_z;     /* two positions are the same */
   int i_pass;
   
   FILE *out_stream;
@@ -181,9 +150,9 @@ int main(int argc, char *argv[])
   
   latt_parse_args(argc, argv, lat);
 
-  if (strcmp(lat->input_filename, "stdin") == 0)
+  if (strcmp(lat->input_filename, "stdin") == 0 || strlen(lat->output_filename) == 0)
   {
-    /* no control output when reading from stdin */
+    /* only the atoms on stdout: the control output is on stderr */
     if ((ctr_stream = fopen(NULL_DEVICE, "w")) == NULL) ctr_stream = stderr;
   } 
 
@@ -200,22 +169,10 @@ int main(int argc, char *argv[])
       fprintf(stderr, "*** error (latt): %s cannot be input and output\n", lat->input_filename);
       exit(1);
     }
-    if (out_stream != NULL && fileno(out_stream) != fileno(stdout)) 
-    {
-    fclose(out_stream); 
-    }
-  
-    if ((out_stream = fopen(lat->output_filename, "w")) == NULL)
-    {
-    fprintf(stderr, "*** error: "
-            "open failed %s\n", lat->output_filename);
-    exit(1);
-    }
-
     if ((inf_stream = fopen(line_buffer, "w")) == NULL)
     {
     fprintf(stderr, "*** error: "
-            "open failed %s\n", lat->output_filename);
+            "open failed %s\n", line_buffer);
     exit(1);
     }
   }
@@ -275,6 +232,7 @@ int main(int argc, char *argv[])
     return 1;
   }
   
+  nor_len = coord_get_magnitude(nor);
   basis_set_a1(a, a1);
   basis_set_a2(a, a2);
   basis_set_a3(a, a3);
@@ -355,11 +313,10 @@ int main(int argc, char *argv[])
 
 /* the longest vector to be tried is at least as long as the input vectors */
   max_len = fmax(lat->max_disp, lat->max_disp_z);
-  n_max = (int)ceil(2. * max_len);
   max_len = fmax(max_len * lat->a_nn, fmax(coord_get_magnitude(a1),
                  fmax(coord_get_magnitude(a2), coord_get_magnitude(a3)))) + TOLERANCE;
 
-  if (find_unit_cell(a1, a2, a3, max_len, n_max, b1, b2, b3, ind) != 0)
+  if (find_unit_cell(lat, a1, a2, a3, max_len, b1, b2, b3, ind) != 0)
   {
     fprintf(stderr, "*** error (latt): no unit cell found for the surface "
             "(%g;%g;%g), try a larger displacement (-d)\n",
@@ -543,25 +500,44 @@ int main(int argc, char *argv[])
 /*
  Range of layers and cells. If only atoms within the limits are used, the
  sample is max_layers * |b3_z| deep and the cells must cover the image.
+ More cells than those which cover the image are never needed.
 */
-  n3_min = 0;
-  n3_max = (int)lat->max_layers;
-  n1_max = n2_max = (int)lat->max_cells;
+  double low = 0., high = 0., lateral = 0., cells_1, cells_2;
   if (lat->max_cells == 0)
   {
-    double low = 0., high = 0., lateral = 0.;
     for(i_bas = 0; i_bas < n_bas; i_bas ++)
     {
       low = fmin(low, bas[i_bas].z);
       high = fmax(high, bas[i_bas].z);
       lateral = fmax(lateral, fmax(fabs(bas[i_bas].x), fabs(bas[i_bas].y)));
     }
+  }
+  cells_2 = ceil((lat->image_len + lateral) / b2->y) + 2.;
+  cells_1 = ceil((lat->image_len + lateral + cells_2 * fabs(b2->x)) / b1->x) + 2.;
+  if (lat->max_cells > 0)
+  {
+    cells_1 = fmin(cells_1, (double)lat->max_cells);
+    cells_2 = fmin(cells_2, (double)lat->max_cells);
+  }
+  if ( !((lat->max_layers + (high - low) / fabs(b3->z) + 3.) * cells_1 * cells_2 * n_bas < CELLS_MAX) )
+  {
+    fprintf(stderr, "*** error (latt): too many atoms, use a smaller number of layers "
+            "(--max-layers, nl:) or a shorter image (il:)\n");
+    exit(1);
+  }
+  n1_max = (int)cells_1;
+  n2_max = (int)cells_2;
+  n3_min = 0;
+  n3_max = (int)lat->max_layers;
+  if (lat->max_cells == 0)
+  {
     n3_min = (int)floor(-low / b3->z) - 1;
     n3_max += (int)ceil(-high / b3->z) + 1;
-    n2_max = (int)ceil((lat->image_len + lateral) / b2->y) + 2;
-    n1_max = (int)ceil((lat->image_len + lateral + n2_max * fabs(b2->x)) / b1->x) + 2;
   }
-  z_min = lat->max_layers * b3->z + TOLERANCE;
+  /* less than the distance of the atoms or planes, also for very small cells */
+  tol_xy = fmin(TOLERANCE, 0.01 * b1->x);
+  tol_z = fmin(TOLERANCE, 0.25 * fabs(b3->z));
+  z_min = lat->max_layers * b3->z + tol_z;
 
   for(i_pass = 0; i_pass < 2; i_pass ++)
   {
@@ -614,7 +590,7 @@ int main(int argc, char *argv[])
           faux->z = n3 * b3->z;
 
           /* complete unit cells if max_cells > 0 */
-          if( (lat->max_cells > 0) && !in_image(faux->x, faux->y, lat->image_len) )
+          if( (lat->max_cells > 0) && !in_image(faux->x, faux->y, lat->image_len, tol_xy) )
             continue;
 
           for(i_bas = 0; i_bas < n_bas; i_bas ++)
@@ -625,8 +601,8 @@ int main(int argc, char *argv[])
 
             /* otherwise only atoms within the limits */
             if( (lat->max_cells == 0) &&
-                ( !in_image(faux_x, faux_y, lat->image_len) ||
-                  (faux_z > TOLERANCE) || (faux_z < z_min) ) )
+                ( !in_image(faux_x, faux_y, lat->image_len, tol_xy) ||
+                  (faux_z > tol_z) || (faux_z < z_min) ) )
               continue;
 
             if(i_pass > 0)
@@ -656,26 +632,40 @@ int main(int argc, char *argv[])
   {
     for(j_atom = i_atom+1; j_atom < lat->n_atoms; j_atom ++)
     {
-      if(lat->atoms[j_atom].z > lat->atoms[i_atom].z + TOLERANCE)
+      if(lat->atoms[j_atom].z > lat->atoms[i_atom].z + tol_z)
       {
         lattice_atom_index_swap(lat, i_atom, j_atom);
       }
     } /* for j_atoms */
   } /* for i_atoms */
 
-  dist_min = lat->a_nn;
-  dist_max = 0.;
+  dist_min = dist_max = 0.;             /* no distance yet */
   for(i_atom = 1; i_atom < lat->n_atoms; i_atom ++)
   {
     faux_z = lat->atoms[i_atom-1].z - lat->atoms[i_atom].z;
-    if( (faux_z > TOLERANCE) && (faux_z < dist_min) ) dist_min = faux_z;
+    if( faux_z <= tol_z ) continue;
+    if( (dist_min == 0.) || (faux_z < dist_min) ) dist_min = faux_z;
     if( faux_z > dist_max ) dist_max = faux_z;
   }
 
-  fprintf(ctr_stream, " dist_min/dist_max = %.3f /%.3f \n", dist_min, dist_max);
-  fprintf(inf_stream, " shortest/longest layer distance = %.3f /%.3f \n", 
-          dist_min, dist_max);
+  if (dist_max > 0.)
+  {
+    fprintf(ctr_stream, " dist_min/dist_max = %.3f /%.3f \n", dist_min, dist_max);
+    fprintf(inf_stream, " shortest/longest layer distance = %.3f /%.3f \n",
+            dist_min, dist_max);
+  }
+  else
+  {
+    fprintf(ctr_stream, " all atoms are in one layer\n");
+    fprintf(inf_stream, " all atoms are in one layer\n");
+  }
 
+  /* opened here, so that an old file is not lost if the input is wrong */
+  if (strlen(lat->output_filename) > 0 && (out_stream = fopen(lat->output_filename, "w")) == NULL)
+  {
+    fprintf(stderr, "*** error: open failed %s\n", lat->output_filename);
+    exit(1);
+  }
   lattice_printf(out_stream, lat);
   fprintf(inf_stream, "\n Atoms in list = %d; layers = %zu\n", n_atoms, lat->max_layers);
   

@@ -89,7 +89,7 @@ static int option_lattice_type(int argc, char *argv[], int *i_arg)
 void latt_parse_args(int argc, char *argv[], lattice_t *latt)
 {
   int i_arg; 
-  int from_file = 0, type_given = 0;
+  int from_file = 0, type_given = 0, b_given = 0;
   atom_t *atom_list = (atom_t*) malloc(sizeof(atom_t));
   char *at_name = (char*) malloc(sizeof(char) * NAMSZ);
   
@@ -139,9 +139,7 @@ void latt_parse_args(int argc, char *argv[], lattice_t *latt)
     else if (ARG_IS("-b"))
     {
       option_value(argc, argv, &i_arg);
-      fprintf(stderr, "*** error (latt): no lattice type has a constant b (-b), "
-              "use an input file (-i)\n");
-      exit(INVALID_ARGUMENT_ERROR);
+      b_given = 1;
     }
 
     /* d: length of the longest vector to be tried */
@@ -202,6 +200,12 @@ void latt_parse_args(int argc, char *argv[], lattice_t *latt)
                 text);
         exit(INVALID_ARGUMENT_ERROR);
       }
+      if (!lattice_is_element(text))
+      {
+        fprintf(stderr, "*** error (latt): '%s' does not start with the symbol of an element, "
+                "for example Ni or Ni_BVH\n", text);
+        exit(INVALID_ARGUMENT_ERROR);
+      }
       cleed_strlcpy(at_name, text, NAMSZ);
     }
 
@@ -245,6 +249,15 @@ void latt_parse_args(int argc, char *argv[], lattice_t *latt)
     if (type_given)
       fprintf(stderr, "*** warning (latt): -t is ignored, the lattice is read from '%s'\n",
               latt->input_filename);
+    if (b_given)
+      fprintf(stderr, "*** warning (latt): -b is ignored, the lattice is read from '%s'\n",
+              latt->input_filename);
+  }
+  else if (b_given)
+  {
+    fprintf(stderr, "*** error (latt): no lattice type has a constant b (-b), "
+            "use an input file (-i)\n");
+    exit(INVALID_ARGUMENT_ERROR);
   }
   
   #if (DEBUG == 1)

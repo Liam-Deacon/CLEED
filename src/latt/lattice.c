@@ -18,6 +18,10 @@
 #endif
 #endif
 
+#define LATTICE_REDUCTION_STEPS 1000
+#define LATTICE_INDEX_MAX 100000000                /* larger ones: the vectors are in one plane */
+#define LATTICE_EQUAL_LENGTH 1e-6                  /* Angstrom, for rounding errors */
+
 /**
  * @brief Scratch context for parsing a lattice input stream.
  *
@@ -239,16 +243,239 @@ static void lattice_apply_superstructure(coord_t *a1, coord_t *a2,
   #endif
 }
 
-/**
- * @brief True if the three vectors are a cell with a volume, not missing or in
- * one plane.
- */
-static bool lattice_is_cell(const coord_t *a1, const coord_t *a2, const coord_t *a3)
+/* the lattice vector with the indices n */
+static coord_t lattice_vector(const coord_t a[3], const long long n[3])
 {
-  double volume = a1->x * (a2->y * a3->z - a2->z * a3->y) +
-                  a1->y * (a2->z * a3->x - a2->x * a3->z) +
-                  a1->z * (a2->x * a3->y - a2->y * a3->x);
-  return fabs(volume) > 1e-6 * COORD_MAGNITUDE(a1) * COORD_MAGNITUDE(a2) * COORD_MAGNITUDE(a3);
+  coord_t v;
+  coord_set(&v, n[0] * a[0].x + n[1] * a[1].x + n[2] * a[2].x,
+                n[0] * a[0].y + n[1] * a[1].y + n[2] * a[2].y,
+                n[0] * a[0].z + n[1] * a[1].z + n[2] * a[2].z);
+  return v;
+}
+
+static double lattice_dot(const coord_t *u, const coord_t *v)
+{
+  return u->x * v->x + u->y * v->y + u->z * v->z;
+}
+
+static double lattice_length(const coord_t a[3], const long long n[3])
+{
+  coord_t v = lattice_vector(a, n);
+  return sqrt(lattice_dot(&v, &v));
+}
+
+/* n = n - q m */
+static void lattice_subtract(long long n[3], long long q, const long long m[3])
+{
+  for (int i = 0; i < 3; ++i) n[i] -= q * m[i];
+}
+
+static void lattice_swap(long long n[3], long long m[3])
+{
+  for (int i = 0; i < 3; ++i)
+  {
+    long long temp = n[i];
+    n[i] = m[i];
+    m[i] = temp;
+  }
+}
+
+/**
+ * @brief Shortest vectors n, m of a lattice with two dimensions, n is not longer than m.
+ *
+ * The algorithm of J. L. Lagrange, Recherches d'arithmetique, Nouv. Mem. Acad. Berlin (1773):
+ * as long as the shorter vector can be subtracted from the longer one.
+ */
+static void lattice_reduce_pair(const coord_t a[3], long long n[3], long long m[3])
+{
+  for (int step = 0; step < LATTICE_REDUCTION_STEPS; ++step)
+  {
+    if (lattice_length(a, m) < lattice_length(a, n)) lattice_swap(n, m);
+
+    coord_t u = lattice_vector(a, n), v = lattice_vector(a, m);
+    double square = lattice_dot(&u, &u);
+    double q = (square > 0.) ? rint(lattice_dot(&u, &v) / square) : 0.;
+    if (q == 0. || fabs(q) > LATTICE_INDEX_MAX) return;
+    lattice_subtract(m, (long long)q, n);
+  }
+}
+
+/**
+ * @brief Make the vector k as short as possible by adding vectors of the plane of n and m.
+ *
+ * n and m must be reduced. Then the nearest lattice point is one of the four corners of the cell
+ * around the foot of k.
+ */
+static void lattice_reduce_third(const coord_t a[3], const long long n[3], const long long m[3],
+                                 long long k[3])
+{
+  coord_t u = lattice_vector(a, n), v = lattice_vector(a, m), w = lattice_vector(a, k);
+  double uu = lattice_dot(&u, &u), uv = lattice_dot(&u, &v), vv = lattice_dot(&v, &v);
+  double uw = lattice_dot(&u, &w), vw = lattice_dot(&v, &w);
+  double det = uu * vv - uv * uv;
+  if (!(det > 1e-12 * uu * vv)) return;              /* n and m are parallel */
+
+  double p = floor((uw * vv - vw * uv) / det), q = floor((vw * uu - uw * uv) / det);
+  if (fabs(p) > LATTICE_INDEX_MAX || fabs(q) > LATTICE_INDEX_MAX) return;
+
+  long long best[3] = {k[0], k[1], k[2]};
+  for (int i = 0; i < 4; ++i)
+  {
+    long long trial[3] = {k[0], k[1], k[2]};
+    lattice_subtract(trial, (long long)p + i % 2, n);
+    lattice_subtract(trial, (long long)q + i / 2, m);
+    if (lattice_length(a, trial) < lattice_length(a, best)) memcpy(best, trial, sizeof(best));
+  }
+  memcpy(k, best, sizeof(best));
+}
+
+/*
+ * The greedy algorithm: I. Semaev, A 3-dimensional lattice reduction algorithm, in: Cryptography and
+ * Lattices, Lecture Notes in Computer Science 2146 (2001) 181-193.
+ *
+ * The volume of three shortest vectors is at least 0.7 times the product of their lengths. Vectors in
+ * one plane give instead a vector which is zero, except for rounding errors.
+ */
+int lattice_reduce(const coord_t a[3], long long n[3][3])
+{
+  double longest = fmax(lattice_length(a, n[0]), fmax(lattice_length(a, n[1]), lattice_length(a, n[2])));
+
+  for (int step = 0; step < LATTICE_REDUCTION_STEPS; ++step)
+  {
+    if (lattice_length(a, n[1]) < lattice_length(a, n[0])) lattice_swap(n[0], n[1]);
+    if (lattice_length(a, n[2]) < lattice_length(a, n[1])) lattice_swap(n[1], n[2]);
+    lattice_reduce_pair(a, n[0], n[1]);
+    if (!(lattice_length(a, n[0]) > 1e-10 * longest)) return 1;
+
+    lattice_reduce_third(a, n[0], n[1], n[2]);
+    if (lattice_length(a, n[2]) >= lattice_length(a, n[1]) * (1. - 1e-9))
+    {
+      coord_t u = lattice_vector(a, n[0]), v = lattice_vector(a, n[1]), w = lattice_vector(a, n[2]);
+      double product = sqrt(lattice_dot(&u, &u) * lattice_dot(&v, &v) * lattice_dot(&w, &w));
+      double volume = u.x * (v.y * w.z - v.z * w.y) +
+                      u.y * (v.z * w.x - v.x * w.z) +
+                      u.z * (v.x * w.y - v.y * w.x);
+      for (int i = 0; i < 9; ++i)
+      {
+        if (llabs(n[i / 3][i % 3]) > LATTICE_INDEX_MAX) return 1;
+      }
+      return !(fabs(volume) > 0.5 * product);
+    }
+  }
+  return 1;
+}
+
+/**
+ * @brief True if n is a better choice than best: shorter, or equally long and with smaller indices.
+ *
+ * So the choice between equivalent vectors does not depend on rounding errors.
+ */
+static bool lattice_is_better(const coord_t a[3], const long long n[3], const long long best[3])
+{
+  double difference = lattice_length(a, n) - lattice_length(a, best);
+  if (fabs(difference) > LATTICE_EQUAL_LENGTH) return difference < 0.;
+
+  for (int i = 0; i < 3; ++i)
+  {
+    if (n[i] != best[i]) return n[i] < best[i];
+  }
+  return false;
+}
+
+int lattice_surface_cell(const coord_t a[3], const long long planes[3], long long n[3][3])
+{
+  long long number[3] = {planes[0], planes[1], planes[2]};   /* of the plane in which the vector is */
+  memset(n, 0, 9 * sizeof(n[0][0]));
+  n[0][0] = n[1][1] = n[2][2] = 1;
+
+  /* the algorithm of Euclid, until two vectors are in the plane 0 */
+  for (;;)
+  {
+    int i = -1, left = 0;
+    for (int j = 0; j < 3; ++j)
+    {
+      if (number[j] != 0 && (i < 0 || llabs(number[j]) < llabs(number[i]))) i = j;
+    }
+    if (i < 0) return 1;                               /* all three indices are 0 */
+    for (int j = 0; j < 3; ++j)
+    {
+      if (j == i || number[j] == 0) continue;
+      long long q = number[j] / number[i];
+      lattice_subtract(n[j], q, n[i]);
+      number[j] -= q * number[i];
+      left += (number[j] != 0);
+    }
+    if (left == 0)
+    {
+      if (i != 2) lattice_swap(n[i], n[2]);
+      break;
+    }
+  }
+
+  lattice_reduce_pair(a, n[0], n[1]);
+  lattice_reduce_third(a, n[0], n[1], n[2]);
+  if (lattice_vector(a, n[2]).z > 0.)
+  {
+    for (int i = 0; i < 3; ++i) n[2][i] = -n[2][i];
+  }
+
+  /* all vectors of equal length are among the neighbours */
+  long long cell[3][3], p1 = 0, q1 = 0;
+  memcpy(cell, n, sizeof(cell));
+  for (int i = 0; i < 3; ++i)
+  {
+    bool found = false;
+    for (long long p = -2; p <= 2; ++p)
+    {
+      for (long long q = -2; q <= 2; ++q)
+      {
+        long long v[3] = {0, 0, 0};
+        if (i == 0 && p == 0 && q == 0) continue;
+        if (i == 1 && p * q1 == q * p1) continue;      /* parallel to b1 */
+        if (i == 2) memcpy(v, cell[2], sizeof(v));
+        lattice_subtract(v, -p, cell[0]);
+        lattice_subtract(v, -q, cell[1]);
+        if (!found || lattice_is_better(a, v, n[i]))
+        {
+          memcpy(n[i], v, sizeof(v));
+          found = true;
+          if (i == 0)
+          {
+            p1 = p;
+            q1 = q;
+          }
+        }
+      }
+    }
+  }
+  return 0;
+}
+
+/*
+ * The cubic Miller indices of fcc, dia and bcc are changed to those of the primitive vectors (times 2).
+ */
+void lattice_get_planes(const lattice_t *lat, long long planes[3])
+{
+  long long h = (long long)lat->vec_h, k = (long long)lat->vec_k, l = (long long)lat->vec_l;
+
+  if (lat->latt_type == LAT_FCC || lat->latt_type == LAT_DIA)
+  {
+    planes[0] = h + l;
+    planes[1] = h + k;
+    planes[2] = k + l;
+  }
+  else if (lat->latt_type == LAT_BCC)
+  {
+    planes[0] = 2 * h;
+    planes[1] = 2 * k;
+    planes[2] = h + k + l;
+  }
+  else
+  {
+    planes[0] = h;
+    planes[1] = k;
+    planes[2] = l;
+  }
 }
 
 static void lattice_update_constants(lattice_t *lat, const coord_t *a1,
@@ -345,7 +572,7 @@ static void lattice_log_line(const char *line)
  */
 static void lattice_print_help(void)
 {
-  printf("Valid input commands are as follows - \n"
+  fprintf(stderr, "Valid input commands are as follows - \n"
          "'a1:' first basis vector \n"
          "'a2:' second basis vector \n"
          "'a3:' third basis vector \n"
@@ -361,26 +588,23 @@ static void lattice_print_help(void)
 }
 
 /**
- * @brief Translate basis coordinates so the maximum z becomes 0.
+ * @brief Move the atoms of the basis, so that the highest one is at the origin.
  *
- * The lattice input format expects that subsequent operations work with a
- * basis that has been shifted such that all z coordinates are <= 0.
+ * The height is measured from the origin along the normal of the surface. If no atom is above the
+ * origin, nothing is changed.
  */
-static void lattice_normalize_basis(coord_t *bas, size_t n_bas)
+static void lattice_normalize_basis(coord_t *bas, size_t n_bas, const coord_t *nor)
 {
-  if (!bas || n_bas == 0)
-  {
-    return;
-  }
-
+  double length = sqrt(lattice_dot(nor, nor)), highest = LATTICE_EQUAL_LENGTH;
   coord_t offset = {.x = 0., .y = 0., .z = 0.};
-  for (size_t i = 1; i < n_bas; ++i)
+
+  for (size_t i = 0; i < n_bas; ++i)
   {
-    if (bas[i].z > offset.z)
+    double height = lattice_dot(&bas[i], nor) / length;
+    if (height > highest)
     {
-      offset.x = bas[i].x;
-      offset.y = bas[i].y;
-      offset.z = bas[i].z;
+      highest = height + LATTICE_EQUAL_LENGTH;
+      offset = bas[i];
     }
   }
 
@@ -461,8 +685,8 @@ static int lattice_read_input_stream(lattice_read_ctx_t *ctx, FILE *stream,
 /**
  * @brief Read numbers which are separated by blanks.
  *
- * A number must end at a blank or at the end of the line. Text behind the
- * last number is ignored.
+ * A number must end at a blank or at the end of the line, the last one also
+ * at ';' or '#'. Text behind the last number is ignored.
  */
 static bool lattice_parse_numbers(const char *text, double *values, int n)
 {
@@ -471,7 +695,7 @@ static bool lattice_parse_numbers(const char *text, double *values, int n)
     char *end = NULL;
     values[i] = strtod(text, &end);
     if (end == text || !isfinite(values[i]) ||
-        (*end != '\0' && !isspace((unsigned char)*end)))
+        (!isspace((unsigned char)*end) && strchr(";#", *end) == NULL))      /* '\0' is found, too */
     {
       return false;
     }
@@ -743,6 +967,23 @@ static int lattice_symbol_length(const char *name)
 
   while (isalpha((unsigned char)name[n])) n ++;
   return (n > 0) ? n : (int)strlen(name);
+}
+
+int lattice_is_element(const char *name)
+{
+  static const char symbols[] =
+      " H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr"
+      " Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu"
+      " Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr"
+      " Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og X ";             /* X: unknown atom */
+  int length = lattice_symbol_length(name);
+  char symbol[5] = " ";
+
+  if (length < 1 || length > 2) return 0;
+  symbol[1] = (char)toupper((unsigned char)name[0]);
+  if (length == 2) symbol[2] = (char)tolower((unsigned char)name[1]);
+  symbol[length + 1] = ' ';
+  return strstr(symbols, symbol) != NULL;
 }
 
 void lattice_printf(FILE *output, const lattice_t *lat)
@@ -1154,7 +1395,7 @@ static int lattice_setup_hcp(lattice_t *lat, coord_t *a1, coord_t *a2,
   coord_set(&(*bas)[1], 0., 0., 0.);
   double a = lat->a_latt;
   double c = lat->c_latt;
-  if (fabs(c) < TOLERANCE)
+  if (c <= 0.)
   {
     lat->c_latt = 1.59 * a;
     c = lat->c_latt;
@@ -1320,8 +1561,8 @@ miller_hkl_t *lattice_get_miller_hkl(const lattice_t *lat)
  * - Control: "q" to stop reading, "help" for interactive help (stdin only)
  *
  * After parsing, the function applies the superstructure matrix to a1/a2,
- * updates lattice constants, normalizes the basis (max z -> 0), and computes
- * the surface normal from the Miller indices and lattice vectors.
+ * updates lattice constants, computes the surface normal from the Miller
+ * indices and lattice vectors, and moves the highest atom to the origin.
  *
  * @return 0 on success, non-zero on error.
  */
@@ -1330,7 +1571,7 @@ int lattice_read(lattice_t *lat, coord_t *a1, coord_t *a2, coord_t *a3,
 {
   FILE *inp_stream = NULL;
   bool should_close = false;
-  size_t i_bas = 0;
+  size_t i_bas = 0, i;
   double R[2][2] = {{1., 0.}, {0., 1.}};
   char line_buffer[STRSZ];
 
@@ -1366,9 +1607,21 @@ int lattice_read(lattice_t *lat, coord_t *a1, coord_t *a2, coord_t *a3,
     return -1;
   }
 
+  for (i = 0; i < i_bas; ++i)
+  {
+    const char *name = *bas_name + i * NAMSZ;
+    if (!lattice_is_element(name) && (i == 0 || strcmp(name, name - NAMSZ) != 0))
+    {
+      fprintf(stderr, "*** warning (latt): '%s' does not start with the symbol of an element, other "
+              "programs may not read the output\n", name);
+    }
+  }
+
   *n_bas = i_bas;
   lattice_apply_superstructure(a1, a2, R);
-  if (!lattice_is_cell(a1, a2, a3))
+  coord_t cell[3] = {*a1, *a2, *a3};
+  long long reduced[3][3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+  if (lattice_reduce(cell, reduced) != 0)
   {
     fprintf(stderr, "*** error (lattice_read): a1:, a2: and a3: (with m1:, m2:) are missing "
             "or in one plane\n");
@@ -1376,7 +1629,7 @@ int lattice_read(lattice_t *lat, coord_t *a1, coord_t *a2, coord_t *a3,
   }
   lattice_update_constants(lat, a1, a2, a3);
   lattice_update_nearest_neighbour(lat);
-  lattice_normalize_basis(*bas, *n_bas);
   lattice_update_surface_normal(lat, a1, a2, a3, nor);
+  lattice_normalize_basis(*bas, *n_bas, nor);
   return 0;
 }

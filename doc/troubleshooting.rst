@@ -50,6 +50,13 @@ Symptoms: ``*** error (latt): ...`` with options or files which former versions 
 - "wrong values ... in line": a number is missing, or has a comma instead of a point. Former versions
   ignored such a line, so an atom was missing in the result.
 - "no unit cell found": use a larger value for ``-d``.
+- "too many atoms": use smaller values for ``nl:`` or ``il:``. The limit is 10\ :sup:`9`, for the number of cells
+  times the number of atoms in a cell.
+- "does not start with the symbol of an element": write ``-n Ni``, not ``-n Nickel``. Other programs do not know
+  such atoms.
+
+If a script reads the vectors ``b1``, ``b2`` and ``b3`` from the standard output of :code:`latt`: they are now on the standard
+error. Use ``-o`` and read :file:`<file>.inf`, or write ``2>&1`` behind the command.
 
 mkiv stops with an error
 ========================
