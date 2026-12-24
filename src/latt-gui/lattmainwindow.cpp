@@ -2,9 +2,13 @@
 #include "ui_lattmainwindow.h"
 #include "qcompile.h"
 #include <QDir>
+#include <QEventLoop>
 #include <QFileDialog>
+#include <QLabel>
 #include <QMessageBox>
+#include <QSaveFile>
 #include <QSettings>
+#include <QTemporaryDir>
 #include <QDesktopServices>
 // cppcheck-suppress missingIncludeSystem
 #include <QStandardPaths>
@@ -16,12 +20,15 @@ lattMainWindow::lattMainWindow(QWidget *parent) : QMainWindow(parent) {
     lattui.setupUi(this);
     advancedText = "#";
     lattExePath.clear();
+    lblResult = new QLabel(this);              // unlike a message it stays until the next lattice
+    lattui.statusBar->addWidget(lblResult, 1);
+    lblResult->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); // no wider window for a long name
 
     //form control signals
     connect(lattui.checkBox_UseInputFile, SIGNAL(toggled(bool)), this, SLOT(checkInput()));
     connect(lattui.checkBox_Advanced, SIGNAL(toggled(bool)), this, SLOT(checkAdvanced()));
     connect(lattui.btn_inpGetFile, SIGNAL(pressed()), this, SLOT(pressedInputBtn()));
-    connect(lattui.btn_inpAdvanced, SIGNAL(pressed()), this, SLOT(pressedAdvancedBtn()));
+    connect(lattui.btn_inpAdvanced, SIGNAL(pressed()), this, SLOT(chooseLatt()));
     connect(lattui.btn_output, SIGNAL(pressed()), this, SLOT(pressedOutputBtn()));
     connect(lattui.btn_Generate, SIGNAL(pressed()), this, SLOT(Go()));
     connect(lattui.lineInput, SIGNAL(textEdited(QString)), this, SLOT(updateInput()));
@@ -60,7 +67,6 @@ void lattMainWindow::checkInput() {
 
 void lattMainWindow::checkAdvanced() {
     // show advanced dialog
-    lattui.btn_inpAdvanced->setEnabled(lattui.checkBox_Advanced->isChecked());
     QString title = LATTWINDOWTITLE;
     if (!lattui.checkBox_Advanced->isChecked()) {
         //setMaximumHeight();
@@ -98,14 +104,17 @@ bool lattMainWindow::findLatt() {
         lattExePath = QStandardPaths::findExecutable("latt");
     }
     if (lattExePath.isEmpty()) {
-        lattExePath = QFileDialog::getOpenFileName(this, tr("Where is the program latt?"),
-                                                   QCoreApplication::applicationDirPath());
-        if (lattExePath.isEmpty()) {
-            return false;
-        }
-        keepLattPath();
+        chooseLatt();
     }
-    return true;
+    return !lattExePath.isEmpty();
+}
+
+/* Copy a result to its place. An existing file is only replaced if everything could be written. */
+static bool copyFile(const QString &from, const QString &to) {
+    QFile source(from);
+    QSaveFile target(to);
+    return source.open(QIODevice::ReadOnly) && target.open(QIODevice::WriteOnly)
+           && target.write(source.readAll()) == source.size() && target.commit();
 }
 
 int lattMainWindow::Go() {
@@ -117,6 +126,8 @@ int lattMainWindow::Go() {
     const QString output = lattui.lineOutput->text();
     QStringList args;
 
+    lblResult->clear();
+    lblResult->setToolTip(QString());
     if (output.isEmpty() || !QFileInfo(output).dir().exists()) {
         QMessageBox::warning(this, tr("Lattice GUI"),
                              output.isEmpty() ? tr("Please choose an output file.")
@@ -125,11 +136,16 @@ int lattMainWindow::Go() {
     }
 
     if (lattui.checkBox_UseInputFile->isChecked()) {
+        const QString path = QFileInfo(input).canonicalFilePath();
         if (!QFileInfo(input).isFile()) {
             QMessageBox::warning(this, tr("Lattice GUI"), tr("The input file does not exist:\n%1").arg(input));
             return -1;
         }
-        args << "-i" << input;
+        if (path == QFileInfo(output).canonicalFilePath() || path == QFileInfo(output + ".inf").canonicalFilePath()) {
+            QMessageBox::warning(this, tr("Lattice GUI"), tr("The output would replace the input file:\n%1").arg(input));
+            return -2;
+        }
+        args << "-i" << path;
     } else {
         args << "-h" << QString::number(lattui.dblspin_h->value());
         args << "-k" << QString::number(lattui.dblspin_k->value());
@@ -144,10 +160,9 @@ int lattMainWindow::Go() {
     if (lattui.checkBox_d->isChecked()) {
         args << "-d" << QString::number(lattui.doubleSpinBox_d->value());
     }
-    args << "-o" << output;
 
     // script for Jmol, written to the comment line of the output
-    if (lattui.checkBox_Advanced->isChecked() && !advancedText.isEmpty()) {
+    if (lattui.checkBox_Advanced->isChecked() && !advancedText.isEmpty() && advancedText != "#") {
         args << "-s" << (advancedText.startsWith("jmolscript:") ? advancedText : "jmolscript:" + advancedText);
     }
 
@@ -155,16 +170,45 @@ int lattMainWindow::Go() {
         return -4;
     }
 
+    // latt writes into a temporary folder, so that a failure does not change existing files
+    QTemporaryDir folder;
+    const QString result = folder.filePath("lattice.xyz");
+    args << "-o" << result;
+
+    // The window stays alive while latt runs, but does not start it a second time.
     QProcess latt;
+    QEventLoop running;
+    connect(&latt, SIGNAL(finished(int,QProcess::ExitStatus)), &running, SLOT(quit()));
+    latt.setStandardInputFile(QProcess::nullDevice());
+    latt.setStandardOutputFile(QProcess::nullDevice());
+    lattui.centralWidget->setEnabled(false);
+    lattui.action_Generate->setEnabled(false);
     latt.start(lattExePath, args);
-    if (!latt.waitForFinished(-1) || latt.exitStatus() != QProcess::NormalExit || latt.exitCode() != 0) {
+    if (latt.waitForStarted()) {
+        running.exec();
+    }
+    lattui.centralWidget->setEnabled(true);
+    lattui.action_Generate->setEnabled(true);
+    if (latt.state() != QProcess::NotRunning) {     // the window was closed
+        latt.kill();
+        latt.waitForFinished();
+        return -3;
+    }
+
+    if (latt.error() == QProcess::FailedToStart || latt.exitStatus() != QProcess::NormalExit || latt.exitCode() != 0) {
         QString reason = QString::fromLocal8Bit(latt.readAllStandardError()).trimmed();
         QMessageBox::warning(this, tr("Lattice GUI"),
                              tr("latt could not calculate this lattice.\n%1")
                              .arg(reason.isEmpty() ? latt.errorString() : reason));
         return -3;
     }
-    lattui.statusBar->showMessage(tr("Written: %1").arg(output));
+    if (!copyFile(result, output) || !copyFile(result + ".inf", output + ".inf")) {
+        QMessageBox::warning(this, tr("Lattice GUI"), tr("The atoms could not be written to\n%1").arg(output));
+        return -2;
+    }
+    lblResult->setText(lblResult->fontMetrics().elidedText(tr("Written: %1").arg(QFileInfo(output).fileName()),
+                                                           Qt::ElideMiddle, lblResult->width()));
+    lblResult->setToolTip(output);
     return 0;
 }
 
@@ -307,7 +351,7 @@ QString lattMainWindow::AdvancedXYZ() {
 }
 
 /* Choose the program latt. */
-QString lattMainWindow::pressedAdvancedBtn() {
+void lattMainWindow::chooseLatt() {
     const QString path = QFileDialog::getOpenFileName(this, tr("Where is the program latt?"),
                                                       lattExePath.isEmpty() ? QCoreApplication::applicationDirPath()
                                                                             : lattExePath);
@@ -315,7 +359,6 @@ QString lattMainWindow::pressedAdvancedBtn() {
         lattExePath = path;
         keepLattPath();
     }
-    return "#";
 }
 
 QString lattMainWindow::pressedInputBtn() {

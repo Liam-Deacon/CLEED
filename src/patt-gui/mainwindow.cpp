@@ -14,6 +14,7 @@
     #define M_PI 3.14159265358979323846
 #endif
 
+#include <QBuffer>
 #include <QClipboard>
 #include <QDebug>
 #include <QDesktopServices>
@@ -23,6 +24,8 @@
 #include <QImageWriter>
 #include <QPageSize>
 #include <QPdfWriter>
+#include <QRegularExpression>
+#include <QSaveFile>
 #include <QSettings>
 // cppcheck-suppress missingIncludeSystem
 #include <QStandardPaths>
@@ -156,80 +159,94 @@ void MainWindow::actionPrefences()
 }
 
 
-int MainWindow::actionSave()
+/* Endings of the pictures which can be written. Some need a plugin of Qt. */
+static QStringList pictureEndings()
 {
-    QString selfilter = tr("Portable Network Graphics (*.png)");
-    QString fileName = QFileDialog::getSaveFileName(
-            this,
-            "Save As...",
-            QStandardPaths::writableLocation(QStandardPaths::PicturesLocation),
-            tr("Windows Bitmap (*.bmp);;") +
-            tr("JPEG (*.jpg);;") +
-            tr("Portable Document Format (*.pdf);;") +
-            tr("Portable Network Graphics (*.png);;") +
-            tr("Scalable Vector Graphics (*.svg);;") +
-            tr("Tag Image Format (*.tif);;"),
-            &selfilter
-    );
-
-
-    if (fileName.isEmpty())
-        return 0;
-    return savePicture(fileName) ? 0 : -1;
+    QStringList endings;
+    foreach(const QString &ending, QStringList() << "bmp" << "jpg" << "pdf" << "png" << "svg" << "tif")
+        if (ending == "pdf" || ending == "svg" || QImageWriter::supportedImageFormats().contains(ending.toLatin1()))
+            endings.append(ending);
+    return endings;
 }
 
 
-/* Write the visible part of the pattern. The ending of the name selects the format. */
+int MainWindow::actionSave()
+{
+    QFileDialog dialog(this, tr("Save As..."), QStandardPaths::writableLocation(QStandardPaths::PicturesLocation));
+    QStringList filters;
+    foreach(const QString &ending, pictureEndings())
+        filters.append(tr("%1 picture (*.%2)").arg(ending.toUpper(), ending));
+    dialog.setAcceptMode(QFileDialog::AcceptSave);
+    dialog.setNameFilters(filters);
+
+    // a name without an ending gets the one of the selected format
+    dialog.setDefaultSuffix("png");
+    dialog.selectNameFilter(filters.at(pictureEndings().indexOf("png")));
+    connect(&dialog, &QFileDialog::filterSelected, &dialog, [&dialog](const QString &filter) {
+        dialog.setDefaultSuffix(filter.section("*.", 1).remove(')'));
+    });
+
+    if (dialog.exec() != QDialog::Accepted)
+        return 0;
+    return savePicture(dialog.selectedFiles().first()) ? 0 : -1;
+}
+
+
+/* Write the visible part of the pattern. The ending of the name selects the format.
+ * An existing file is only replaced if everything could be written. */
 bool MainWindow::savePicture(const QString &fileName)
 {
     QGraphicsView *view = ui->graphicsView;
     const QSize size = view->viewport()->size();
     const QString ending = QFileInfo(fileName).suffix().toLower();
+    QBuffer data;                           // Qt does not report all errors when it writes a svg or pdf file
+    QSaveFile file(fileName);
     bool written = false;
 
-    if (ending == "svg")
+    if (pictureEndings().contains(ending) && data.open(QIODevice::WriteOnly))
     {
-        QSvgGenerator svg;
-        svg.setFileName(fileName);
-        svg.setSize(size);
-        svg.setViewBox(QRect(QPoint(0, 0), size));
-        svg.setTitle(QFileInfo(curFile).fileName());
         QPainter painter;
-        if (painter.begin(&svg))
+        if (ending == "svg")
         {
+            QSvgGenerator svg;
+            svg.setOutputDevice(&data);
+            svg.setResolution(logicalDpiX());           // size of the labels as in the window
+            svg.setSize(size);
+            svg.setViewBox(QRect(QPoint(0, 0), size));
+            svg.setTitle(QFileInfo(curFile).fileName());
+            written = painter.begin(&svg);
             view->render(&painter);
-            written = painter.end();
+            written = painter.end() && written;
         }
-    }
-    else if (ending == "pdf")
-    {
-        QPdfWriter pdf(fileName);
-        pdf.setPageSize(QPageSize(size, QPageSize::Point));
-        pdf.setPageMargins(QMarginsF(0, 0, 0, 0));
-        QPainter painter;
-        if (painter.begin(&pdf))
+        else if (ending == "pdf")
         {
+            QPdfWriter pdf(&data);
+            pdf.setPageSize(QPageSize(size, QPageSize::Point));
+            pdf.setPageMargins(QMarginsF(0, 0, 0, 0));
+            written = painter.begin(&pdf);
             view->render(&painter);
-            written = painter.end();
+            written = painter.end() && written;
         }
-    }
-    else if (QImageWriter::supportedImageFormats().contains(ending.toUtf8()))
-    {
-        QImage image(2 * size, QImage::Format_RGB32);
-        image.fill(Qt::white);
-        QPainter painter(&image);
-        painter.setRenderHint(QPainter::Antialiasing);
-        view->render(&painter);
-        painter.end();
-        written = image.save(fileName);
+        else
+        {
+            QImage image(2 * size, QImage::Format_RGB32);
+            image.fill(Qt::white);
+            painter.begin(&image);
+            painter.setRenderHint(QPainter::Antialiasing);
+            view->render(&painter);
+            painter.end();
+            written = image.save(&data, ending.toLatin1());
+        }
+        written = written && file.open(QIODevice::WriteOnly)
+                  && file.write(data.data()) == data.size() && file.commit();
     }
 
     if (written)
         ui->statusBar->showMessage(tr("Saved \"%1\"").arg(QFileInfo(fileName).fileName()), 2000);
     else
         QMessageBox::warning(this, tr("Save As"),
-                             tr("Cannot write \"%1\".\nPossible endings are bmp, jpg, pdf, png, svg and tif.")
-                             .arg(fileName));
+                             tr("Cannot write \"%1\".\nPossible endings are %2.")
+                             .arg(fileName, pictureEndings().join(", ")));
     return written;
 }
 
@@ -290,6 +307,68 @@ void MainWindow::actionZoom(int steps)
     ui->statusBar->showMessage("Zoom: " + QString::number(zoom) + "x", 500);
 }
 
+/* Two numbers at the beginning of a line */
+static bool readNumbers(const QString &line, qreal &first, qreal &second)
+{
+    bool firstOk = false, secondOk = false;
+    first = line.section(' ', 0, 0).toDouble(&firstOk);
+    second = line.section(' ', 1, 1).toDouble(&secondOk);
+    return firstOk && secondOk;
+}
+
+
+/* Read a pattern in the same way as the program patt: lattice vectors, radius, number of
+ * domains, and for each domain either two lines with a matrix, or a rotation (R120) or mirror
+ * line (Sx, Sy) which is applied to the domain before. Returns a description of the error. */
+static QString readPattern(QTextStream &in, Lattice &lattice, QList<Domain> &domains)
+{
+    QStringList lines;                      // without comments and empty lines
+    while (!in.atEnd())
+    {
+        const QString line = in.readLine().simplified();
+        if (!line.isEmpty() && !line.startsWith('#') && !line.startsWith('c'))
+            lines.append(line);
+    }
+
+    qreal x[2], y[2];
+    for (int i = 0; i < 2; i++)
+        if (!readNumbers(lines.value(i), x[i], y[i]))
+            return "no lattice vectors";
+    if (fabs(x[0] * y[1] - x[1] * y[0]) < 1e-6)
+        return "the lattice vectors are parallel";
+    QPointF a1(x[0], y[0]), a2(x[1], y[1]);
+    lattice = Lattice(a1, a2);
+
+    const int number = lines.value(3).section(' ', 0, 0).toInt();
+    if (number < 1)
+        return "no number of domains";
+
+    const QRegularExpression rotation("^R ?([-+0-9.]+)"), mirror("^S ?([xy])");
+    SuperLattice superLattice;
+    int next = 4;
+    while (domains.count() < number)
+    {
+        const QString line = lines.value(next++);
+        QString operation;                  // empty for a matrix
+        Matrix2x2 matrix;
+        if (rotation.match(line).hasMatch())
+            operation = "R" + rotation.match(line).captured(1);
+        else if (mirror.match(line).hasMatch())
+            operation = "S" + mirror.match(line).captured(1);
+        else if (readNumbers(line, matrix.m[0][0], matrix.m[0][1])
+                 && readNumbers(lines.value(next++), matrix.m[1][0], matrix.m[1][1])
+                 && fabs(matrix.m[0][0] * matrix.m[1][1] - matrix.m[0][1] * matrix.m[1][0]) > 1e-6)
+            superLattice = SuperLattice(lattice, matrix);
+        else
+            return QString("no valid domain number %1 of %2").arg(domains.count() + 1).arg(number);
+        if (domains.isEmpty() && !operation.isEmpty())
+            return "the first domain needs a matrix";
+        domains.append(Domain(superLattice, operation));
+    }
+    return QString();
+}
+
+
 void MainWindow::loadFile(const QString &fileName)
 {
     if (fileName.isEmpty())
@@ -304,180 +383,26 @@ void MainWindow::loadFile(const QString &fileName)
     }
 
     QTextStream in(&file);
-    QApplication::setOverrideCursor(Qt::WaitCursor);
-
-    //!TODO: load data
-    QStringList comments;
-    QString title;
-
-    QPointF a1, a2;
-    Matrix2x2 mat;
-
-    QStringList ops;
-    quint8 nDom;
-
-    /* Lines beginning with '#' are interpreted as comments. */
-    QStringList text;
-    QString line;
-    while(! in.atEnd())
+    QPointF a1(1, 0), a2(0, 1);
+    Lattice lattice(a1, a2);
+    QList<Domain> domains;
+    const QString error = readPattern(in, lattice, domains);
+    if (!error.isEmpty())
     {
-        line = in.readLine();
-        if (!line.startsWith("#"))
-        {
-            if (!line.startsWith('c'))
-                text.append(line.simplified());
-            else
-                comments.append(line);
-        }
-    }
-    file.close();
-
-    //process text
-    line = text.at(0);
-    QTextStream stream(&line);
-
-
-    qreal a[2], radius;
-    for (quint8 i=0; i < text.size(); i++)
-    {
-        line = text.at(i);
-        stream.seek(0);
-
-        switch (i)
-        {
-            case 0: //a1
-                stream >> a[0] >> a[1];
-                a1.setX(a[0]);
-                a1.setY(a[1]);
-                break;
-
-            case 1: //a2
-                stream >> a[0] >> a[1];
-                a2.setX(a[0]);
-                a2.setY(a[1]);
-                break;
-
-            case 2:
-                stream >> radius;
-                break;
-
-            case 3:
-                qreal domains;
-                stream >> domains;
-                nDom = (quint8)domains;
-                break;
-
-            case 4: //superstructure matrix line 1
-                stream >> mat.m[0][0] >> mat.m[0][1];
-                break;
-
-            case 5: //superstructure matrix line 2
-                stream >> mat.m[1][0] >> mat.m[1][1];
-                break;
-
-            default: //domain rotation or mirror
-                QString op;
-                stream >> op;
-                if (!(op.startsWith('R') || op.startsWith('S')))
-                {
-                    QString bufferString = op, superMatrix;
-                    QStringList superMatrixList = op.replace("\t", " ").trimmed().split(" ");
-                    for(int k = superMatrixList.count() - 1; k >= 0; --k)
-                    {
-                        QString m = superMatrixList.at(k);
-                        if (m.trimmed().isEmpty())
-                        {
-                            superMatrixList.removeAt(k);
-                        }
-                    }
-                    superMatrix.append(superMatrixList[0] + " " + superMatrixList[1]);
-
-                    //2nd matrix line
-                    stream >> op;
-                    bufferString = op;
-                    superMatrixList = op.replace("\t", " ").trimmed().split(" ");
-                    for(int k = superMatrixList.count() - 1; k >= 0; --k)
-                    {
-                        QString m = superMatrixList.at(k);
-                        if (m.trimmed().isEmpty() || m.startsWith('M'))
-                        {
-                            superMatrixList.removeAt(k);
-                        }
-                    }
-                    superMatrix.append(" " + superMatrixList[0] + " " + superMatrixList[1]);
-
-                    //check validity
-                    superMatrixList = superMatrix.trimmed().split(" ");
-                    bool checkc, check;
-                    foreach(QString elem, superMatrixList)
-                    {
-
-                        qreal m = (qreal)elem.toFloat();
-                        if (fabs(m) < 0.0005 || fabs(m) > 100)
-                        {
-                            checkc = true;
-                        }
-                        else {
-                            checkc = false;
-                        }
-                        if (check && checkc)
-                            check = checkc;
-                        else
-                            check = false;
-
-                    }
-                    op = superMatrix;
-                }
-                ops.append(op);
-        }
-    }
-
-    if ((a1.x() == 0 && a1.y() == 0) ||
-            (a2.x() == 0 && a2.y() == 0))
-    {
-        ui->statusBar->showMessage("Invalid basis vectors in '"
-                                   + QFileInfo(fileName).fileName() + "'", 2000);
-        QApplication::restoreOverrideCursor();
+        QMessageBox::warning(this, tr("Open File"),
+                             tr("%1 is not the description of a pattern:\n%2.")
+                             .arg(QFileInfo(fileName).fileName(), error));
         return;
     }
 
-    if (fabs(mat.m[0][0]) == 0 && fabs(mat.m[0][1]) == 0
-            && fabs(mat.m[1][0]) == 0 && fabs(mat.m[1][0]))
-    {
-        ui->statusBar->showMessage("Warning: Invalid supercell");
-        mat = Matrix2x2();
-    }
-
-    Lattice lattice(a1, a2);
-    SuperLattice superLattice(lattice, mat);
-
-    QList<Domain> domainList;
-    QString R0("R0");
-    Domain dom(superLattice, R0);
-    domainList.append(dom);
-    foreach(QString op, ops)
-    {
-        Domain domain(superLattice, op);
-        domainList.append(domain);
-    }
-
-    QList<SuperLattice> superLatticeList;
-    superLatticeList.append(superLattice);
-
-    LatticeStructure model(lattice, superLatticeList, domainList);
-
-    if(latticeStructures.count() < 3)
-        latticeStructures.append(model);
-    else
-    {
-        latticeStructures.move(0,1);
-        latticeStructures.move(1,2);
-        latticeStructures[0] = model;
-    }
+    QList<SuperLattice> superLattices;
+    superLattices.append(domains.first().getSuperLattice());
+    LatticeStructure model(lattice, superLattices, domains);
+    latticeStructures.prepend(model);
+    while (latticeStructures.count() > 3)
+        latticeStructures.removeLast();
 
     calculatePattern(model);
-
-    QApplication::restoreOverrideCursor();
 
     setCurrentFile(fileName);
     statusBar()->showMessage(tr("Loaded \"") +
@@ -678,7 +603,8 @@ void MainWindow::calculateSS()
 
 void MainWindow::drawPattern()
 {
-    calculatePattern(latticeStructures[0]);
+    if (!latticeStructures.isEmpty())
+        calculatePattern(latticeStructures[0]);
 
 //    QPainter *painter = new QPainter();
 //    painter->setWindow(-200, -200, 200, 200);
@@ -776,6 +702,18 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
     indicesSS.resize(domainList.count());
 
 
+    /* With large unit cells draw the superstructure in a smaller part of the pattern.
+       Millions of spots would need minutes and gigabytes. */
+    qreal nSpots = 0;
+    foreach(Domain domain, domainList)
+    {
+        const Matrix2x2 matrix = domain.getSuperLattice().getSuperMatrix();
+        nSpots += 4. * imax * imax * fabs(matrix.m[0][0] * matrix.m[1][1] - matrix.m[0][1] * matrix.m[1][0]);
+    }
+    const qreal range = imax * qMin(1., sqrt(MAX_SPOTS / nSpots));
+
+    qreal M11 = 1, M12 = 0, M21 = 0, M22 = 1;   /* SS matrix, also of the domain before */
+
     /* loop over domains */
     for(int i_dom = 0; i_dom < domainList.count(); i_dom++)
     {
@@ -786,7 +724,6 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
         SuperLattice superLattice = domain.getSuperLattice();
         Matrix2x2 ssMatrix = superLattice.getSuperMatrix();
 
-        qreal M11, M12, M21, M22;           /* SS matrix */
         qreal m11, m12, m21, m22;           /* used SS matrix */
         qreal N11, N12, N21, N22;           /* Rotation  matrix */
         qreal phi;                          /* Rotation angle */
@@ -796,19 +733,22 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
 
         /* setup SS matrix */
 
-        M11 = ssMatrix.m[0][0];
-        M12 = ssMatrix.m[0][1];
-        M21 = ssMatrix.m[1][0];
-        M22 = ssMatrix.m[1][1];
+        QString operation = domain.getDomainOp();
+        if (operation.isEmpty())
+        {
+            M11 = ssMatrix.m[0][0];
+            M12 = ssMatrix.m[0][1];
+            M21 = ssMatrix.m[1][0];
+            M22 = ssMatrix.m[1][1];
+        }
 
         /* matrix */
         qreal det;
-        QString operation = domain.getDomainOp();
 
         if (operation.startsWith('R'))
         {
             const QString lineBuffer = operation.mid(1);
-            phi = lineBuffer.toFloat();
+            phi = lineBuffer.toDouble();
             phi *= M_PI/180;
             det  = a[0].x()*a[1].y() - a[0].y()*a[1].x();
             aux2 = (a[0].x()*a[1].x() + a[0].y()*a[1].y()) / det;
@@ -895,8 +835,8 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
 
         /* SS spots */
         /* define max. values */
-        int smax_1 = this->imax * (int)(MAX_RADIUS / c.magnitude(b[0].x(), b[0].y()) );
-        int smax_2 = this->imax * (int)(MAX_RADIUS / c.magnitude(b[1].x(), b[1].y()) );
+        int smax_1 = (int)(range * (int)(MAX_RADIUS / c.magnitude(b[0].x(), b[0].y())));
+        int smax_2 = (int)(range * (int)(MAX_RADIUS / c.magnitude(b[1].x(), b[1].y())));
 
         /* write SS spot positions  to output */
         QPointF ssSpot;
@@ -979,21 +919,24 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
      write multiple scattering SS spots to output
     */
 
+        /* Sums of a spot of the substrate and one of the superstructure. Without a limit for the
+           second there would be millions, and they would fill the whole picture. */
         QPointF ssSpot;
         for (int i1 = -imax_1; i1 < imax_1; i1 ++)
             for (int i2 = -imax_2; i2 < imax_2; i2 ++)
             {
                 if( (i1 != 0) || (i2 != 0) )
                 {
-                    gsSpot.setX(i1 * a[0].x() + i2 * a[1].x());
-                    gsSpot.setY(i1 * a[0].y() + i2 * a[1].y());
+                    gsSpot.setX(i1 * a1.x() + i2 * a2.x());
+                    gsSpot.setY(i1 * a1.y() + i2 * a2.y());
                     for (int s1 = -smax_1; s1 < smax_1; s1 ++)
                         for (int s2 = -smax_2; s2 < smax_2; s2 ++)
                             {
-                                ssSpot.setX(gsSpot.x() + s1 * b[0].x() + s2 * b[1].x());
-                                ssSpot.setY(gsSpot.y() + s1 * b[0].x() + s2 * b[1].y());
-                                if((s1 != 0) || (s2 != 0))
+                                ssSpot.setX(s1 * b[0].x() + s2 * b[1].x());
+                                ssSpot.setY(s1 * b[0].y() + s2 * b[1].y());
+                                if(((s1 != 0) || (s2 != 0)) && c.magnitude(ssSpot.x(), ssSpot.y()) <= MAX_RADIUS)
                                 {
+                                    ssSpot += gsSpot;
                                     listSS[i_dom].append(ssSpot);
                                     indicesSS[i_dom].append("");
                                 }
@@ -1019,7 +962,6 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
     ui->graphicsView->setRenderHint(QPainter::Antialiasing);
     ui->graphicsView->setScene(scene);
     //ui->graphicsView->setSceneRect(-imax_1 * mag, -imax_2 * mag, imax_1*mag, imax_2*mag*2);
-    ui->graphicsView->centerOn(0, 0);
 
     qreal spotSize = 30;
 
@@ -1035,8 +977,6 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
     pen.setWidth(spotSize/8);
     pen.setJoinStyle(Qt::MiterJoin); //square
     //pen.setJoinStyle(Qt::RoundJoin); //square
-
-    ui->graphicsView->centerOn(MAX_RADIUS, MAX_RADIUS);
 
 
 
@@ -1076,9 +1016,11 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
     //path.lineTo(0, -pWidth);
     //path.closeSubpath(); //plus
 
+    /* The y axis of the scene points down, the one of the pattern up. */
     int iSpot = 0;
     foreach(QPointF spot, listGS)
     {
+        spot.setY(-spot.y());
 
         QPainterPath t = path;
         t.translate(spot);
@@ -1116,12 +1058,14 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
     {
         for (int j = 0; j < listSS[i].count(); j++)
         {
-            QPointF spot = listSS[i][j];
+            QPointF spot(listSS[i][j].x(), -listSS[i][j].y());
             QPainterPath t = path;
             t.translate(spot);
 
             QGraphicsEllipseItem *p = scene->addEllipse(spot.x()-spotSize, spot.y()-spotSize, spotSize*2, spotSize*2);
 
+            if (indicesSS[i][j].isEmpty())
+                continue;
             QGraphicsTextItem *label = scene->addText(indicesSS[i][j]);
 
             label->setPos(spot.x()-spotSize/2 - spotSize, spot.y()+spotSize);

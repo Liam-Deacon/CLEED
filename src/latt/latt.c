@@ -171,6 +171,11 @@ int main(int argc, char *argv[])
 
   if (strlen(lat->output_filename) > 0)
   {  
+    if (strcmp(lat->output_filename, lat->input_filename) == 0)
+    {
+      fprintf(stderr, "*** error (latt): %s cannot be input and output\n", lat->output_filename);
+      exit(1);
+    }
     if (out_stream != NULL && fileno(out_stream) != fileno(stdout)) 
     {
     fclose(out_stream); 
@@ -653,9 +658,16 @@ int main(int argc, char *argv[])
   lattice_printf(out_stream, lat);
   fprintf(inf_stream, "\n Atoms in list = %d; layers = %zu\n", n_atoms, lat->max_layers);
   
-  fclose(inf_stream);
+  /* a full disk is noticed here at the latest */
+  i_atom = ferror(inf_stream) || ferror(out_stream);
+  if (fclose(inf_stream) != 0) i_atom = 1;
+  if (fclose(out_stream) != 0) i_atom = 1;
   fclose(ctr_stream);
-  fclose(out_stream);
+  if (i_atom != 0)
+  {
+    fprintf(stderr, "*** error (latt): could not write the output\n");
+    exit(1);
+  }
 
   /* clean up */
   coord_free(a1);

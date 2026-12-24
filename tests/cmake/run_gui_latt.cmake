@@ -1,0 +1,46 @@
+# latt-gui must write the same atoms as latt with the arguments LATT_ARGUMENTS, which are separated
+# by "|", and must leave existing files alone if it fails.
+# Variables: GUI, LATT, TEST_LIBRARY (programs), PRELOAD (name of the variable for the library),
+#            NAME, FIELDS (contents of the window), LATT_ARGUMENTS, MESSAGE (expected error, instead)
+set(dir "${CMAKE_CURRENT_BINARY_DIR}/latt gui ${NAME}")
+file(REMOVE_RECURSE "${dir}")
+file(MAKE_DIRECTORY "${dir}")
+get_filename_component(latt_folder "${LATT}" DIRECTORY)
+if(MESSAGE)
+    file(WRITE "${dir}/gui.xyz" "old")
+endif()
+string(REPLACE "@DIR@" "${dir}" fields "${FIELDS}")
+
+set(ENV{QT_QPA_PLATFORM} offscreen)
+set(ENV{PATH} "${latt_folder}:/usr/bin:/bin")
+set(ENV{GUI_TEST_SET} "lineOutput=${dir}/gui.xyz|${fields}")
+set(ENV{GUI_TEST_CALL} "click btn_Generate")
+set(ENV{${PRELOAD}} "${TEST_LIBRARY}")
+execute_process(COMMAND "${GUI}" RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
+unset(ENV{${PRELOAD}})
+if(NOT code EQUAL 0)
+    message(FATAL_ERROR "latt-gui: ${code} ${out}${err}")
+endif()
+
+if(MESSAGE)
+    file(READ "${dir}/gui.xyz" old)
+    if(NOT out MATCHES "message '${MESSAGE}" OR out MATCHES "Written" OR NOT old STREQUAL "old")
+        message(FATAL_ERROR "no error, or the old file is changed (${old}): ${out}${err}")
+    endif()
+    return()
+endif()
+
+string(REPLACE "|" ";" arguments "${LATT_ARGUMENTS}")
+execute_process(COMMAND "${LATT}" ${arguments} -o "${dir}/latt.xyz"
+    RESULT_VARIABLE code OUTPUT_QUIET ERROR_VARIABLE err)
+file(READ "${dir}/latt.xyz" expected)
+if(NOT code EQUAL 0 OR NOT expected MATCHES "\n[A-Z][^\n]* 0.000 +0.000 +0.000")
+    message(FATAL_ERROR "latt: ${code} ${err}")
+endif()
+foreach(ending "" ".inf")
+    execute_process(COMMAND ${CMAKE_COMMAND} -E compare_files "${dir}/gui.xyz${ending}" "${dir}/latt.xyz${ending}"
+        RESULT_VARIABLE different)
+    if(different OR NOT out MATCHES "status 'Written: gui.xyz'")
+        message(FATAL_ERROR "gui.xyz${ending} is not the same as from latt: ${out}")
+    endif()
+endforeach()

@@ -21,12 +21,12 @@ diffraction pattern and write a lattice.
 Building them
 =============
 
-They need `Qt <https://www.qt.io>`_ and are left out unless you ask for them:
+They need `Qt <https://www.qt.io>`_ 6 or 5 and are left out unless you ask for them:
 
 .. code-block:: sh
 
    # Debian, Ubuntu
-   sudo apt-get install qt6-base-dev libqt6svg6-dev
+   sudo apt-get install qt6-base-dev libqt6svg6-dev    # in newer releases qt6-svg-dev
    # macOS
    brew install qt
 
@@ -34,8 +34,8 @@ They need `Qt <https://www.qt.io>`_ and are left out unless you ask for them:
    cmake --build build
    build/src/patt-gui/patt-gui
 
-CMake looks for Qt 6 first, then Qt 5, then Qt 4. The build with Qt 6 is tested on Linux for every
-change. If no Qt is found, CMake prints a warning and builds everything else.
+The build with Qt 6 is tested on Linux for every change, the one with Qt 5 is not. If no Qt is found,
+CMake prints a warning and builds everything else.
 
 Diffraction pattern: ``patt-gui``
 =================================
@@ -61,11 +61,27 @@ Lines which start with ``#`` or ``c`` are comments:
      1   2  M1                     superstructure matrix, first row
     -2  -1  M1                     second row
 
-Further lines describe rotated (``R90``) or mirrored (``Sy``) domains. *Edit, Save* writes the visible part as ``bmp``, ``jpg``, ``pdf``, ``png``, ``svg`` or ``tif``, chosen by the ending of the
-name. *Edit, Copy* puts it on the clipboard.
+With more domains, each one is either a further matrix, or one line for a rotation or mirror line of the domain
+*before* it: ``R120`` rotates by 120°, ``Sx`` and ``Sy`` mirror at the x and y axis. This describes the three domains of
+a (2 × 1) structure on a (0001) surface (``examples/patt/hcp001.2x1.patt``):
 
-The slider with *Radius* and *eV* below the drawing has no effect yet. A superstructure with a large
-cell has very many spots, and opening it can take a minute.
+.. code-block:: none
+
+   3         No of domains
+     2  0  M1
+     0  1  M1
+   R120
+   R120
+
+*Edit, Save* writes the visible part as ``bmp``, ``jpg``, ``pdf``, ``png`` or ``svg``. The ending of the name selects the
+format. ``tif`` needs the package with further image formats of Qt (``qt6-image-formats-plugins`` in Debian and Ubuntu).
+*Edit, Copy* puts the picture on the clipboard.
+
+- A superstructure is incommensurate if its matrix has fractions. Then the spots of multiple scattering are added around
+  each spot of the clean surface.
+- With a very large unit cell the spots of the superstructure are only drawn around the centre. Opening such a file takes
+  a few seconds.
+- *Export* and the slider with *Radius* and *eV* have no effect yet.
 
 Lattice: ``latt-gui``
 =====================
@@ -76,13 +92,21 @@ Lattice: ``latt-gui``
 
    The atoms of a (111) surface of nickel.
 
-Enter the Miller indices of the surface, the lattice constants in Å and the crystal structure, or
-select *Use input file* and choose a ``.bul`` file. *Generate* writes the atoms as an ``.xyz`` file, which
-programs such as Jmol, VESTA and Ovito open. If :ref:`latt <latt>` reports an error, the window shows
-it.
+1. *Model* is the name of the element, for example ``Ni``. Without a name the atoms are called ``C``.
+2. Enter the Miller indices of the surface, the lattice constants in Å and the crystal structure. Or select *Input
+   file* and choose a ``.bul`` file, which describes the crystal completely.
+3. *Limit (d)* is only needed for some surfaces with high indices, such as (7 7 2), if ``latt`` asks for a larger
+   displacement. Try 40. It is the length of the longest lattice vector which ``latt`` tries for the unit cell of the
+   surface, in units of the shortest one, and has no effect below 10.
+4. Choose the *Output* file and press *Generate*.
 
-``latt-gui`` looks for ``latt`` in its own folder and then on the search path (``PATH``), and
-otherwise asks. The button beside *Model* selects another one.
+The result is an ``.xyz`` file, which programs such as Jmol, VESTA and Ovito open, and a second file with the ending
+``.xyz.inf`` with the distances of the layers. If :ref:`latt <latt>` reports an error, the window shows it, and
+existing files stay as they are. *Jmol script* adds commands for Jmol to the file. This makes a second comment line,
+which other programs may not understand.
+
+``latt-gui`` uses the program ``latt`` which you chose with the button beside *Model*. Without a choice it looks in its own
+folder, then on the search path (``PATH``), and otherwise asks.
 
 Older programs in Python
 ========================
