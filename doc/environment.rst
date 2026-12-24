@@ -123,7 +123,7 @@ Search
 
    The program for the R factor in :ref:`csearch`: ``crfac`` or ``caoi_rfac``. The
    same rules as for :envvar:`CSEARCH_LEED` are valid. :ref:`csearch_rfactor` shows
-   how to use another R factor.
+   how to change the R factor.
 
 The following variables set the default of an option of :ref:`csearch`. The option
 has priority. A variable with a text or a number out of the range is ignored without a message, whereas
@@ -131,8 +131,8 @@ this is an error for an option. Text behind the number of a variable is not noti
 
 .. envvar:: CSEARCH_MAX_EVALS
 
-   Same as ``--max-evals``. Integer greater than 0. Default: 2000 for simplex, simulated annealing,
-   particle swarm and differential evolution, no limit for Powell.
+   Same as ``--max-evals``. Integer greater than 0. Default: 2000 for simplex (with the first simplex), simulated
+   annealing, particle swarm and differential evolution, no limit for Powell.
 
 .. envvar:: CSEARCH_MAX_ITERS
 

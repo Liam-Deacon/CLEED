@@ -28,6 +28,7 @@ GH/29.12.95 - insert dpos in parameter list: initial displacement
 #include <string.h>
 
 #include "search.h"
+#include "search_optimizer.h"
 #include "sr_alloc.h"
 #include "sr_simplex.h"
 #include "sr_vertex_stats.h"
@@ -43,12 +44,27 @@ static FILE *sr_sx_open_log_append(const char *log_file)
   return log_stream;
 }
 
-static void sr_sx_log_final_simplex(FILE *log_stream, const sr_simplex_buffers *b, int nfunc)
+/* Largest number of calculations, and how many the first simplex has used */
+static int sr_sx_limit = 0;
+static int sr_sx_evals = 0;
+
+#define SR_SX_NOT_CALCULATED 1.e30
+
+/* Function value of a corner of the first simplex. The limit is also valid here. */
+static real sr_sx_first_eval(const real *par)
+{
+  if (sr_sx_evals >= sr_sx_limit) return SR_SX_NOT_CALCULATED;
+  sr_sx_evals++;
+  return sr_evalrf(par);
+}
+
+/* n_known: number of corners which were calculated, less than all only after a very small limit */
+static void sr_sx_log_final_simplex(FILE *log_stream, const sr_simplex_buffers *b, int nfunc, int n_known)
 {
   fprintf(log_stream, "\n=> No. of function evaluations in sr_amoeba: %3d\n", nfunc);
   fprintf(log_stream, "=> Vertices and function values of final 3-d simplex:\n");
 
-  for (int i_par = 1; i_par <= b->mpar; i_par++ )
+  for (int i_par = 1; i_par <= n_known; i_par++ )
   {
     if (i_par == 1) fprintf(log_stream, "%3d:", i_par);
     else fprintf(log_stream, "%3d ", i_par);
@@ -58,6 +74,8 @@ static void sr_sx_log_final_simplex(FILE *log_stream, const sr_simplex_buffers *
     }
     fprintf(log_stream, "%7.4f\n", (double)b->y[i_par]);
   }
+
+  if (n_known < b->mpar) return;
 
   real avg_y = 0.0;
   real *avg_p = sr_alloc_vector((size_t)b->ndim);
@@ -77,7 +95,11 @@ static void sr_sx_log_final_simplex(FILE *log_stream, const sr_simplex_buffers *
 void sr_sx(int ndim, real dpos, const char *bak_file, const char *log_file)
 {
   int nfunc = 0;
+  int rc = SR_AMOEBA_MAX_EVALS;
   sr_simplex_buffers b;
+
+  sr_sx_limit = (sr_amoeba_eval_limit > 0) ? sr_amoeba_eval_limit : MAX_ITER_AMOEBA;
+  sr_sx_evals = 0;
 
   if (sr_simplex_buffers_alloc(&b, ndim) != 0)
   {
@@ -98,7 +120,7 @@ void sr_sx(int ndim, real dpos, const char *bak_file, const char *log_file)
     fprintf(log_stream, "=> Set up vertex:\n");
     fclose(log_stream);
 
-    if (sr_simplex_build_initial(&b, dpos, sr_evalrf) != 0) {
+    if (sr_simplex_build_initial(&b, dpos, sr_sx_first_eval) != 0) {
       sr_simplex_buffers_free(&b);
       fprintf(STDERR, "*** error (sr_sx): failed to initialise simplex\n");
       exit(1);
@@ -109,28 +131,40 @@ void sr_sx(int ndim, real dpos, const char *bak_file, const char *log_file)
     fprintf(log_stream, "=> Read vertex from \"%s\":\n", bak_file);
     fclose(log_stream);
 
-    if (sr_simplex_read_vertex(&b, bak_file, sr_evalrf) != 0) {
+    if (sr_simplex_read_vertex(&b, bak_file, sr_sx_first_eval) != 0) {
       sr_simplex_buffers_free(&b);
       fprintf(STDERR, "*** error (sr_sx): failed to read vertex file\n");
       exit(1);
     }
   }
 
+  /* the search can already be continued from here */
+  if (sr_sx_evals == b.mpar) (void)sr_write_vertex_file((const real **)b.p, b.y, ndim);
+
   /***********************************************************************
     Enter amoeba
   ***********************************************************************/
 
+  if (sr_sx_evals < sr_sx_limit)
+  {
 #ifdef CONTROL
-  fprintf(STDCTR, "(sr_sx): Enter amoeba\n");
+    fprintf(STDCTR, "(sr_sx): Enter amoeba\n");
 #endif
 
-  log_stream = sr_sx_open_log_append(log_file);
-  fprintf(log_stream, "=> Start search (abs. tolerance = %.3e)\n", R_TOLERANCE);
-  fclose(log_stream);
+    log_stream = sr_sx_open_log_append(log_file);
+    fprintf(log_stream, "=> Start search (abs. tolerance = %.3e)\n", R_TOLERANCE);
+    fclose(log_stream);
 
-  if (sr_amoeba(b.p, b.y, ndim, R_TOLERANCE, sr_evalrf, &nfunc) != 0)
+    /* the calculations of the first simplex also count */
+    sr_amoeba_eval_limit = sr_sx_limit - sr_sx_evals;
+    rc = sr_amoeba(b.p, b.y, ndim, R_TOLERANCE, sr_evalrf, &nfunc);
+    sr_amoeba_eval_limit = sr_sx_limit;
+  }
+  if (rc != 0 && rc != SR_AMOEBA_MAX_EVALS)
   {
+    sr_simplex_buffers_free(&b);
     fprintf(STDERR, "*** error (sr_sx): simplex minimiser failed\n");
+    exit(1);
   }
 
   /***********************************************************************
@@ -142,7 +176,8 @@ void sr_sx(int ndim, real dpos, const char *bak_file, const char *log_file)
 #endif
 
   log_stream = sr_sx_open_log_append(log_file);
-  sr_sx_log_final_simplex(log_stream, &b, nfunc);
+  if (rc == SR_AMOEBA_MAX_EVALS) sr_optimizer_log_limit(log_stream, nfunc, nfunc);
+  sr_sx_log_final_simplex(log_stream, &b, nfunc, (sr_sx_evals < b.mpar) ? sr_sx_evals : b.mpar);
   fclose(log_stream);
 
   sr_simplex_buffers_free(&b);

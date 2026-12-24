@@ -110,6 +110,18 @@ else()
 endif()
 add_test(NAME search.parse COMMAND test_search_parse)
 
+add_executable(test_search_symmetry
+    test_search_symmetry.c
+    $<TARGET_OBJECTS:cleed_test_support>
+)
+target_include_directories(test_search_symmetry PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+if (WIN32)
+    target_link_libraries(test_search_symmetry PRIVATE searchStatic m)
+else()
+    target_link_libraries(test_search_symmetry PRIVATE search m)
+endif()
+add_test(NAME search.symmetry COMMAND test_search_symmetry)
+
 add_executable(test_search_optimizer
     test_search_optimizer.c
     $<TARGET_OBJECTS:cleed_test_support>
@@ -485,6 +497,23 @@ add_test(
     NAME crfac.curves
     COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:crfac>
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_crfac.cmake
+)
+add_test(
+    NAME cleed.options
+    COMMAND ${CMAKE_COMMAND}
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DSYM=$<TARGET_FILE:cleed_sym>
+        -DAUTO=$<TARGET_FILE:cleed>
+        -DCSEARCH=$<TARGET_FILE:csearch>
+        -DCRFAC=$<TARGET_FILE:crfac>
+        -DEXAMPLE=${PROJECT_SOURCE_DIR}/examples/models/nicu
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_cleed_options.cmake
+)
+add_test(
+    NAME crfac.options
+    COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:crfac> -DDEBUG=$<CONFIG:Debug>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_crfac_options.cmake
 )
 add_test(
     NAME cleed.revision
