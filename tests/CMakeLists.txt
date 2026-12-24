@@ -603,3 +603,62 @@ add_test(
         -DCONFIG=$<CONFIG>
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_install.cmake
 )
+
+# The graphical programs, without a screen
+if (WITH_QT AND TARGET Qt6::Widgets AND NOT WIN32)
+    add_library(gui_window_test SHARED gui/window_test.cpp)
+    target_link_libraries(gui_window_test PRIVATE Qt6::Widgets)
+    set_target_properties(gui_window_test PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
+    if (APPLE)
+        set(preload DYLD_INSERT_LIBRARIES)
+    else()
+        set(preload LD_PRELOAD)
+    endif()
+
+    # name, program, expected output, [variables]
+    function(add_gui_test name program expected)
+        add_test(NAME gui.${name} COMMAND ${program})
+        set_tests_properties(gui.${name} PROPERTIES
+            PASS_REGULAR_EXPRESSION "${expected}" FAIL_REGULAR_EXPRESSION "test failed" TIMEOUT 60
+            ENVIRONMENT "${preload}=$<TARGET_FILE:gui_window_test>;QT_QPA_PLATFORM=offscreen;${ARGN}")
+    endfunction()
+
+    # the pattern: fractional spots of the superstructures
+    set(open "GUI_TEST_CALL=loadFile ${PROJECT_SOURCE_DIR}/examples/patt")
+    set(pictures "${CMAKE_CURRENT_BINARY_DIR}/gui pictures")
+    file(MAKE_DIRECTORY "${pictures}")
+    add_gui_test(patt patt-gui "window 'pattern - LEED simulator', 0 items")
+    add_gui_test(patt_2x1 patt-gui "[1-9][0-9]* items, 1 labels .*Loaded"
+        "${open}/fcc100.2x1.patt" "GUI_TEST_LABEL=-1/2, 0")
+    add_gui_test(patt_r3 patt-gui "[1-9][0-9]* items, 1 labels .*Loaded"
+        "${open}/fcc111.r3.patt" "GUI_TEST_LABEL=1/3, 1/3")
+    add_gui_test(patt_r3_no_half patt-gui "[1-9][0-9]* items, 0 labels .*Loaded"
+        "${open}/fcc111.r3.patt" "GUI_TEST_LABEL=1/2, 1/2")
+    # this file is a picture and not a description of a pattern
+    add_gui_test(patt_wrong_file patt-gui " 0 items, .*Invalid basis vectors" "${open}/haitham.patt")
+    foreach(ending png jpg svg pdf)
+        add_gui_test(patt_save_${ending} patt-gui "Saved \"r3.${ending}\""
+            "${open}/fcc111.r3.patt|savePicture ${pictures}/r3.${ending}")
+    endforeach()
+    add_gui_test(patt_save_nowhere patt-gui "message 'Cannot write"
+        "${open}/fcc111.r3.patt|savePicture ${pictures}/no/folder/r3.svg")
+    add_gui_test(patt_save_unknown patt-gui "message 'Cannot write"
+        "${open}/fcc111.r3.patt|savePicture ${pictures}/unknown.xyz")
+
+    # the lattice: written by the program latt
+    set(surface "lineModel=Ni|dblspin_h=1|dblspin_k=1|dblspin_l=1|doubleSpinBox_a=3.52")
+    set(find_latt "PATH=$<TARGET_FILE_DIR:latt>:/usr/bin:/bin")
+    add_gui_test(latt latt-gui "window 'Lattice GUI'")
+    add_gui_test(latt_generate latt-gui "status 'Written: ${pictures}/ni.xyz'"
+        "GUI_TEST_SET=lineOutput=${pictures}/ni.xyz|${surface}" "GUI_TEST_CALL=Go" "${find_latt}")
+    add_gui_test(latt_input latt-gui "status 'Written: ${pictures}/bulk.xyz'"
+        "GUI_TEST_SET=lineOutput=${pictures}/bulk.xyz|checkBox_UseInputFile=on|lineInput=${PROJECT_SOURCE_DIR}/examples/models/nicu/Ni111_Cu.bul"
+        "GUI_TEST_CALL=Go" "${find_latt}")
+    add_test(NAME gui.latt_generate_result COMMAND ${CMAKE_COMMAND} -E cat "${pictures}/ni.xyz" "${pictures}/bulk.xyz")
+    set_tests_properties(gui.latt_generate_result PROPERTIES
+        DEPENDS "gui.latt_generate;gui.latt_input" PASS_REGULAR_EXPRESSION "Ni +0.000 +0.000 +0.000")
+    add_gui_test(latt_error latt-gui "message 'latt could not calculate this lattice.*Miller indices are zero"
+        "GUI_TEST_SET=lineOutput=${pictures}/zero.xyz|dblspin_l=0" "GUI_TEST_CALL=Go" "${find_latt}")
+    add_gui_test(latt_no_output latt-gui "message 'Please choose an output file"
+        "GUI_TEST_SET=${surface}" "GUI_TEST_CALL=Go" "${find_latt}")
+endif()
