@@ -25,6 +25,7 @@
 
 #define LINE_SIZE 1024        /* longest line of the input file */
 #define MAX_ELEMENT 10000.    /* of a superstructure matrix */
+#define MIN_RADIUS 0.01       /* with a smaller one the substrate spot 0,0 is larger than the page */
 #define WHOLE 0.01            /* deviation from a whole number, for vectors with two or three digits */
 #define EDGE 0.001            /* spots on the circle belong to it, also if 1.732 stands for a root */
 
@@ -54,6 +55,11 @@ static void input_error(const input_t *in, const char *format, ...)
   vfprintf(stderr, format, arguments);
   va_end(arguments);
   fputc('\n', stderr);
+}
+
+static void input_warning(const input_t *in, const char *text)
+{
+  fprintf(stderr, "* warning (patt): %s, line %d: %s\n", in->name, in->number, text);
 }
 
 /* Read the next line which is not empty and no comment, without the blanks at both ends. Returns 0, or 1
@@ -106,12 +112,11 @@ static int next_line(input_t *in, const char *expected)
 /* Read n numbers at the beginning of a line, other text may follow. Returns 0, or 1 with a message. */
 static int read_numbers(const input_t *in, const char *text, const char *expected, double *values, int n)
 {
+  real value = 0.;
   int i;
 
   for (i = 0; i < n; i++)
   {
-    real value = 0.;
-
     text = read_number(text, " \t#", &value);
     if (text == NULL)
     {
@@ -120,6 +125,9 @@ static int read_numbers(const input_t *in, const char *text, const char *expecte
     }
     values[i] = value;
   }
+  if (read_number(text, " \t#", &value) != NULL)      /* for example "1 5" instead of 1.5 */
+    input_warning(in, (n == 1) ? "there is a second number, only the first one is used"
+                               : "there are more than two numbers, only the first two are used");
   return(0);
 }
 
@@ -231,7 +239,7 @@ static void find_commensurate(pattern_domain_t *domain)
 /* The domain before, rotated or mirrored. Returns 0, or 1 with a message. */
 static int change_domain(const input_t *in, const pattern_domain_t *before, double N[2][2], pattern_domain_t *domain)
 {
-  int N_int[2][2], i, j;
+  int i, j;
 
   for (i = 0; i < 2; i++)
     for (j = 0; j < 2; j++)
@@ -239,9 +247,9 @@ static int change_domain(const input_t *in, const pattern_domain_t *before, doub
 
   if (too_large(in, domain->M)) return(1);
   find_commensurate(domain);
-  if (before->commensurate && !domain->commensurate && whole_matrix(N, N_int))
-    fprintf(stderr, "* warning (patt): %s, line %d: the substrate has this symmetry, but the matrix of the new domain has "
-            "no whole numbers. Do a1 and a2 have enough digits?\n", in->name, in->number);
+  if (before->commensurate && !domain->commensurate)
+    input_warning(in, "this domain is incommensurate, but the domain before is commensurate. If the substrate has "
+                  "this symmetry, a1 and a2 need more digits");
   return(0);
 }
 
@@ -329,34 +337,12 @@ void pattern_domain_vectors(const pattern_t *pat, size_t domain, double g[2][2])
   }
 }
 
-/* Number of points of a lattice in a circle, about */
-static double number_of_points(double g[2][2], double radius)
-{
-  return( 1. + M_PI * radius * radius / fabs(g[0][0] * g[1][1] - g[0][1] * g[1][0]) );
-}
-
-/* Are there too many spots for a picture? */
-static int too_many_spots(const pattern_t *pat)
-{
-  double g[2][2], n_gs, n_spots;
-  size_t i;
-
-  pattern_substrate_vectors(pat, g);
-  n_gs = n_spots = number_of_points(g, pat->radius);
-  for (i = 0; i < pat->n_domains; i++)
-  {
-    double n_ss;
-    pattern_domain_vectors(pat, i, g);
-    n_ss = number_of_points(g, pat->radius);
-    n_spots += pat->domains[i].commensurate ? n_ss : n_ss * n_gs;
-  }
-  return( !(n_spots <= PATTERN_MAX_SPOTS) );
-}
-
 /* Add all points n1 g1 + n2 g2 + origin in the circle to the list, with h = n1 and k = n2. The points are on
    parallel lines with the same n1. This also finds all of them if the angle between g1 and g2 is small.
+   If "count" is not NULL, the points are only counted, a line without a point as one, until there are too many.
    Returns 0, or 1 if there is not enough memory. */
-static int points_in_circle(double g[2][2], double x, double y, double radius, spot_type_t type, spots_t *spots)
+static int points_in_circle(double g[2][2], double x, double y, double radius, spot_type_t type, spots_t *spots,
+                            double *count)
 {
   const double length = hypot(g[1][0], g[1][1]);
   const double ex = g[1][0] / length, ey = g[1][1] / length;    /* direction of the lines */
@@ -376,6 +362,12 @@ static int points_in_circle(double g[2][2], double x, double y, double radius, s
     const double half = (rest > 0.) ? sqrt(rest) / length : 0.;
     const double middle = -(n1 * along + x_along) / length;
 
+    if (count != NULL)
+    {
+      *count += fmax(1., floor(middle + half) - ceil(middle - half) + 1.);
+      if (!(*count <= PATTERN_MAX_SPOTS)) return(0);
+      continue;
+    }
     for (n2 = ceil(middle - half); n2 <= middle + half; n2++)
     {
       spot.h = n1 + 0.;         /* no -0 */
@@ -388,6 +380,37 @@ static int points_in_circle(double g[2][2], double x, double y, double radius, s
   return(0);
 }
 
+/* Are there too many spots for a picture? They are counted before there is memory for them. Returns 0, 1, or 2
+   if there is not enough memory. */
+static int too_many_spots(const pattern_t *pat)
+{
+  double g[2][2], count = 0.;
+  spots_t substrate;
+  size_t i, j;
+  int error;
+
+  spots_init(&substrate);
+  pattern_substrate_vectors(pat, g);
+  points_in_circle(g, 0., 0., pat->radius, SPOT_GS, NULL, &count);
+  if (!(count <= PATTERN_MAX_SPOTS)) return(1);
+  error = pattern_substrate_spots(pat, &substrate) ? 2 : 0;
+
+  for (i = 0; i < pat->n_domains && !error; i++)
+  {
+    pattern_domain_vectors(pat, i, g);
+    for (j = 0; j < substrate.n_spots && !error; j++)
+    {
+      const spot_t *spot = &substrate.list[j];      /* 0,0 for the superstructure itself, others: multiple scattering */
+
+      if (pat->domains[i].commensurate && (spot->h != 0. || spot->k != 0.)) continue;
+      points_in_circle(g, spot->x, spot->y, pat->radius, SPOT_SS, NULL, &count);
+      error = !(count <= PATTERN_MAX_SPOTS);
+    }
+  }
+  spots_free(&substrate);
+  return(error);
+}
+
 int pattern_substrate_spots(const pattern_t *pat, spots_t *spots)
 {
   const size_t first = spots->n_spots;
@@ -395,7 +418,7 @@ int pattern_substrate_spots(const pattern_t *pat, spots_t *spots)
   size_t i;
 
   pattern_substrate_vectors(pat, g);
-  if (points_in_circle(g, 0., 0., pat->radius, SPOT_GS, spots)) return(1);
+  if (points_in_circle(g, 0., 0., pat->radius, SPOT_GS, spots, NULL)) return(1);
   for (i = first; i < spots->n_spots; i++)
   {
     spot_t *spot = &spots->list[i];
@@ -443,7 +466,7 @@ int pattern_domain_spots(const pattern_t *pat, size_t i_domain, spots_t *spots)
   int error;
 
   pattern_domain_vectors(pat, i_domain, g);
-  if (points_in_circle(g, 0., 0., pat->radius, SPOT_SS, spots)) return(1);
+  if (points_in_circle(g, 0., 0., pat->radius, SPOT_SS, spots, NULL)) return(1);
 
   for (i = first; i < spots->n_spots; i++)
   {
@@ -488,7 +511,7 @@ int pattern_domain_spots(const pattern_t *pat, size_t i_domain, spots_t *spots)
 
     if (gs->h == 0. && gs->k == 0.) continue;
     j = spots->n_spots;
-    error = points_in_circle(g, gs->x, gs->y, pat->radius, SPOT_MULTIPLE, spots);
+    error = points_in_circle(g, gs->x, gs->y, pat->radius, SPOT_MULTIPLE, spots, NULL);
     while (j < spots->n_spots)
     {
       spot_t *spot = &spots->list[j];
@@ -540,9 +563,9 @@ static int read_all(input_t *in, pattern_t *pat)
   }
 
   if (next_numbers(in, "the radius of the pattern", &pat->radius, 1)) return(1);
-  if (!(pat->radius > 0.))
+  if (!(pat->radius >= MIN_RADIUS))
   {
-    input_error(in, "the radius must be larger than zero");
+    input_error(in, "the radius must be %g or larger", MIN_RADIUS);
     return(1);
   }
 
@@ -564,10 +587,15 @@ static int read_all(input_t *in, pattern_t *pat)
     pat->n_domains++;
   }
 
-  if (too_many_spots(pat))
+  switch (too_many_spots(pat))
   {
-    fprintf(stderr, "*** error (patt): %s: the pattern has more than %d spots\n", in->name, PATTERN_MAX_SPOTS);
-    return(1);
+    case 0: break;
+    case 1:
+      fprintf(stderr, "*** error (patt): %s: the pattern has more than %d spots\n", in->name, PATTERN_MAX_SPOTS);
+      return(1);
+    default:
+      fprintf(stderr, "*** error (patt): %s: not enough memory\n", in->name);
+      return(1);
   }
   if (next_line(in, NULL) == 0)
     fprintf(stderr, "* warning (patt): %s: the lines from %d on are not used, because the number of "

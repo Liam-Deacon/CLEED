@@ -51,8 +51,8 @@ SET (patt_SRCS patt.c $<TARGET_OBJECTS:patt_core>)
 IF (WIN32)
     ENABLE_LANGUAGE(RC)
     # configure for windows icon
-    CONFIGURE_FILE ("res/windows/patt.rc.in"
-        "res/windows/patt.rc" IMMEDIATE @ONLY )
+    CONFIGURE_FILE ("${CMAKE_CURRENT_SOURCE_DIR}/res/windows/patt.rc.in"
+        "${CMAKE_CURRENT_SOURCE_DIR}/res/windows/patt.rc" IMMEDIATE @ONLY )
 
     SET (patt_SRCS ${patt_SRCS} res/windows/patt.rc)
 ENDIF (WIN32)

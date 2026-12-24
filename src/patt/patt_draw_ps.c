@@ -55,7 +55,7 @@ static void ps_begin(patt_canvas_t *canvas, const char *title, const double box[
   FILE *stream = canvas->stream;
 
   fputs("%!PS-Adobe-3.0 EPSF-3.0\n%%Title: ", stream);
-  put_comment(stream, title);
+  put_comment(stream, (strcmp(title, "(atend)") == 0) ? "atend" : title);      /* it has a meaning there */
   fprintf(stream, "%%%%Creator: %s\n", PATT_CREATOR);
   fprintf(stream, "%%%%BoundingBox: %.0f %.0f %.0f %.0f\n",
           floor(PATT_PAGE_X + box[0]), floor(PATT_PAGE_Y + box[1]),

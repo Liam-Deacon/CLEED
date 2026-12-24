@@ -276,6 +276,33 @@ static int check_places(const char *input, int type, const place_t *places, int 
     return 0;
 }
 
+/* The index of the superstructure spot at this place, for a square lattice */
+static int check_label(const char *matrix, double x, double y, const char *label)
+{
+    char input[100];
+    pattern_t *pat;
+    spots_t spots;
+    size_t i;
+    int n = 0;
+
+    snprintf(input, sizeof(input), "1 0\n0 1\n1.1\n1\n%s", matrix);
+    pat = read_text(input);
+    CLEED_TEST_ASSERT(pat != NULL);
+    spots_init(&spots);
+    CLEED_TEST_ASSERT(pattern_domain_spots(pat, 0, &spots) == 0);
+    for (i = 0; i < spots.n_spots; i++) {
+        const spot_t *s = &spots.list[i];
+        if (s->type == SPOT_SS && fabs(s->x - x) < 1e-9 && fabs(s->y - y) < 1e-9) {
+            n++;
+            CLEED_TEST_ASSERT(strcmp(s->label, label) == 0);
+        }
+    }
+    CLEED_TEST_ASSERT(n == 1);
+    spots_free(&spots);
+    pattern_free(pat);
+    return 0;
+}
+
 #define CHECK_PLACES(input, type, places) \
     CLEED_TEST_ASSERT(check_places(input, type, places, (int)(sizeof(places) / sizeof(places[0]))) == 0)
 
@@ -296,7 +323,8 @@ static int test_fixed_places(void)
     };
     static const place_t square[] = {{0., 0., ""}, {1., 0., ""}, {-1., 0., ""}, {0., 1., ""}, {0., -1., ""}};
     static const place_t five[] = {{0., 0., ""}, {0.625, 0., "0.63,0.00"}, {-0.625, 0., "-0.63,0.00"}};
-    static const place_t oblique[] = {
+    static const place_t single[] = {{0., 0., ""}};
+    static const place_t oblique_places[] = {
         {0., 0., ""}, {-0.5, 0.5, "-1/2, 1/2"}, {0.5, -0.5, "1/2, -1/2"}, {0.5, 0.5, "1/2, 1/2"},
         {-0.5, -0.5, "-1/2, -1/2"}, {1., 0., ""}, {-1., 0., ""}, {0., 1., ""}, {0., -1., ""}
     };
@@ -304,7 +332,13 @@ static int test_fixed_places(void)
     CHECK_PLACES("1 0\n0 1\n1.1\n1\n1.25 0\n0 1\n", 1, superstructure);
     CHECK_PLACES("1 0\n0 1\n1.1\n1\n1.25 0\n0 1\n", 2, multiple);
     CHECK_PLACES("1 0\n0 1\n0.9\n1\n1.6 0\n0 1\n", 1, five);      /* 5 as the third digit */
-    CHECK_PLACES("1 0\n0 1\n1.1\n1\n1 1\n-1 1\n", 1, oblique);
+    /* an index which is a whole number after rounding is not written: 3 / 2.98567 = 1.0048, 3 / 2.98448 = 1.0052 */
+    CHECK_PLACES("1 0\n0 1\n0.9\n1\n0.98656 0\n0 1\n", 1, single);
+    CLEED_TEST_ASSERT(check_label("2.98567 0\n0 1\n", 3. / 2.98567, 0., "") == 0);
+    CLEED_TEST_ASSERT(check_label("2.98448 0\n0 1\n", 3. / 2.98448, 0., "1.01,0.00") == 0);
+    CLEED_TEST_ASSERT(check_label("1 0\n0 2.98567\n", 0., -3. / 2.98567, "") == 0);
+    CLEED_TEST_ASSERT(check_label("1 0\n0 2.98448\n", 0., -3. / 2.98448, "0.00,-1.01") == 0);
+    CHECK_PLACES("1 0\n0 1\n1.1\n1\n1 1\n-1 1\n", 1, oblique_places);
     CLEED_TEST_ASSERT(check_places("1 0\n0 1\n1.1\n1\n1 1\n-1 1\n", 2, NULL, 0) == 0);    /* commensurate */
     /* The matrix is rounded to (1 1 / 100 101) with the determinant 1. With 1.009 there would be a spot at
        0.524, 0.471 with the index of 1,0. */
@@ -347,6 +381,60 @@ static int test_cutoff(void)
         CLEED_TEST_ASSERT(n[0] == tests[i].substrate && n[1] == tests[i].superstructure && n[2] == tests[i].multiple);
         spots_free(&spots);
         pattern_free(pat);
+    }
+    return 0;
+}
+
+/* A figure with a larger radius has the same spots in the smaller circle, as long as it has no other beams of the
+   substrate: 1.35 is smaller than the distance of 1,1. Vectors of the superstructure do not need to be in the circle.
+   With still more beams there are only additional spots of multiple scattering. */
+static int test_radius(void)
+{
+    static const char *const domains[] = {"1.25 0\n0 1\n", "0.924 0.116\n0.116 0.924\n", "1.1 1.1\n1.1 -1.1\n",
+                                          "2.3 0\n1.1 1.7\n", "3 1\n-1 3\n"};
+    static const double radii[] = {1.05, 1.35, 2.2};
+    size_t i, j, k;
+
+    for (i = 0; i < sizeof(domains) / sizeof(domains[0]); i++) {
+        spots_t spots[3];
+
+        for (k = 0; k < 3; k++) {
+            char input[200];
+            pattern_t *pat;
+
+            snprintf(input, sizeof(input), "1 0\n0 1\n%g\n1\n%s", radii[k], domains[i]);
+            pat = read_text(input);
+            CLEED_TEST_ASSERT(pat != NULL);
+            spots_init(&spots[k]);
+            CLEED_TEST_ASSERT(pattern_domain_spots(pat, 0, &spots[k]) == 0);
+            pattern_free(pat);
+        }
+        for (k = 1; k < 3; k++) {
+            size_t n_small = 0, n_large = 0;
+
+            for (j = 0; j < spots[k].n_spots; j++) {
+                const spot_t *s = &spots[k].list[j];
+                n_large += (hypot(s->x, s->y) <= radii[0] * 1.001 && (k == 1 || s->type == SPOT_SS));
+            }
+            for (j = 0; j < spots[0].n_spots; j++) { /* the same number of spots at each place */
+                const spot_t *s = &spots[0].list[j];
+                size_t l, n[2] = {0, 0};
+
+                n_small += (k == 1 || s->type == SPOT_SS);
+                for (l = 0; l < spots[0].n_spots; l++) {
+                    n[0] += (fabs(spots[0].list[l].x - s->x) + fabs(spots[0].list[l].y - s->y) < 1e-9);
+                }
+                for (l = 0; l < spots[k].n_spots; l++) {
+                    n[1] += (fabs(spots[k].list[l].x - s->x) + fabs(spots[k].list[l].y - s->y) < 1e-9);
+                }
+                CLEED_TEST_ASSERT(k == 1 ? n[0] == n[1] : n[0] <= n[1]);
+            }
+            fprintf(stderr, "domain %d: %d and %d spots in the circle\n", (int)i, (int)n_small, (int)n_large);
+            CLEED_TEST_ASSERT(n_small == n_large && n_small > 0);
+        }
+        for (k = 0; k < 3; k++) {
+            spots_free(&spots[k]);
+        }
     }
     return 0;
 }
@@ -394,7 +482,13 @@ static int test_nearly_commensurate(void)
         {"1 0\n0 1\n1\n1\n2 0\n0 2.3\n", 0},       {"1 0\n0 1\n10\n1\n2 0\n0 2\n", 1},
         {"1 0\n0 1\n1\n2\n2 0\n0 2\nR90\n", 1},    {"1 0\n0 1\n1\n2\n2 0\n0 2\nR45\n", 0},
         {"1 0\n0 1\n1\n2\n2 1\n-1 2\nR36.87\n", 1}, /* (r5 x r5) and its mirror image */
-        {"1 0\n0 1\n1\n2\n2 1\n-1 2\nR53.13\n", 0}
+        {"1 0\n0 1\n1\n2\n2 1\n-1 2\nR53.13\n", 0},
+        {"1 0\n0 1\n1\n1\n2.0098 0\n0 -2\n", 1},   {"1 0\n0 1\n1\n1\n2.0102 0\n0 -2\n", 0},
+        {"1 0\n0 1\n1\n1\n2 0\n0 -1.9902\n", 1},   {"1 0\n0 1\n1\n1\n2 0\n0 -1.9898\n", 0},
+        /* an incommensurate domain, and a commensurate one after it: a square with the side 1, turned by 45 degrees */
+        {"1 0\n0 1\n1\n2\n0.7071 0.7071\n-0.7071 0.7071\nR45\n", 1},
+        {"1 0\n0 1\n1\n2\n0.7071 0.7071\n-0.7071 0.7071\nR90\n", 0},
+        {"1 0\n0 1\n1\n2\n1.25 0\n0 1\nSx\n", 0}
     };
     size_t i;
 
@@ -453,10 +547,17 @@ static int test_wrong_input(void)
         "1 0\n0 1.d0\n1\n0\n",
         "1 0\n0 0\n1\n0\n",
         "1 2\n2 4\n1\n0\n",
+        "2 1\n4 2\n1\n0\n",
+        "3 -1\n-1.5 0.5\n1\n0\n",
+        "0 3\n0 1\n1\n0\n",
+        "3 0\n1 0\n1\n0\n",
         "1 0\n1 1e-9\n1\n0\n",
+        "1000 0\n1000 1e-4\n1\n0\n",
         "1 nan\n0 1\n1\n0\n",
         "1 0\n0 1\n0\n0\n",
         "1 0\n0 1\n-1\n0\n",
+        "1 0\n0 1\n0.0099\n0\n",
+        "1 0\n0 1\n1.1e-306\n0\n",
         "1 0\n0 1\nr\n0\n",
         "1 0\n0 1\n1e4\n0\n",                  /* too many spots */
         "1 0\n0 1\n1\n",
@@ -469,6 +570,9 @@ static int test_wrong_input(void)
         "1 0\n0 1\n1\n1\n1\n0 1\n",
         "1 0\n0 1\n1\n1\n1 0\n2 0\n",
         "1 0\n0 1\n1\n1\n1e5 0\n0 1\n",
+        "300000 0\n0 1\n0.4\n0\n", /* 240001 lines with a single spot */
+        "0 1\n300000 0\n0.4\n0\n",
+        "1 0\n0 1\n260\n0\n",
         "1 0\n0 1\n1\n1\n1000 0\n0 1000\n",    /* too many spots */
         "1 0\n0 1\n10\n1\n1.5 0\n0 1.5\n",     /* too many spots of multiple scattering */
         "1 0\n100 1\n1\n2\n1 0\n0 1\nR90\n",  /* the rotated matrix is too large */
@@ -482,7 +586,16 @@ static int test_wrong_input(void)
         "1 0\n0 1\n1\n2\n1 0\n0 1\nSxy\n",
         "1 0\n0 1\n1\n2\n1 0\n0 1\nr90\n",
     };
-    char *text = (char *)malloc(3000);
+    static const struct {
+        const char *radius_and_matrix; /* square lattice, then the matrix is rotated */
+        int accepted, refused; /* numbers of domains */
+    } limits[] = {
+        {"0.99\n%d\n100 0\n0 100\n", 6, 7},           /* about 30800 spots for each domain */
+        {"1\n%d\n10000 0\n0 0.0001\n", 0, 40},        /* a line of spots: the area is the one of a single spot */
+        {"1\n%d\n1 0\n0 1\n", 39999, 40000},          /* 5 spots for each domain, and 5 of the substrate */
+        {"10\n%d\n1.2 0\n0 1.2\n", 1, 2}              /* multiple scattering: 317 beams, about 452 vectors */
+    };
+    char *text = (char *)malloc(300000);
     FILE *file;
     size_t i;
 
@@ -494,8 +607,34 @@ static int test_wrong_input(void)
         }
     }
 
-    /* long lines: only comments */
+    /* the limit is for all domains together */
     CLEED_TEST_ASSERT(text != NULL);
+    for (i = 0; i < 2 * sizeof(limits) / sizeof(limits[0]); i++) {
+        const int n = (i % 2 == 0) ? limits[i / 2].accepted : limits[i / 2].refused;
+        pattern_t *pat;
+        int j;
+
+        if (n == 0) {
+            continue;
+        }
+        strcpy(text, "1 0\n0 1\n");
+        snprintf(text + 8, 100, limits[i / 2].radius_and_matrix, n);
+        file = fopen(INPUT, "w");
+        CLEED_TEST_ASSERT(file != NULL && fputs(text, file) >= 0);
+        for (j = 1; j < n; j++) {
+            fputs("R90\n", file);
+        }
+        fclose(file);
+        file = fopen(INPUT, "r");
+        CLEED_TEST_ASSERT(file != NULL);
+        pat = pattern_read(file, INPUT);
+        fclose(file);
+        fprintf(stderr, "limit %d with %d domains: %s\n", (int)i / 2, n, pat != NULL ? "accepted" : "refused");
+        CLEED_TEST_ASSERT((pat != NULL) == (i % 2 == 0));
+        pattern_free(pat);
+    }
+
+    /* long lines: only comments */
     memset(text, 'x', 2000);
     strcpy(text + 2000, "\n1 0\n0 1\n1\n0\n");
     text[0] = 'c';
@@ -506,6 +645,17 @@ static int test_wrong_input(void)
         CLEED_TEST_ASSERT(pat != NULL && pat->n_domains == 0);
         pattern_free(pat);
     }
+    /* the longest line has 1023 characters */
+    text[0] = 'c';
+    strcpy(text + 1023, "\n1 0\n0 1\n1\n0\n");
+    {
+        pattern_t *pat = read_text(text);
+        CLEED_TEST_ASSERT(pat != NULL && pat->n_titles == 1 && strlen(pat->titles[0]) == 1022);
+        pattern_free(pat);
+    }
+    text[1023] = 'x';
+    strcpy(text + 1024, "\n1 0\n0 1\n1\n0\n");
+    CLEED_TEST_ASSERT(read_text(text) == NULL);
     free(text);
 
     /* binary data */
@@ -529,7 +679,7 @@ int main(int argc, char *argv[])
             return 1;
         }
     }
-    if (test_rounded_vectors() || test_large_rounded_matrix() || test_fixed_places() || test_cutoff() ||
+    if (test_rounded_vectors() || test_large_rounded_matrix() || test_fixed_places() || test_cutoff() || test_radius() ||
         test_same_place() || test_nearly_commensurate() || test_format() || test_wrong_input()) {
         return 1;
     }

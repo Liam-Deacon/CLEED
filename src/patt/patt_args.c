@@ -16,6 +16,7 @@
 
 #include "patt.h"
 #include "read_number.h"
+#include <ctype.h>
 
 /* the arguments, i is the number of the present one */
 typedef struct arguments_t
@@ -32,6 +33,13 @@ static int is_option(const arguments_t *args, const char *name, const char *othe
   return( strcmp(argument, name) == 0 || (other != NULL && strcmp(argument, other) == 0) );
 }
 
+/* The same text without difference between capital and small letters? */
+static int same_letters(const char *a, const char *b)
+{
+  while (*a != '\0' && tolower((unsigned char)*a) == tolower((unsigned char)*b)) a++, b++;
+  return(*a == '\0' && *b == '\0');
+}
+
 /* The next argument, which must exist, for example a file or a text */
 static const char *next_value(arguments_t *args)
 {
@@ -41,6 +49,19 @@ static const char *next_value(arguments_t *args)
     exit(1);
   }
   return(args->argv[++args->i]);
+}
+
+/* The next argument, which must be the name of a file and no option */
+static const char *next_file(arguments_t *args)
+{
+  const char *option = args->argv[args->i], *name = next_value(args);
+
+  if (name[0] == '-' || name[0] == '\0')
+  {
+    fprintf(stderr, "*** error (patt): option %s needs the name of a file, not '%s'\n", option, name);
+    exit(1);
+  }
+  return(name);
 }
 
 /* The next argument, if there is one and it is no option */
@@ -103,25 +124,28 @@ static void next_text(arguments_t *args, patt_text_t *text)
 /* Output format. Without a name it depends on the end of the file name. */
 static const patt_format_t *find_format(const char *name, const char *file)
 {
-  if (name == NULL)
-  {
-    const char *end = (file != NULL) ? strrchr(file, '.') : NULL;
+  /* formats which Ghostscript or other programs can make from PostScript */
+  static const char *const others[] = { "pdf", "png", "jpg", "jpeg", "tif", "tiff", "gif", "bmp", "webp", "emf", "wmf" };
+  const size_t n_others = sizeof(others) / sizeof(others[0]);
+  const char *end = (file != NULL) ? strrchr(file, '.') : NULL;
+  const char *format = (name != NULL) ? name : (end != NULL) ? end + 1 : "ps";
+  size_t i = 0;
 
-    if (end == NULL || (strcmp(end, ".svg") && strcmp(end, ".png") && strcmp(end, ".pdf"))) return(&patt_ps_format);
-    name = end + 1;
-  }
-  if (strcmp(name, "ps") == 0 || strcmp(name, "eps") == 0) return(&patt_ps_format);
-  if (strcmp(name, "svg") == 0) return(&patt_svg_format);
+  if (same_letters(format, "ps") || same_letters(format, "eps")) return(&patt_ps_format);
+  if (same_letters(format, "svg")) return(&patt_svg_format);
+  while (i < n_others && !same_letters(format, others[i])) i++;
+  if (name == NULL && i == n_others) return(&patt_ps_format);     /* another name, for example "pattern.1" */
 
-  fprintf(stderr, "*** error (patt): no output format '%s', only ps, eps and svg%s\n", name,
-          strcmp(name, "png") && strcmp(name, "pdf") ? "" : ". Ghostscript and ps2pdf convert PostScript");
+  fprintf(stderr, "*** error (patt): no output format '%s', only ps, eps and svg%s\n", format,
+          (i < n_others) ? ". Ghostscript converts PostScript" : "");
   exit(1);
 }
 
 static void set_defaults(patt_drawing_t *drawing)
 {
-  static const patt_text_t title = { NULL, -PATT_MAX_RADIUS, PATT_MAX_RADIUS + 150., 26. };
-  static const patt_text_t header = { NULL, -PATT_MAX_RADIUS, 400., 10. };
+  /* title and header without a position are moved up in patt_draw.c if there are many titles in the input files */
+  static const patt_text_t title = { NULL, -PATT_MAX_RADIUS, PATT_DEFAULT_Y, 26. };
+  static const patt_text_t header = { NULL, -PATT_MAX_RADIUS, PATT_DEFAULT_Y, 10. };
   static const patt_text_t footer = { PATT_CREATOR, -PATT_MAX_RADIUS, -PATT_MAX_RADIUS - 50., 10. };
   static const patt_text_t energy = { NULL, 141.4, -169.7, 20. };
   int i;
@@ -139,11 +163,12 @@ static void set_defaults(patt_drawing_t *drawing)
   for (i = 0; i < PATT_MAX_FILES; i++) drawing->index_gs[i] = drawing->index_ss[i] = 1;
 }
 
-/* Write the indices for all files or for none */
-static void set_index(patt_drawing_t *drawing, int gs, int ss)
+/* Write the indices for all files or for none. The last option is valid, lists of --index before are forgotten. */
+static void set_index(patt_drawing_t *drawing, const char *index_lists[2], int gs, int ss)
 {
   int i;
 
+  index_lists[0] = index_lists[1] = NULL;
   for (i = 0; i < PATT_MAX_FILES; i++)
   {
     drawing->index_gs[i] = gs;
@@ -173,15 +198,17 @@ static int read_option(arguments_t *args, patt_drawing_t *drawing, const char **
 
   if (is_option(args, "-i", "--input"))
   {
-    drawing->files[0] = next_value(args);
-    for (drawing->n_files = 1; (value = optional_value(args)) != NULL; drawing->files[drawing->n_files++] = value)
+    for (value = next_file(args); value != NULL; value = optional_value(args))
+    {
       if (drawing->n_files == PATT_MAX_FILES)
       {
         fprintf(stderr, "*** error (patt): too many input files, at most %d\n", PATT_MAX_FILES);
         exit(1);
       }
+      drawing->files[drawing->n_files++] = value;
+    }
   }
-  else if (is_option(args, "-o", "--output")) drawing->output = next_value(args);
+  else if (is_option(args, "-o", "--output")) drawing->output = next_file(args);
   else if (is_option(args, "-f", "--format")) *format = next_value(args);
 
   else if (is_option(args, "-t", "--title")) next_text(args, &drawing->title);
@@ -227,15 +254,14 @@ static int read_option(arguments_t *args, patt_drawing_t *drawing, const char **
     if (drawing->n_lists == 0) drawing->lists[drawing->n_lists++] = "0";
   }
 
-  else if (is_option(args, "-ni", "--no-index")) set_index(drawing, 0, 0);
-  else if (is_option(args, "-gi", "--index-gs")) set_index(drawing, 1, 0);
-  else if (is_option(args, "-si", "--index-ss")) set_index(drawing, 0, 1);
+  else if (is_option(args, "-ni", "--no-index")) set_index(drawing, index_lists, 0, 0);
+  else if (is_option(args, "-gi", "--index-gs")) set_index(drawing, index_lists, 1, 0);
+  else if (is_option(args, "-si", "--index-ss")) set_index(drawing, index_lists, 0, 1);
   else if (is_option(args, "--index", NULL))
   {
-    set_index(drawing, 0, 0);
+    set_index(drawing, index_lists, 0, 0);
     index_lists[0] = next_value(args);
     index_lists[1] = optional_value(args);
-    return(0);
   }
 
   else if (is_option(args, "-rg", "--radius-gs")) drawing->radius_gs = next_radius(args);

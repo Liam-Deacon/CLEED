@@ -239,8 +239,8 @@ static int check_box(double margin)
     return 0;
 }
 
-/* Is there one item with this shape, place and size, and this text, if it is one? */
-static int check_item(int corners, double x, double y, double size, const char *text)
+/* Number of items with this shape, place and size, and this text, if it is one */
+static int count_item(int corners, double x, double y, double size, const char *text)
 {
     int i, n = 0;
 
@@ -249,6 +249,14 @@ static int check_item(int corners, double x, double y, double size, const char *
         n += (item->corners == corners && fabs(item->x - x) < 0.011 && fabs(item->y - y) < 0.011 &&
               fabs(item->size - size) < 0.011 && (text == NULL || strcmp(item->text, text) == 0));
     }
+    return n;
+}
+
+/* Is there exactly one of them? Returns 0 then. */
+static int check_item(int corners, double x, double y, double size, const char *text)
+{
+    const int n = count_item(corners, x, y, size, text);
+
     if (n != 1) {
         fprintf(stderr, "%d items with %d corners at %g %g, size %g '%s'\n", n, corners, x, y, size, text ? text : "");
     }
@@ -287,11 +295,71 @@ static int test_fixed_figure(void)
     CLEED_TEST_ASSERT(check_item(3, 120., -90., 10., NULL) == 0 && check_item(3, 0., 118., 10., NULL) == 0);
     CLEED_TEST_ASSERT(check_item(3, 58.667, -44., 6.667, NULL) == 0 && check_item(3, 0., 121.333, 6.667, NULL) == 0);
     CLEED_TEST_ASSERT(check_item(-1, 52.8, -71.6, 20., "a") == 0);
+    CLEED_TEST_ASSERT(check_item(-1, 52.8 + 11.6, -71.6 - 4., 10., "1") == 0);
+    CLEED_TEST_ASSERT(check_item(-1, 52.8 + 11.6, -71.6 + 4., 16., "*") == 0);
+    for (i = 0; i < n_items; i++) { /* arrows and gun are areas without a line */
+        CLEED_TEST_ASSERT(items[i].corners != 3 || (items[i].paint == 'F' && same(items[i].width, 0.)));
+        CLEED_TEST_ASSERT(!same(items[i].size, 24.) || (items[i].paint == 'F' && same(items[i].width, 0.)));
+    }
     /* electron gun: the holder has the width 8 and ends at (100, -173.21) */
     CLEED_TEST_ASSERT(check_item(0, 0., 0., 24., NULL) == 0);
     CLEED_TEST_ASSERT(check_item(4, 50., -86.603, 100.08, NULL) == 0);
     /* nothing else: three spots at places of the substrate, two at others, five parts of a vector, the gun */
     CLEED_TEST_ASSERT(n_items == 7 * 4 + 8 * 3 + 4 * 5 + 2);
+    return 0;
+}
+
+/* The name of a vector is on the side which is away from the other vector, also if both are in the same quadrant. Here
+   a1* is (160, 120) and a2* is (120, 160) in the figure. */
+static int test_vector_names(void)
+{
+    static const char *const options[] = {"-ni", "--vectors", "0"};
+    int i;
+
+    for (i = 0; i < 2; i++) { /* right-handed and left-handed */
+        CLEED_TEST_ASSERT(make_figure(i == 0 ? "8 -6\n-6 8\n1\n0\n" : "-6 8\n8 -6\n1\n0\n", 3, options, OUTPUT) == 0);
+        CLEED_TEST_ASSERT(read_figure(OUTPUT) == 0);
+        CLEED_TEST_ASSERT(check_item(-1, 89.6, 47.2, 20., "a") == 0 && check_item(-1, 45.2, 91.6, 20., "a") == 0);
+        CLEED_TEST_ASSERT(check_item(-1, 89.6 + 11.6, 47.2 - 4., 10., i == 0 ? "1" : "2") == 0);
+    }
+    return 0;
+}
+
+/* Is there a bar from the origin to this place? The width of the bars is 2 or 3. */
+static int check_bar(double x, double y)
+{
+    int i;
+
+    for (i = 0; i < n_items; i++) {
+        const double width = 2. * sqrt(fmax(0., items[i].size * items[i].size - 0.25 * (x * x + y * y)));
+        if (items[i].corners == 4 && same(items[i].x, 0.5 * x) && same(items[i].y, 0.5 * y) && width > 1.9 && width < 3.1) {
+            return 0;
+        }
+    }
+    for (i = 0; i < n_items; i++) {
+        if (items[i].corners == 4) {
+            fprintf(stderr, "bar: centre %g %g, size %g\n", items[i].x, items[i].y, items[i].size);
+        }
+    }
+    fprintf(stderr, "no bar from the origin to %g %g\n", x, y);
+    return 1;
+}
+
+/* The head of a short arrow is half as long as the arrow: 25 points for the substrate, 12.5 for the superstructure.
+   Longer ones have 15 and 10 points, from the lengths 30 and 20 on. */
+static int test_short_vectors(void)
+{
+    static const char *const options[] = {"-ni", "--vectors", "0", "0"};
+
+    CLEED_TEST_ASSERT(make_figure("1 0\n0 1\n8\n1\n2 0\n0 2\n", 4, options, OUTPUT) == 0 && read_figure(OUTPUT) == 0);
+    CLEED_TEST_ASSERT(check_item(3, 25. - 8.333, 0., 8.333, NULL) == 0 && check_item(3, 0., 25. - 8.333, 8.333, NULL) == 0);
+    CLEED_TEST_ASSERT(check_item(3, 12.5 - 4.167, 0., 4.167, NULL) == 0 && check_item(3, 0., 12.5 - 4.167, 4.167, NULL) == 0);
+    CLEED_TEST_ASSERT(make_figure("1 0\n0 2\n4.7619\n1\n2 0\n0 1\n", 4, options, OUTPUT) == 0 && read_figure(OUTPUT) == 0);
+    CLEED_TEST_ASSERT(check_item(3, 42. - 10., 0., 10., NULL) == 0 && check_item(3, 0., 21. - 7., 7., NULL) == 0);
+    CLEED_TEST_ASSERT(check_item(3, 21. - 6.667, 0., 6.667, NULL) == 0 && check_item(3, 0., 21. - 6.667, 6.667, NULL) == 0);
+    /* the bars begin at the origin and end at the arrow heads */
+    CLEED_TEST_ASSERT(check_bar(42. - 15., 0.) == 0 && check_bar(0., 21. - 10.5) == 0);
+    CLEED_TEST_ASSERT(check_bar(21. - 10., 0.) == 0 && check_bar(0., 21. - 10.) == 0);
     return 0;
 }
 
@@ -565,6 +633,8 @@ static int test_options(void)
         OPTIONS("-s", "-g", "180", "24", "-ni");
         CLEED_TEST_ASSERT(same(items[0].size, 205.) && items[0].paint == 'F' && has_color(&items[0], 0.85, 1., 0.85));
         CLEED_TEST_ASSERT(same(items[1].size, 202.5) && items[1].paint == 'S' && same(items[1].width, 5.));
+        CLEED_TEST_ASSERT(has_color(&items[1], 0.55, 1., 0.55));
+        CLEED_TEST_ASSERT(check_item(0, 0., 0., 205., NULL) == 0 && check_item(0, 0., 0., 202.5, NULL) == 0);
         CLEED_TEST_ASSERT(count_areas(0, 24.) == 1);
         for (i = 0; i < n_items && !(items[i].corners == 4 && items[i].size > 50.); i++) {
         }
@@ -582,6 +652,19 @@ static int test_options(void)
     {
         OPTIONS("--screen", "--no-fill");
         CLEED_TEST_ASSERT(same(items[0].size, 202.5) && items[0].paint == 'S');
+        CLEED_TEST_ASSERT(count_areas(0, 202.5) == 1 && count_areas(0, 205.) == 0);
+    }
+    {
+        /* with --clip the edge is drawn after the spots, before the texts */
+        OPTIONS("--screen", "--clip", "-ni", "-gi");
+        CLEED_TEST_ASSERT(count_areas(0, 202.5) == 1 && same(items[0].size, 205.));
+        for (i = 0; !same(items[i].size, 202.5); i++) {
+        }
+        CLEED_TEST_ASSERT(i == 1 + 2 * 31 + 7 + 7 && items[i + 1].corners == -1 && strcmp(items[i + 1].text, "first") == 0);
+    }
+    {
+        OPTIONS("--clip"); /* no edge without --screen */
+        CLEED_TEST_ASSERT(count_areas(0, 202.5) == 0 && count_areas(0, 205.) == 0);
     }
     {
         /* the box is not larger than the screen, although there are labels at the edge */
@@ -610,6 +693,225 @@ static int test_options(void)
     return 0;
 }
 
+/* The size of figures without texts is known: the circles at (-200, 0) and (0, -200) have the radius 10 and a line of 2,
+   the corners of a diamond are at the distance 5. The box has one point more on each side. */
+static int test_box(void)
+{
+    static const char *const options[] = {"-ni", "-fn", "", "-rg", "10", "-rs", "5"};
+    static const char *const text[] = {"-ni", "-fn", "", "-t", "Tj", "100", "300", "40"};
+
+    CLEED_TEST_ASSERT(make_figure("1 0\n0 1\n1\n0\n", 7, options, OUTPUT) == 0 && read_figure(OUTPUT) == 0);
+    CLEED_TEST_ASSERT(same(box[0], 88.) && same(box[1], 188.) && same(box[2], 512.) && same(box[3], 612.));
+    /* spots of the superstructure at 0,0.4 and 0,-0.4 with circles, squares, triangles and diamonds */
+    CLEED_TEST_ASSERT(make_figure("1 0\n0 2\n0.45\n5\n1 0\n0 1.25\nR0\nR0\nR0\nR0\n", 7, options, OUTPUT) == 0);
+    CLEED_TEST_ASSERT(read_figure(OUTPUT) == 0);
+    /* 0.4 / 0.45 * 200 = 177.78, 5 for the corner, 2 for the line and 1 */
+    CLEED_TEST_ASSERT(same(box[0], 288.) && same(box[1], 214.) && same(box[2], 312.) && same(box[3], 586.));
+    CLEED_TEST_ASSERT(make_figure("2 0\n0 1\n0.45\n5\n1.25 0\n0 1\nR0\nR0\nR0\nR0\n", 7, options, OUTPUT) == 0);
+    CLEED_TEST_ASSERT(read_figure(OUTPUT) == 0);
+    CLEED_TEST_ASSERT(same(box[0], 114.) && same(box[1], 388.) && same(box[2], 486.) && same(box[3], 412.));
+    /* a text: letters under the line, and nearly the full size above it */
+    CLEED_TEST_ASSERT(make_figure("1 0\n0 1\n1\n0\n", 8, text, OUTPUT) == 0 && read_figure(OUTPUT) == 0);
+    CLEED_TEST_ASSERT(same(box[0], 88.) && same(box[1], 188.) && same(box[2], 512.) && same(box[3], 739.));
+    return 0;
+}
+
+/* The box is wide enough for texts. The widths are those of the font Times-Bold, in 1/1000 of the size. */
+static int test_width(void)
+{
+    static const struct {
+        const char *text;
+        int width;
+    } tests[] = {{"A", 722}, {"Z", 667}, {"M", 944}, {"W", 1000}, {"a", 500}, {"z", 444}, {"m", 833}, {"w", 722},
+                 {"%", 1000}, {"@", 930}, {"&", 833}, {" ", 250}, {"i", 278}, {"j", 333}, {"l", 278}, {"t", 333},
+                 {".", 250}, {",", 250}, {":", 333}, {";", 333}, {"'", 278}, {"!", 333}, {"|", 220}, {"(", 333},
+                 {")", 333}, {"[", 333}, {"]", 333}, {"-", 333}, {"/", 278}, {"0", 500}, {"9", 500}, {"~", 520},
+                 {"\303\237", 556}, {"\303\206", 1000}};
+    size_t i;
+    int j;
+
+    for (i = 0; i < sizeof(tests) / sizeof(tests[0]); i++) {
+        char text[200] = "";
+        const char *options[] = {"-fn", "", "-t", text, "0", "0", "100"};
+        double width;
+
+        for (j = 0; j < 20; j++) {
+            strcat(text, tests[i].text);
+        }
+        CLEED_TEST_ASSERT(make_figure("1 0\n0 1\n1\n0\n", 7, options, OUTPUT) == 0 && read_figure(OUTPUT) == 0);
+        width = (box[2] - PATT_PAGE_X) / 2.;
+        if (width < tests[i].width || width > 1.8 * tests[i].width + 2.) {
+            fprintf(stderr, "width of '%s': %g instead of %d\n", tests[i].text, width, tests[i].width);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* The contents of a figure file */
+static char *read_text(const char *name)
+{
+    static const size_t size = 200000;
+    char *text = (char *)malloc(size);
+    FILE *file = fopen(name, "r");
+    size_t n;
+
+    if (text == NULL || file == NULL) {
+        abort();
+    }
+    n = fread(text, 1, size - 1, file);
+    text[n] = '\0';
+    fclose(file);
+    return text;
+}
+
+/* Two ways to write the same options: the long name, the documented default values, and options which are repeated,
+   where the last one is valid. "changed" is 0 if the figure is the one without options. */
+static int test_same_options(void)
+{
+    static const struct {
+        const char *a[8], *b[8];
+        int changed;
+    } tests[] = {
+        {{"--title", "X"}, {"-t", "X"}, 1},
+        {{"--footer", "X"}, {"-fn", "X"}, 1},
+        {{"--energy", "70"}, {"-e", "70"}, 1},
+        {{"--clip"}, {"-c"}, 1},
+        {{"--screen"}, {"-s"}, 1},
+        {{"--gun"}, {"-g"}, 1},
+        {{"--no-index"}, {"-ni"}, 1},
+        {{"--index-gs"}, {"-gi"}, 1},
+        {{"--index-ss"}, {"-si"}, 1},
+        {{"--radius-gs", "3"}, {"-rg", "3"}, 1},
+        {{"--radius-ss", "3"}, {"-rs", "3"}, 1},
+        {{"--no-symbols"}, {"-ns"}, 1},
+        {{"--grayscale"}, {"--greyscale"}, 1},
+        {{"--format", "svg"}, {"-f", "svg"}, 1},
+        {{"-f", "SVG"}, {"-f", "svg"}, 1},
+        {{"-f", "Eps"}, {"-f", "ps"}, 0},
+        /* default values */
+        {{"-t", "X", "-200", "350", "26"}, {"-t", "X"}, 1},
+        {{"--header", "X", "-200", "400", "10"}, {"--header", "X"}, 1},
+        {{"-fn", "X", "-200", "-250", "10"}, {"-fn", "X"}, 1},
+        {{"-e", "70", "141.4", "-169.7", "20"}, {"-e", "70"}, 1},
+        {{"-g", "297", "30"}, {"-g"}, 1},
+        {{"--vectors", "0"}, {"--vectors"}, 1},
+        {{"-t", "X", "-200", "350"}, {"-t", "X"}, 1},
+        /* the last option */
+        {{"--black", "--rgb"}, {NULL}, 0},
+        {{"--rgb", "--black"}, {"--black"}, 1},
+        {{"-s", "--no-fill", "--screen-fill", "--gs-fill", "--ss-fill"}, {"-s"}, 1},
+        {{"--index", "0", "0", "-ni"}, {"-ni"}, 1},
+        {{"--index", "0", "0", "-gi"}, {"-gi"}, 1},
+        {{"--index", "0", "0", "-si"}, {"-si"}, 1},
+        {{"-ni", "--index", "0"}, {"-gi"}, 1},
+        {{"--index", "0", "0", "--index", "0"}, {"-gi"}, 1},
+        {{"--index", "0", "--index", "0", "0"}, {NULL}, 0},
+        {{"--vectors", "0", "0", "--vectors", "0"}, {"--vectors"}, 1},
+        {{"-t", "Y", "-t", "X"}, {"-t", "X"}, 1}
+    };
+    char *plain;
+    size_t i;
+
+    CLEED_TEST_ASSERT(make_figure(R7, 0, NULL, OUTPUT) == 0);
+    plain = read_text(OUTPUT);
+    for (i = 0; i < sizeof(tests) / sizeof(tests[0]); i++) {
+        char *text[2];
+        int j, equal;
+
+        for (j = 0; j < 2; j++) {
+            const char *const *options = (j == 0) ? tests[i].a : tests[i].b;
+            int n = 0;
+            while (n < 8 && options[n] != NULL) {
+                n++;
+            }
+            CLEED_TEST_ASSERT(make_figure(R7, n, options, OUTPUT) == 0);
+            text[j] = read_text(OUTPUT);
+        }
+        equal = (strcmp(text[0], text[1]) == 0 && (strcmp(text[0], plain) != 0) == tests[i].changed);
+        if (!equal) {
+            fprintf(stderr, "options %s ... and %s ...\n", tests[i].a[0], tests[i].b[0] ? tests[i].b[0] : "none");
+        }
+        free(text[0]);
+        free(text[1]);
+        CLEED_TEST_ASSERT(equal);
+    }
+    free(plain);
+    return 0;
+}
+
+/* Title and header are above the titles of the input files, which are 25 points apart. */
+static int test_many_titles(void)
+{
+    static const char *const options[] = {"--header", "Header", "-t", "Main", "-10", "300"};
+    static const char *const empty[] = {"--header", "Header", "-t", ""};
+    static const struct {
+        int n;
+        double title, header, header_alone; /* expected heights */
+    } tests[] = {{1, 350., 400., 400.}, {4, 350., 400., 400.}, {5, 365., 400., 400.},
+                 {6, 390., 420., 400.}, {7, 415., 445., 410.}, {9, 465., 495., 460.}};
+    size_t i;
+    int j;
+
+    for (i = 0; i < sizeof(tests) / sizeof(tests[0]); i++) {
+        const double first = 235. + 25. * (tests[i].n - 1);
+        char input[400] = "";
+
+        for (j = 0; j < tests[i].n; j++) {
+            strcat(input, j == 0 ? "c First\n" : "c line\n");
+        }
+        strcat(input, "1 0\n0 1\n1\n0\n");
+        CLEED_TEST_ASSERT(make_figure(input, 4, options, OUTPUT) == 0 && read_figure(OUTPUT) == 0);
+        CLEED_TEST_ASSERT(check_item(-1, -250., first, 20., "First") == 0);
+        CLEED_TEST_ASSERT(check_item(-1, -200., tests[i].title, 26., "Main") == 0);
+        CLEED_TEST_ASSERT(check_item(-1, -200., tests[i].header, 10., "Header") == 0);
+        CLEED_TEST_ASSERT(check_box(12.) == 0);
+        /* a title which has its own place or is empty does not move the header */
+        for (j = 0; j < 3; j++) {
+            CLEED_TEST_ASSERT(make_figure(input, j == 0 ? 6 : j == 1 ? 2 : 4, j == 2 ? empty : options, OUTPUT) == 0);
+            CLEED_TEST_ASSERT(read_figure(OUTPUT) == 0);
+            CLEED_TEST_ASSERT(check_item(-1, -200., tests[i].header_alone, 10., "Header") == 0);
+        }
+    }
+    return 0;
+}
+
+/* The colours of version 1.4 */
+static int test_colors(void)
+{
+    static const double files[6][2][3] = {{{0., 0., 0.}, {0.25, 0.25, 0.25}}, {{0.7, 0.1, 0.}, {1., 0., 0.}},
+                                          {{0., 0., 1.}, {0., 1., 1.}},       {{0., 0.5, 0.}, {0., 1., 0.}},
+                                          {{1., 0.33, 0.}, {1., 0.7, 0.}},    {{0.83, 0.83, 0.17}, {1., 1., 0.}}};
+    static const double domains[13][3] = {{1., 0., 0.},   {0., 0., 1.},   {0., 1., 0.},    {1., 0., 1.},  {0.08, 0.92, 0.92},
+                                          {0., 0.5, 0.},  {1., 0.7, 0.},  {0.7, 0.3, 0.},  {0.7, 0.3, 1.}, {0.5, 0.5, 0.5},
+                                          {0.7, 0.1, 0.}, {0., 0.67, 0.67}, {1., 0., 0.}};
+    int i, j;
+
+#define SAME_COLOR(color, r, g, b) (same((color).red, r) && same((color).green, g) && same((color).blue, b))
+    for (i = 0; i < 6; i++) {
+        for (j = 0; j < 2; j++) {
+            const spot_type_t type = (j == 0) ? SPOT_GS : SPOT_SS;
+            const double *c = files[i][j];
+            patt_color_t color = patt_spot_color(PATT_COLOR_SCHEME, type, i, 6, 7);
+            CLEED_TEST_ASSERT(SAME_COLOR(color, c[0], c[1], c[2]));
+            color = patt_spot_color(PATT_GRAYSCALE_SCHEME, type, i, 6, 7);
+            CLEED_TEST_ASSERT(SAME_COLOR(color, 0.13 * i, 0.13 * i, 0.13 * i));
+            color = patt_spot_color(PATT_MONOCHROME_SCHEME, type, i, 6, 7);
+            CLEED_TEST_ASSERT(SAME_COLOR(color, 0., 0., 0.));
+        }
+    }
+    for (i = 0; i < 13; i++) { /* one file, the grey of six domains is repeated */
+        const double grey = 0.13 * ((i + 1) % 6), *c = domains[i];
+        patt_color_t color = patt_spot_color(PATT_COLOR_SCHEME, SPOT_SS, 0, 1, (size_t)i);
+        CLEED_TEST_ASSERT(SAME_COLOR(color, c[0], c[1], c[2]));
+        color = patt_spot_color(PATT_GRAYSCALE_SCHEME, SPOT_SS, 0, 1, (size_t)i);
+        CLEED_TEST_ASSERT(SAME_COLOR(color, grey, grey, grey));
+        color = patt_spot_color(PATT_GRAYSCALE_SCHEME, SPOT_GS, 0, 1, (size_t)i);
+        CLEED_TEST_ASSERT(SAME_COLOR(color, 0., 0., 0.));
+    }
+    return 0;
+}
+
 /* All names, and characters in UTF-8 and Latin-1 */
 static int test_characters(void)
 {
@@ -621,6 +923,17 @@ static int test_characters(void)
                                           0x3BA, 0x3A9, 0x3C9, 0x3BC, 0x3BD, 0x3C0, 0x3A8, 0x3C8, 0};
     static const unsigned long expected[] = {'a', 0xE9, 'b', 0xC3, ' ', 0x221A, 0x1F600, ' ', 0xE9, 0};
     const char *text = "a\351b\303\t\342\210\232\360\237\230\200\177\351";
+    char *direct = patt_substitute("${\316\261}x${\351}${}${NO}");
+    /* the first and the last characters with two, three and four bytes, and bytes which are no UTF-8 */
+    static const struct {
+        const char *text;
+        unsigned long character;
+    } bytes[] = {{"\302\240", 0xA0}, {"\337\277", 0x7FF}, {"\340\240\200", 0x800}, {"\355\237\277", 0xD7FF},
+                 {"\356\200\200", 0xE000}, {"\357\277\275", 0xFFFD}, {"\360\220\200\200", 0x10000},
+                 {"\364\217\277\277", 0x10FFFF},
+                 {"\301\277", 0}, {"\340\237\277", 0}, {"\355\240\200", 0}, {"\355\277\277", 0}, {"\357\277\276", 0},
+                 {"\357\277\277", 0}, {"\360\217\277\277", 0}, {"\360\217\200\200", 0}, {"\364\220\200\200", 0}, {"\365\200\200\200", 0},
+                 {"\340\240", 0}, {"\340\240a", 0}, {"\360\220\200", 0}, {"\302", 0}, {"\302a", 0}, {"\277", 0}};
     int i, n;
 
     for (i = 0; codes[i] != 0; i++, names += n) {
@@ -634,8 +947,58 @@ static int test_characters(void)
         free(result);
     }
     CLEED_TEST_ASSERT(*names == '\0');
+    CLEED_TEST_ASSERT(direct != NULL && strcmp(direct, "\316\261x\351${}${NO}") == 0);
+    free(direct);
     for (i = 0; i < (int)(sizeof(expected) / sizeof(expected[0])); i++) {
         CLEED_TEST_ASSERT(patt_next_character(&text) == expected[i]);
+    }
+    for (i = 0; i < (int)(sizeof(bytes) / sizeof(bytes[0])); i++) {
+        const unsigned long latin = (unsigned char)bytes[i].text[0];
+        text = bytes[i].text;
+        if (bytes[i].character != 0) {
+            CLEED_TEST_ASSERT(patt_next_character(&text) == bytes[i].character && *text == '\0');
+        } else { /* only the first byte is read, as Latin-1 */
+            CLEED_TEST_ASSERT(patt_next_character(&text) == latin && text == bytes[i].text + 1);
+        }
+    }
+    return 0;
+}
+
+/* Greek letters and signs with the codes of the font Symbol, those of the names as in version 1.4 */
+static int test_symbols(void)
+{
+    static const struct {
+        const char *text;
+        unsigned long character;
+        int code;
+    } tests[] = {
+        {"${SQRT}", 0x221A, 0326}, {"${PROPORTIONAL}", 0x221D, 0265}, {"${NOTEQ}", 0x2260, 0271},
+        {"${APPROXEQ}", 0x2248, 0273}, {"${ALPHA}", 0x3B1, 0141}, {"${BETA}", 0x3B2, 0142}, {"${GAMMA}", 0x3B3, 0147},
+        {"${ALT-GAMMA}", 0x393, 0107}, {"${DELTA}", 0x394, 0104}, {"${ALT-DELTA}", 0x3B4, 0144},
+        {"${THETA}", 0x3B8, 0161}, {"${ALT-THETA}", 0x3D1, 0112}, {"${PHI}", 0x3C6, 0146}, {"${ALT-PHI}", 0x3D5, 0152},
+        {"${LAMBDA}", 0x3BB, 0154}, {"${KAPPA}", 0x3BA, 0153}, {"${OMEGA}", 0x3A9, 0127}, {"${ALT-OMEGA}", 0x3C9, 0167},
+        {"${MU}", 0x3BC, 0155}, {"${NU}", 0x3BD, 0156}, {"${PI}", 0x3C0, 0160}, {"${PSI}", 0x3A8, 0131},
+        {"${ALT-PSI}", 0x3C8, 0171},
+        /* letters without a name: Theta, Lambda, Pi, Sigma, Phi, epsilon, zeta, eta, xi, rho, sigma, tau, chi */
+        {"\316\230", 0x398, 'Q'}, {"\316\233", 0x39B, 'L'}, {"\316\240", 0x3A0, 'P'}, {"\316\243", 0x3A3, 'S'},
+        {"\316\246", 0x3A6, 'F'}, {"\316\265", 0x3B5, 'e'}, {"\316\266", 0x3B6, 'z'}, {"\316\267", 0x3B7, 'h'},
+        {"\316\276", 0x3BE, 'x'}, {"\317\201", 0x3C1, 'r'}, {"\317\203", 0x3C3, 's'}, {"\317\204", 0x3C4, 't'},
+        {"\317\207", 0x3C7, 'c'}
+    };
+    size_t i;
+
+    for (i = 0; i < sizeof(tests) / sizeof(tests[0]); i++) {
+        const char *options[] = {"-t", NULL};
+        char expected[10], *result = patt_substitute(tests[i].text);
+        const char *character = result;
+
+        CLEED_TEST_ASSERT(result != NULL && patt_next_character(&character) == tests[i].character && *character == '\0');
+        free(result);
+        options[1] = tests[i].text;
+        CLEED_TEST_ASSERT(make_figure("1 0\n0 1\n1\n0\n", 2, options, OUTPUT) == 0 && read_figure(OUTPUT) == 0);
+        snprintf(expected, sizeof(expected), tests[i].code > 0x7F ? "\\%03o" : "%c", (unsigned)tests[i].code);
+        CLEED_TEST_ASSERT(check_item(-1, -200., 350., 26., expected) == 0);
+        CLEED_TEST_ASSERT(strcmp(find_text(expected)->font, "Symbol") == 0);
     }
     return 0;
 }
@@ -645,6 +1008,7 @@ static int test_texts(void)
 {
     char input[400] = "c ${SQRT}7 \316\261\317\206 90\260 \303\227 ${ALT-DELTA}${NO} ${MUL}(x)\nc ";
     const item_t *item;
+    char *text;
     int i;
 
     for (i = 0; i < 130; i++) {
@@ -660,21 +1024,33 @@ static int test_texts(void)
     CLEED_TEST_ASSERT(strcmp(item[3].text, " 90\\260 \\327 ") == 0 && strcmp(item[4].text, "d") == 0);
     CLEED_TEST_ASSERT(strcmp(item[5].text, "${NO} \\327(x)") == 0);
     CLEED_TEST_ASSERT(strlen(item[6].text) == 60 && strlen(item[7].text) == 60 && strlen(item[8].text) == 10);
+
+    /* '?' for a character which is not in the fonts, and only ASCII in the comments */
+    CLEED_TEST_ASSERT(make_figure("c \303\251 \316\261 \346\274\242\001~\n1 0\n0 1\n1\n0\n", 0, NULL, OUTPUT) == 0);
+    CLEED_TEST_ASSERT(read_figure(OUTPUT) == 0 && find_text("\\351 ") != NULL && find_text(" ? ~") != NULL);
+    text = read_text(OUTPUT);
+    CLEED_TEST_ASSERT(strstr(text, "\n%%Title: ? ? ? ~\n") != NULL);
+    for (i = 0; text[i] != '\0'; i++) {
+        CLEED_TEST_ASSERT(text[i] == '\n' || (text[i] >= ' ' && text[i] <= '~'));
+    }
+    free(text);
     return 0;
 }
 
 /* The same areas and texts in the other format, y points down there */
 static int test_svg(void)
 {
-    static const char *const options[] = {"-s", "-c", "-t", "a<b & \316\261", "--vectors", "0", "0"};
+    static const char *const options[] = {"-s", "-c", "-t", "a<b & \316\261", "--vectors", "0", "0", "-e", "70"};
+    static const char *const wrong[] = {"-t", "a < b & c > \355\240\200 \357\277\277"};
     const char *const name = "test_patt_draw.svg";
+    char *text;
     char line[2000], number[40];
     FILE *file;
-    double view[4];
+    double view[4], page[2];
     int i = 0, k, groups = 0, end = 0, title = 0, n = 0;
 
-    CLEED_TEST_ASSERT(make_figure(R7, 7, options, OUTPUT) == 0 && read_figure(OUTPUT) == 0);
-    CLEED_TEST_ASSERT(make_figure(R7, 7, options, name) == 0);
+    CLEED_TEST_ASSERT(make_figure(R7, 9, options, OUTPUT) == 0 && read_figure(OUTPUT) == 0);
+    CLEED_TEST_ASSERT(make_figure(R7, 9, options, name) == 0);
     file = fopen(name, "r");
     CLEED_TEST_ASSERT(file != NULL && fgets(line, sizeof(line), file) != NULL && strncmp(line, "<?xml ", 6) == 0);
     CLEED_TEST_ASSERT(fgets(line, sizeof(line), file) != NULL && strstr(line, "viewBox=\"") != NULL);
@@ -682,11 +1058,15 @@ static int test_svg(void)
                              &view[3]) == 4);
     CLEED_TEST_ASSERT(fabs(PATT_PAGE_X + view[0] - box[0]) <= 1. && fabs(PATT_PAGE_Y - view[1] - box[3]) <= 1.);
     CLEED_TEST_ASSERT(fabs(view[2] - (box[2] - box[0])) <= 2. && fabs(view[3] - (box[3] - box[1])) <= 2.);
+    CLEED_TEST_ASSERT(sscanf(strstr(line, " width="), " width=\"%lfpt\" height=\"%lfpt\"", &page[0], &page[1]) == 2);
+    CLEED_TEST_ASSERT(fabs(page[0] - view[2]) <= 0.51 && fabs(page[1] - view[3]) <= 0.51);
 
     while (fgets(line, sizeof(line), file) != NULL) {
         const item_t *item = &items[i];
         double x = 0., y = 0., size = 0.;
+        char fill[60], stroke[100];
 
+        CLEED_TEST_ASSERT(count(line, "\"") % 2 == 0 && count(line, "<") == count(line, ">"));
         groups += count(line, "<g ") - count(line, "</g>");
         end = (strcmp(line, "</svg>\n") == 0);
         if (strncmp(line, "<circle ", 8) != 0 && strncmp(line, "<polygon ", 9) != 0 && strncmp(line, "<text ", 6) != 0) {
@@ -697,7 +1077,8 @@ static int test_svg(void)
             CLEED_TEST_ASSERT(item->corners == 0);
         } else if (sscanf(line, "<text x=\"%lf\" y=\"%lf\" font-size=\"%lf\"", &x, &y, &size) == 3) {
             CLEED_TEST_ASSERT(item->corners == -1);
-            CLEED_TEST_ASSERT((strstr(line, "bold") != NULL) == (strcmp(item->font, "PattBold") == 0));
+            CLEED_TEST_ASSERT((strstr(line, "bold") != NULL) == (strncmp(item->font, "PattBold", 8) == 0));
+            CLEED_TEST_ASSERT((strstr(line, "italic") != NULL) == (strcmp(item->font, "PattBoldItalic") == 0));
             if (strstr(line, ">a&#60;b &#38; &#945;</text>") != NULL) {
                 CLEED_TEST_ASSERT(strcmp(item->text, "a<b & ") == 0);
                 title++;
@@ -705,15 +1086,15 @@ static int test_svg(void)
                 CLEED_TEST_ASSERT(strstr(line, item->text) != NULL);
             }
         } else {
-            const char *text = line + strlen("<polygon points=\"");
+            const char *points = line + strlen("<polygon points=\"");
             double corner[2], first[2] = {0., 0.};
-            for (k = 0; sscanf(text, "%lf,%lf%n", &corner[0], &corner[1], &n) == 2; k++) {
+            for (k = 0; sscanf(points, "%lf,%lf%n", &corner[0], &corner[1], &n) == 2; k++) {
                 if (k == 0) {
                     memcpy(first, corner, sizeof(first));
                 }
                 x += corner[0];
                 y += corner[1];
-                text += n;
+                points += n;
             }
             CLEED_TEST_ASSERT(k == item->corners);
             x /= k;
@@ -724,17 +1105,26 @@ static int test_svg(void)
         CLEED_TEST_ASSERT(fabs(x - item->x) < 0.02 && fabs(-y - item->y) < 0.02 && fabs(size - item->size) < 0.02);
         snprintf(number, sizeof(number), "rgb(%d,%d,%d)", (int)(255. * item->color[0] + 0.5),
                  (int)(255. * item->color[1] + 0.5), (int)(255. * item->color[2] + 0.5));
-        if (has_color(item, 0., 0., 0.) || has_color(item, 1., 0., 0.) || has_color(item, 0., 0., 1.)) {
-            CLEED_TEST_ASSERT(strstr(line, number) != NULL);
-        }
-        CLEED_TEST_ASSERT((strstr(line, "stroke-width") != NULL) == (item->paint == 'B' || item->paint == 'S'));
-        CLEED_TEST_ASSERT((strstr(line, "fill=\"none\"") != NULL) == (item->paint == 'S'));
+        snprintf(fill, sizeof(fill), " fill=\"%s\"", item->paint == 'S' ? "none" : number);
+        snprintf(stroke, sizeof(stroke), " stroke=\"%s\" stroke-width=\"%.2f\"", number, item->width);
+        CLEED_TEST_ASSERT(strstr(line, fill) != NULL);
+        CLEED_TEST_ASSERT(count(line, "stroke") == (item->paint == 'B' || item->paint == 'S' ? 2 : 0));
+        CLEED_TEST_ASSERT(count(line, "stroke") == 0 || strstr(line, stroke) != NULL);
         for (i++; i < n_items && items[i].x > 1.e8; i++) { /* second part of a text with another font */
         }
     }
     fclose(file);
     remove(name);
     CLEED_TEST_ASSERT(i == n_items && end && groups == 0 && title == 1);
+
+    /* title of the file and text in the figure, characters which XML does not allow are read as Latin-1 */
+    CLEED_TEST_ASSERT(make_figure(R7, 2, wrong, name) == 0);
+    text = read_text(name);
+    CLEED_TEST_ASSERT(count(text, ">a &#60; b &#38; c &#62; &#237;&#160;  &#239;&#191;&#191;</") == 2);
+    CLEED_TEST_ASSERT(count(text, "<title>a &#60; b") == 1 && count(text, "&") == 2 * 8);
+    CLEED_TEST_ASSERT(strstr(text, "<!-- domain 1: M = (-2.000 -3.000 / -1.000 2.000), commensurate -->\n") != NULL);
+    free(text);
+    remove(name);
     return 0;
 }
 
@@ -873,6 +1263,67 @@ static int test_old_figure(const char *folder, const char *name, const char *inp
     return 0;
 }
 
+/* Two files with different radii, indices and vectors: 100 and 200 points are one unit. The spots of the superstructures
+   are at 3/2,0 (incommensurate) in the first file, and at 0,1/2 and 1/2,0 in the second one. */
+static int test_different_files(void)
+{
+    static const char *const inputs[2] = {"1 0\n0 1\n2\n1\n0.66666667 0\n0 1\n", "1 0\n0 1\n1\n2\n1 0\n0 2\n2 0\n0 1\n"};
+    static const char *const names[2] = {"test_patt_draw.1", "test_patt_draw.2"};
+    char *argv[] = {(char *)"patt", (char *)"-i", (char *)names[0], (char *)"-ni", (char *)"--input", (char *)names[1],
+                    (char *)"-o", (char *)OUTPUT, (char *)"--index", (char *)"1", (char *)"0-1", (char *)"--vectors",
+                    (char *)"0", (char *)"0", (char *)"1"};
+    patt_drawing_t drawing;
+    pattern_t *pat[2];
+    int i, arrows = 0;
+
+    for (i = 0; i < 2; i++) {
+        FILE *file;
+        CLEED_TEST_ASSERT(cleed_test_write_text_file(names[i], inputs[i]) == 0 && (file = fopen(names[i], "r")) != NULL);
+        pat[i] = pattern_read(file, names[i]);
+        fclose(file);
+        remove(names[i]);
+        CLEED_TEST_ASSERT(pat[i] != NULL);
+    }
+    patt_parse_args(15, argv, &drawing);
+    CLEED_TEST_ASSERT(drawing.n_files == 2 && !strcmp(drawing.files[0], names[0]) && !strcmp(drawing.files[1], names[1]));
+    CLEED_TEST_ASSERT(patt_draw(&drawing, pat, 2) == 0 && read_figure(OUTPUT) == 0);
+    pattern_free(pat[0]);
+    pattern_free(pat[1]);
+
+    /* substrate spots of both files, the radius 1 has the larger spots; indices only for the second file */
+    CLEED_TEST_ASSERT(count_areas(0, 10.) == 5 && check_item(0, 200., 0., 10., NULL) == 0);
+    CLEED_TEST_ASSERT(check_item(0, 100., 100., 5., NULL) == 0);
+    CLEED_TEST_ASSERT(check_item(-1, 185., 14., 20., "1,0") == 0 && check_item(-1, -215., 14., 20., "-1,0") == 0);
+    CLEED_TEST_ASSERT(count_item(-1, 92.5, 109., 10., "1,1") == 0 && count_item(-1, 92.5, 9., 10., "1,0") == 0);
+    /* the indices of the superstructures */
+    CLEED_TEST_ASSERT(check_item(-1, 150. - 4. * 2.5, 2.5 + 2., 5., "1.50,0.00") == 0);
+    CLEED_TEST_ASSERT(has_color(find_text("1.50,0.00"), 0.25, 0.25, 0.25));
+    CLEED_TEST_ASSERT(check_item(-1, 100. - 15., 5. + 2., 10., "1/2, 0") == 0);
+    CLEED_TEST_ASSERT(check_item(-1, 0. - 15., 100. + 7., 10., "0, 1/2") == 0);
+    CLEED_TEST_ASSERT(has_color(find_text("1/2, 0"), 1., 0., 0.) && has_color(find_text("0, 1/2"), 1., 0., 0.));
+    /* the domains of the second file have the circle and the square, at 0,100 there is also the first file */
+    CLEED_TEST_ASSERT(count_item(0, 0., 100., 5., NULL) == 2 && check_item(4, 100., 0., 5., NULL) == 0);
+
+    /* Vectors of the substrate and domain 0 of the first file, and of domain 1 of the second one. The heads have the
+       length 15 and 10, their centres are 10 and 6.667 before the ends. */
+    for (i = 0; i < n_items; i++) {
+        const item_t *head = &items[i];
+        if (head->corners == 3) {
+            const int substrate = count_item(3, 90., 0., 10., NULL) == 1 && head->size > 9.;
+            const int second = (fabs(head->x - 93.333) < 0.02 && fabs(head->size - 6.667) < 0.02) ||
+                               fabs(head->y - 193.333) < 0.02;
+            arrows++;
+            CLEED_TEST_ASSERT(has_color(head, substrate ? 0. : second ? 1. : 0.25, substrate || second ? 0. : 0.25,
+                                        substrate || second ? 0. : 0.25));
+        }
+    }
+    CLEED_TEST_ASSERT(arrows == 6);
+    CLEED_TEST_ASSERT(check_item(3, 0., 90., 10., NULL) == 0 && check_item(3, 143.333, 0., 6.667, NULL) == 0);
+    CLEED_TEST_ASSERT(check_item(3, 0., 93.333, 6.667, NULL) == 0 && check_item(3, 93.333, 0., 6.667, NULL) == 0);
+    CLEED_TEST_ASSERT(check_item(3, 0., 193.333, 6.667, NULL) == 0);
+    return 0;
+}
+
 static int test_lists(void)
 {
     int flags[5];
@@ -882,6 +1333,9 @@ static int test_lists(void)
     CLEED_TEST_ASSERT(patt_decode_list("3*", 5, flags) == 0);
     CLEED_TEST_ASSERT(!flags[0] && !flags[1] && !flags[2] && flags[3] && flags[4]);
     CLEED_TEST_ASSERT(patt_decode_list("4,1", 5, flags) == 0 && flags[4] && flags[1] && !flags[0]);
+    CLEED_TEST_ASSERT(patt_decode_list("1-1", 5, flags) == 0 && !flags[0] && flags[1] && !flags[2]);
+    CLEED_TEST_ASSERT(patt_decode_list("0-4", 5, flags) == 0 && flags[0] && flags[4]);
+    CLEED_TEST_ASSERT(patt_decode_list("1,3*", 5, flags) == 0 && !flags[0] && flags[1] && !flags[2] && flags[4]);
     CLEED_TEST_ASSERT(patt_decode_list("", 5, flags) && patt_decode_list("5", 5, flags));
     CLEED_TEST_ASSERT(patt_decode_list("3-1", 5, flags) && patt_decode_list("1-9", 5, flags));
     CLEED_TEST_ASSERT(patt_decode_list("1,", 5, flags) && patt_decode_list("1 2", 5, flags));
@@ -895,8 +1349,9 @@ int main(int argc, char *argv[])
     int result;
 
     CLEED_TEST_ASSERT(argc == 2);
-    result = test_lists() || test_fixed_figure() || test_gun() || test_shared_spots() || test_all_spots() || test_options() || test_characters() || test_texts() ||
-             test_svg() || test_two_files() ||
+    result = test_lists() || test_colors() || test_fixed_figure() || test_vector_names() || test_short_vectors() || test_gun() || test_shared_spots() ||
+             test_all_spots() || test_box() || test_width() || test_options() || test_same_options() || test_many_titles() || test_characters() || test_symbols() ||
+             test_texts() || test_svg() || test_two_files() || test_different_files() ||
              test_old_figure(argv[1], "pattern.2r3.patt",
                              "1.0 -1.732\n1.0 1.732\n1.1\n1\n4 2\n2 4\n", 1) ||
              test_old_figure(argv[1], "pattern.r7.patt",
