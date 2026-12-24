@@ -34,14 +34,14 @@ Mathematical Formulation
 Population Initialization
 -------------------------
 
-The initial population of :math:`NP` vectors is randomly generated within
-the search bounds:
+The initial population of :math:`NP` vectors is randomly generated around the start geometry
+:math:`\mathbf{x} = 0`:
 
 .. math::
 
-   x_{i,j}^{(0)} = x_j^{min} + r_{i,j} \cdot (x_j^{max} - x_j^{min})
+   x_{i,j}^{(0)} = (2 r_{i,j} - 1) \cdot s
 
-where :math:`r_{i,j} \sim U(0,1)` is a uniform random number.
+where :math:`r_{i,j} \sim U(0,1)` is a uniform random number and :math:`s` is the span of the first population.
 
 Mutation
 --------
@@ -56,7 +56,7 @@ is generated. The classic DE/rand/1 strategy uses:
 where :math:`r1, r2, r3` are distinct random indices different from :math:`i`,
 and :math:`F \in [0, 2]` is the differential weight (mutation factor).
 
-Other mutation strategies include:
+:ref:`csearch` uses this strategy. Others in the literature are:
 
 * **DE/best/1**: :math:`\mathbf{v}_i = \mathbf{x}_{best} + F \cdot (\mathbf{x}_{r1} - \mathbf{x}_{r2})`
 * **DE/rand/2**: :math:`\mathbf{v}_i = \mathbf{x}_{r1} + F \cdot (\mathbf{x}_{r2} - \mathbf{x}_{r3}) + F \cdot (\mathbf{x}_{r4} - \mathbf{x}_{r5})`
@@ -96,53 +96,62 @@ Algorithm Pseudocode
 .. code-block:: text
 
    Algorithm: Differential Evolution
-   Input: objective function f, bounds [lb, ub], NP, F, CR, max_gen
+   Input: objective function f, span s, NP, F, CR, max_gen, max_eval
    Output: best solution x*, best fitness f*
 
-   1. Initialize population P = {x_1, ..., x_NP} randomly in bounds
+   1. Initialize population P = {x_1, ..., x_NP} randomly between -s and s
    2. Evaluate fitness f(x_i) for all i
    3. FOR g = 1 TO max_gen DO
    4.   FOR i = 1 TO NP DO
    5.     Select distinct random indices r1, r2, r3 != i
    6.     Generate mutant: v = x_r1 + F * (x_r2 - x_r3)
-   7.     Apply bounds constraints to v
-   8.     Generate trial u by crossover of x_i and v with rate CR
-   9.     IF f(u) <= f(x_i) THEN
-   10.      x_i = u
-   11.    END IF
+   7.     Generate trial u by crossover of x_i and v with rate CR
+   8.     IF f(u) <= f(x_i) THEN
+   9.       x_i = u, and x* = u if it is the best one
+   10.    END IF
+   11.    IF max_eval evaluations are done THEN RETURN x*, f*
    12.  END FOR
-   13.  Update best solution
-   14.  Check convergence criteria
-   15. END FOR
-   16. RETURN best x*, f*
+   13.  IF f* <= 0.0005 THEN RETURN x*, f*
+   14. END FOR
+   15. RETURN best x*, f*
 
 Parameter Configuration
 =======================
 
+The defaults of :ref:`csearch` and the options which change them:
+
 .. list-table:: DE Parameters
    :header-rows: 1
-   :widths: 20 15 15 50
+   :widths: 20 20 20 40
 
    * - Parameter
-     - Symbol
+     - Option
      - Default
      - Description
-   * - Population size
-     - NP
-     - 10 * dim
+   * - Population size NP
+     - ``--de-pop``
+     - 10 × parameters, at least 20
      - Number of candidate solutions. Larger values improve exploration but increase computation.
-   * - Differential weight
-     - F
+   * - Differential weight F
+     - ``--de-weight``
      - 0.8
      - Controls mutation step size. Range [0.4, 1.0] typically works well.
-   * - Crossover rate
-     - CR
+   * - Crossover rate CR
+     - ``--de-cr``
      - 0.9
      - Probability of trial inheriting from mutant. Higher values increase exploration.
-   * - Max generations
-     - max_gen
-     - 1000
-     - Maximum number of generations before termination.
+   * - Span s of the first population
+     - ``--de-span``
+     - value of ``-d`` (0.1)
+     - Largest distance of the first structures from the start geometry, for each parameter.
+   * - Generations max_gen
+     - ``--max-iters``
+     - 200
+     - Largest number of generations.
+   * - Evaluations max_eval
+     - ``--max-evals``
+     - 2000
+     - Largest number of calculated structures.
 
 **Recommended Settings for LEED-IV:**
 
@@ -153,12 +162,12 @@ Parameter Configuration
 Implementation Notes
 ====================
 
-The CLEED implementation includes several enhancements:
-
-1. **Bound handling**: Parameters violating bounds are reflected back
-2. **Parallel evaluation**: Population members can be evaluated concurrently
-3. **Adaptive strategies**: Optional self-adaptive F and CR
-4. **Restart mechanism**: Population is reinitialized if stagnation detected
+1. **No bounds**: The parameters can have any value. The limits ``zr:`` and ``rm:`` of the
+   :ref:`input file <inp_search>` only add a penalty to the R-factor.
+2. **One structure after the other**: The members of the population are not calculated in parallel.
+3. **Constant F and CR**: They do not change during the search, and there is no restart of the population.
+4. **No local search at the end**: Use the simplex method to refine the best structure, see
+   :ref:`algorithm-simplex`.
 
 References
 ==========

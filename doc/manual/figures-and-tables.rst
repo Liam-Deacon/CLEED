@@ -6,9 +6,9 @@ Manual Verification Tasks
 Figures (placeholders)
 ----------------------
 
-The manual references figures, but the OCR text does not preserve figure numbers or
-captions. Use the PDF pages below to recover the exact figure identifiers and captions.
-Replace the TODO references in the chapter files accordingly.
+The printed manual refers to four figures, but it does not contain them: it prints "Figure ??", and its list of
+figures is empty. So they cannot be taken from the PDF. New figures must be drawn. The table shows where the text refers
+to them (pages of the PDF file). Replace the TODO references in the chapter files then.
 
 +----------------------+----------------------+-----------------------------------------+
 | PDF page             | Figure reference     | Notes                                   |
@@ -28,44 +28,51 @@ Replace the TODO references in the chapter files accordingly.
 
 .. _manual-table-tasks:
 
-Tables (OCR transcription required)
------------------------------------
+Tables
+------
 
-Transcribe the tables below directly from the PDF. These are critical for the manual
-usability and should be double-checked for alignment, spacing, and units.
+These tables were compared with the PDF and with the programs in December 2026. The page numbers are those which are
+printed on the pages.
 
 +----------------------+----------------------+-----------------------------------------+
-| PDF page(s)          | Table                | Notes                                   |
+| Page                 | Table                | Notes                                   |
 +======================+======================+=========================================+
-| 18-19                | Table 8.1            | Sample parameter input file.            |
+| 18                   | Table 8.1            | Sample parameter input file. As printed |
+|                      |                      | (one comment is corrected).             |
 +----------------------+----------------------+-----------------------------------------+
-| 21                   | Table 8.2            | Sample bulk input file.                 |
+| 21                   | Table 8.2            | Sample bulk input file. The two lines   |
+|                      |                      | ``pb:`` are missing in the print.       |
 +----------------------+----------------------+-----------------------------------------+
-| 22                   | Table 8.3            | Sample overlayer input file.            |
+| 22                   | Table 8.3            | Sample overlayer input file. As printed |
+|                      |                      | (one comment is corrected).             |
 +----------------------+----------------------+-----------------------------------------+
 | 22                   | Table 8.4            | Sample phase shifts input file.         |
+|                      |                      | As printed, and as in ``Ru.phs``.       |
 +----------------------+----------------------+-----------------------------------------+
-| 25                   | Table 9.1            | Sample output file.                     |
+| 25                   | Table 9.1            | Sample output file. New values: the     |
+|                      |                      | printed ones are from 1998.             |
 +----------------------+----------------------+-----------------------------------------+
-| 33                   | Table 12.1           | Matrix structure.                       |
+| 33                   | Table 12.1           | Matrix structure. ``blk_type`` is new.  |
 +----------------------+----------------------+-----------------------------------------+
-| 34                   | Table 12.2           | Basic matrix functions.                 |
+| 35                   | Table 12.2           | Basic matrix functions. As printed.     |
 +----------------------+----------------------+-----------------------------------------+
-| 40-41                | Table 14.1           | R factor control file.                  |
+| 41                   | Table 14.1           | R factor control file. As printed.      |
 +----------------------+----------------------+-----------------------------------------+
-| 47-49                | Table 17.1           | SEARCH parameter input file.            |
+| 48                   | Table 17.1           | SEARCH parameter input file.            |
+|                      |                      | As printed.                             |
 +----------------------+----------------------+-----------------------------------------+
 
-Equations (verification snapshots)
-----------------------------------
+Equations
+---------
 
-Inline LaTeX is used in the RST files. The PNGs below are cropped from the PDF as
-verification references.
+The equations were compared with the PDF, and equations 10.3 to 10.5, 12.1, 12.2 and the integral of ``cg`` were
+corrected, because the printed ones do not agree with the source code. The PNGs below are cropped from the PDF. They
+show the printed version.
 
 .. list-table:: Equation verification snapshots
    :header-rows: 1
 
-   * - PDF page(s)
+   * - Page
      - Equation(s)
      - Verification PNG(s)
    * - 27

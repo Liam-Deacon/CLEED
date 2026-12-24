@@ -831,6 +831,13 @@ foreach(program cleed_sym cleed_nsym)
         COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:${program}> -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
             -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_atom_lines.cmake
     )
+    add_test(
+        NAME leed.keywords_${program}
+        COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:${program}> -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+            -DMODELS=${PROJECT_SOURCE_DIR}/examples/models
+            -DPIPES=$<AND:$<BOOL:${UNIX}>,$<NOT:$<BOOL:${EMSCRIPTEN}>>>
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_keywords.cmake
+    )
 endforeach()
 # RF_HELP_FILE: a text for crfac -h; the built-in help if there is no such file
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/crfac_help.txt" "help of the laboratory: 100%s\n")
@@ -860,6 +867,20 @@ add_test(
         -DCLEED_NSYM=$<TARGET_FILE:cleed_nsym>
         -DCRFAC=$<TARGET_FILE:crfac>
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_start_here.cmake
+)
+
+add_test(
+    NAME doc.manual_examples
+    COMMAND ${CMAKE_COMMAND}
+        -DMANUAL=${PROJECT_SOURCE_DIR}/doc/manual
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -DSIER=${PROJECT_SOURCE_DIR}/examples/models/sier
+        -DCLEED_NSYM=$<TARGET_FILE:cleed_nsym>
+        -DCLEED_SYM=$<TARGET_FILE:cleed_sym>
+        -DCRFAC=$<TARGET_FILE:crfac>
+        -DCSEARCH=$<TARGET_FILE:csearch>
+        "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/manual examples"
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_manual_examples.cmake
 )
 
 set(contact_programs)

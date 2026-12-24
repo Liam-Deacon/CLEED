@@ -251,7 +251,7 @@ FILE *io_stream, *log_stream;
          sr_project,                  /* project name for the. file */
          sr_project,                  /* project name for control file */
          sr_search->rf_type,          /* type of R factor */
-         0. - range,                  /* initial shift (no "-0.00") */
+         (range > 0.) ? -range : 0.,  /* initial shift (no "-0.00") */
          range,                       /* final shift */
          RFAC_SHIFT_STEP,             /* step of shift */
          sr_project);                 /* project name for output file */
@@ -262,7 +262,7 @@ FILE *io_stream, *log_stream;
          sr_project,                  /* project name for the. file */
          sr_project,                  /* project name for control file */
          sr_search->rf_type,          /* type of R factor */
-         0. - range,                  /* initial shift (no "-0.00") */
+         (range > 0.) ? -range : 0.,  /* initial shift (no "-0.00") */
          range,                       /* final shift */
          RFAC_SHIFT_STEP,             /* step of shift */
          sr_project);                 /* project name for output file */
