@@ -16,6 +16,10 @@ Changes:
   LD/28.03.14 - removed MIN_DIST redefinition
   
 *********************************************************************/
+/**
+ * @file linpbullayer.c
+ * @brief Input: put the bulk atoms into layers.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -27,45 +31,55 @@ Changes:
 #include "leed.h"
 
 
+/**
+ * @brief Decide which bulk atoms belong to which layer.
+ *
+ * The function
+ * - puts atoms into a composite layer if the vertical distance to the previous atom of
+ *   the list is too small for layer doubling (not greater than MIN_DIST = 1.5 Bohr,
+ *   file leed_def.h), and
+ * - determines the vectors between the layers.
+ *
+ * The layers are stored in par->layers, the deepest one first (index 0). All
+ * layers get the unit cell @c a and its area (@c rel_area = 1). In a layer with one
+ * atom, the position of the atom is 0. In a composite layer, the atoms keep x and y,
+ * and z is relative to the first (highest) atom. A lattice vector with the
+ * coefficients -1, 0 or 1 is added to each vector between the layers if this makes it
+ * shorter.
+ *
+ * For the topmost layer, @c vec_to_next points to the origin of the coordinates. For
+ * the deepest layer (index 0), @c vec_from_last is the vector from the highest periodic
+ * layer of the next unit cell below.
+ *
+ * If the distance between the deepest layer and the topmost layer of the next unit cell
+ * below is less than MIN_DIST, the atoms of this topmost layer, moved by @p a3, are added
+ * to the deepest layer. The topmost layer of the crystal is then not part of the period
+ * (@c periodic = 0).
+ *
+ * @param[in,out] par    Bulk parameters. Used: the number of atoms @c natoms in the
+ *                       list and the unit cell @c a. Set: @c nlayers and @c layers.
+ *                       The layers and their lists of atoms are allocated here.
+ *                       @c natoms increases if two layers are put together.
+ * @param[in,out] atom_list  Atoms to be grouped, ordered by z with the LARGEST z
+ *                       first (positions in Bohr). The list must have space for
+ *                       one more element. It is modified.
+ * @param[in] a3         Third basis vector of the bulk unit cell in Bohr (x = 1,
+ *                       y = 2, z = 3). It must point into the crystal (z < 0).
+ *
+ * @return Number of layers.
+ * @retval -1 if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *            program ends).
+ *
+ * @note The function cannot handle a bulk in which no distance is large enough for layer
+ *       doubling: if all atoms belong to one layer and its distance to the next unit
+ *       cell is less than MIN_DIST, this is an error.
+ *
+ * @see leed_inp_overlayer()
+ *
+ * @ingroup leed_fn_input
+ */
 int leed_inp_bul_layer(leed_cryst_t *par, 
                   leed_atom_t * atom_list, real *a3)
-
-/************************************************************************
-
- Decide which atoms belong to which layer:
- - group atoms to composite layers if necessary;
- - determine inter layer vectors;
-
- 
- INPUT PARAMETERS:
-
- leed_cryst_t *par (input, output)
-     structure that contains all geometrical and nongeometrical 
-     parameters of the bulk except atom positions and types.
-     Output will be written to structure element layers.
-
- leed_atom_t *atom_list (input)
-     structure that contains all geometrical and nongeometrical
-     parameters of the atoms to be grouped (see "leed_def.h").
-     (The list of atoms must be ordered according to their z coordinate,
-     LARGEST z first.) It will be modified during the execution
-     of this function.
-
- real *a3
-     3rd basis vector of the bulk unit cell.
-       
- return value:
-     number of layers (i_layer)   if o.k.
-
- DESIGN:
-
-
- NOTE:
- The function cannot handle the case when all layer distances are smaller
- than MIN_DIST. In this case the bulk must be modelled as one composite 
- layer.
- 
-*************************************************************************/
 {
 leed_atom_t *atoms_new = NULL;
 int i,j;

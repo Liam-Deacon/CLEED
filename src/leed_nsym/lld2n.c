@@ -10,6 +10,10 @@
  GH/21.01.95 - change WARNING to CONTROL; CONTROL to CONTROL_X
  WB/16.04.98 - CONTROL vec_aa
 *********************************************************************/
+/**
+ * @file lld2n.c
+ * @brief Layer doubling: reflection matrix of a periodic stack of layers (bulk).
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -25,54 +29,48 @@
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Calculate the reflection matrix of an infinite periodic stack of layers
+ * of the same type "a" by layer doubling.
+ *
+ * The function calculates the transmission and reflection matrices for 2, 4, 8,
+ * ... identical layers with leed_ld_2lay(), following Pendry's layer doubling
+ * scheme:
+ *
+ * @f[ T_{n+1}^{++} = T_n^{++} P^+
+ *     \left( I - R_n^{+-} P^- R_n^{-+} P^+ \right)^{-1} T_n^{++} @f]
+ * @f[ R_{n+1}^{-+} = R_n^{-+} + T_n^{--} P^- R_n^{-+} P^+
+ *     \left( I - R_n^{+-} P^- R_n^{-+} P^+ \right)^{-1} T_n^{++} @f]
+ * @f[ T_{n+1}^{--} = T_n^{--} P^-
+ *     \left( I - R_n^{-+} P^+ R_n^{+-} P^- \right)^{-1} T_n^{--} @f]
+ * @f[ R_{n+1}^{+-} = R_n^{+-} + T_n^{++} P^+ R_n^{+-} P^-
+ *     \left( I - R_n^{-+} P^+ R_n^{+-} P^- \right)^{-1} T_n^{--} @f]
+ *
+ * It stops when the mean modulus of the elements of @f$ T_n^{++} @f$ is not
+ * greater than LD_TOLERANCE (1.e-4, file leed_def.h). The square of it is about
+ * the contribution of electrons which are scattered back from the last layer. Only
+ * before the first doubling, the SUM of the moduli of all elements of
+ * @f$ T_a^{++} @f$ is compared with LD_TOLERANCE.
+ *
+ * @param[in,out] Rpm  Result, see below. It can be NULL or the same as
+ *                     @p Rpm_a; the old contents are lost.
+ * @param[in] Tpp_a    Transmission matrix (++) of the layer "a".
+ * @param[in] Tmm_a    Transmission matrix (`--`) of the layer "a".
+ * @param[in] Rpm_a    Reflection matrix (+-) of the layer "a".
+ * @param[in] Rmp_a    Reflection matrix (-+) of the layer "a".
+ * @param[in] beams    Beams of the matrices, in the same order. Only @c k_r and
+ *                     @c k_i are used (in 1/Bohr).
+ * @param[in] vec_aa   Vector from the origin of one layer "a" to the origin of
+ *                     the next layer "a" in Bohr; x = 1, y = 2, z = 3.
+ *
+ * @return Reflection matrix (+-) of the periodic stack. It is not necessarily
+ *         equal to the first argument: use the returned value.
+ *
+ * @ingroup leed_fn_doubling
+ */
 mat leed_ld_2n (   mat Rpm,
               mat Tpp_a,  mat Tmm_a,  mat Rpm_a,  mat Rmp_a, 
               leed_beam_t *beams, real *vec_aa )
-
-/************************************************************************
-
-   Calculate the reflection matrix for a periodic stack of layers
-   of the same type "a" by layer doubling:
-
- INPUT:
-
-   mat Rmp   - (output) reflection matrix (-+) of the stack "aaaa...".
-
-   mat Tpp_a - (input) transmission matrix (++) of the layer "a".
-   mat Tmm_a - (input) transmission matrix (--) of the layer "a".
-   mat Rpm_a - (input) reflection matrix (+-) of the layer "a".
-   mat Rmp_a - (input) reflection matrix (-+) of the layer "a".
-
-   beam_str *beams - (input) information about beams.
-                  used: k_r, k_i.
-   real *vec_aa - (input) vector pointing from the origin of one layer a to
-                  the origin of the next layer a. The usual convention for 
-                  vectors is used (x = 1, y = 2, z = 3).
-
- DESIGN:
-
-   calculate the transmission and reflection matrices for 2, 4, 8, etc.
-   identical layers iteratively in function "leed_ld_2lay" by applying Pendry's 
-   layer doubling scheme:
-
-   T(n+1)++ =                (Tn++ P+) * (I - Rn+- P- Rn-+ P+)^(-1) * Tn++
-   R(n+1)-+ = Rn-+ + (Tn-- P- Rn-+ P+) * (I - Rn+- P- Rn-+ P+)^(-1) * Tn++
-
-   T(n+1)-- =                (Tn-- P-) * (I - Rn-+ P+ Rn+- P-)^(-1) * Tn--
-   R(n+1)+- = Rn+- + (Tn++ P+ Rn+- P-) * (I - Rn-+ P+ Rn+- P-)^(-1) * Tn--
-
-
-   Use the moduli of the coefficients of Tpp (< LD_TOLERANCE) as convergence 
-   criterion
-
-   
-
-
- RETURN VALUES:
-
-   Rpm reflection matrix (+-) of the periodic stack.
-
-*************************************************************************/
 {
 int i_layer;
 
