@@ -824,7 +824,7 @@ add_test(
     COMMAND ${CMAKE_COMMAND}
         -DMANUAL=${PROJECT_SOURCE_DIR}/doc/manual
         -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
-        -DBULK=${PROJECT_SOURCE_DIR}/examples/models/sier/Si111_Er.bul
+        -DSIER=${PROJECT_SOURCE_DIR}/examples/models/sier
         -DCLEED_NSYM=$<TARGET_FILE:cleed_nsym>
         -DCLEED_SYM=$<TARGET_FILE:cleed_sym>
         -DCRFAC=$<TARGET_FILE:crfac>
