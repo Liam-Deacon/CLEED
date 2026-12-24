@@ -38,12 +38,12 @@ DESIGN:
 
 RETURN VALUE: 
      R1-factor, if successful.
-     F_FAIL, if failed.
+     F_FAIL, if the theor. curve is constant or the sum of the expt. curve is 0.
 ********************************************************************/
 {
 int i_eng, n_eng;
 real exp_sum, the_sum;
-real rf_sum, norm_sum;
+real rf_sum, norm_sum, abs_sum;
 real norm_te;
 
 /* 
@@ -61,6 +61,8 @@ real norm_te;
  }
  n_eng = i_eng;
 
+ if(exp_sum == 0.) return(F_FAIL);
+
  norm_te = the_sum / exp_sum;             /* ratio theor. / expt. curve */
  the_sum = the_sum / n_eng;               /* average theor. intensity */
 
@@ -70,11 +72,14 @@ real norm_te;
 
  rf_sum = 0.;
  norm_sum = 0.;
+ abs_sum = 0.;
  for(i_eng = 0; i_eng < n_eng; i_eng ++)
  {
    rf_sum   += R_fabs( t_int[i_eng] - norm_te * e_int[i_eng] );
    norm_sum += R_fabs( t_int[i_eng] - the_sum );
+   abs_sum  += R_fabs( t_int[i_eng] );
  }
+ if( !(norm_sum > I_ROUND * abs_sum) ) return(F_FAIL);
 
  return (rf_sum/norm_sum);
 }

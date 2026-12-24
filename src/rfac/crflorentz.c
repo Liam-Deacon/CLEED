@@ -51,13 +51,7 @@ real *old;
  range = vi * R_sqrt(1./EPSILON - 1.);
 
  old = (real *)malloc(leng * sizeof(real));
- if(old == NULL)
- {
-#ifdef ERROR
-   fprintf(STDERR,"*** error (cr_lorentz): allocation error\n");
-#endif
-   exit(1);
- }
+ if(old == NULL) return(I_NO_MEMORY);
  for(i = 0; i < leng; i++) old[i] = list[i].intens;
 
  for(i = 0; i < leng; i++)
@@ -108,6 +102,7 @@ int cr_lorentz( struct crivcur *iv_cur, real vi, char *ctr)
 
  return value: 1, if successful.
 	       I_FAIL, if failed.
+	       I_NO_MEMORY, if there is not enough memory.
 ********************************************************************/
 
 {
