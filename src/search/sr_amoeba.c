@@ -171,10 +171,7 @@ static void sr_amoeba_shrink(sr_amoeba_ctx *ctx, int ilo)
 static void sr_amoeba_contract_or_shrink(sr_amoeba_ctx *ctx, int ilo, int ihi, real fr)
 {
   int outside = (fr < ctx->y[ihi]);
-  if (sr_amoeba_exhausted(ctx)) {
-    if (outside) sr_amoeba_accept(ctx, ihi, ctx->trial, fr);
-    return;
-  }
+  if (sr_amoeba_exhausted(ctx)) return;    /* the reflected point is not better than the second worst one */
   if (outside) {
     for (int j = 1; j <= ctx->ndim; j++) {
       ctx->trial2[j] = ctx->centroid[j] + ctx->rho * (ctx->trial[j] - ctx->centroid[j]);

@@ -35,26 +35,15 @@ GH/27.09.95 - More comments
 */
 #define ROT_TOLERANCE  0.03
 
-/* Distance between two points of the surface plane with the difference (dx, dy), or between two of their
-   images in other unit cells if these are closer. b: (b1x, b2x, b1y, b2y), b_inv: the inverse matrix */
+/* Distance between two points of the surface plane with the difference (dx, dy), without the lattice vectors
+   between them. If there is an image closer than the tolerance, it is this one (another one can only be nearer if
+   the distance is about half of a unit cell). b: (b1x, b2x, b1y, b2y), b_inv: the inverse matrix */
 static real sr_image_distance(real dx, real dy, const real *b, const real *b_inv)
 {
  const real n1 = R_nint(b_inv[1]*dx + b_inv[2]*dy);
  const real n2 = R_nint(b_inv[3]*dx + b_inv[4]*dy);
- real distance = F_END_OF_LIST;
- int i, j;
 
- dx -= n1*b[1] + n2*b[2];
- dy -= n1*b[3] + n2*b[4];
- for(i = -1; i <= 1; i ++)           /* the neighbours, for a cell with a small angle */
- {
-   for(j = -1; j <= 1; j ++)
-   {
-     const real d = R_hypot(dx + i*b[1] + j*b[2], dy + i*b[3] + j*b[4]);
-     if( (distance < 0.) || (d < distance) ) distance = d;
-   }
- }
- return(distance);
+ return( R_hypot(dx - n1*b[1] - n2*b[2], dy - n1*b[3] - n2*b[4]) );
 }
 
 /* Inverse matrix of the lattice vectors */
@@ -152,8 +141,8 @@ DESIGN:
   ( 3: sin(phi)  4:  cos(phi) )
 
  The distance between xi and the position on the right side must not be larger
- than ROT_TOLERANCE. For each rotation the nearest atom of the same type and
- height is taken, and each atom only once.
+ than ROT_TOLERANCE. For each rotation the atom of the same type and height
+ at this place is taken, and each atom only once.
 
  The rotations which put an atom on its own place form a group: if the
  rotation n is one of them, then all multiples of the greatest common divisor
@@ -350,44 +339,31 @@ real faux;
          }
        } /* for i_rot */
 
-/* Each of the other rotations needs its own atom */
+/* Each of the other rotations needs its own atom. Only one atom can be there, because sr_ckdouble has refused
+   atoms which are closer together. */
        for(i_rot = 1; i_rot < n_orbit; i_rot ++)
        {
-         int i_same;                     /* rotations with the same result if atom i is on an axis */
          int j_near = I_END_OF_LIST;
-         real d_near = ROT_TOLERANCE;
 
-         for(i_same = i_rot; i_same < search->rot_deg; i_same += n_orbit)
+         xr = search->rot_axis[1] + R_n[i_rot][1]*xi + R_n[i_rot][2]*yi;
+         yr = search->rot_axis[2] + R_n[i_rot][3]*xi + R_n[i_rot][4]*yi;
+
+         for(j_atoms = i_atoms+1; j_atoms < n_atoms; j_atoms ++)
          {
-           xr = R_n[i_same][1]*xi + R_n[i_same][2]*yi;
-           yr = R_n[i_same][3]*xi + R_n[i_same][4]*yi;
-
-           for(j_atoms = i_atoms+1; j_atoms < n_atoms; j_atoms ++)
-           {
-             if( ( (atoms + j_atoms)->ref == I_END_OF_LIST ) &&
-                 ( fabs( (atoms + i_atoms)->z - (atoms + j_atoms)->z )
-                   < GEO_TOLERANCE) &&
-                 ( strcmp((atoms + i_atoms)->name, (atoms + j_atoms)->name)
-                   == 0)  )
-             {
-               faux = sr_image_distance((atoms + j_atoms)->x - search->rot_axis[1] - xr,
-                                        (atoms + j_atoms)->y - search->rot_axis[2] - yr,
-                                        search->b_lat, B_1);
-               if(faux <= d_near)
-               {
-                 d_near = faux;
-                 j_near = j_atoms;
-               }
-             } /* if ref ... */
-           } /* for j_atoms */
-         } /* for i_same */
+           if( ( (atoms + j_atoms)->ref == I_END_OF_LIST ) &&
+               ( fabs( (atoms + i_atoms)->z - (atoms + j_atoms)->z )
+                 < GEO_TOLERANCE) &&
+               ( strcmp((atoms + i_atoms)->name, (atoms + j_atoms)->name)
+                 == 0) &&
+               ( sr_image_distance((atoms + j_atoms)->x - xr, (atoms + j_atoms)->y - yr,
+                                   search->b_lat, B_1) <= ROT_TOLERANCE )  )
+             j_near = j_atoms;
+         } /* for j_atoms */
 
 /* All equivalent atoms must be in the list, also if atom i is on an axis */
          if(j_near == I_END_OF_LIST)
          {
 #ifdef ERROR
-           xr = search->rot_axis[1] + R_n[i_rot][1]*xi + R_n[i_rot][2]*yi;
-           yr = search->rot_axis[2] + R_n[i_rot][3]*xi + R_n[i_rot][4]*yi;
            fprintf(STDERR,
 "*** error (sr_ckrot): number of atoms does not match with symmetry (%d): the rotation axis %d puts this atom "
 "(counted from 0) at (%.3f, %.3f, %.3f), and there is no other \"%s\" within %.2f A\n",

@@ -345,7 +345,13 @@ if(NOT rc EQUAL 0 OR NOT log_contents MATCHES "\n# *1 par: 0.000 0.000 0.000 rf:
 endif()
 
 # long names and lines, also with parameters which are chosen by hand
-string(REPEAT "n" 256 name)
+string(REPEAT "n" 255 name)
+search(names "${text}po: ${name} 0. 3. 1.\nrm: ${name} 0.1\n" -s sx --max-evals 1)
+file(READ "${workdir}/names.par" atoms)
+if(NOT rc EQUAL 0 OR NOT atoms MATCHES "po: ${name} +0.0")
+  message(FATAL_ERROR "a name with 255 characters (rc=${rc}): ${atoms} ${stderr}")
+endif()
+string(APPEND name "n")
 string(REPEAT "1.0 " 260 long)
 foreach(base "${text}" "${input}")
   foreach(line "po: ${name} 0.5 0.5 1.0" "po: ${name}${name}${name} 0.5 0.5 1.0" "rm: ${name} 0.5" "po: X_test 0.5 0.5 1.0 ${name} 0.1")
@@ -425,6 +431,12 @@ structure(input "4. 0." "0. 4." "4 0 0" ${atoms} "X_test 4. 1. 1.")
 expect_stop("the atoms 1 and 3 .\"X_test\", counted from 0. are at the same place .distance 0.000 A." "${input}")
 structure(input "4. 0." "0. 4." "4 0 0" ${atoms})
 expect_stop("number of atoms does not match with symmetry .0.:" "${input}")
+# close to the axis one atom fits to two rotations, but it only counts once
+structure(input "4. 0." "0. 4." "4 0 0" "X_test 0.028 0. 1." "X_test -0.029 0.029 1." "X_test 0. -0.055 1.")
+expect_stop("number of atoms does not match with symmetry .0.:" "${input}")
+# the message has the position in the cell, not the one relative to the axis
+structure(input "4. 0." "0. 4." "4 1 0.5" "X_test 2. 0.5 1.")
+expect_stop("with symmetry .0.: the rotation axis 4 puts this atom .counted from 0. at .1.000, 1.500, 1.000., and" "${input}")
 foreach(axis "" "1 0 0" "2 0 0")
   structure(input "4. 0." "1. 5." "${axis}" "Y_test 1. 0. 1." "X_test 1. 0. 1." "X_test 2. 5. 1.03")
   expect_stop("the atoms 1 and 2 " "${input}")
