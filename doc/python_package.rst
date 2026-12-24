@@ -151,17 +151,17 @@ parameters are then the rough values mentioned below, change them in the new fil
    * - The layer above them
      - Continues the crystal, but may be moved by up to 0.6 Å.
    * - Distance of the layers
-     - At least one gap of more than 0.8 Å in each bulk unit. CLEED cannot calculate surfaces without it, for example
+     - At least one gap of 0.795 Å in each bulk unit. CLEED cannot calculate surfaces without it, for example Cu(211),
        Ni(210) and others with many steps.
 
 **If only one unit is fixed**, give the vector from this unit to the next one, in the coordinates of the slab. A unit of
 Ru(0001) has two layers and is 4.28 Å high: ``repeat=(0, 0, 4.28)``, or ``--repeat 0 0 4.28`` on the command line. The
 height alone (``repeat=4.28``) is enough if the layers above are not moved parallel to the surface.
 
-**Read the warnings.** ``from_slab`` warns if the slab does not show clearly how the crystal continues: only two layers
-are equal, only the lowest layers fit to ``a3``, or there is no third unit. The result is right for a slab with fixed
-lower layers, but wrong if the lower side was relaxed, too, or if the crystal has a longer period than the fixed layers
-(for example SiC-4H).
+**Read the warnings.** ``from_slab`` warns if the slab does not show clearly how the crystal continues: only the lowest two
+units are equal, or only the lowest layers fit to ``a3``. The result is right for a slab with fixed lower layers, but
+wrong if the lower side was relaxed, too, or if the crystal has a longer period than the fixed layers (for example
+SiC-4H, or graphite with a layer of lithium after every fourth layer).
 
 - **Axes.** The x axis is along the first lattice vector of the slab, and z points out of the surface. The result is
   never a mirror image. Remember the direction of x for ``ip``, the azimuth of incidence.
