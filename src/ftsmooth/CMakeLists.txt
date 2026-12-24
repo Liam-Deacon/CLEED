@@ -50,7 +50,7 @@ ADD_LIBRARY(ftsmoothLib SHARED ${ftsmoothlib_SRCS})
 ADD_LIBRARY(ftsmoothLibStatic STATIC ${ftsmoothlib_SRCS})
 
 SET_TARGET_PROPERTIES(ftsmoothLib PROPERTIES OUTPUT_NAME ftsmooth)
-IF (NOT WIN32)
+IF (NOT WIN32 AND NOT EMSCRIPTEN) # both libraries are static there
     SET_TARGET_PROPERTIES(ftsmoothLibStatic PROPERTIES OUTPUT_NAME ftsmooth)
 ENDIF()
 

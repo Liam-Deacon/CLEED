@@ -93,7 +93,7 @@ def test_comments_are_no_atoms():
 @pytest.mark.parametrize("line", [
     "PO: Cu_BVH  0.0000 -0.0000  6.0900 dr3  0.032  0.032  0.032",
     "  po:Cu_BVH 0.0-0.0+6.0900 dr3  0.032  0.032  0.032",
-    "po: Cu_BVH\t0 -0 609e-2dr3  0.032  0.032  0.032",
+    "po: Cu_BVH\t0 -0 609e-2 dr3  0.032  0.032  0.032",
 ])
 def test_atoms_are_read_like_the_programs_do(line, bulk):
     normal = cleed.InputFile.read(NICU / "Ni111_Cu.inp")
@@ -110,9 +110,15 @@ def test_atoms_are_read_like_the_programs_do(line, bulk):
         )
 
 
-def test_incomplete_atom():
-    with pytest.raises(ValueError, match="po: X 1 23"):
-        assert cleed.InputFile("po: X 1 23\n").atoms
+@pytest.mark.parametrize("line", ["po: Cu_BVH 1 23", "po: Cu_BVH 0. 0. 609.d-2", "po: Cu_BVH 0. 0. 6,09",
+                                  "po: Cu_BVH 0. 0. 609e-2dr3 0.032 0.032 0.032"])
+def test_incomplete_atom(line, bulk):
+    with pytest.raises(ValueError, match=line):
+        assert cleed.InputFile(line + "\n").atoms
+    surface = cleed.InputFile.read(NICU / "Ni111_Cu.inp")
+    surface.lines[next(i for i, text in enumerate(surface.lines) if text.startswith("po: Cu"))] = line
+    with pytest.raises(cleed.CleedError, match="missing or not complete"):
+        cleed.calculate(surface, bulk)
 
 
 def test_parameters_are_read_like_the_programs_do(bulk):

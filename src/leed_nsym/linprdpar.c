@@ -96,7 +96,7 @@ leed_energy_t *eng_par;
 int i_str;                      /* counter variables */
 int i_c;                        /* dummy variables */
 
-real faux;
+real faux = 0.;
 
 FILE *inp_stream;
 char linebuffer[STRSZ];         /* input buffer */
@@ -417,6 +417,22 @@ fprintf(STDCTR,
 "*         calculate value %d from Efin = %.1f eV and assumed Rmax = %.1f A.\n",
      var_par->l_max, eng_par->fin * HART, R_FOR_LMAX * BOHR);
 #endif
+ }
+
+/************************************************************************
+  Check ep: the cutoff radii are proportional to log(epsilon). The result is
+  wrong for ep >= 1. A frequent reason is an exponent which C does not know:
+  "1.d-4" is read as 1.
+*************************************************************************/
+
+ if ( !((var_par->epsilon > 0.) && (var_par->epsilon < 1.)) )
+ {
+#ifdef ERROR
+   fprintf(STDERR,
+     "*** error (leed_inp_leed_read_par): ep = %g must be between 0 and 1 (for example 1.e-4)\n",
+     var_par->epsilon);
+#endif
+   exit(1);
  }
 
 /************************************************************************

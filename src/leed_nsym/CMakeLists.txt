@@ -245,7 +245,7 @@ IF (WITH_BLAS)
     ENDFOREACH ()
 ENDIF ()
 
-IF (NOT WIN32)
+IF (NOT WIN32 AND NOT EMSCRIPTEN) # both libraries are static there
     SET_TARGET_PROPERTIES(leedStatic PROPERTIES OUTPUT_NAME leed)
 ENDIF()
 

@@ -22,10 +22,11 @@ Changes:
 #include <strings.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "cleed_string.h"
-#include "cleed_cstring.h"
 #include "crfac.h"
+#include "read_number.h"
 
 /*
 #define CONTROL
@@ -174,6 +175,7 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
      }
      for (i=0; i < (long)cleed_strnlen(line_buffer, STRSZ); i++)
      {
+       if (line_buffer[i] == '#') break;     /* comment */
 
 /* ef: experimental input file */
        if ( !strncmp("ef=", line_buffer+i, 3) )
@@ -196,34 +198,27 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
        if ( !strncmp("ti=", line_buffer+i, 3) )
        {
          i+=3;
-         for(j=0; (line_buffer[i] != '\0') && (line_buffer[i] != ':')
-	      && (line_buffer[i] != ' '); j++, i++)
-         { index_list[j] = line_buffer[i]; }
+         for(j=0; (line_buffer[i] != '\0') && (line_buffer[i] != ':'); j++, i++)
+         {
+           /* the list goes on behind blanks, but not with a comment or the next keyword, e.g. "wt=" */
+           if (strchr(" \t#", line_buffer[i]) &&
+               (line_buffer[i + strspn(line_buffer+i, " \t")] == '#' ||
+                (strlen(line_buffer+i) > 3 && line_buffer[i+3] == '='))) break;
+           index_list[j] = line_buffer[i];
+         }
          index_list[j] = '\0';
   
-         if (the_buffer == NULL)
-         {
-           #ifdef ERROR
-           fprintf(STDERR,
-                  "(cr_input): *** No theoretical input file present \"%s\"\n",
-	          index_list);
-           #endif
-           exit(1);
-         }
-         else
-         {
-           cur_list[i_cur].the_list = 
-                cr_rdcleed(
-                        cur_list+i_cur, /* IV curve structure */
-                        the_buffer,      /* theoretical input */
-                        index_list);     /* control list for beam average */
-    /* 
+         cur_list[i_cur].the_list =
+             cr_rdcleed(cur_list+i_cur, /* IV curve structure */
+                        the_buffer,     /* theoretical input */
+                        index_list);    /* control list for beam average */
+    /*
        If the energy of appearance is not specified, use first energy
        in the theoretical file.
     */
-           if ( IS_EQUAL_REAL(cur_list[i_cur].eng_0, 0.)) 
-           {  cur_list[i_cur].eng_0 = cur_list[i_cur].the_first_eng; }
-         }
+         if ( IS_EQUAL_REAL(cur_list[i_cur].eng_0, 0.))
+         {  cur_list[i_cur].eng_0 = cur_list[i_cur].the_first_eng; }
+         if (line_buffer[i] == '#') break;
        }/* if "ti=" */
 
 /* id: group ID */
@@ -237,24 +232,26 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
        if ( !strncmp("wt=", line_buffer+i, 3) )
        {
          i+=3;
-#ifdef REAL_IS_DOUBLE
-         sscanf(line_buffer+i,"%lf",&(cur_list[i_cur].weight));
+         if (read_number(line_buffer+i, " \t:#", &(cur_list[i_cur].weight)) == NULL)
+         {
+#ifdef ERROR
+           fprintf(STDERR, "*** error (cr_input): a number is expected behind \"wt=\": %s\n", line_buffer);
 #endif
-#ifdef REAL_IS_FLOAT
-         sscanf(line_buffer+i,"%f",&(cur_list[i_cur].weight));
-#endif
+           exit(1);
+         }
        }/* if "id=" */
 
 /* e0: energy of beam appearence */
        if ( !strncmp("e0=", line_buffer+i, 3) )
        {
          i+=3;
-#ifdef REAL_IS_DOUBLE
-         sscanf(line_buffer+i,"%lf",&(cur_list[i_cur].eng_0));
+         if (read_number(line_buffer+i, " \t:#", &(cur_list[i_cur].eng_0)) == NULL)
+         {
+#ifdef ERROR
+           fprintf(STDERR, "*** error (cr_input): a number is expected behind \"e0=\": %s\n", line_buffer);
 #endif
-#ifdef REAL_IS_FLOAT
-         sscanf(line_buffer+i,"%f",&(cur_list[i_cur].eng_0));
-#endif
+           exit(1);
+         }
        }/* if "e0=" */
 
 

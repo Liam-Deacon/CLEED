@@ -63,7 +63,7 @@ SET (crfac_SRCS crfac.c)
 ADD_LIBRARY(rfac SHARED ${rfaclib_SRCS})
 ADD_LIBRARY(rfacStatic STATIC ${rfaclib_SRCS})
 
-IF (NOT WIN32)
+IF (NOT WIN32 AND NOT EMSCRIPTEN) # both libraries are static there
     SET_TARGET_PROPERTIES(rfacStatic PROPERTIES OUTPUT_NAME rfac)
 ENDIF()
 
