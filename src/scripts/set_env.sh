@@ -133,8 +133,8 @@ find_program()
             esac ;;
     esac
     # (PATH may contain relative folders, too)
-    folder="$(cd "$(dirname "$found")" 2>/dev/null && pwd)" || folder=/dev/null
-    found="$folder/$(basename "$found")"
+    folder="$(cd "${found%/*}/" 2>/dev/null && pwd)" || folder=/dev/null
+    found="$folder/${found##*/}"
     if [ ! -f "$found" ] || [ ! -x "$found" ]; then
         fail "the program '$1' is neither in PATH nor in '$CLEED_HOME/bin'"
     fi

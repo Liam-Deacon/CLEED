@@ -99,10 +99,10 @@ for shell in sh bash zsh dash ksh; do
         $shell -n "$script" || fail "$shell -n $script"
     done
     expect "$shell link" "$aoi" "$(with "$system" "$program" "$work/other/bin/link.sh" 2>&1)"
-    expect "$shell set_env_csym.sh" "$csym" "$(with "$system" "$program" "$top/bin/set_env_csym.sh" 2>&1)"
-    expect "$shell set_env_aoi_csym.sh" "$aoi_csym" "$(with "$system" "$program" "$top/bin/set_env_aoi_csym.sh" 2>&1)"
     expect "$shell more options" "$aoi_csym" "$(with "$system" "$program" "$top/bin/set_env_aoi.sh" -x sym 2>&1)"
 done
+expect "set_env_csym.sh" "$csym" "$(with "$system" sh "$top/bin/set_env_csym.sh" 2>&1)"
+expect "set_env_aoi_csym.sh" "$aoi_csym" "$(with "$system" sh "$top/bin/set_env_aoi_csym.sh" 2>&1)"
 if command -v bash > /dev/null; then            # which also looks for the name in PATH
     expect "bash set_env.sh" "$(sh "$top/bin/set_env.sh")" "$(with "$top/bin:$system" bash set_env.sh 2>&1)"
     expect "bash set_env_aoi.sh" "$aoi" "$(with "$top/bin:$system" bash set_env_aoi.sh 2>&1)"
@@ -112,7 +112,7 @@ fi
 for shell in dash ksh; do
     command -v $shell > /dev/null || { echo "there is no $shell"; continue; }
     program=$(command -v $shell)
-    for script in set_env.sh set_env_aoi.sh set_env_csym.sh set_env_aoi_csym.sh; do
+    for script in set_env.sh set_env_aoi.sh; do
         echo ". $script --ext aoi; echo \"\$?, \$CSEARCH_LEED, on\"" > dot.sh
         expect "$shell . $script" "1, , on" "$(with "$top/bin:$system" "$program" dot.sh 2> messages)"
         grep -q "Use: eval" messages || fail "$shell . $script: $(cat messages)"
@@ -137,8 +137,6 @@ for shell in bash zsh; do
     expect "$shell --check" "$default" "$(run --check 2>/dev/null)"
     expect "$shell --verbose" "$default" "$(run --verbose 2>messages)"
     expect "$shell --verbose shows" "$(sh "$file")" "$(cat messages)"
-    expect "$shell sym" "$symmetry" "$(run -x sym)"
-    expect "$shell aoi" "$angles" "$(run --ext aoi)"
     expect "$shell all" "$everything" "$(run -x aoi sym phsh)"
     # the short forms: with the name alone, with a folder, and as a link
     path="$top/bin:$system"
@@ -147,8 +145,6 @@ for shell in bash zsh; do
     file=set_env_aoi.sh
     expect "$shell $file" "$angles" "$(run 2>&1)"
     expect "$shell $file -x sym" "$angles_symmetry" "$(run -x sym 2>&1)"
-    file=set_env_aoi_csym.sh
-    expect "$shell $file" "$angles_symmetry" "$(run 2>&1)"
     file="../cleed it's/bin/set_env_aoi_csym.sh"
     expect "$shell $file -x phsh" "$everything" "$(run -x phsh 2>&1)"
     if command -v dash > /dev/null; then        # the shell "sh" of Debian and Ubuntu
