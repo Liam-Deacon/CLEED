@@ -113,4 +113,29 @@ static inline void check_input_line(const char *line)
  }
 }
 
+/* Give a warning for a line like "lx: 8" or "pp: Ni 0. 0. 2." with an unknown keyword. The programs use the
+   default value then, or an atom is missing. Keywords of all programs which read these files are known. */
+static inline void check_keyword(const char *line, const char *file)
+{
+ static const char known[] = " a1 a2 a3 b1 b2 m1 m2 pb po vr vi ve ei ef es ep it ip lm sr sm"  /* LEED programs */
+                             " rm zr sz sa spn spp rft rfr"                                     /* csearch */
+                             " ipt il nl uc ";                                                  /* caoi_leed, latt */
+ const char *text = line + strspn(line, " \t");
+ const size_t length = strcspn(text, ": \t\r\n");
+ char key[6] = " ";
+ size_t i;
+
+ /* comments, and lines without a short word and a colon */
+ if ( (text[0] == '#') || (tolower((unsigned char)text[0]) == 'c') ) return;
+ if ( (length < 1) || (length > 3) || (text[length] != ':') ) return;
+
+ for (i = 0; i < length; i++) key[i+1] = (char)tolower((unsigned char)text[i]);
+ key[length+1] = ' ';
+#ifdef WARNING
+ if (strstr(known, key) == NULL)
+  fprintf(STDWAR, "* warning (check_keyword): the keyword \"%.*s:\" in the file \"%s\" is unknown, "
+                  "the line is not used\n", (int)length, text, file);
+#endif
+}
+
 #endif /* READ_NUMBER_H */

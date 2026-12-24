@@ -40,6 +40,15 @@ Symptoms: runs succeed but results look wrong or ignore expected settings.
   depends on the parameter.
 - If a parameter is missing, CLEED may fall back to an internal default.
 
+A keyword is unknown
+====================
+
+Symptoms: ``* warning (check_keyword): the keyword "pp:" in the file "Ni111.inp" is unknown, the line is not used``.
+
+No program knows this keyword, so it is probably a typing error (here ``po:``). The calculation goes on without the line:
+an atom is missing, or a parameter has its default value. Correct the file and calculate again. Write ``#`` in front of
+lines which are comments. See :ref:`keyword_files` for all keywords.
+
 latt stops with an error
 ========================
 

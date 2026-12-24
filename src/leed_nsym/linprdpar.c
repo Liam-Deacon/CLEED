@@ -17,10 +17,12 @@ CHANGES:
  * @brief Input: read the parameters which control the program.
  */
 
+#include <ctype.h>
 #include <math.h>
 #include <malloc.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 #include <strings.h>
 
 #include "leed.h"
@@ -94,6 +96,7 @@ leed_var_t *var_par;
 leed_energy_t *eng_par;
 
 int i_str;                      /* counter variables */
+int second;                     /* second letter of the keyword */
 int i_c;                        /* dummy variables */
 
 real faux = 0.;
@@ -180,7 +183,10 @@ char linebuffer[STRSZ];         /* input buffer */
 #endif
 
    /* find first non blank character */
-   for( i_str = 0;  *(linebuffer+i_str) == ' '; i_str ++);
+   i_str = (int)strspn(linebuffer, " \t");
+   /* second letter, but not of longer words like "ipt" */
+   second = (linebuffer[i_str] == '\0' || linebuffer[i_str+1] == '\0' || isalnum((unsigned char)linebuffer[i_str+2])) ?
+            0 : tolower((unsigned char)linebuffer[i_str+1]);
    switch( *(linebuffer+i_str) )
    {
      case ('e'): case ('E'):
@@ -190,7 +196,7 @@ char linebuffer[STRSZ];         /* input buffer */
      ep: epsilon
    ***********************************/
      {
-       switch( *(linebuffer+i_str+1) )
+       switch( second )
        {
          case('f'): {
 #ifdef REAL_IS_DOUBLE
@@ -241,7 +247,7 @@ char linebuffer[STRSZ];         /* input buffer */
      (theta, phi)
    ***********************************/
      {
-       switch( *(linebuffer+i_str+1) )
+       switch( second )
        {
          case('t'): {
 #ifdef REAL_IS_DOUBLE
@@ -270,7 +276,7 @@ char linebuffer[STRSZ];         /* input buffer */
      input of file names
    ***********************************/
      {
-       switch( *(linebuffer+i_str+1) )
+       switch( second )
        {
          case('m'): {
            sscanf(linebuffer+i_str+3 ,"%d", &(var_par->l_max) );
@@ -285,7 +291,7 @@ char linebuffer[STRSZ];         /* input buffer */
      part of opt. potential
    ***********************************/
      {
-       switch( *(linebuffer+i_str+1) )
+       switch( second )
        {
          case('e'): {
 #ifdef REAL_IS_DOUBLE

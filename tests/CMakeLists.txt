@@ -776,6 +776,12 @@ foreach(program cleed_sym cleed_nsym)
         COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:${program}> -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
             -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_atom_lines.cmake
     )
+    add_test(
+        NAME leed.keywords_${program}
+        COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:${program}> -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+            -DMODELS=${PROJECT_SOURCE_DIR}/examples/models
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_keywords.cmake
+    )
 endforeach()
 # RF_HELP_FILE: a text for crfac -h; the built-in help if there is no such file
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/crfac_help.txt" "help of the laboratory: 100%s\n")

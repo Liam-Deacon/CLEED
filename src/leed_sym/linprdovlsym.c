@@ -162,8 +162,9 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
    fprintf(STDCTR,"(leed_read_overlayer): %s", linebuffer);
 #endif
    /* find first non blank character */
-   for( i_str = 0;  *(linebuffer+i_str) == ' '; i_str ++);
+   i_str = (int)strspn(linebuffer, " \t");
    check_input_line(linebuffer+i_str);
+   check_keyword(linebuffer+i_str, filename);
    switch( *(linebuffer+i_str) )
    {
      case ('c'): case ('C'):

@@ -293,8 +293,7 @@ struct type_str *types;      /* this vector of structure type_str is
    #endif
 
 /* find first non blank character */
-   for( i_str = 0;  *(buf+i_str) == ' '; i_str ++)
-   { ; }
+   i_str = (int)strspn(buf, " \t");
    check_input_line(buf+i_str);
 
 /***********************************
@@ -491,9 +490,9 @@ it:  (*.bul)
 #endif
 
 /* find first non blank character */
-   for( i_str = 0;  *(buf+i_str) == ' '; i_str ++)
-   { ; }
+   i_str = (int)strspn(buf, " \t");
    check_input_line(buf+i_str);
+   check_keyword(buf+i_str, inp_file);
 
 /***********************************
 a1 a2:
