@@ -192,7 +192,7 @@ def from_slab(
     ``parameters`` the other lines of the bulk file, for example ``{"ef": 400}``. The displacement and the
     potential which are used without these arguments are only rough values.
 
-    Returns the overlayer and the bulk, the first two arguments of :func:`calculate`.
+    Returns the overlayer and the bulk, the first two arguments of ``cleed.calculate``.
     """
     names = names or {}
     symbols = np.array(slab.get_chemical_symbols())
