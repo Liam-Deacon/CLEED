@@ -55,6 +55,9 @@ double line_value(const char *path, const char *line);
 int mark_reflex(int nspot, Spot spot[], ImageMatrix *image, float thick, float radius, 
                 int color, int ind, char *fname);
 
+#ifdef __GNUC__
+__attribute__((noreturn))           /* the program stops */
+#endif
 void mkiv_error(const char *format, ...);
 
 int mkmask(ImageMatrix *mask, const ImageMatrix *image, const Coord *center,
