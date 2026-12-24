@@ -729,6 +729,20 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
  } 
 
 /************************************************************************
+ The beams are generated either for a rotational axis or for mirror planes,
+ whatever the type of the lattice is.
+*************************************************************************/
+ if( (bulk_par->n_mir > 0) && (bulk_par->n_rot > 1) )
+ {
+#ifdef ERROR
+   fprintf(STDERR,
+   "*** error (leed_inp_read_bul): use either mirror planes (sm:) or a rotational axis (sr:),\n"
+   "    not both together. The planes also define the axis.\n");
+#endif
+   exit(1);
+ }
+
+/************************************************************************
  Check the number of bulk atoms. Exit if zero
 *************************************************************************/
  if(i_atoms < 1)
@@ -1138,147 +1152,6 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
    bulk_par->dmin = 
             MIN(bulk_par->dmin, R_fabs(bulk_par->layers[i].vec_to_next[3]) );
  }
-
-/************************************************************************
-  Set the symmetry flags
-  first number shows the geometry (1=monocline)(2=rec)
-                                  (3=hexagonal)(4=quadrat)
-  second number shows rotationaxe (2-fold,3-fold,4-fold)
-  third number shows mirrorplanes (1,2,3,4)
-*************************************************************************/
- vaux[1] = R_atan2(bulk_par->b[3],bulk_par->b[1]); 
- vaux[2] = R_atan2(bulk_par->b[4],bulk_par->b[2]);
- faux = R_fabs(vaux[1] - vaux[2]);
-
- vaux[0] = bulk_par->b[1]*bulk_par->b[2] + bulk_par->b[3]*bulk_par->b[4];
- vaux[1] = R_hypot(bulk_par->b[1],bulk_par->b[3]);
- vaux[2] = R_hypot(bulk_par->b[2],bulk_par->b[4]);
-
- if(bulk_par->n_mir > 0 || bulk_par->n_rot > 1)
- {
-  if((R_fabs(faux - PI/3) < GEO_TOLERANCE || R_fabs(faux - 2*PI/3) < GEO_TOLERANCE) &&
-     (R_fabs(vaux[1] - vaux[2]) < GEO_TOLERANCE)                                      )
-  {
-     bulk_par->symmetry = 300 + 10 * bulk_par->n_mir +  bulk_par->n_rot;
-  }
-
-  else if(R_fabs(vaux[0]) < GEO_TOLERANCE && 
-     R_fabs(vaux[1] - vaux[2]) < GEO_TOLERANCE)
-  {
-    bulk_par->symmetry = 400 + 10 * bulk_par->n_mir +  bulk_par->n_rot;
-  }   
- 
-  else if(R_fabs(vaux[0]) < GEO_TOLERANCE && 
-     R_fabs(vaux[1] - vaux[2]) > GEO_TOLERANCE)
-  {
-    bulk_par->symmetry = 200 + 10 * bulk_par->n_mir +  bulk_par->n_rot;
-  }
-
-  else
-  {
-    bulk_par->symmetry = 100 + 10 * bulk_par->n_mir + bulk_par->n_rot;
-  }
- } 
-
- else
- {
-   bulk_par->symmetry = 101;
- }
-
-#ifdef CONTROL
- switch(bulk_par->symmetry)
- {
-   case NOSYM:
-   { 
-     fprintf(STDOUT,"\n(leed_inp_read_bul)SYMMETRY :\tTHE STRUCTURE HAS NO SYMMETRY\n\n");
-      break;
-   }
-   case MONO_2ROT:
-   { 
-     fprintf(STDOUT,"\n(leed_inp_read_bul)SYMMETRY :\tTHE MONOCLINE STRUCTURE HAS ROTATIONSYMMETRY 2!\n\n");
-     break;
-   }
-   case MONO_1MIR:
-   {
-     fprintf(STDOUT,"\n(leed_inp_read_bul)SYMMETRY :\tTHE MONOCLINE STRUCTURE HAS ONE MIRRORPLANE\n\n");
-     break;
-   }
-   case MONO_2MIR:
-   {
-     fprintf(STDOUT,"\n(leed_inp_read_bul)SYMMETRY :\tTHE CENTRED STRUCTURE HAS TWO MIRRORPLANES\n\n");
-     break;
-   }
-   case REC_2ROT:
-   { 
-     fprintf(STDOUT,"\n(leed_inp_read_bul)SYMMETRY :\tTHE RECTANGULAR STRUCTURE HAS ROTATIONSYMMETRY 2!\n\n");
-     break;
-   }
-   case REC_1MIR:
-   { 
-     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE RECTANGULAR STRUCTURE HAS ONE MIRRORPLANE\n\n");
-     break;
-   }
-   case REC_2MIR:
-   { 
-     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE RECTANGULAR STRUCTURE HAS TWO MIRRORPLANES\n\n");
-     break;
-   }
-   case HEX_3ROT:
-   { 
-     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE HEXAGONAL STRUCTURE HAS ROTATIONSYMMETRY 3!\n\n");
-     break;
-   }
-   case HEX_1MIR:
-   {
-     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE HEXAGONAL STRUCTURE HAS ONE MIRRORPLANES\n\n");
-     break;
-   }
-
-   case HEX_2MIR:
-   {
-     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE HEXAGONAL STRUCTURE HAS TWO MIRRORPLANES\n\n");
-     break;
-   }
-   case HEX_3MIR:
-   { 
-     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE HEXAGONAL STRUCTURE HAS THREE MIRRORPLANES\n\n");
-     break;
-   }
-   case SQ_2ROT:
-   { 
-     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE SQUARE STRUCTURE HAS ROTATIONSYMMETRY 2! \n\n");
-     break;
-   }
-   case SQ_4ROT:
-   {
-     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE SQUARE STRUCTURE HAS ROTATIONSYMMETRY 4! \n\n");
-     break;
-   }
-   case SQ_1MIR:
-   { 
-     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE SQUARE STRUCTURE HAS ONE MIRRORPLANE \n\n");
-     break;
-   }
-   case SQ_2MIR:
-   { 
-     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE SQUARE STRUCTURE HAS TWO MIRRORPLANES\n\n");
-     break;
-   }
-   case SQ_4MIR:
-   { 
-     fprintf(STDOUT,"(leed_inp_read_bul)SYMMETRY :\tTHE SQUARE STRUCTURE HAS FOUR MIRRORPLANES\n\n");
-     break;
-   }
-   default:
-   {
-     fprintf(STDERR,"(leed_inp_read_bul)SYMMETRY :\tREAD NO SYMMETRY FLAGS\nexit now\n");
-     exit(1);
-     break;
-   }
-
- }/* switch */
-   
-#endif
 
 /************************************************************************
  write the structures phs_shifts and bulk_par back.

@@ -77,6 +77,11 @@ foreach(plane "x;1. 0." "y;0. 1." "xy;1. 1.")
     endforeach()
 endforeach()
 check(mirror_row "${square}" "${1x1}" "${axis}sm: 0. 1.\n" "${row}" "${square_bulk}")
+# composite layers with a mirror plane which also reflect from below
+check(mirror_two_rows "${square}" "${1x1}" "${axis}sm: 0. 1.\n"
+    "${row}po: Ni 0. 1. 4.3 dr1 0.05\npo: Cu 0. 2.4 4.6 dr1 0.05\n" "${square_bulk}")
+check(mirror_bulk_row "${square}" "${1x1}" "${axis}sm: 0. 1.\n" "${row}"
+    "a3: 0. 0. -2.5\npb: Ni 0. 0. 0. dr1 0.05\npb: Cu 0. 1.5 -0.4 dr1 0.05\n")
 check(two_mirrors "${square}" "${1x1}" "${axis}sm: 1. 0.\nsm: 0. 1.\n" "${two}" "${square_bulk}")
 check(two_mirrors_2x1 "${square}" "${2x1}" "${axis}sm: 1. 0.\nsm: 0. 1.\n" "${pair}" "${tall_bulk}")
 foreach(n 2 4)
@@ -184,6 +189,36 @@ set(flat_hexagonal "a1: 1.25 -2.16506351 0.\na2: 1.25 2.16506351 0.\n")
 set(flat_bulk "a3: 0. 0. -2.1\npb: Ni 0. 0. 0. dr1 0.05\n")
 check(hexagonal_2 "${flat_hexagonal}" "${1x1}" "${axis}${axes}" "${one}" "${flat_bulk}")
 check(hexagonal_2_c4x2 "${flat_hexagonal}" "m1: 2. 0.\nm2: 1. 2.\n" "${axis}sm: 1.7320508 1.\n" "${one}" "${flat_bulk}")
+# the same lattice, but the vectors are not the shortest ones
+check(centred_c2x2_long "${square}" "m1: 1. 1.\nm2: 2. 0.\n" "${axis}${four}" "${one}" "${tall_bulk}")
+# every type of lattice can have an axis with n = 2, some also with n = 4 or 6
+check(rotation_2_hexagonal "${flat_hexagonal}" "${1x1}" "sr: 2 0. 0.\n" "${one}" "${flat_bulk}")
+check(rotation_6 "${flat_hexagonal}" "${1x1}" "sr: 6 0. 0.\n" "${one}" "${flat_bulk}")
+check(rotation_6_2x2 "${flat_hexagonal}" "${2x2}" "sr: 6 0. 0.\n" "${one}" "${flat_bulk}")
+check(rotation_6_r3 "${flat_hexagonal}" "m1: 2. 1.\nm2: -1. 1.\n" "sr: 6 0. 0.\n" "${one}" "${flat_bulk}")
+check(rotation_6_r7 "${flat_hexagonal}" "m1: 3. 1.\nm2: -1. 2.\n" "sr: 6 0. 0.\n" "${one}" "${flat_bulk}")
+check(rotation_3_2x2 "${flat_hexagonal}" "${2x2}" "sr: 3 0. 0.\n" "${one}" "${flat_bulk}")
+check(rotation_4_3x3 "${square}" "m1: 3. 0.\nm2: 0. 3.\n" "sr: 4 0. 0.\n" "${one}" "${tall_bulk}")
+check(rotation_4_r5 "${square}" "m1: 2. 1.\nm2: -1. 2.\n" "sr: 4 0. 0.\n" "${one}" "${tall_bulk}")
+check(rotation_4_c2x2_long "${square}" "m1: 1. 1.\nm2: 2. 0.\n" "sr: 4 0. 0.\n" "${one}" "${tall_bulk}")
+set(six "sm: 1. 0.\nsm: 1.7320508 1.\nsm: 1. 1.7320508\nsm: 0. 1.\nsm: -1. 1.7320508\nsm: -1.7320508 1.\n")
+check(six_1x1 "${flat_hexagonal}" "${1x1}" "${axis}${six}" "${one}" "${flat_bulk}")
+check(six_2x2 "${flat_hexagonal}" "${2x2}" "${axis}${six}" "${one}" "${flat_bulk}")
+check(six_r3 "${flat_hexagonal}" "m1: 2. 1.\nm2: -1. 1.\n" "${axis}${six}" "${one}" "${flat_bulk}")
+check(six_3x3 "${flat_hexagonal}" "m1: 3. 0.\nm2: 0. 3.\n" "${axis}${six}"
+    "po: Ni 0. 0. 2. dr1 0.05\npo: Cu 0. 4.33012702 2.2 dr1 0.05\npo: Cu 0. -4.33012702 2.2 dr1 0.05\n" "${flat_bulk}")
+# Au(111) with a1 along -x: a small y component must not change the result
+set(gold "a1: -2.884 0. 0.\na2: 1.4420 2.4976 0.\n")
+set(gold_bulk "a3: 0. 0. -7.065\npb: Ni 0. 0. 0. dr1 0.05\n")
+string(APPEND gold_bulk "pb: Ni 0. 1.6651 -2.355 dr1 0.05\npb: Ni 0. -1.6651 -4.71 dr1 0.05\n")
+check(hexagonal_minus_x "${gold}" "${1x1}" "${axis}sm: 0. 1.\nsm: 2.4976 1.4420\nsm: 2.4976 -1.4420\n"
+    "po: Cu 0. 0. 2.2 dr1 0.05\n" "${gold_bulk}")
+# below 15 eV, some sets of beams have only one beam
+write(one_beam "a1: 2.49 0. 0.\na2: 0. 2.49 0.\n" "m1: 1. 1.\nm2: -1. 1.\n" "${axis}${four}"
+    "po: Ni 0. 0. 2.2 dr1 0.05\n"
+    "a3: 0. 0. -3.52\npb: Ni 1.245 1.245 0. dr1 0.05\npb: Ni 0. 0. -1.76 dr1 0.05\n")
+file(APPEND "${dir}/one_beam.bul" "ei: 15.\nef: 24.\nes: 3.\nep: 1.e-2\n")
+check(one_beam)
 
 # Lattice vectors which are not exactly perpendicular. The mirror plane fits to the
 # lattice only if its direction is between that of a1 and the perpendicular of a2. The
@@ -201,6 +236,9 @@ write(same_plane "${square}" "${2x2}" "${axis}sm: 1. 0.\nsm: -1. 0.\n" "${one}" 
 expect_error(same_plane "2 mirror planes must be 90 degrees apart")
 write(three_of_four "${square}" "${2x2}" "${axis}sm: 1. 0.\nsm: 0. 1.\nsm: 1. 1.\n" "${one}" "${tall_bulk}")
 expect_error(three_of_four "3 mirror planes must be 60 degrees apart")
+
+write(both "${square}" "${1x1}" "sr: 2 0. 0.\n${axes}" "${one}" "${square_bulk}")
+expect_error(both "either mirror planes .sm:. or a rotational axis")
 
 write(no_direction "${square}" "${1x1}" "${axis}sm: 0. 0.\n" "${one}" "${square_bulk}")
 expect_error(no_direction "direction of the mirror plane")

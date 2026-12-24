@@ -328,25 +328,20 @@ leed_beam_t *bm_off;
    det = 1. / det;
 
 
- switch(b_par->symmetry)
+ switch(b_par->n_mir)
  {
 
 /************************************************************************************
 
    CASE ROTATIONSYMMETRY !!!!!
 
-here we have to call the function leed_beam_gen_rot also in case of NOSYM,because we must 
+here we have to call the function leed_beam_gen_rot also without symmetry, because we must 
 allocate and set the variables eout_b/s and ein_b/s .
 Otherwise the program couldn't work. These variables are 
 needed in the routines bravelsym and complsym 
 
 *************************************************************************************/ 
-   case HEX_3ROT:
-   case REC_2ROT:
-   case MONO_2ROT:
-   case SQ_2ROT:
-   case SQ_4ROT:
-   case NOSYM:
+   case 0:
    { 
     R_n = leed_beam_get_rotation_matrices(n_rot);
 
@@ -577,7 +572,7 @@ needed in the routines bravelsym and complsym
          )
 /* ~ 1 deg tolerance by adding +/- DEG_TO_RAD */
        {
-        for(i=0;i<12;i++)
+        for(i=0;i<13;i++)
         {
          (beams + i_beams)->k_x_sym[i] = 0.;
          (beams + i_beams)->k_y_sym[i] = 0.;
@@ -590,27 +585,15 @@ needed in the routines bravelsym and complsym
         k_x = n1*g1_x + n2*g2_x + (bm_off+i_set)->k_r[1];
         k_y = n1*g1_y + n2*g2_y + (bm_off+i_set)->k_r[2];
 
-   /*** rotate beamvec ****/
-        if(n_rot == 4)
-        {   
-         (beams + i_beams)->k_x_sym[1]= k_x * R_n[2][1] + k_y * R_n[2][2];
-         (beams + i_beams)->k_y_sym[1]= k_x * R_n[2][3] + k_y * R_n[2][4]; 
-         (beams + i_beams)->k_p_sym[1]= 2 * 2 * PI/n_rot;
-         (beams + i_beams)->k_x_sym[2]= k_x * R_n[1][1] + k_y * R_n[1][2];
-         (beams + i_beams)->k_y_sym[2]= k_x * R_n[1][3] + k_y * R_n[1][4];
-         (beams + i_beams)->k_p_sym[2]= 1 * 2 * PI/n_rot;
-         (beams + i_beams)->k_x_sym[3]= k_x * R_n[3][1] + k_y * R_n[3][2];
-         (beams + i_beams)->k_y_sym[3]= k_x * R_n[3][3] + k_y * R_n[3][4];
-         (beams + i_beams)->k_p_sym[3]= 3 * 2 * PI/n_rot;
-        }
-        else /**n_rot 1,2,3 **/
+   /* Rotate the beam. The first n_eqb_b beams must belong to this beam set: the
+      rotations by multiples of 2*pi/n_eqb_b, e.g. 180 degrees for (1/2, 0). */
+        for(i = 1; i < n_rot; i ++)
         {
-         for(i_rot = 1; i_rot < n_rot; i_rot ++)
-         {
-          (beams + i_beams)->k_x_sym[i_rot]= k_x * R_n[i_rot][1] + k_y * R_n[i_rot][2];
-          (beams + i_beams)->k_y_sym[i_rot]= k_x * R_n[i_rot][3] + k_y * R_n[i_rot][4];
-          (beams + i_beams)->k_p_sym[i_rot]= i_rot * 2 * PI/n_rot;
-         }
+         const int n_b = (bm_off+i_set)->n_eqb_b;
+         i_rot = (i % n_b) * (n_rot / n_b) + i / n_b;
+         (beams + i_beams)->k_x_sym[i]= k_x * R_n[i_rot][1] + k_y * R_n[i_rot][2];
+         (beams + i_beams)->k_y_sym[i]= k_x * R_n[i_rot][3] + k_y * R_n[i_rot][4];
+         (beams + i_beams)->k_p_sym[i]= i_rot * 2 * PI/n_rot;
         }
 
 /* k_par, k_x/y, without the parallel component of k_in */
@@ -901,16 +884,7 @@ needed in the routines bravelsym and complsym
 
 ***********************************************************************/
    
-   case HEX_3MIR:
-   case HEX_1MIR: 
-   case SQ_1MIR:
-   case REC_1MIR:
-   case MONO_1MIR:
-   case MONO_2MIR:
-   case HEX_2MIR:
-   case REC_2MIR:
-   case SQ_2MIR:
-   case SQ_4MIR:
+   case 1: case 2: case 3: case 4: case 6:
    {
 
     for(i_set = 1; i_set < n_set; i_set ++)
@@ -1162,7 +1136,7 @@ needed in the routines bravelsym and complsym
                      faux_r, R_atan2(k_y, k_x) + PI);
 #endif
 
-       for(i=0;i<12;i++)
+       for(i=0;i<13;i++)
        {
         (beams + i_beams)->k_x_sym[i] = 0.;
         (beams + i_beams)->k_y_sym[i] = 0.;
@@ -1495,7 +1469,7 @@ needed in the routines bravelsym and complsym
    {
 #ifdef ERROR
     fprintf(STDERR,
-    "*** error (LEED): symmetry flag is false\n");
+    "*** error (leed_beam_gen_sym): %d mirror planes are not possible\n", b_par->n_mir);
     exit(1);
 #endif
      break;

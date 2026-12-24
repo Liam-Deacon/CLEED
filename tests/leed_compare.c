@@ -6,7 +6,8 @@
  * beam. FILE1 may list only one of several equivalent beams (cleed_sym): every
  * other beam of FILE2 must be equivalent to a beam of FILE1 by the symmetry
  * (sr, sm) in the bulk input file BULK, and have the same intensities at all
- * energies, within TOLERANCE2 (default: TOLERANCE).
+ * energies, within TOLERANCE2 (default: TOLERANCE). No two beams of FILE1 may
+ * be equivalent.
  */
 #include <math.h>
 #include <stdio.h>
@@ -142,6 +143,13 @@ int main(int argc, char *argv[])
         fprintf(stderr, "%d beams, %d and %d energies\n", a->n_beams, a->n_energies, b->n_energies);
         return 1;
     }
+    for (i = 0; i < a->n_beams; i++)
+        for (j = 0; j < i; j++)
+            if (equivalent(a->index[i], a->index[j])) {
+                fprintf(stderr, "beams (%g,%g) and (%g,%g) are equivalent\n", a->index[i][0],
+                        a->index[i][1], a->index[j][0], a->index[j][1]);
+                return 1;
+            }
     for (e = 0; e < a->n_energies; e++) {
         if (fabs(a->energy[e] - b->energy[e]) > 1e-3) {
             fprintf(stderr, "energies %g and %g\n", a->energy[e], b->energy[e]);
