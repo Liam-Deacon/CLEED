@@ -19,6 +19,7 @@ LD/18.06.13 - allow trimming of datasets with '--range <arg1> <arg2>'
 ****************************************************************************/
 
 #include "ftsmooth.h"
+#include <string.h>
 
 /*====================================================================*/
 int main(int argc, char *argv[])
