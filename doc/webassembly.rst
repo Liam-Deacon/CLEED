@@ -50,7 +50,8 @@ This is ``examples/webassembly/calculate.js``:
   <https://developer.mozilla.org/docs/Web/API/Web_Workers_API>`_.
 - If ``cleed_nsym.wasm`` is not in the folder of the page or worker, add ``locateFile: (name) => "folder/" + name`` to the
   options of ``createProgram``.
-- ``csearch`` cannot start other programs in a web page. A page must do the search itself.
+- ``csearch``, ``caoi_leed`` and ``caoi_rfac`` cannot start other programs in a web page. A page must do the search
+  itself.
 
 BLAS
 ====
