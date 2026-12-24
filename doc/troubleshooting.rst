@@ -36,6 +36,7 @@ Unexpected parameter defaults
 
 Symptoms: runs succeed but results look wrong or ignore expected settings.
 
-- Parameters can appear in any order; the last occurrence is used.
+- Parameters can appear in any order. Write each one only once: which of two lines is used
+  depends on the parameter.
 - If a parameter is missing, CLEED may fall back to an internal default.
 

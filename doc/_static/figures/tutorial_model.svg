@@ -20,5 +20,5 @@
   <text x="410" y="283" font-weight="bold">Ni111_Cu.bul: the bulk</text>
   <text x="410" y="304">pb: Ni_BVH  0.000  0.000  0.000</text>
   <text x="410" y="325" fill="#666666">Fixed layers, repeated downwards without end,</text>
-  <text x="410" y="346" fill="#666666">together with energies and temperatures.</text>
+  <text x="410" y="346" fill="#666666">together with energies and settings.</text>
 </svg>

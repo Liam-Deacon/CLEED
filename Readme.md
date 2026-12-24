@@ -138,8 +138,8 @@ final R factor after convergence should be around 0.1322 and it takes around 183
 iteration to get there from the start geometry specified in Ni111_2x2O.inp 
 (see attached *.log file).
 
-The example in NICU leads to an R factor of 0.0633 after 63 iterations (ca 15s cpu 
-time per iteration).
+The example in NICU leads to an R factor of 0.068 after 39 iterations (about one second
+per iteration).
 
 All information necessary to restart the search at the current position is stored in
 *.ver. If the search stops for any reason, e.g. because it has reached the limit

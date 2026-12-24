@@ -22,7 +22,7 @@ config.log
 config.status
 
 # Sphinx docs build output, and its copy of examples/notebooks
-doc/notebooks/
+doc/generated_notebooks/
 doc/_build/
 docs/_build/
 
