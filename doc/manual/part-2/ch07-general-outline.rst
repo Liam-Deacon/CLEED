@@ -16,29 +16,30 @@ The CLEED package consists of several executables that work together:
 .. code-block:: bash
 
    # Non-symmetrized calculation
-   cleed_nsym -i <input_file> -o <output_file>
+   cleed_nsym -i <input_file> -b <bulk_file> -o <output_file>
    
    # Symmetry-adapted calculation (faster for symmetric surfaces)
-   cleed_sym -i <input_file> -o <output_file>
+   cleed_sym -i <input_file> -b <bulk_file> -o <output_file>
 
 **R-factor Calculation**
 
 .. code-block:: bash
 
-   crfac -t <theoretical_file> -e <experimental_file> [-r <rfactor_type>]
+   crfac -t <theoretical_file> -c <control_file> [-r <rfactor_type>]
 
 Where ``<rfactor_type>`` can be:
 
 - ``rp`` - Pendry R-factor (default)
 - ``r1`` - R1 factor
 - ``r2`` - R2 factor
-- ``rb`` - Rb factor (Zanazzi-Jona)
+- ``rb`` - Rb factor
+- ``rs`` - R factor of Imre et al.
 
 **Structural Search**
 
 .. code-block:: bash
 
-   csearch -i <control_file> [-v]
+   csearch -i <input_file> [-s <method>]
 
 The search program iteratively calls the LEED and R-factor programs to
 optimize structural parameters.
@@ -48,8 +49,9 @@ optimize structural parameters.
 Most programs accept:
 
 - ``-h, --help`` - Display usage information
-- ``-v, --verbose`` - Verbose output
 - ``-V, --version`` - Display version information
+
+See :ref:`cleed`, :ref:`crfac` and :ref:`csearch` for all options.
 
 .. _ch07-environment:
 
@@ -127,14 +129,14 @@ A standard LEED-IV analysis follows this workflow:
 
 2. **Create Input Files**
    
-   Write the bulk and surface input files describing your trial structure
-   (see :ref:`Chapter 8 <ch08-input-files>`).
+   Write the bulk file (``surface.bul``) and the file with the trial structure
+   (``surface.inp``, see :ref:`Chapter 8 <ch08-input-files>`).
 
 3. **Run LEED Calculation**
    
    .. code-block:: bash
    
-      cleed_nsym -i surface.inp -o surface.res
+      cleed_nsym -i surface.inp -b surface.bul -o surface.res
    
    This generates theoretical I-V curves.
 
@@ -142,17 +144,23 @@ A standard LEED-IV analysis follows this workflow:
    
    .. code-block:: bash
    
-      crfac -t surface.res -e experimental.iv -r rp
+      crfac -t surface.res -c surface.ctr -r rp
    
-   This calculates the R-factor between theory and experiment.
+   This calculates the R-factor between theory and experiment. The
+   control file ``surface.ctr`` contains the names of the experimental
+   curves and the calculated beams which belong to them
+   (see :ref:`control_file`).
 
 5. **Optimize Structure**
    
-   Create a search control file and run:
+   Add the settings of the search to ``surface.inp``, at least the line
+   ``zr:`` (see :ref:`inp_search`), and run:
    
    .. code-block:: bash
    
-      csearch -i search.ctr
+      csearch -i surface.inp
+
+   ``csearch`` finds ``surface.bul`` and ``surface.ctr`` by the name.
    
    The search iteratively refines structural parameters to minimize
    the R-factor.

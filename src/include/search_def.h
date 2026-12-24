@@ -106,6 +106,9 @@ struct search_str
 /* R factor */
  char rf_type[16];     /**< R factor type string (e.g., "rp" for Pendry) */
  real rf_range;        /**< Shift range for R factor (eV) */
+
+/* result */
+ real rgeo_min;        /**< Penalty of the best calculated structure (*.pmin, *.rmin), see sr_ckgeo and sr_evalrf */
 };
 
 /** @} */ /* end of search_config group */
@@ -229,19 +232,20 @@ struct search_str
 
 #define FAC_THETA       5.      /* factor for displacement in theta */
 #define FAC_PHI         50.     /* factor for displacement in phi */
+#define MAX_THETA       89.995  /* theta must be smaller, it is written with two decimals and 90.00 is not possible */
 
 /* 
   R-factor parameters  (used in sr_evalrf)
 */
 /*!
     \def RFAC_TYP
-    R factor type used for minimisation.
+    Default of the R factor type used for minimisation (rft in the input file).
     
     \def RFAC_SHIFT_STEP
     Step size in the search for minimum shift (eV).
     
     \def RFAC_SHIFT_RANGE
-    Half of the search range for minimum shift (eV).
+    Default for half of the search range for minimum shift (eV) (rfr in the input file).
     
     \def SR_EVAL_DEF
     Indicates that the above parameters have been defined.
