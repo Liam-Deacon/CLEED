@@ -28,20 +28,57 @@ WB/27.02.98 - change eng_max to eng_max - vr when calculating k_max
 #define K_TOLERANCE 0.0001                        /* tolerance of k_par */
 #endif
 
-int leed_beam_set_range(const leed_cryst_t *c_par)
+int leed_beam_set_range(const leed_cryst_t *c_par, int n1, int *n2_min, int *n2_max)
 
 /************************************************************************
 
- Range of the indices n1, n2 of the superstructure beams
-   (n1*m*_11 + n2*m*_21, n1*m*_12 + n2*m*_22),
- in which all beam sets have a beam with both indices between 0 and 1.
- n1 and n2 are products of these indices with the rows of m_super.
+ Indices n1, n2 of the superstructure beams
+   (k_1, k_2) = (n1*m*_11 + n2*m*_21, n1*m*_12 + n2*m*_22),
+ for which k_1 and k_2 can be between 0 and 1. In this square, each beam set has
+ exactly one beam.
+
+   n1 = k_1 * m_11 + k_2 * m_12     and     n2 = k_1 * m_21 + k_2 * m_22
+
+ For a given n1, the first equation is a line through the square. n2 has its
+ smallest and largest value where the line crosses the sides of the square.
+ Therefore the number of combinations is small even if the vectors of the
+ superstructure are much longer than necessary.
+
+ INPUT:  n1
+ OUTPUT: *n2_min, *n2_max - range of n2 for this n1 (n2_min > n2_max if there is
+                            none); not used if n2_min is NULL.
+ RETURN VALUE: n1 is between - (return value) and + (return value)
 
 *************************************************************************/
 {
 const real *m = c_par->m_super;
+const real tolerance = 1.e-6;
+real low = 0., high = -3.;
+int side, found = 0;
 
- return( (int) R_nint(R_fabs(m[1]) + R_fabs(m[2]) + R_fabs(m[3]) + R_fabs(m[4])) + 1 );
+ if(n2_min != NULL)
+ {
+   for(side = 0; side < 4; side ++)      /* k_1 = 0, k_1 = 1, k_2 = 0, k_2 = 1 */
+   {
+     const real fixed = side % 2;
+     const real m_fixed = (side < 2) ? m[1] : m[2], m_free = (side < 2) ? m[2] : m[1];
+     const real n2_fixed = (side < 2) ? m[3] : m[4], n2_free = (side < 2) ? m[4] : m[3];
+     real k, n2;
+
+     if(R_fabs(m_free) < tolerance) continue;       /* parallel to this side */
+     k = (n1 - fixed * m_fixed) / m_free;
+     if( (k < -tolerance) || (k > 1. + tolerance) ) continue;
+
+     n2 = fixed * n2_fixed + k * n2_free;
+     if( !found || (n2 < low) )  low = n2;
+     if( !found || (n2 > high) ) high = n2;
+     found = 1;
+   }
+   *n2_min = (int) R_nint(low) - 1;
+   *n2_max = (int) R_nint(high) + 1;
+ }
+
+ return( (int) R_nint(R_fabs(m[1]) + R_fabs(m[2])) + 1 );
 } /* end of function leed_beam_set_range */
 
 /*======================================================================*/
@@ -218,9 +255,9 @@ leed_beam_t *bm_off;
              (bm_off)->k_r[1], (bm_off)->k_r[2]);
 #endif
 
- iaux = leed_beam_set_range(c_par);
- for(n1 = -iaux, i_set = 1; n1 <= iaux;                     n1++)
- for(n2 = -iaux;           (n2 <= iaux) && (i_set < n_set); n2++)
+ iaux = leed_beam_set_range(c_par, 0, NULL, NULL);
+ for(n1 = -iaux, i_set = 1; n1 <= iaux; n1++)
+ for(leed_beam_set_range(c_par, n1, &n2, &n2_max); (n2 <= n2_max) && (i_set < n_set); n2++)
  {
    k_x = n1*m11 + n2*m21;
    k_y = n1*m12 + n2*m22;

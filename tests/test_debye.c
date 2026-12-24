@@ -3,8 +3,7 @@
  *
  *   <r^2> = 9 hbar^2 / (m kB T_D) * ( 1/4 + (T/T_D)^2 * Integral x/(exp(x)-1) dx )
  *
- * with the integral from 0 to T_D/T. leed_inp_debye_temp uses approximations
- * which are better than 3 %. The programs for LEED and for the search have the
+ * with the integral from 0 to T_D/T. The programs for LEED and for the search have the
  * same function in two files; this test is built with each of them.
  */
 #include <math.h>
@@ -25,7 +24,7 @@ int main(void)
         for (i = 0; i < 2000; i++) sum += h * h * (i + 0.5) / expm1(h * (i + 0.5));
         exact = 9. * hbar * hbar / (mass * amu * k_b * t_d) * (0.25 + ratio * ratio * sum) / (bohr * bohr);
         value = leed_inp_debye_temp(t_d, mass, ratio * t_d);
-        if (!(fabs(value / exact - 1.) < 0.03)) {
+        if (!(fabs(value / exact - 1.) < 1.e-5)) {
             fprintf(stderr, "T/T_D = %g: %g instead of %g\n", ratio, value, exact);
             failed = 1;
         }

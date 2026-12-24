@@ -29,6 +29,8 @@ GH/27.09.00 - bug fix in Debye Waller-Temp input
 
 /********************************************************************/
 
+#define N_STEPS 1000              /* for the integral: relative error below 1e-6 */
+
 real leed_inp_debye_temp(real deb_temp, real mass, real temp)
 
 /*********************************************************************
@@ -44,13 +46,10 @@ real leed_inp_debye_temp(real deb_temp, real mass, real temp)
 
 DESIGN
 
-  Use equations (27/28, p.30 VHT) to calculate <r^2>:
+  Debye model (VHT p.30, equations 27/28 are its limits for small and large T):
 
-    <r^2> = 9*T/(m*k_B*T_D^2)               for large T (> T_D)
-    <r^2> = 9/(m*k_B*T_D) * ( 1/4 + 1.642 * (T/T_D)^2 )
-                                                  for small T (< T_D)
-    <r^2> = 9/(m*k_B*T_D) * sqrt(1/16 + (T/T_D)^2 )
-                                                  for intermediate T
+    <r^2> = 9/(m*k_B*T_D) * ( 1/4 + (T/T_D)^2 * Integral x/(exp(x)-1) dx )
+                                                  from x = 0 to T_D/T
     (PREF_DEBWAL m= 9/(m*k_B) )
     <r^2> = <x^2> + <y^2> + <z^2> is the mean square displacement; there is no
     other factor (tests/test_debye.c).
@@ -66,7 +65,8 @@ DESIGN
 {
 
 real dr2;
-real faux;                    /* dummy variable */
+real faux, step;              /* integral, step of x */
+int i;
 
 
 /*********************************************************************
@@ -121,20 +121,17 @@ real faux;                    /* dummy variable */
          deb_temp, mass, temp);
 #endif
 
- faux = temp / deb_temp;
-
- if( faux < 0.125 )       /* small T < T_D / 8 */
+/* <r^2> = 9 hbar^2/(m k_B T_D) * (1/4 + (T/T_D)^2 * Integral x/(exp(x)-1) dx) from
+   x = 0 to T_D/T, as in the program debye. For x > 40, nothing is added. */
+ faux = 0.;
+ if(temp > 0.)
  {
-   dr2 = PREF_DEBWAL / (mass * deb_temp) * (0.25 + 1.642 * faux * faux);
+   step = deb_temp / temp;
+   step = ((step < 40.) ? step : 40.) / N_STEPS;
+   for(i = 0; i < N_STEPS; i ++) faux += (i + 0.5) * step / expm1( (i + 0.5) * step );
+   faux *= step * (temp / deb_temp) * (temp / deb_temp);
  }
- else if( faux > 8.0 )    /* large T  > T_D * 8 */
- {
-   dr2 = PREF_DEBWAL / (mass * deb_temp) * faux;
- }
- else                     /* intermediate T */
- {
-   dr2 = PREF_DEBWAL / (mass * deb_temp) * R_sqrt(0.0625 + faux*faux);
- }
+ dr2 = PREF_DEBWAL / (mass * deb_temp) * (0.25 + faux);
 
 #ifdef CONTROL
  fprintf(STDCTR, "(leed_inp_debye_temp): dr2 = %.3f dr1 = %.3f \n", 

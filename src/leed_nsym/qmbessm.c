@@ -263,8 +263,9 @@ real *F_r, *F_i;
      }
    }
 
-/* calculate normalizing factor J0 / F0 */
-   cri_div(&pref_r, &pref_i, Jl->rel[1], Jl->iel[1], F_r[1], F_i[1]);
+/* calculate normalizing factor J0 / F0, or J1 / F1 near the zeros of J0 */
+   i = (cri_abs(F_r[1], F_i[1]) >= cri_abs(F_r[2], F_i[2])) ? 1 : 2;
+   cri_div(&pref_r, &pref_i, Jl->rel[i], Jl->iel[i], F_r[i], F_i[i]);
 
 /* J1 of the exact formula is inaccurate for |z| < 1 */
    l_int = MAX(1, l_int+1);
