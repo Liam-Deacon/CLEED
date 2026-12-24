@@ -26,6 +26,7 @@ from .programs import (
     r_factor,
     search,
 )
+from .slabs import from_slab, to_slab
 
 try:
     __version__ = version("cleed")
@@ -44,6 +45,8 @@ __all__ = [
     "calculate",
     "compare",
     "find_program",
+    "from_slab",
     "r_factor",
     "search",
+    "to_slab",
 ]
