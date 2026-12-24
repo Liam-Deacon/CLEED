@@ -13,6 +13,10 @@ along with the MPIR Library; see the file COPYING.LIB. If not, write
 to the Free Software Foundation, Inc., 51 Franklin Street, Fifth Floor,
 Boston, MA 02110-1301, USA.
 */
+/**
+ * @file getrusage_win32.c
+ * @brief Replacement of the POSIX function getrusage() for Windows (from the MPIR library).
+ */
 
 #define WIN32_LEAN_AND_MEAN
 
@@ -27,6 +31,16 @@ typedef union file_t
     long long lt;
 } file_t;
 
+/**
+ * @brief Get the used cpu time and memory of the process (Windows only).
+ *
+ * leed_cpu_time() uses only the user cpu time @c ru_utime.
+ *
+ * @param[in]  who    RUSAGE_SELF: the calling process.
+ * @param[out] usage  Used cpu time and memory.
+ *
+ * @return 0 if o.k., otherwise -1 (see errno).
+ */
 int getrusage(int who, rusage *usage)
 {
     HANDLE proc_hand;

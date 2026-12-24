@@ -12,6 +12,10 @@
  GH/11.08.95 - Minor changes
 
 *********************************************************************/
+/**
+ * @file loutint.c
+ * @brief Output: intensities of one energy.
+ */
 
 #include <malloc.h>
 #include <stdio.h>
@@ -22,30 +26,32 @@
 #define INT_TOLERANCE 1.e-10               /* min intensity != 0. */
 #endif
 
+/**
+ * @brief Write the intensities of all beams at one energy to the results file.
+ *
+ * One line contains the energy in eV (in vacuum) and the intensities of all beams of
+ * the list @p beams_all in the order of this list. The intensity is the square of
+ * the modulus of the amplitude. It is 0 for
+ * - evanescent beams,
+ * - beams which are not in the list @p beams_now, and
+ * - intensities below 1.e-10 (INT_TOLERANCE).
+ *
+ * @param[in] Amp        Amplitudes of the beams in @p beams_now, from
+ *                       leed_ld_potstep0() (n x 1).
+ * @param[in] beams_now  Beams which are included at the current energy, in the
+ *                       order of the amplitudes.
+ * @param[in] beams_all  Beams for the output, from leed_output_beam_list().
+ *                       The list ends with @c k_par = F_END_OF_LIST.
+ * @param[in] par        Parameters of the current energy. Used: @c eng_v.
+ * @param[in] outfile    Results file.
+ *
+ * @return A number which is not used by the programs. It is not the number of
+ *         intensities.
+ *
+ * @ingroup leed_fn_output
+ */
 int leed_output_int(mat Amp, leed_beam_t *beams_now, leed_beam_t *beams_all,
             leed_var_t *par, FILE * outfile)
-
-/************************************************************************
-
- output of beam intensities
- 
- INPUT:
-
-  mat Amp - (input) vector containing the beam amplitudes of all beams
-           included at the current energy.
-  leed_beam_t *beams_now  -  all beams included at the current energy.
-  leed_beam_t *beams_all  -  all beams included at the highest energy.
-  FILE * outfile - pointer to the output file were the intensities are 
-           written to.
-
- RETURN VALUES:
-
-  number of intensities written to outfile.
-  -1 if failed.
-
- DESIGN:
-
-*************************************************************************/
 {
 
 int i_beams_now, i_beams_all, i_out;

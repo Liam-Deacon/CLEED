@@ -133,25 +133,32 @@ In CLEED
      - Meaning
    * - ``-d``
      - 0.1 Å
-     - First step along each direction. The program first looks one step forward and one step back, and then goes
-       on in larger and larger steps until the R factor rises again.
+     - First step along each direction. The program first looks one step forward and, if the R factor is not lower
+       there, one step back. Then it goes on downhill in larger and larger steps until the R factor rises again. If
+       the R factor is the same at all three places, the parameter is not changed.
    * - Accuracy on a line
-     - 0.00005 or 2 % of the step
-     - A line search ends if the parabola through the best three points promises less than this for the R factor, or if
-       the position of the minimum is known so accurately (0.002 Å for ``-d 0.1``).
+     - 2 % of the step
+     - A line search ends if the position of the minimum is known so accurately (0.002 Å for ``-d 0.1``, or 2 % of the
+       way if this is longer than one step), or if the best three points have the same R factor.
    * - Tolerance of the R factor
      - 0.00025
      - The search ends if one iteration (all directions) improves the R factor by less than this.
    * - ``--max-iters``
      - 100
-     - Largest number of iterations. One iteration needs about 4 to 8 calculated structures for each parameter.
+     - Largest number of iterations. One iteration needs about 5 or 6 calculated structures for each parameter.
    * - ``--max-evals``
      - no limit
-     - Largest number of calculated structures.
+     - Largest number of evaluations of the R factor. The log file says if the search has reached it.
 
 There are no hard limits for the parameters. The ranges in the input file (``zr:``) and too short distances (``rm:``)
-add a penalty to the R factor, like for the other methods. The directions are never reset, and there is no restart from
-other places: start the program again with another structure to find out whether there are several minima.
+add a penalty to the R factor, like for the other methods. The search ends when the R factor does not change any more, not
+when the structure does not change (step 21 above). The directions are never reset, the only check of a new direction is
+that the R factor falls along it, and there is no restart from other places.
+
+.. important::
+   The search can end too early in a narrow valley. With one start structure of the Ni(111)-Cu example it stops at an
+   R factor of 0.040, 0.09 Å beside the minimum with 0.031. Check a result with another ``-d``, with another start
+   structure, or with ``-s simplex``.
 
 References
 ==========

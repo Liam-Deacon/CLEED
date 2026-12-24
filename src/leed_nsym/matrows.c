@@ -11,6 +11,10 @@
   therefore the results do not depend on the number of rows which are
   added in one step.
 *********************************************************************/
+/**
+ * @file matrows.c
+ * @brief Matrix: inner loops of matrix product, LU decomposition and inversion.
+ */
 
 #include "mat.h"
 #include "matrows.h"
@@ -30,14 +34,26 @@
   const real * RESTRICT b##k##r = b_r + (k)*(size_t)cols; \
   const real * RESTRICT b##k##i = b_i + (k)*(size_t)cols
 
+/**
+ * @brief Add multiples of the rows of a matrix to a row:
+ * @f$ c_j = c_j + \sum_k a_k b_{kj} @f$.
+ *
+ * All numbers are complex, all indices start with 0.
+ *
+ * @param[in,out] c_r  Real part of the row c with n elements.
+ * @param[in,out] c_i  Imaginary part of the row c.
+ * @param[in] a_r      Real part of the factors, one for each row of b.
+ * @param[in] a_i      Imaginary part of the factors.
+ * @param[in] b_r      Real part of the matrix b, stored by rows.
+ * @param[in] b_i      Imaginary part of the matrix b.
+ * @param[in] rows     Number of rows of b which are used.
+ * @param[in] cols     Length of the rows of b (distance between them in the memory).
+ * @param[in] n        Number of columns which are used.
+ *
+ * @ingroup matrix_fn_arith
+ */
 void mat_add_rows(real *c_r, real *c_i, const real *a_r, const real *a_i,
                   const real *b_r, const real *b_i, int rows, int cols, int n)
-
-/*********************************************************************
-  c(j) += Sum(k) a(k) * b(k,j) for k = 0 ... rows-1, j = 0 ... n-1
-
-  cols: length of the rows of b
-*********************************************************************/
 {
   real * RESTRICT cr = c_r;
   real * RESTRICT ci = c_i;
@@ -63,12 +79,26 @@ void mat_add_rows(real *c_r, real *c_i, const real *a_r, const real *a_i,
   }
 }
 
+/**
+ * @brief Subtract multiples of the rows of a matrix from a row:
+ * @f$ c_j = c_j - \sum_k a_k b_{kj} @f$.
+ *
+ * All numbers are complex, all indices start with 0.
+ *
+ * @param[in,out] c_r  Real part of the row c with n elements.
+ * @param[in,out] c_i  Imaginary part of the row c.
+ * @param[in] a_r      Real part of the factors, one for each row of b.
+ * @param[in] a_i      Imaginary part of the factors.
+ * @param[in] b_r      Real part of the matrix b, stored by rows.
+ * @param[in] b_i      Imaginary part of the matrix b.
+ * @param[in] rows     Number of rows of b which are used.
+ * @param[in] cols     Length of the rows of b (distance between them in the memory).
+ * @param[in] n        Number of columns which are used.
+ *
+ * @ingroup matrix_fn_arith
+ */
 void mat_subtract_rows(real *c_r, real *c_i, const real *a_r, const real *a_i,
                        const real *b_r, const real *b_i, int rows, int cols, int n)
-
-/*********************************************************************
-  c(j) -= Sum(k) a(k) * b(k,j) for k = 0 ... rows-1, j = 0 ... n-1
-*********************************************************************/
 {
   real * RESTRICT cr = c_r;
   real * RESTRICT ci = c_i;

@@ -10,6 +10,10 @@ Changes:
 GH/21.04.95 - copied from leed_ms_ymat
 
 *********************************************************************/
+/**
+ * @file lmsymatset.c
+ * @brief Multiple scattering: spherical harmonics of the beams of one beam set.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -23,38 +27,24 @@ GH/21.04.95 - copied from leed_ms_ymat
 
 static mat Ylm = NULL;
 
+/**
+ * @brief As leed_ms_ymat(), but only for the beams of one beam set (not used by the
+ * programs).
+ *
+ * @param[in,out] Ymat  Matrix for the result, or NULL.
+ * @param[in] l_max     Largest quantum number l.
+ * @param[in] beams     List of beams, ended by @c k_par = F_END_OF_LIST.
+ * @param[in] set       Number of the beam set.
+ *
+ * @return Matrix with one row for each beam of the set and (l_max+1)^2 columns. It is
+ *         not necessarily equal to the first argument: use the returned value.
+ *
+ * @warning The function only works if the set is at the start of the list. Otherwise
+ *          it writes to wrong rows and to memory outside of the matrix.
+ *
+ * @ingroup leed_fn_scatter
+ */
 mat leed_ms_ymat_set ( mat Ymat, int l_max, leed_beam_t *beams, int set)
-
-/************************************************************************
-
- Create the transformation matrix Ymat from angular momentum space into
- k-space: Ylm(k).
-
- INPUT:
-
-   mat Ymat - (output) transformation matrix.
-   int l_max - max l quantum number spanning up the (l,m)-space.
-   leed_beam_t *beams - beams spanning up the k-space.
-   n_beams - number of beams in list beams.
-
- RETURN VALUES:
-
-   NULL if failed (and EXIT_ON_ERROR is not defined)
-
-   Ymat (may be different from input parameter).
-
-   The order of Ymat is:
-
-   k / (l,m) (0,0)     (-1,1)    (0,1)   (1,1)   (-2,2) ....
-
-   k1       Y00(k1)   Y-11(k1)  Y01(k1) 
-   k2       Y00(k2)   Y-11(k2)  Y01(k2) 
-   k3       Y00(k3) 
-   ...                                     Y(l,m)(ki) 
-
-   
-
-*************************************************************************/
 {
 int ll_max;                    /* total number of (l,m) pairs */
 int off;                       /* offset in the arrays Ylm and Llm */

@@ -5,6 +5,10 @@
      Check if a pointer points to a matrix type
 
 *********************************************************************/
+/**
+ * @file matcheck.c
+ * @brief Matrix: check a pointer.
+ */
 
 #include <stdio.h>
 #include "mat.h"
@@ -12,21 +16,18 @@
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Check if a pointer points to a matrix.
+ *
+ * @param[in] M  Pointer to be checked.
+ *
+ * @retval 1  M points to a matrix structure.
+ * @retval 0  M is a NULL pointer.
+ * @retval -1 M points to something else.
+ *
+ * @ingroup matrix_fn_basic
+ */
 int matcheck(mat M)
-
-/*********************************************************************
-
-  Check if a pointer points to a matrix type.
-  
-  INPUT
-    mat M
-
-  RETURN VALUE: 
-    1  M points to a matrix structure.
-    0  M is a NULL-pointer.
-   -1  M does not point to a matrix structure.
-
-*********************************************************************/
 {
 
  if (M == NULL)           

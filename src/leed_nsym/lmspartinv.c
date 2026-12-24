@@ -7,6 +7,10 @@
     Invert giant scattering matrix by partitioning.
 
 *********************************************************************/
+/**
+ * @file lmspartinv.c
+ * @brief Multiple scattering: inverse of the large matrix of a composite layer.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -16,84 +20,43 @@
 
 /*======================================================================*/
 
+/**
+ * @brief Invert the large scattering matrix of leed_ms_compl_nd() by partitioning.
+ *
+ * The function follows the standard formulas for the inversion of a block matrix:
+ *
+ * @f[ M = \left( \begin{array}{cc} U_L & U_R \\ L_L & L_R \end{array} \right), \quad
+ *     M^{-1} = \left( \begin{array}{cc} P & Q \\ R & S \end{array} \right) @f]
+ * @f[ S = \left[ L_R - L_L U_L^{-1} U_R \right]^{-1}, \quad
+ *     R = - S L_L U_L^{-1} @f]
+ * @f[ Q = - U_L^{-1} U_R S, \quad
+ *     P = U_L^{-1} + U_L^{-1} U_R S L_L U_L^{-1} @f]
+ *
+ * The first atoms must be in the same plane parallel to the surface. Then @f$ U_L @f$
+ * with first_atoms * (l_max+1)^2 rows consists of two blocks which are not coupled:
+ * - even l + m, with first_atoms * (l_max+1) * (l_max+2) / 2 rows;
+ * - odd l + m, with first_atoms * (l_max+1) * l_max / 2 rows.
+ *
+ * Each block is inverted separately, which needs less time. The function does not
+ * check that the elements between the blocks are 0: it ignores them. There are no
+ * savings in the other parts of the formulas. Therefore the method saves more time the more
+ * atoms are in the same plane. If all atoms are in this plane,
+ * @f$ U_L^{-1} @f$ is already the result.
+ *
+ * @param[in,out] Minv     Matrix for the result, or NULL. It can be the same as
+ *                         @p Mbg.
+ * @param[in] Mbg          Square complex matrix with N * (l_max+1)^2 rows for N atoms.
+ *                         For each atom, (l,m) is in the natural order.
+ * @param[in] first_atoms  Number of atoms at the start of the matrix. They must be in
+ *                         the same plane; 1 is always possible.
+ * @param[in] l_max        Largest quantum number l.
+ *
+ * @return Inverse matrix. It is not necessarily equal to the first argument: use the
+ *         returned value.
+ *
+ * @ingroup leed_fn_scatter
+ */
 mat ms_partinv ( mat Minv, mat Mbg, int first_atoms, int l_max)
-
-/************************************************************************
-
- DESCRIPTION:
- 
-   Invert giant scattering matrix by partitioning.
-
- INPUT:
-
-   mat Minv - output: inverse of input matrix
-   mat Mbg  - input: giant scattering matrix (dimension N * (l_max +1)^2)
-
-   int first_atoms - number of atoms which are in the same plane.
-   int l_max - max angular momentum quantum number.
-
- DESIGN:
-
-   * General *
-
- The function follows standard block matrix inversion formulae.
- The inverse of the matrix
-
-           Mbg  = (UL UR)
-                  (LL LR)
- Can be written as
-           Minv = (P Q)
-                  (R S)
- where the submatrices P, Q, R, and S have the same dimensions as UL, UR,
- LL, and LR, respectively. They can be calculated as follows:
-
-        S = [LR - LL*(UL^-1)*UR ]^-1
-        R = -S* LL*(UL^-1)
-        Q = -(UL^-1)*UR * S
-        P = (UL^-1) + (UL^-1)*UR * S * LL*(UL^-1)
-
- If the first (first_atoms) atoms are in the same plane parallel to the 
- surface, the upper left submatrix UL (dimension: first_atoms *(l_max +1)^2)
- can be blockdiagonalized into two blocks with even (l1+m1), (l2+m2)
- (dimension: first_atoms * (l_max + 1)*(l_max + 2)/2) and odd (l1+m1), 
- (l2+m2) (dimension: first_atoms * (l_max +1 ) * l_max/2). 
- Thus, UL can be inverted by inverting the two blocks which requires less
- cpu time. There are no savings in the other matrix operations of the above 
- formulae, therefore this method saves more time the more atoms are in the 
- same plane.
-
-   * Special *
-
- First UL is decomposed into two matrices with even (l1+m1), (l2+m2), Maux_a
- and odd (l1+m1), (l2+m2), Maux_b. Maux_a and Maux_b are inverted separately 
- and reinserted into UL which has now become (UL^-1).
-
- If first_atoms *(l_max +1)^2 is equal to the dimensions of Mbg (i.e. all
- atoms are in the same plane) (UL^-1) is identical to the inverse of Mbg and
- the function will return (UL^-1). If {first_atoms *(l_max +1)^2} is smaller 
- than the dimensions of Mbg (i.e. not all atoms are in the same plane) S, R,
- Q, and P are calculated according to the above formulae, whereby 
- Maux_a = LL*(UL^-1) and Maux_b = (UL^-1)*UR are stored as intermediate 
- results in order to be reused.
-
- FUNCTION CALLS:
- 
-  matalloc
-  matfree
-  matcheck
-
-  matext
-  matins
-
-  matinv
-  matmul
-
-
- RETURN VALUE:
-
-  Minv, if o.k.
-
-*************************************************************************/
 {
 int iaux;
 

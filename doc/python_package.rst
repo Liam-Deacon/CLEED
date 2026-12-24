@@ -89,6 +89,127 @@ of its own:
    with ThreadPoolExecutor(4) as pool:
        print(list(pool.map(value, heights)))
 
+.. _python_core:
+
+R factor of arrays
+==================
+
+``cleed.core.r_factor`` compares arrays in memory, without files and without starting a program. This is useful if you
+calculate the R factor many times, for example for a fit or to see how sure its value is:
+
+.. code-block:: python
+
+   import numpy as np
+   from cleed import core
+
+   experiment = np.loadtxt("nicu_10.fsm", usecols=(0, 1)).T    # energies, intensities
+   theory = curves.energy, curves[1, 0]
+   print(core.r_factor([(experiment, theory)]))
+
+Give one pair for each beam. The result is the same as that of ``cleed.r_factor``. It needs the library
+``cleed_core``, which is installed together with the programs, see :ref:`library`.
+
+.. _slabs:
+
+Structures from VASP, ASE and other programs
+============================================
+
+Programs such as VASP calculate a **slab**: a few layers of the crystal with vacuum above them. CLEED calculates with
+an endless crystal below the surface. It needs the lattice vectors and the atoms of one bulk unit (:file:`*.bul`), and
+separately the atoms which differ from the bulk (:file:`*.inp`).
+
+.. figure:: _static/figures/slab_to_cleed.svg
+   :width: 90%
+   :alt: Side view of a slab with six layers of nickel and one oxygen atom on the left. On the right the same atoms for
+         CLEED: one bulk atom with the vector a3 which repeats it downwards, and two moved layers with the oxygen atom
+         above it as the overlayer.
+
+   A slab (left) and the same surface for CLEED (right). Layers which only repeat the bulk are not needed any more.
+
+``cleed.from_slab`` finds the bulk unit, its lattice (1×1) and the superstructure matrix from the positions of the
+atoms. It needs the package `ASE <https://ase-lib.org>`_ (``python3 -m pip install ase``), which reads the files of many
+programs:
+
+.. code-block:: python
+
+   import cleed
+   from ase.io import read
+
+   surface, bulk = cleed.from_slab(
+       read("CONTCAR"),
+       names={"Ni": "Ni_BVH", "O": "O_CO_Pendry_cs"},          # phase shift files
+       vibrations={"Ni": "dmt 450 58.7 300", "O": "dr1 0.1"},  # see "Vibrations of the atoms"
+       parameters={"vr": -8, "vi": 4, "ei": 50, "ef": 300},
+   )
+   print(bulk)
+   curves = cleed.calculate(surface, bulk)
+   surface.write("Ni111_O.inp")
+   bulk.write("Ni111_O.bul")
+
+The same on the command line::
+
+    python3 -m cleed from-slab CONTCAR Ni111_O --name Ni=Ni_BVH --name O=O_CO_Pendry_cs
+
+On the command line you only give the structure and the names of the phase shift files. The displacements and the
+parameters are then the rough values mentioned below, change them in the new files.
+
+**Look at** ``a3`` **in the result.** It must be the vector from one bulk unit to the next one below, for example
+3.52 Å / √3 = 2.03 Å high for Ni(111). Everything else depends on it. The slab does not always show it: SiC-6H has a period
+of six double layers (15.1 Å), but three fixed ones look like SiC-3C with a period of one (2.5 Å). Then ``from_slab``
+cannot warn you. Use a slab with more layers, or give ``repeat`` (see below).
+
+.. list-table:: What the slab must look like
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Part of the slab
+     - Condition
+   * - Upper side
+     - The surface is on the side of the third lattice vector.
+   * - Lower side
+     - Bulk, without adsorbates and vacancies.
+   * - The two lowest units
+     - Equal within 0.002 Å (``tolerance``). In most calculations the lowest layers are fixed, then this is the case.
+   * - The layer above them
+     - Continues the crystal, but may be moved by up to 0.6 Å.
+   * - Distance of the layers
+     - At least one gap of 0.795 Å in each bulk unit. CLEED cannot calculate surfaces without it, for example Cu(211),
+       Ni(210) and others with many steps.
+
+**If only one unit is fixed**, give the vector from this unit to the next one, in the coordinates of the slab. A unit of
+Ru(0001) has two layers and is 4.28 Å high: ``repeat=(0, 0, 4.28)``, or ``--repeat 0 0 4.28`` on the command line. The
+height alone (``repeat=4.28``) is enough if the layers above are not moved parallel to the surface.
+
+**Read the warnings.** ``from_slab`` warns if the slab does not show clearly how the crystal continues: only the lowest two
+units are equal, or only the lowest layers fit to ``a3``. The result is right for a slab with fixed lower layers, but
+wrong if the lower side was relaxed, too, or if the crystal has a longer period than the fixed layers (for example
+SiC-4H, or graphite with a layer of lithium after every fourth layer).
+
+- **Axes.** The x axis is along the first lattice vector of the slab, and z points out of the surface. The result is
+  never a mirror image. Remember the direction of x for ``ip``, the azimuth of incidence.
+- **Names of the beams.** The indices belong to ``a1`` and ``a2`` of the new bulk file. These are the shortest vectors
+  with an angle of 90° to 180°, and not always those of the slab. Compare them with the vectors of your experiment
+  before you write the pairs of beams for the R factor.
+- **Displacements.** If ``vibrations`` is a dictionary, it must have all elements. An empty text (``"O": ""``) means that
+  the atom does not move.
+- **Rough values.** The potential and the displacements which are used without these arguments are only a start. Replace
+  them by those of your material.
+- **Lattice constant.** The one of a DFT calculation often differs from the experiment by about one percent. This is visible
+  in LEED: scale the slab to the measured lattice constant first.
+- **Search.** For :ref:`csearch` add the lines of the search to the overlayer file, at least ``zr:`` and ``rm:``, see
+  :ref:`input_file`.
+
+The other direction gives a slab for other programs, or for a picture:
+
+.. code-block:: python
+
+   slab = cleed.to_slab(cleed.InputFile.read("Ni111_O.inp"), cleed.InputFile.read("Ni111_O.bul"), units=4)
+   slab.write("POSCAR")
+
+::
+
+    python3 -m cleed to-slab Ni111_O.inp Ni111_O.bul surface.vasp --units 4
+
 Command line
 ============
 
@@ -99,7 +220,7 @@ Reference
 =========
 
 .. automodule:: cleed
-   :members: calculate, r_factor, compare, search, find_program
+   :members: calculate, r_factor, compare, search, find_program, from_slab, to_slab
    :noindex:
 
 .. autoclass:: cleed.InputFile
@@ -122,3 +243,6 @@ Reference
 .. autoexception:: cleed.CleedError
 
 .. autoexception:: cleed.CleedWarning
+
+.. automodule:: cleed.core
+   :members: r_factor, find_library, version

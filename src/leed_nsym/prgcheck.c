@@ -12,6 +12,10 @@ GH/02.09.97 - Add hostname
 LD/04.06.13 - Add windows headers
 
 *********************************************************************/
+/**
+ * @file prgcheck.c
+ * @brief Program: elapsed cpu time.
+ */
 
 #include <malloc.h>
 #include <stdio.h>
@@ -39,27 +43,21 @@ defined(__WIN32__) || defined(__MINGW__) || defined(_WIN64)
 #define MBYTE 1048576
 #endif
 
-double leed_cpu_time(FILE * outp, const char * message) 
-/************************************************************************
-
- Check elapsed cpu time.
- 
-INPUT:
-
- FILE * outp 1: write cpu time, elapsed cpu time since last call and memory
-               requirements to the stream specified by outp.
-             NULL: suppress output.
-
- char * message - message written to outp together with cpu information.
- 
-FUNCTION CALLS:
-  getrusage
-
-RETURN VALUE:
-
- cpu time elsapsed since last call (in seconds).
-
-*************************************************************************/
+/**
+ * @brief Print the cpu time which the program has used.
+ *
+ * The output is one line with the message, the name of the computer, the total cpu
+ * time in seconds (user time of all threads) and the difference since the last call by
+ * the same thread.
+ *
+ * @param[in] outp     Stream for the output, or NULL for no output.
+ * @param[in] message  Text at the start of the line.
+ *
+ * @return Always 0. The elapsed time is only printed.
+ *
+ * @ingroup leed_fn_program
+ */
+double leed_cpu_time(FILE * outp, const char * message)
 {
 double new_secs;
 static LEED_THREAD_LOCAL double old_secs = 0.;

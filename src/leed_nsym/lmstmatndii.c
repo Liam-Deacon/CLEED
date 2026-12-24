@@ -14,6 +14,11 @@ GH/22.09.00
 GH/16.07.02 - fix bug cg/gaunt in summation over l3 (Gii)
 
 *********************************************************************/
+/**
+ * @file lmstmatndii.c
+ * @brief Multiple scattering: scattering matrix of a periodic plane of atoms or molecules
+ * with a non-diagonal scattering matrix.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -28,54 +33,36 @@ GH/16.07.02 - fix bug cg/gaunt in summation over l3 (Gii)
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Calculate the scattering matrix of a periodic plane of atoms for spherical
+ * waves if the scattering matrix t of the atom is not diagonal.
+ *
+ * This is necessary for anisotropic vibrations or for molecules.
+ *
+ * @f[ T_{l_1 m_1, l_2 m_2} = i^{l_2 - l_1}
+ *     \left[ t \, (1 - G^T t)^{-1} \right]_{l_1 m_1, l_2 m_2} @f]
+ *
+ * G is the matrix which is described for leed_ms_tmat_ii(), @f$ G^T @f$ the
+ * transposed one. For a diagonal t, the result is the transposed matrix of
+ * leed_ms_tmat_ii(). This is the form which leed_ms_nd() and leed_ms_compl_nd() need.
+ *
+ * @param[in,out] Tii  Matrix for the result, or NULL.
+ * @param[in] Llm      Lattice sum from leed_ms_lsum_ii() for l up to 2 * l_max.
+ * @param[in] Tlm_in   Scattering matrix of the atom from leed_par_cumulative_tl():
+ *                     square (MAT_SQUARE), complex, in the natural order of (l,m).
+ *                     If its size does not belong to @p l_max, it is cut or filled
+ *                     with zeros.
+ * @param[in] l_max    Largest quantum number l of the result.
+ *
+ * @return Square matrix with (l_max+1)^2 rows in the natural order of (l,m). It is
+ *         not necessarily equal to the first argument: use the returned value.
+ *
+ * @warning If @p Tlm_in has the wrong type, the function only prints an error message.
+ *          It continues, and all elements of the result are 0.
+ *
+ * @ingroup leed_fn_scatter
+ */
 mat leed_ms_tmat_nd_ii ( mat Tii, mat Llm, mat Tlm_in, int l_max /* arguments */ )
-
-/************************************************************************
-
- DESCRIPTION
- 
-   Create the multiple scattering Matrix [(1 - Tl*Giilm)^-1]*Tl for a
-   periodic plane of scatterers.
-
- INPUT:
-
-   mat Tii  - output: multiple scattering matrix in (l,m)-space.
-   mat Llm  - input: lattice sum: 
-
-              Llm =  (-1)^m * 4 PI * Ylm (cos(theta) = 0, phi = 0) * 
-                     * sum(R) [ H(1)l(k*|R|) * exp( i(-kin*R + m*phi(R)) ) ]
-
-              (in natural order: (l,m) = (0,0); (-1,1); (0,1); (1,1); ...)
-
-   mat Tlm_in - (input) non-diagonal Atomic scattering matrix (square)
-              
-              (in natural order: (l,m) = (0,0); (-1,1); (0,1); (1,1); ...)
-
-   int l_max  - max angular momentum quantum number.
-
- DESIGN:
-
-   * General *
-
- First create:
-
-   Gii(l1,m1; l2,m2) = 
-       S[ (-1)^((l1-l2-l3_min)/2 - m2) * L(l3,m3) * C(l3,m3,l1,m1,l2,m2)]
-
-    L(l3,m3) = lattice sum
-    C(l3,m3,l1,m1,l2,m2) = C.G. coefficients.
-
- Then compute:
-   Tii =  Tlm * (1 - Gii * Tlm)^-1
-
- Multiply each matrix element with i^(l2-l1).
-
-
- RETURN VALUE:
-
-Tii = [Tlm (1 - Gii*Tlm)^-1] * i^(l-l')
-
-*************************************************************************/
 {
 int iaux;
 int l1,m1, l2,m2;

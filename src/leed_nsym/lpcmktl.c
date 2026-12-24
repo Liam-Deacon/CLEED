@@ -11,6 +11,11 @@ GH/20.08.94 - Creation
 GH/18.07.95 - temperature dependent phase shifts.
 
 *********************************************************************/
+/**
+ * @file lpcmktl.c
+ * @brief Parameters: atomic scattering factors for isotropic vibrations (not part of the
+ * programs).
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -20,29 +25,26 @@ GH/18.07.95 - temperature dependent phase shifts.
 #include "leed.h"
 
 
+/**
+ * @brief Calculate the atomic scattering factors of all types of atoms for a new
+ * energy (isotropic vibrations only).
+ *
+ * The programs use the file of the same name in leed_sym instead of this one. For
+ * the formulas see leed_par_mktl_nd(): the result is always diagonal. Each set of phase
+ * shifts must have at least two energies, which is not checked.
+ *
+ * @param[in,out] p_tl    Array of matrices, one for each set of phase shifts. If it
+ *                        is NULL, the array is allocated.
+ * @param[in] phs_shifts  List of phase shifts. It ends with
+ *                        @c lmax = I_END_OF_LIST.
+ * @param[in] l_max       Largest quantum number l of the result.
+ * @param[in] energy      Energy in the crystal, real part (Hartree).
+ *
+ * @return The array of the matrices, each with (l_max+1) rows and one column.
+ * @retval NULL if the energy is below the first energy of the file (only if
+ *              EXIT_ON_ERROR is not defined; otherwise the program ends).
+ */
 mat * leed_par_mktl(mat *p_tl, leed_phs_t *phs_shifts, int l_max, real energy)
-
-/************************************************************************
-
- Update matrix tl containing the atomic scattering factors for all types
- of atoms used in the calculation.
- 
- INPUT:
-
-  mat *p_tl - (input) Array of scattering factor matrices. The function 
-           returns its first argument. If tl is NULL, the structure will 
-           be created.
-  leed_phs_t *phs_shifts  -  phase shifts.
-  real energy - new energy (real part)
-
- RETURN VALUES:
-
-  mat *p_tl - new set of scattering factors
-  NULL  if any error occured (and EXIT_ON_ERROR is not defined)
-
- DESIGN:
-
-*************************************************************************/
 {
 
 int l, l_set_1;
