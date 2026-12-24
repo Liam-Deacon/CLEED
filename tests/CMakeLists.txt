@@ -371,6 +371,16 @@ foreach(name nicu/Ni111_Cu nio/Ni111_2x2O mirror)
     )
 endforeach()
 add_test(
+    NAME leed.symmetry
+    COMMAND ${CMAKE_COMMAND}
+        -DSYM=$<TARGET_FILE:cleed_sym>
+        -DAUTO=$<TARGET_FILE:cleed>
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DCOMPARE=$<TARGET_FILE:leed_compare>
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_symmetry.cmake
+)
+add_test(
     NAME leed.mirror_planes
     COMMAND ${CMAKE_COMMAND}
         -DSYM=$<TARGET_FILE:cleed_sym>
@@ -412,6 +422,14 @@ else()
     target_link_libraries(test_leed_layer_cache PRIVATE leed m)
 endif()
 add_test(NAME leed.layer_cache COMMAND test_leed_layer_cache)
+add_executable(test_leed_lattice_basis test_leed_lattice_basis.c)
+target_include_directories(test_leed_lattice_basis PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+target_link_libraries(test_leed_lattice_basis PRIVATE leedStatic m)
+add_test(NAME leed.lattice_basis COMMAND test_leed_lattice_basis)
+add_executable(test_leed_symmetric_lattice test_leed_symmetric_lattice.c)
+target_include_directories(test_leed_symmetric_lattice PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+target_link_libraries(test_leed_symmetric_lattice PRIVATE leedStatic m)
+add_test(NAME leed.symmetric_lattice COMMAND test_leed_symmetric_lattice)
 add_executable(test_leed_matrix test_leed_matrix.c)
 target_include_directories(test_leed_matrix PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
 target_link_libraries(test_leed_matrix PRIVATE leedStatic m)
@@ -423,6 +441,32 @@ if (NOT MSVC)
     target_compile_options(test_leed_matrix PRIVATE -fno-fast-math)
 endif()
 add_test(NAME leed.matrix COMMAND test_leed_matrix)
+if (NOT MSVC)
+    # complex numbers of C99
+    add_executable(test_leed_single_scattering test_leed_single_scattering.c)
+    target_include_directories(test_leed_single_scattering PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+    target_link_libraries(test_leed_single_scattering PRIVATE leedStatic m)
+    add_test(NAME leed.single_scattering COMMAND test_leed_single_scattering)
+    add_executable(test_leed_bessel test_leed_bessel.c)
+    target_include_directories(test_leed_bessel PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+    target_link_libraries(test_leed_bessel PRIVATE leedStatic m)
+    add_test(NAME leed.bessel COMMAND test_leed_bessel)
+endif()
+foreach (program leed_nsym search)
+    add_executable(test_debye_${program} test_debye.c ${CMAKE_SOURCE_DIR}/src/${program}/linpdebtemp.c)
+    target_include_directories(test_debye_${program} PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+    target_link_libraries(test_debye_${program} PRIVATE leedStatic m)
+    add_test(NAME leed.debye_${program} COMMAND test_debye_${program})
+endforeach()
+if (NOT MSVC)
+    # these tests look for NaN, also in a MinSizeRel build
+    foreach (test lattice_basis single_scattering bessel)
+        target_compile_options(test_leed_${test} PRIVATE -fno-fast-math)
+    endforeach()
+    foreach (program leed_nsym search)
+        target_compile_options(test_debye_${program} PRIVATE -fno-fast-math)
+    endforeach()
+endif()
 add_test(
     NAME leed.energies
     COMMAND ${CMAKE_COMMAND}
@@ -440,13 +484,71 @@ add_test(
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_bulk_stacking.cmake
 )
 
+add_test(
+    NAME leed.bulk_cells
+    COMMAND ${CMAKE_COMMAND}
+        -DSYM=$<TARGET_FILE:cleed_sym>
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DCOMPARE=$<TARGET_FILE:leed_compare>
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_bulk_cells.cmake
+)
+
+string(TOUPPER "${CMAKE_BUILD_TYPE}" build_type)
+string(FIND "${CMAKE_C_FLAGS} ${CMAKE_C_FLAGS_${build_type}}" "fast" fast_math) # -ffast-math, -Ofast
+if(fast_math EQUAL -1)
+    set(fast_math OFF)
+else()
+    set(fast_math ON)
+endif()
+add_test(
+    NAME leed.beam_list
+    COMMAND ${CMAKE_COMMAND}
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -DFAST_MATH=${fast_math}
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_beam_list.cmake
+)
+
+# Radial displacement of copper at 293 K from the integral of the Debye model; at
+# 1000 K it is nearly 3 * sqrt(T / (m kB)) * hbar / T_D = 0.2417.
+# The arguments are separated by "|"; a unit can follow the number.
+function(add_debye_test name expected arguments)
+    add_test(NAME debye.${name}
+        COMMAND ${CMAKE_COMMAND}
+            -DPROGRAM=$<TARGET_FILE:debye>
+            "-DARGUMENTS=${arguments}"
+            "-DINPUT=${ARGN}"
+            "-DEXPECTED=${expected}"
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_debye.cmake
+    )
+endfunction()
+add_debye_test(default "0.1332" "-D|343|-M|63.546")
+add_debye_test(units "0.1332" "-D|343 K|-M|63.546 Da|-T|293K")
+add_debye_test(temperature "0.2420" "-T|1000|-D|343|-M|63.546")
+add_debye_test(zero "0.0707" "-T|0|-D|343|-M|63.546")
+add_debye_test(nearly_zero "0.0707" "-T|1e-200|-D|343|-M|63.546")
+add_debye_test(last_value "0.1332" "-M|x|-D|343|-M|63.546")
+add_debye_test(kilograms "0.2420" "--kg|-T|1000|-D|343|-M|1.055206e-25")
+add_debye_test(kilograms_last "0.2420" "-T|1000|-D|343|-M|1.055206e-25|--kg")
+add_debye_test(kilograms_unit "0.2420" "--kg|-T|1000|-D|343|-M|1.055206e-25 kg")
+add_debye_test(unit_kilograms_without_option "error" "-T|1000|-D|343|-M|1.055206e-25 kg")
+add_debye_test(unit_dalton_with_kilograms "error" "--kg|-T|1000|-D|343|-M|63.546 Da")
+add_debye_test(wrong_unit "error" "-T|20 C|-D|343|-M|63.546")
+add_debye_test(input "0.1332" "" "63.546 Da|x|293|343 K")
+add_debye_test(input_mass "0.1332" "-D|343" "63.546|293")
+add_debye_test(wrong_mass "error" "-D|343|-M|x")
+add_debye_test(wrong_number "error" "-D|343|-M|63,546")
+add_debye_test(wrong_debye_temperature "error" "-D|0|-M|63.546")
+add_debye_test(wrong_temperature "error" "-T|-5|-D|343|-M|63.546")
+
 # An option without its value must give an error message, not a crash.
 # (PASS_REGULAR_EXPRESSION alone would ignore the exit status.)
 foreach(option
     cleed_sym:-b cleed_sym:-i cleed_sym:-o cleed_sym:-r cleed_sym:-w
     cleed_nsym:-b cleed_nsym:-i cleed_nsym:-o
     latt:-a latt:-b latt:-c latt:-d latt:-k latt:-l latt:-n latt:-o latt:-s latt:-t
-    mkiv:-i mkiv:-o ftsmooth:-c ftsmooth:-i ftsmooth:-o ftsmooth:-r)
+    debye:-D debye:-M debye:-T debye:-o mkiv:-i mkiv:-o ftsmooth:-c ftsmooth:-i ftsmooth:-o ftsmooth:-r)
     string(REPLACE ":" ";" pair "${option}")
     list(GET pair 0 program)
     list(GET pair 1 flag)
@@ -492,4 +594,12 @@ add_test(
         -DCLEED_NSYM=$<TARGET_FILE:cleed_nsym>
         -DCRFAC=$<TARGET_FILE:crfac>
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_start_here.cmake
+)
+
+add_test(
+    NAME install
+    COMMAND ${CMAKE_COMMAND}
+        -DBUILD=${CMAKE_BINARY_DIR}
+        -DCONFIG=$<CONFIG>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_install.cmake
 )

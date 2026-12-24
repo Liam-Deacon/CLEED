@@ -4,7 +4,7 @@ GH/29.12.95
 
   sr_sx(int ndim, real dpos, char *bak_file, char *log_file)
  Perform a search according to the SIMPLEX METHOD
- Driver for routine AMOEBA (From numerical recipes)
+ Driver for the function sr_amoeba (file sr_amoeba.c)
 
  Modified:
 GH/23.08.95

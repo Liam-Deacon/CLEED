@@ -119,24 +119,6 @@ extern "C" {
 #define SY  2
 #define SXY 3
 
-#define NOSYM      101
-#define MONO_2ROT  102
-#define MONO_1MIR  111
-
-#define REC_2ROT   202
-#define REC_1MIR   211
-#define REC_2MIR   221
-
-#define HEX_1MIR   311
-#define HEX_3ROT   303  
-#define HEX_3MIR   331
-
-#define SQ_2ROT    402
-#define SQ_4ROT    404
-#define SQ_1MIR    411
-#define SQ_2MIR    421
-#define SQ_4MIR    441
-
 /** @} */ /* end of leed_symmetry group */
 
 /* current version No. now in file leed_ver.h */
@@ -217,7 +199,6 @@ typedef struct cryst_str
  int n_mir;       /*!< number of mirror plane */
  real *m_plane;   /*!< points define mirror plane */
  real *alpha;     /*!< angle in degree */
- int symmetry;    /*!< NOSYM(0) ROTSYM(1) MIRRORSYM(2) RMSYM(3)*/
 
 /* 1x1 unit cell */
  real a[5];       /*!< basis vectors of the real 2-dim unit cell stored as
@@ -328,9 +309,9 @@ typedef struct beam_str
  real Akz_i;     /*!< factor 1/(Akz), needed to calculate the scattering matrix */
 
 /* symmetry related phase factors */
- real k_p_sym[12]; /*!< angular difference (phi) between all symmetry-related beams and the representant beam (12 is max. number of beams) */
- real k_x_sym[12]; /*!< x component of all symmetry-related beams represented by this beam (0) (12 is max. number of beams) */
- real k_y_sym[12]; /*!< y component of all symmetry-related beams represented by this beam (0) (12 is max. number of beams) */
+ real k_p_sym[13]; /*!< angular difference (phi) between all symmetry-related beams and the representant beam (max. 12 beams and the end of the list) */
+ real k_x_sym[13]; /*!< x component of all symmetry-related beams represented by this beam (0) (max. 12 beams and the end of the list) */
+ real k_y_sym[13]; /*!< y component of all symmetry-related beams represented by this beam (0) (max. 12 beams and the end of the list) */
  int  n_eqb_b;     /*!< number of equivalent beams represented by this beam (bulk layers) */
  int  n_eqb_s;     /*!< number of equivalent beams represented by this beam (superstructure) */
  real *eout_b_r;   /*!< phase factor for the outgoing beam sqrt(n_rot) S exp(+is*g')), */
