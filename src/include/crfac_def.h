@@ -108,12 +108,15 @@ struct crargs
 
 #define ENG_TOLERANCE  0.1     /* accuracy in comparing energies */
 #define E_ROUND  1.e-6         /* rounding errors of energies */
+#define I_ROUND  1.e-12        /* rounding errors of intensities (relative) */
 #define IND_TOLERANCE  0.02    /* accuracy in comparing indices */
 #define ZERO_TOLERANCE 1.e-10  /* intensities smaller than this value
 				  are considered to be zero */
 
 #define I_FAIL       -1        /* integer return value if failed */
+#define I_NO_MEMORY  -2        /* integer return value if there is not enough memory */
 #define F_FAIL       -1.       /* real return value if failed */
+#define F_NO_MEMORY  -2.       /* real return value if there is not enough memory */
 
 #define SM_LORENTZ    1        /* flag for Lorentzian smooth */
 #define ALL_CURVES   NULL      /* flag for rf_cmpr: use all IV curves
