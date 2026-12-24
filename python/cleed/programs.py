@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import threading
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,6 +33,9 @@ PROGRAMS = (
 
 InputType = Union[InputFile, PathType]
 
+_lock = threading.Lock()
+_running: set[Path] = set()  # projects of searches, whose files must not be mixed
+
 
 class CleedError(RuntimeError):
     """A program was not found, stopped with an error or did not give a result."""
@@ -50,6 +54,8 @@ class RFactor(NamedTuple):
 class Comparison:
     """One line of the control file: the curves as ``crfac`` compares them (smoothed)."""
 
+    beams: str  #: the beams of the theory as in the control file, e.g. ``(1.00,0.00)``
+    file: str  #: the file of the experiment
     energy: np.ndarray
     experiment: np.ndarray
     theory: np.ndarray
@@ -61,6 +67,7 @@ class SearchResult:
 
     r_factors: np.ndarray  #: R factor of each trial structure
     surface: InputFile  #: the input file with the positions of the best structure
+    bulk: InputFile  #: the bulk file with the best angles of incidence (``sa: 1``)
     curves: Curves  #: the calculated curves of the best structure
 
 
@@ -85,9 +92,10 @@ def find_program(name: str) -> str:
 def _environment(program: str, phase: PathType | None) -> dict[str, str]:
     """Environment with CLEED_PHASE: the argument, the variable, or the installed files."""
     environment = dict(os.environ)
-    if phase is not None:
+    phase = phase or environment.get("CLEED_PHASE")
+    if phase:  # the programs run in another folder
         environment["CLEED_PHASE"] = str(Path(phase).resolve())
-    elif not environment.get("CLEED_PHASE"):
+    else:
         installed = Path(program).resolve().parents[1] / "phase"
         if installed.is_dir():
             environment["CLEED_PHASE"] = str(installed)
@@ -171,7 +179,8 @@ def r_factor(
 ) -> RFactor:
     """Compare calculated curves with the experiment.
 
-    ``control`` is the control file (``.ctr``). ``kind`` is ``rp`` (Pendry), ``r1``, ``r2``,
+    ``control`` is the control file (``.ctr``). The names of the experimental files in it are
+    relative to its folder. ``kind`` is ``rp`` (Pendry), ``r1``, ``r2``,
     ``rb`` or ``rs``. ``options`` are further options, for example ``["-s", "-5,5,0.5"]`` for
     the energy shifts.
     """
@@ -182,15 +191,28 @@ def r_factor(
 def compare(
     control: PathType, curves: Curves | PathType, *, options: Sequence[str] = ()
 ) -> list[Comparison]:
-    """The smoothed curves for plots, one element for each line of the control file."""
+    """The smoothed curves for plots, one element for each line of the control file.
+
+    Lines whose curves have no common energies are left out.
+    """
+    if "-w" in options or "--write" in options:
+        raise ValueError("compare uses the option -w itself")
+    lines = [line for line in Path(control).read_text(encoding="latin-1").splitlines()
+             if line.strip() and not line.startswith("#")]
     with tempfile.TemporaryDirectory(prefix="cleed-") as name:
         work = Path(name)
         _crfac(control, curves, "rp", ["-w", str(work / "curve"), *options], work)
         result = []
-        for path in sorted(work.glob("curve.*e"), key=lambda path: int(path.suffix[1:-1])):
-            energy, experiment = np.loadtxt(path, usecols=(0, 1), ndmin=2).T
-            theory = np.loadtxt(f"{str(path)[:-1]}t", usecols=(0, 1), ndmin=2).T
-            result.append(Comparison(energy, experiment, np.interp(energy, *theory)))
+        for number, line in enumerate(lines, 1):
+            path = work / f"curve.{number:02d}e"
+            if path.exists():
+                values = dict(re.findall(r"(ef|ti)=\s*([^:]*)", line))
+                energy, experiment = np.loadtxt(path, usecols=(0, 1), ndmin=2).T
+                theory = np.loadtxt(path.with_suffix(f".{number:02d}t"), usecols=(0, 1), ndmin=2).T
+                result.append(Comparison(
+                    values.get("ti", "").strip(), values.get("ef", "").strip(),
+                    energy, experiment, np.interp(energy, *theory),
+                ))
         return result
 
 
@@ -206,7 +228,8 @@ def search(
 
     ``surface`` is the ``.inp`` file. Its folder must also contain the ``.bul`` and ``.ctr``
     files with the same name. The files of the search (``.log``, ``.pmin`` and others) are
-    written there too. ``method`` and ``options`` are described in the manual of csearch.
+    written there too, therefore each search at the same time needs its own folder. ``method``
+    and ``options`` are described in the manual of csearch.
     """
     surface = Path(surface).resolve()
     executable = find_program("csearch")
@@ -214,17 +237,28 @@ def search(
     environment = _environment(leed, phase)
     environment.update(CSEARCH_LEED=leed, CSEARCH_RFAC=find_program("crfac"))
     project = surface.parent / surface.name.split(".")[0]
-    log, best, curves = (project.with_suffix(suffix) for suffix in (".log", ".pmin", ".rmin"))
-    for path in (log, best, curves):  # results of an earlier search
-        path.unlink(missing_ok=True)
+    log, best, best_bulk, curves = files = [
+        project.with_name(project.name + suffix) for suffix in (".log", ".pmin", ".bmin", ".rmin")
+    ]
+    before = [path.stat().st_mtime_ns if path.exists() else None for path in files]
 
-    _run([executable, "-i", surface.name, "-s", method, *options], cwd=surface.parent, env=environment)
+    with _lock:
+        if project in _running:
+            raise CleedError(f"there is already a search of {project}, use a copy of the folder")
+        _running.add(project)
     try:
+        _run([executable, "-i", surface.name, "-s", method, *options], cwd=surface.parent, env=environment)
+        if any(path.stat().st_mtime_ns == time for path, time in zip(files, before)):
+            raise ValueError("the files are those of an earlier search")
         values = re.findall(r"^#\s*\d+ par:.* rf:\s*([-+.\deE]+)", log.read_text("latin-1"), re.M)
-        found = InputFile.read(best).atoms
         result = InputFile.read(surface)
-        for index, atom in enumerate(found):
+        for index, atom in enumerate(InputFile.read(best).atoms):
             result.move(index, atom.x, atom.y, atom.z)
-        return SearchResult(np.array(values, dtype=float), result, Curves.read(curves))
+        return SearchResult(
+            np.array(values, dtype=float), result, InputFile.read(best_bulk), Curves.read(curves)
+        )
     except (OSError, ValueError, IndexError) as error:
         raise CleedError(f"csearch did not write a result: {error}") from error
+    finally:
+        with _lock:
+            _running.discard(project)
