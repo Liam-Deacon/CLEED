@@ -17,7 +17,8 @@ from .files import _NUMBER, InputFile
 
 _VACUUM = 5.0  # smallest gap (angstrom) which counts as vacuum: more than between layers of graphite
 _NEXT = 0.6  # the atoms above those of the bulk may be moved by this distance (angstrom)
-_LAYER = 0.795  # atoms which are nearer in height are one layer for CLEED: MIN_DIST in leed_def.h (angstrom)
+_LAYER = 0.795  # CLEED needs a larger gap between two layers of the bulk: MIN_DIST in leed_def.h (angstrom)
+_WIDE = 1.505  # atoms which are nearer in height are one layer for CLEED: LAYER_DIST in leed_def.h (angstrom)
 _TOO_CLOSE = (
     f"CLEED cannot calculate this surface: it needs a gap of {_LAYER:.2f} angstrom between two layers of the bulk. "
     "Surfaces with many steps do not have it. If the crystal has a gap, but an adsorbate is in it, give 'repeat'"
@@ -358,9 +359,12 @@ def from_slab(
         z[size + count] = min(z[size + count], positions[count, 2])
     # one unit lower if an adsorbate is near to the highest layer, but the bulk must be sure then
     borders = range(count, count - size - (repeat is not None or count >= 3 * size), -1)
-    border = next((i for i in borders if z[size + i] - z[size + i - 1] > _LAYER), None)
-    if border is None:
+    gaps = {i: z[size + i] - z[size + i - 1] for i in borders}
+    if max(gaps.values()) <= _LAYER:
         raise ValueError(_TOO_CLOSE)
+    # layers which are close together must be in the same file to be calculated accurately
+    limit = max(_LAYER, min(_WIDE, 0.9 * max(gaps.values())))
+    border = next(i for i in borders if gaps[i] > limit)
     unit = _Crystal(symbols[index[border : border + size]], copies[border : border + size], lattice, tolerance)
     a, matrix = _primitive(unit, lattice)
     a3 = _lateral(-shift, a)

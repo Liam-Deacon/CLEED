@@ -89,8 +89,9 @@ Where do I set ...?
    * - 12
      - Accuracy
      - ``ep:`` (a smaller value gives more beams) and ``lm:`` (largest angular
-       momentum) in the bulk file.
-     - :ref:`bul_accuracy`
+       momentum) in the bulk file. The border between bulk and overlayer file
+       should be in a gap of more than 1.5 Å.
+     - :ref:`bul_accuracy`, :ref:`close_layers`
    * - 13
      - Search method
      - ``csearch -s simplex|powell|annealing|pso|de``, default ``simplex``.

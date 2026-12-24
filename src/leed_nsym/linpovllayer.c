@@ -31,8 +31,8 @@ Changes:
  *
  * The function
  * - puts atoms into a composite layer if the vertical distance to the previous atom of
- *   the list is too small for layer doubling (not greater than MIN_DIST = 1.5 Bohr,
- *   file leed_def.h), and
+ *   the list is too small for layer doubling (not greater than LAYER_DIST in
+ *   leed_def.h), and
  * - determines the vectors between the layers.
  *
  * The layers are stored in par->layers, the lowest one first (index 0). They have
@@ -82,8 +82,8 @@ real vaux[4];
 
 #ifdef CONTROL
  fprintf(STDCTR,
-  "(leed_inp_overlayer): entering leed_inp_overlayer MIN_DIST= %.3f, n_atoms = %d\n", 
-  MIN_DIST*BOHR, par->natoms);
+  "(leed_inp_overlayer): entering leed_inp_overlayer LAYER_DIST= %.3f, n_atoms = %d\n", 
+  LAYER_DIST*BOHR, par->natoms);
 #endif
 /************************************************************************
   predefine some often used variables
@@ -134,7 +134,7 @@ real vaux[4];
 #endif
 
    if( R_fabs(atom_list[i_atoms-1].pos[3]+vaux[3] - atom_list[i_atoms].pos[3]) 
-        > MIN_DIST )
+        > LAYER_DIST )
    {
 /*********************************************************************
    New layer:

@@ -60,9 +60,65 @@ Lattice and atoms
      - none
      - Comment. It is not written to the result file.
 
-Atoms whose heights differ by less than 0.79 Å (1.5 bohr) are put into one composite layer. At least one
-distance between layers in the bulk must be larger, otherwise the program stops: "bulk atoms are too
-close".
+.. _close_layers:
+
+Layers which are close together
+===============================
+
+The program sorts the atoms by height and puts atoms into one composite layer if their heights differ by less than
+1.5 Å. Between two layers it describes the electron wave by a limited number of plane waves (layer doubling). This is
+fast, but inaccurate for a small distance. Inside a composite layer there is no such approximation, but the
+computing time grows quickly with the number of its atoms.
+
+The relative error of the intensities with layer doubling between two layers, for ``ep: 1.e-4`` and ``lm: 6``:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 14 14 14 14 14
+
+   * - Distance
+     - 0.82 Å
+     - 0.95 Å
+     - 1.1 Å
+     - 1.25 Å
+     - 1.7 Å
+   * - Si, O on Ni
+     - 2 to 20 %
+     - 0.5 to 4 %
+     - 0.5 %
+     - 0.1 to 0.3 %
+     - 0.05 %
+   * - Ni
+     - 30 %
+     - 20 %
+     - 1 %
+     - 0.5 %
+     - 0.1 %
+   * - Re
+     - 70 %
+     - 100 %
+     - 20 %
+     - 4 %
+     - 0.5 %
+   * - ZnO
+     - 100 %
+     - 60 %
+     - 20 %
+     - 10 %
+     - 0.9 %
+
+As one composite layer the error is 0.02 % or less in all these cases.
+
+- **Bulk.** At least one distance between two layers of the bulk must be larger than 0.79 Å, otherwise the program
+  stops: "bulk atoms are too close". If no distance is larger than 1.5 Å, for example for fcc(110), the bulk is split
+  at its largest distances. A smaller ``ep`` reduces the error.
+- **Border between bulk and overlayer.** The atoms of the bulk file and those of the overlayer file are never in the
+  same layer. Choose the border so that the lowest atom of the overlayer file is at least 1.5 Å above the highest atom
+  of the bulk file. If an adsorbate is closer to the surface, put the upper layers of the substrate into the overlayer
+  file too. The program gives a warning: "the lowest overlayer atom is only ... A above the bulk".
+
+Versions until December 2026 used layer doubling for all distances above 0.79 Å, and did not give the warning.
+Repeat calculations for surfaces with distances between 0.79 and 1.5 Å.
 
 .. _bul_potential:
 
