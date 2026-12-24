@@ -446,8 +446,8 @@ int main(int argc, char *argv[])
 
 /***********************************************************************
   sr_evalrf does not calculate structures with a penalty above 1, except
-  the first two. If the best structure is one of these, its value is only an
-  estimate, and *.pmin and *.rmin can belong to another structure.
+  the first two. If no other structure was calculated, *.pmin and *.rmin are
+  one of these.
 ***********************************************************************/
 
   if (sr_search->rgeo_min > 1.)

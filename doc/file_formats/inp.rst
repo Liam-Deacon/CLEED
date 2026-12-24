@@ -71,15 +71,16 @@ Settings of the search
      - none
      - Range of z for the atoms in ``po``. The line is **mandatory**, without it the program stops. An atom out of the
        range increases the R factor by :math:`(10\, d / z_\mathrm{limit})^2 / N`, where *d* is the distance to the
-       limit and *N* the number of atoms in ``po``. So 0 as a limit is a hard wall. The start positions must be in the
+       limit and *N* the number of atoms in ``po``. For limits below 0.01 Å, for example 0, 1 Å is used instead of
+       :math:`z_\mathrm{limit}`. The start positions must be in the
        range or near to it. If the search finds no geometry inside the limits, the program stops with an error,
        see :ref:`search_files`.
    * - ``rm:``
      - name r, in Å
      - 0
-     - Minimum radius of all atoms with this name in ``po``. Distances to the atoms of the bulk file are not
-       checked. If the distance of two atoms is less than the sum of
-       their radii, a penalty is added to the R factor. If the line is missing for a name, the radius is 0,
+     - Minimum radius of all atoms with this name in ``po``. If the distance of two atoms is less than the sum of
+       their radii, also between different unit cells, a penalty is added to the R factor. Distances to the atoms of
+       the bulk file, and of an atom to its own images in the next cells, are not checked. If the line is missing for a name, the radius is 0,
        with a warning. One line for each name. The name and a number are necessary.
    * - ``sz:``
      - 0 or 1
@@ -89,7 +90,8 @@ Settings of the search
      - n x y
      - ``1 0 0``
      - Rotation axis: *n* is 1 (no axis), 2, 3, 4 or 6, x and y are its position in Å. Atoms which are equivalent by
-       this axis are moved together. Atoms on an axis are only moved along z. This is also true for the other axes of
+       this axis are moved together. The superstructure lattice must have this axis, too. Atoms on an axis are only
+       moved along z. This is also true for the other axes of
        the cell, for example the twofold axis in the middle between two fourfold axes. All equivalent
        atoms must be in the file, otherwise the program stops: "number of atoms does not match with symmetry". The
        message contains the number of the atom and the position where its partner is missing. See
@@ -103,7 +105,8 @@ Settings of the search
      - 0
      - 1: also vary the polar and the azimuthal angle of incidence. A line without a number means 1. The :file:`*.bul`
        file must contain the lines ``it:`` and ``ip:``, because the new angles are written into these lines. Without
-       them the program stops.
+       them the program stops. Geometries with an angle ``it`` of 90 degrees or more are not calculated, they only get a
+       penalty.
    * - ``it:``, ``ip:``
      - degrees
      - ``.bul`` file, 0
@@ -121,7 +124,8 @@ Settings of the search
      - Coefficients of the parameters for one coordinate of one atom:
        :math:`z = z_0 + c_1 p_1 + c_2 p_2 + \ldots`. The atoms are counted from 0 in the sequence of the
        ``po:`` lines, and ``-`` means the last ``po:`` line before. The ``po:`` line of the atom must be before.
-       Coordinates without a line are fixed, and coefficients which are not given are 0.
+       Coordinates without a line are fixed, and coefficients which are not given are 0. More coefficients than ``spn``
+       have no effect. Other text behind the numbers is an error, except a comment with ``#``.
    * - ``rft:``
      - ``r1``, ``r2``, ``rb``, ``rp`` or ``rs``
      - ``rp``
@@ -145,16 +149,20 @@ the :ref:`options <csearch_options>`.
 Accuracy of the positions
 -------------------------
 
-With ``sr:`` the program rotates each atom and looks for an atom with the same name and the same z (to 0.001 Å) at this
-place. It may be 0.03 Å away from the exact position. If a rotation moves an atom by 0.03 Å or less, the atom is on an
-axis. So two decimals are enough for the positions and the lattice vectors: in a test with 240000 pairs of equivalent
-atoms the distance was less than 0.025 Å in more than 99.9 % of the cases, and 0.0304 Å at most. If the superstructure
-matrix has large numbers, the rounding errors of ``a1`` and ``a2`` are multiplied by them. Then write more decimals.
+With ``sr:`` the program checks all rotations of all atoms. At the place where a rotation puts an atom there must be an
+atom with the same name and the same z (to 0.001 Å). It may be 0.03 Å away from the exact position. If a rotation moves
+an atom by 0.03 Å or less, the atom is on an axis. The rotation must also put the lattice of the superstructure on
+itself. Here 1 % of the length of the vectors is allowed.
+
+**Write at least three decimals** for ``a1``, ``a2``, the positions and the axis. The superstructure matrix multiplies the
+rounding errors of ``a1`` and ``a2``. In a test with random structures, 108 for each number of decimals, all were accepted
+with three and with six decimals. With two decimals, 3 of 36 (1×1) structures, 26 of 36 with small matrices and 35 of 36
+(5×5) structures were refused.
 
 The search moves equivalent atoms by exactly equivalent steps. It does not correct the start positions, so better values
 in the file are also better for the result.
 
-Two atoms with the same name which are less than 0.06 Å apart, also in the next cell, are an error, with or without
+Two atoms with the same name which are less than 0.09 Å apart, also in the next cell, are an error, with or without
 ``sr:``. Usually an atom was written twice.
 
 .. _inp_angles:
