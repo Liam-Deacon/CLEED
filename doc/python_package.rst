@@ -130,18 +130,51 @@ The same on the command line::
 
     python3 -m cleed from-slab CONTCAR Ni111_O --name Ni=Ni_BVH --name O=O_CO_Pendry_cs
 
+On the command line you only give the structure and the names of the phase shift files. The displacements and the
+parameters are then the rough values mentioned below, change them in the new files.
+
 **Look at** ``a3`` **in the result.** It must be the vector from one bulk unit to the next one below, for example
 3.52 Å / √3 = 2.03 Å high for Ni(111). Everything else depends on it.
 
-- The surface is on the side of the third lattice vector. The lower side must be bulk, without adsorbates.
-- The two lowest bulk units must be equal within 0.002 Å (``tolerance``). In most calculations the lowest layers are
-  fixed, then this is the case. If only one unit is fixed, give its height, for example ``repeat=4.28`` for Ru(0001).
-- The x axis is along the first lattice vector of the slab. Remember this for ``ip``, the azimuth of incidence.
-- The potential and the displacements which are used without these arguments are rough values. Replace them by those of
-  your material.
-- The lattice constant of a DFT calculation often differs from the experiment by about one percent. This is visible
+.. list-table:: What the slab must look like
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Part of the slab
+     - Condition
+   * - Upper side
+     - The surface is on the side of the third lattice vector.
+   * - Lower side
+     - Bulk, without adsorbates and vacancies.
+   * - The two lowest units
+     - Equal within 0.002 Å (``tolerance``). In most calculations the lowest layers are fixed, then this is the case.
+   * - The layer above them
+     - Continues the crystal, but may be moved by up to 0.6 Å.
+   * - Distance of the layers
+     - At least one gap of more than 0.8 Å in each bulk unit. CLEED cannot calculate surfaces without it, for example
+       Ni(210) and others with many steps.
+
+**If only one unit is fixed**, give the vector from this unit to the next one, in the coordinates of the slab. A unit of
+Ru(0001) has two layers and is 4.28 Å high: ``repeat=(0, 0, 4.28)``, or ``--repeat 0 0 4.28`` on the command line. The
+height alone (``repeat=4.28``) is enough if the layers above are not moved parallel to the surface.
+
+**Read the warnings.** ``from_slab`` warns if the slab does not show clearly how the crystal continues: only two layers
+are equal, only the lowest layers fit to ``a3``, or there is no third unit. The result is right for a slab with fixed
+lower layers, but wrong if the lower side was relaxed, too, or if the crystal has a longer period than the fixed layers
+(for example SiC-4H).
+
+- **Axes.** The x axis is along the first lattice vector of the slab, and z points out of the surface. The result is
+  never a mirror image. Remember the direction of x for ``ip``, the azimuth of incidence.
+- **Names of the beams.** The indices belong to ``a1`` and ``a2`` of the new bulk file. These are the shortest vectors
+  with an angle of 90° to 180°, and not always those of the slab. Compare them with the vectors of your experiment
+  before you write the pairs of beams for the R factor.
+- **Displacements.** If ``vibrations`` is a dictionary, it must have all elements. An empty text (``"O": ""``) means that
+  the atom does not move.
+- **Rough values.** The potential and the displacements which are used without these arguments are only a start. Replace
+  them by those of your material.
+- **Lattice constant.** The one of a DFT calculation often differs from the experiment by about one percent. This is visible
   in LEED: scale the slab to the measured lattice constant first.
-- For :ref:`csearch` add the lines of the search to the overlayer file, at least ``zr:`` and ``rm:``, see
+- **Search.** For :ref:`csearch` add the lines of the search to the overlayer file, at least ``zr:`` and ``rm:``, see
   :ref:`input_file`.
 
 The other direction gives a slab for other programs, or for a picture:

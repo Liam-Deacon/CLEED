@@ -30,7 +30,8 @@ def _convert(arguments: list[str]) -> int:
     slab.add_argument("output", help="name of the new files without .inp and .bul")
     slab.add_argument("--name", action="append", type=_pair, default=[], metavar="ELEMENT=FILE",
                       help="phase shift file of an element, for example Ni=Ni_BVH")
-    slab.add_argument("--repeat", type=float, help="height of the bulk unit in angstrom")
+    slab.add_argument("--repeat", type=float, nargs="+", metavar="NUMBER",
+                      help="height of the bulk unit in angstrom, or x y z of the vector to the next unit")
     slab.add_argument("--tolerance", type=float, default=0.002, help="of the positions in angstrom")
     files = commands.add_parser("to-slab", help=".inp and .bul to POSCAR, CIF, ...")
     files.add_argument("overlayer", help=".inp file")
@@ -41,14 +42,14 @@ def _convert(arguments: list[str]) -> int:
                        help="element of a phase shift file, for example Null=H")
     options = parser.parse_args(arguments)
     try:
-        from ase.io import read
-
         endings = (".inp", ".bul") if options.command == "from-slab" else ("",)
         new = [Path(options.output + ending) for ending in endings]
         for path in new:
             if path.exists():
                 raise ValueError(f"{path} exists")
         if options.command == "from-slab":
+            from ase.io import read
+
             overlayer, bulk = from_slab(
                 read(options.slab), dict(options.name), tolerance=options.tolerance, repeat=options.repeat
             )

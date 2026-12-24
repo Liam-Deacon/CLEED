@@ -1,5 +1,6 @@
 """Slabs of ASE and files of CLEED. The intensities of the real programs decide what is right."""
 
+import warnings
 from pathlib import Path
 
 import cleed
@@ -33,10 +34,10 @@ def heights(file):
 
 
 def intensities(slab, **options):
-    """Curves for the beams of the bulk (1x1), which are the same in each cell."""
+    """Curves of the beam (0,0) and the six next ones, each turned by 60 degrees to the one before."""
     surface_file, bulk = cleed.from_slab(slab, names=NAMES, parameters=FAST, **options)
     curves = cleed.calculate(surface_file, bulk)
-    return np.array([curves[beam] for beam in ((0, 0), (1, 0), (0, 1), (-1, 0), (0, -1))])
+    return np.array([curves[beam] for beam in ((0, 0), (1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1))])
 
 
 def neighbours(solid):
@@ -117,11 +118,34 @@ def test_no_mirror_image(reference):
     """With b before a the vacuum is on the other side of a x b. A mirror image would exchange beams."""
     slab = nickel()
     slab.set_cell(slab.cell[[1, 0, 2]])
-    swapped = intensities(slab)
     a, b = (np.array(numbers(cleed.from_slab(slab)[1], key)[:2]) for key in ("a1", "a2"))
     assert a[0] * b[1] - a[1] * b[0] > 0
-    np.testing.assert_allclose(swapped, reference, rtol=1e-3)
+    # the first vector is turned by 60 degrees, and the indices with it
+    np.testing.assert_allclose(intensities(slab), reference[[0, 2, 3, 4, 5, 6, 1]], rtol=1e-3)
     assert abs(reference[1] / reference[2] - 1).max() > 0.01  # (1,0) and (0,1) are different
+
+
+@pytest.mark.parametrize("cell", [(1, 0), (1, 1), (0, 1), (2, 1), (-1, 1), (-3, 1)])
+@pytest.mark.parametrize("size", [1, 2])
+def test_indices_belong_to_the_written_vectors(cell, size):
+    """CLEED chooses other vectors if the angle is less than 90 degrees. Then its indices would be wrong."""
+    slab = make_supercell(nickel(size=(size, size), oxygen=None), [[*cell, 0], [-cell[1], cell[0] or 1, 0], [0, 0, 1]])
+    bulk = cleed.from_slab(slab)[1]
+    a = np.array([numbers(bulk, key)[:2] for key in ("a1", "a2")])
+    assert np.linalg.det(a) > 0 >= a[0] @ a[1]
+
+
+def test_first_vector_is_the_azimuth():
+    """The sign of the second vector must not turn the crystal below the electron beam."""
+    curves = []
+    for sign in (1, -1):
+        slab = nickel()
+        slab.positions[-1] += (0.4, 0.7, 0)
+        slab.cell[1] *= sign
+        files = cleed.from_slab(slab, names=NAMES, parameters={**FAST, "it": 20, "ip": 0})
+        assert numbers(files[1], "a1")[1] == 0 < numbers(files[1], "a1")[0]
+        curves.append(cleed.calculate(*files)[0, 0])
+    np.testing.assert_allclose(*curves, rtol=1e-3)
 
 
 def test_hollow_sites_are_different(reference):
@@ -192,20 +216,401 @@ def test_relaxed_layers_are_not_bulk():
 def test_two_layers_moved_together_are_not_a_larger_unit():
     slab = fcc111("Ni", (1, 1, 4), a=3.52, vacuum=10)
     slab.positions[2:, 2] += 0.1
-    assert numbers(cleed.from_slab(slab)[1], "a3")[2] == pytest.approx(-3.52 / 3**0.5, abs=1e-5)
+    with pytest.warns(UserWarning, match="moved by 0.100 angstrom"):
+        bulk = cleed.from_slab(slab)[1]
+    assert numbers(bulk, "a3")[2] == pytest.approx(-3.52 / 3**0.5, abs=1e-5)
 
 
-def test_one_fixed_unit_needs_its_height():
+def test_one_fixed_unit_needs_its_vector():
     slab = hcp0001("Ru", (1, 1, 5), a=2.7, c=4.28, vacuum=10)
     slab.positions[2:, 2] += [0.02, 0.05, -0.08]
     with pytest.raises(ValueError, match="repeat"):
         cleed.from_slab(slab)
-    overlayer, bulk = cleed.from_slab(slab, repeat=4.28)
-    assert numbers(bulk, "a3") == [0, 0, -4.28]
-    assert heights(overlayer) == [2.16, 4.33, 6.34]
+    for repeat in (4.28, (0, 0, 4.28), (0, 0, -4.28)):
+        overlayer, bulk = cleed.from_slab(slab, repeat=repeat)
+        assert numbers(bulk, "a3") == [0, 0, -4.28]
+        assert heights(overlayer) == [2.16, 4.33, 6.34]
+    for wrong in (2.14, (0, 0, 2.14), 6.4, (0.7, 0, 4.28), 0, -np.inf, (1, 2), (1, 0, 0)):
+        with pytest.raises(ValueError, match="repeat"):
+            cleed.from_slab(slab, repeat=wrong)
 
 
-@pytest.mark.parametrize("size, atoms, matrix", [((2, 2), 1, [2, 0, 0, 2]), ((3, 1), 1, [3, 0, 0, 1])])
+@pytest.mark.parametrize("repeat", [4.28, (0, 0, 4.28)])
+@pytest.mark.parametrize("moves", [(-0.02, -0.05, -0.08), (-0.02, 0.05, 0.08), (0, -0.3, 0), (0.3, 0.25, 0.3)])
+def test_layers_may_move_down(repeat, moves):
+    """A layer below its place in the crystal is still the first one of the next unit."""
+    slab = hcp0001("Ru", (1, 1, 5), a=2.7, c=4.28, vacuum=10)
+    slab.positions[2:, 2] += moves
+    overlayer, bulk = cleed.from_slab(slab, repeat=repeat)
+    fixed = 3 if moves[0] == 0 else 2
+    assert [round(atom.z, 3) for atom in bulk.atoms] == [0, -2.14]
+    assert heights(overlayer) == [round(2.14 * (i - fixed + 1) + moves[i - 2], 3) for i in range(fixed, 5)]
+
+
+def test_slab_which_is_relaxed_on_both_sides():
+    slab = fcc111("Ni", (1, 1, 7), a=3.52, vacuum=10)
+    assert_no_warning(slab)
+    slab.positions[0, 2] += 0.04
+    slab.positions[-1, 2] -= 0.04
+    with pytest.warns(UserWarning, match="lower side of the slab was relaxed"):
+        cleed.from_slab(slab)
+    slab.positions[1, 2] -= 0.01  # now the first two layers are nearer than all others
+    with pytest.warns(UserWarning, match="a3 is only"):
+        cleed.from_slab(slab)
+
+
+@pytest.mark.parametrize("cut", range(4))
+def test_long_period(cut):
+    """The lowest layers of SiC-4H can look like cubic SiC, but the crystal has four double layers."""
+    shift = [(0, 0), (1 / 3, 2 / 3), (2 / 3, 1 / 3), (1 / 3, 2 / 3)]
+    places = [(*place, (i + z) / 4) for i, place in enumerate(shift) for z in (0, 0.75)]
+    unit = Atoms("SiCSiCSiCSiC", scaled_positions=places, cell=crystal("X", "hcp", a=3.08, c=10.08).cell, pbc=True)
+    slab = unit.repeat((1, 1, 3))
+    slab = slab[2 * cut :]
+    slab.center(vacuum=10, axis=2)
+    assert_no_warning(slab)
+    bulk = cleed.from_slab(slab)[1]
+    assert numbers(bulk, "a3") == [0, 0, -10.08] and len(bulk.atoms) == 8
+    if cut % 2 == 0:  # less than two units: three double layers are still like cubic SiC
+        with pytest.warns(UserWarning, match="only the lowest . layers repeat"):
+            cleed.from_slab(slab[:14])
+    else:
+        with pytest.raises(ValueError, match="bulk is not clear"):
+            cleed.from_slab(slab[:12])
+
+
+def assert_no_warning(slab, cell=None):
+    if cell:
+        slab.set_cell([*slab.cell[:2], cell])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        cleed.from_slab(slab)
+
+
+def test_height_must_agree_with_the_fixed_layers():
+    slab = hcp0001("Ru", (1, 1, 5), a=2.7, c=4.32, vacuum=10)
+    with pytest.raises(ValueError, match="after 4.3200 angstrom, not after 4.28"):
+        cleed.from_slab(slab, repeat=4.28)
+
+
+def test_layers_moved_sideways_need_a_vector():
+    """One fixed layer, all others moved parallel to the surface: the height is not enough."""
+    slab = fcc111("Ni", (1, 1, 5), a=3.52, vacuum=10)
+    vector = slab.positions[1] - slab.positions[0]
+    right = cleed.from_slab(slab, repeat=vector[2])[1]["a3"]
+    slab.positions[1:, 0] += 0.2
+    with pytest.raises(ValueError, match="parallel to the surface"):
+        cleed.from_slab(slab, repeat=vector[2])
+    slab.rotate(37, (1, 2, 3), rotate_cell=True)  # the vector turns with the slab
+    turned = Atoms("H", positions=[vector])
+    turned.rotate(37, (1, 2, 3))
+    overlayer, bulk = cleed.from_slab(slab, repeat=turned.positions[0])
+    np.testing.assert_allclose(numbers(bulk, "a3"), [float(word) for word in right.split()], atol=2e-6)
+    assert len(overlayer.atoms) == 4
+
+
+def assert_same_atoms(slab, overlayer, bulk):
+    """Build the crystal from the files, without to_slab, and look for each atom of the slab. No mirror image."""
+    a = np.array([numbers(bulk, key) for key in ("a1", "a2", "a3")])
+    matrix = np.array([numbers(bulk, "m1"), numbers(bulk, "m2")])
+    names = [atom.name for atom in overlayer.atoms]
+    places = [(atom.x, atom.y, atom.z) for atom in overlayer.atoms]
+    size = int(abs(matrix).sum()) + 1
+    grid = np.array([(i, j) for i in range(-size, size) for j in range(-size, size)])
+    inside = grid @ np.linalg.inv(matrix)
+    grid = grid[((inside > -1e-6) & (inside < 1 - 1e-6)).all(axis=1)]
+    assert len(grid) == round(np.linalg.det(matrix))
+    top = max(atom.z for atom in overlayer.atoms)
+    for unit in range(int((np.ptp(slab.positions @ slab.cell.reciprocal()[2] / np.linalg.norm(slab.cell.reciprocal()[2])) + 1) / -a[2, 2]) + 2):
+        for atom in bulk.atoms:
+            names += [atom.name] * len(grid)
+            places += list(np.array([atom.x, atom.y, atom.z]) + grid @ a[:2] + unit * a[2])
+    names, places = np.array(names), np.array(places)
+
+    slab = slab.copy()
+    normal = np.cross(slab.cell[0], slab.cell[1])
+    slab.rotate(normal * np.sign(normal @ slab.cell[2]), "z", rotate_cell=True)
+    slab.rotate(-np.degrees(np.arctan2(slab.cell[0, 1], slab.cell[0, 0])), "z", rotate_cell=True)
+    lattice = (matrix @ a[:2])[:, :2]
+    same = slab.cell[:2, :2] @ np.linalg.inv(lattice)
+    np.testing.assert_allclose(same, np.rint(same), atol=1e-3)
+    assert abs(np.linalg.det(same)) == pytest.approx(1, abs=1e-3)
+
+    highest = slab.positions[:, 2].argmax()
+    for start in np.flatnonzero((names == slab.symbols[highest]) & (abs(places[:, 2] - top) < 1e-3)):
+        difference = places[None] - (slab.positions - slab.positions[highest] + places[start])[:, None]
+        steps = difference[..., :2] @ np.linalg.inv(lattice)
+        difference[..., :2] = (steps - np.rint(steps)) @ lattice
+        found = (np.linalg.norm(difference, axis=2) < 3e-3) & (names == np.array(slab.get_chemical_symbols())[:, None])
+        if (found.sum(axis=1) == 1).all() and (found.sum(axis=0) <= 1).all():
+            deep = places[:, 2] - top > slab.positions[:, 2].min() - slab.positions[highest, 2] - 1e-2
+            assert np.count_nonzero(deep) == len(slab)  # no atom too much
+            return
+    raise AssertionError("the atoms are not those of the slab")
+
+
+@pytest.mark.parametrize("fault", ["none", "vacancy", "lower vacancy", "one atom moved", "atom in a layer", "other element"])
+def test_every_atom_is_in_the_result(fault):
+    """Incomplete or changed layers must not become a part of the endless bulk."""
+    slab = fcc111("Ni", (2, 2, 7), a=3.52, vacuum=10)
+    if fault == "vacancy":
+        del slab[-1]
+    elif fault == "lower vacancy":
+        del slab[-6]
+    elif fault == "one atom moved":
+        slab.positions[-5, 2] += 0.02
+        slab.positions[-4:, 2] += 0.03
+    elif fault == "atom in a layer":
+        slab += Atoms("H", positions=[slab.positions[-5] + (1.2, 0.3, 0)])
+    elif fault == "other element":
+        slab.symbols[-6] = "Cu"
+    overlayer, bulk = cleed.from_slab(slab)
+    assert len(bulk.atoms) == 1
+    assert_same_atoms(slab, overlayer, bulk)
+
+
+def test_missing_row():
+    slab = fcc110("Au", (1, 2, 7), a=4.08, vacuum=10)
+    del slab[12]
+    overlayer, bulk = cleed.from_slab(slab)
+    assert abs(np.linalg.det([numbers(bulk, "m1"), numbers(bulk, "m2")])) == pytest.approx(2)
+    assert (len(bulk.atoms), len(overlayer.atoms)) == (1, 1)
+    assert_same_atoms(slab, overlayer, bulk)
+
+
+def test_crystal_without_symmetry():
+    """A mirror image, exchanged vectors or a wrong direction of a3 would be visible here."""
+    solid = Atoms("NiCuO", positions=[(0, 0, 0), (1.1, 0.4, 1.0), (0.5, 1.9, 2.1)],
+                  cell=[(3.1, 0, 0), (-0.7, 3.6, 0), (0.6, 1.1, 3.3)], pbc=True)
+    slab = make_supercell(solid, [[2, 1, 0], [-1, 2, 0], [0, 0, 4]])
+    slab.set_cell([*slab.cell[:2], (0, 0, 40)])
+    slab.positions[slab.positions[:, 2].argsort()[-4:], :] += [(0.1, 0.05, 0.02), (0, 0.1, 0.1), (0.07, 0, 0), (0, 0, 0.1)]
+    slab.rotate(37, (1, 2, 3), rotate_cell=True)
+    overlayer, bulk = cleed.from_slab(slab, tolerance=0.001)
+    assert len(bulk.atoms) == 3
+    assert_same_atoms(slab, overlayer, bulk)
+    again = cleed.to_slab(overlayer, bulk, units=5)
+    lowest = again[again.positions[:, 2] > np.ptp(again.positions[:, 2]) - np.ptp((slab.positions @ slab.cell[2]) / 40) - 0.01]
+    assert_same_atoms(lowest, overlayer, bulk)
+    new = cleed.from_slab(again, tolerance=0.001)
+    assert [numbers(new[1], key) for key in ("m1", "m2")] == [numbers(bulk, key) for key in ("m1", "m2")]
+    assert_same_atoms(lowest, *new)
+
+
+def test_double_layers_stay_together():
+    """CLEED needs atoms with nearly the same height in one file, the intensities were wrong by 40 % for ZnO."""
+    zinc_oxide = surface(crystal("ZnO", "wurtzite", a=3.25, c=5.2), (0, 0, 1), 4, vacuum=10)
+    zinc_oxide = zinc_oxide[zinc_oxide.positions[:, 2].argsort()]
+    for first in range(4):
+        for moved in range(4):
+            slab = zinc_oxide[first:]
+            slab.positions[len(slab) - moved :, 2] -= 0.03 * np.arange(moved) + 0.004
+            overlayer, bulk = cleed.from_slab(slab)
+            assert min(atom.z for atom in overlayer.atoms) > 0.8
+            assert -max(atom.z for atom in bulk.atoms) == 0
+            assert numbers(bulk, "a3")[2] == pytest.approx(-5.2, abs=1e-5) and len(bulk.atoms) == 4
+            assert_same_atoms(slab, overlayer, bulk)
+
+
+@pytest.mark.parametrize("first", range(4))
+def test_only_one_fixed_unit_with_double_layers(first):
+    """The bulk unit of the result can begin below the lowest atom of the slab."""
+    slab = surface(crystal("ZnO", "wurtzite", a=3.25, c=5.2), (0, 0, 1), 3, vacuum=10)
+    slab = slab[slab.positions[:, 2].argsort()][first:]
+    slab.positions[4:, 2] += 0.04
+    overlayer, bulk = cleed.from_slab(slab, repeat=(0, 0, 5.2))
+    assert min(atom.z for atom in overlayer.atoms) > 0.8
+    assert numbers(bulk, "a3") == [0, 0, -5.2] and len(bulk.atoms) == 4
+    assert_same_atoms(slab, overlayer, bulk)
+
+
+def test_adsorbate_near_the_highest_bulk_layer():
+    slab = fcc111("Ni", (2, 2, 6), a=3.52, vacuum=10)
+    add_adsorbate(slab, "O", 0.4, "fcc")
+    overlayer, bulk = cleed.from_slab(slab)
+    assert [atom.name for atom in overlayer.atoms] == ["O"] + ["Ni"] * 4
+    assert_same_atoms(slab, overlayer, bulk)
+    # only two layers, but the user knows the crystal
+    slab = slab[-9:]
+    overlayer, bulk = cleed.from_slab(slab, repeat=slab.positions[4] - slab.positions[0])
+    assert [atom.name for atom in overlayer.atoms] == ["O"] + ["Ni"] * 4
+    assert_same_atoms(slab, overlayer, bulk)
+
+
+@pytest.mark.parametrize("move", [0, 0.3])
+def test_layer_between_the_bulk_layers(move):
+    """Oxygen below the surface: everything above it belongs to the overlayer."""
+    slab = fcc111("Ni", (1, 1, 6), a=3.52, vacuum=10)
+    slab += Atoms("O", positions=[slab.positions[3] + (0, 0, 1.0)])
+    slab.positions[4:6, 2] += move
+    overlayer, bulk = cleed.from_slab(slab)
+    assert [atom.name for atom in overlayer.atoms] == ["Ni", "Ni", "O"]
+    assert [atom.name for atom in bulk.atoms] == ["Ni"]
+    assert_same_atoms(slab, overlayer, bulk)
+
+
+def test_graphite():
+    """Half of the atoms of each layer are above atoms of the layer below."""
+    layers = [(0, 0, 0.25), (1 / 3, 2 / 3, 0.25), (0, 0, 0.75), (2 / 3, 1 / 3, 0.75)]
+    unit = Atoms("C4", scaled_positions=layers, cell=crystal("X", "hcp", a=2.464, c=6.711).cell, pbc=True)
+    slab = unit.repeat((1, 1, 3))
+    slab.center(vacuum=10, axis=2)
+    assert_no_warning(slab)
+    overlayer, bulk = cleed.from_slab(slab)
+    assert numbers(bulk, "a3") == pytest.approx([0, 0, -6.711]) and len(bulk.atoms) == 4
+    assert_same_atoms(slab, overlayer, bulk)
+    for repeat in (3.3555, slab.positions[2] - slab.positions[0]):
+        with pytest.raises(ValueError, match="does not repeat"):
+            cleed.from_slab(slab, repeat=repeat)
+    # two layers which are equal only by chance, and the next one is nearer than 0.8 angstrom
+    slab = surface(unit, (0, 1, 1), 3, vacuum=10)
+    lowest = slab.positions[:, 2].argmin()
+    del slab[lowest]
+    with pytest.raises(ValueError, match="cannot calculate"):
+        cleed.from_slab(slab)
+
+
+def test_one_other_atom_above_the_fixed_layers():
+    slab = fcc111("Ni", (2, 2, 5), a=3.52, vacuum=10)
+    slab.symbols[8] = "Cu"
+    slab.positions[8:, 2] += 0.05
+    with pytest.warns(UserWarning, match="lowest two layers"):
+        overlayer, bulk = cleed.from_slab(slab)
+    assert_same_atoms(slab, overlayer, bulk)
+
+
+def test_atom_of_the_unit_above_the_next_one():
+    """The layers above the only fixed unit are so much lower that the sequence of the atoms is another one."""
+    slab = Atoms("NiO", positions=[(0, 0, 0), (1.5, 1.5, 2.7)], cell=(3, 3, 3), pbc=True).repeat((1, 1, 4))
+    slab.positions[2:, 2] -= 0.5
+    slab.center(vacuum=10, axis=2)
+    with pytest.raises(ValueError, match="does not repeat"):
+        cleed.from_slab(slab, repeat=(0, 0, 3))
+
+
+def test_ordered_alloy():
+    """The two atoms of copper in one layer are not equivalent for the atom of gold."""
+    unit = Atoms("AuCu3", scaled_positions=[(0, 0, 0), (0, 0.5, 0.5), (0.5, 0, 0.5), (0.5, 0.5, 0)], cell=[3.75] * 3, pbc=True)
+    slab = unit.repeat((1, 1, 4))
+    slab = slab[slab.positions[:, 2].argsort()]
+    for first in (0, 2):
+        part = slab[first:]
+        part.center(vacuum=10, axis=2)
+        overlayer, bulk = cleed.from_slab(part)
+        assert sorted(atom.name for atom in bulk.atoms) == ["Au", "Cu", "Cu", "Cu"]
+        assert (numbers(bulk, "m1"), numbers(bulk, "m2")) == ([1, 0], [0, 1])
+        assert_same_atoms(part, overlayer, bulk)
+
+
+def test_rounded_positions():
+    """All layers are used for a3, not only the lowest two."""
+    slab = fcc111("Ni", (1, 1, 7), a=3.52, vacuum=10)
+    slab.positions -= slab.positions[0]
+    slab.positions = slab.positions.round(3)
+    assert numbers(cleed.from_slab(slab)[1], "a3")[2] == pytest.approx(-3.52 / 3**0.5, abs=1e-4)
+
+
+def test_angle_near_90_degrees():
+    """CLEED changes the names of the beams if the angle is smaller."""
+    for error in (-2e-5, 2e-5):
+        slab = fcc100("Ni", (1, 1, 5), a=3.52, vacuum=10)
+        slab.cell[1] += error * slab.cell[0]
+        bulk = cleed.from_slab(slab)[1]
+        a1, a2 = (np.array(numbers(bulk, key)) for key in ("a1", "a2"))
+        assert a1 @ a2 <= 0 and np.linalg.norm(a1 - (3.52 / 2**0.5, 0, 0)) < 1e-4
+        assert np.linalg.norm(a2 - (0, 3.52 / 2**0.5, 0)) < 1e-4
+
+
+def test_atom_at_both_borders_of_the_cell():
+    slab = fcc100("Ni", (1, 1, 5), a=3.52, vacuum=10)
+    slab += Atoms("Ni5", positions=slab.positions + slab.cell[0])
+    with pytest.raises(ValueError, match="at the same place.*only once"):
+        cleed.from_slab(slab)
+
+
+def test_atoms_outside_of_an_oblique_cell():
+    slab = fcc111("Ni", (1, 1, 6), a=3.52, vacuum=10)
+    expected = cleed.from_slab(slab)
+    slab.pbc = True
+    slab.cell[2] += (0.7, 0.4, 0)
+    slab.positions += np.arange(-2, 4)[:, None] * slab.cell[2]
+    assert [str(file) for file in cleed.from_slab(slab)] == [str(file) for file in expected]
+
+
+def test_corundum():
+    """The lowest two layers of aluminium are not a crystal of aluminium."""
+    height, x = 0.3522, 0.3063
+    metal = [(0, 0, z) for z in (height, 0.5 - height, -height, 0.5 + height)]
+    oxygen = [(x, 0, 0.25), (0, x, 0.25), (-x, -x, 0.25), (-x, 0, 0.75), (0, -x, 0.75), (x, x, 0.75)]
+    places = [np.array(place) + shift for place in metal + oxygen
+              for shift in ((0, 0, 0), (2 / 3, 1 / 3, 1 / 3), (1 / 3, 2 / 3, 2 / 3))]
+    symbols = ["Al"] * 12 + ["O"] * 18
+    unit = Atoms(symbols, scaled_positions=places, cell=crystal("X", "hcp", a=4.7589, c=12.991).cell, pbc=True)
+    unit.wrap()
+    slab = unit.repeat((1, 1, 2))
+    slab = slab[slab.positions[:, 2].argsort()]
+    planes = np.flatnonzero(np.diff(slab.positions[:, 2], prepend=-1) > 0.01)
+    assert len(planes) == 36
+    for first in planes[:6]:
+        part = slab[first:]
+        part.center(vacuum=10, axis=2)
+        overlayer, bulk = cleed.from_slab(part)
+        assert sorted(atom.name for atom in bulk.atoms) == ["Al"] * 4 + ["O"] * 6
+        assert numbers(bulk, "a3")[2] == pytest.approx(-12.991 / 3, abs=1e-4)
+        assert_same_atoms(part, overlayer, bulk)
+
+
+def test_stacking_must_be_clear():
+    """Two layers which are moved together look like a crystal with a double unit."""
+    moved = fcc100("Ni", (1, 1, 4), a=3.52, vacuum=10)
+    moved.positions[2:, 0] += 0.7
+    fault = fcc111("Ni", (1, 1, 4), a=3.52, vacuum=10)
+    fault.positions[2:, :2] = fault.positions[:2, :2]
+    short = fcc111("Ni", (1, 1, 2), a=3.52, vacuum=10)
+    add_adsorbate(short, "O", 1.2, "fcc")
+    for slab in (moved, fault, short):
+        with pytest.raises(ValueError, match="bulk is not clear"):
+            cleed.from_slab(slab)
+        vector = slab.positions[1] - slab.positions[0]
+        assert numbers(cleed.from_slab(slab, repeat=vector)[1], "a3")[2] == pytest.approx(-vector[2], abs=1e-5)
+
+
+@pytest.mark.parametrize("size", [(1, 1), (2, 1)])
+def test_oblique_cells(size):
+    """The same crystal, described with a very oblique cell."""
+    slab = surface(crystal("Ni", cubic=True), (3, 1, 1), 5, vacuum=10).repeat((*size, 1))
+    for skew in (0, 3, -7, 20):
+        other = slab.copy()
+        other.set_cell([slab.cell[0], slab.cell[1] + skew * slab.cell[0], slab.cell[2]])
+        overlayer, bulk = cleed.from_slab(other)
+        assert len(bulk.atoms) == 1
+        assert numbers(bulk, "a3") == pytest.approx(numbers(cleed.from_slab(slab)[1], "a3"), abs=2e-6)
+        assert_same_atoms(slab, overlayer, bulk)
+
+
+def test_only_two_units():
+    """Nothing contradicts the stacking, but nothing confirms it."""
+    unit = Atoms("NiCuO", positions=[(0, 0, 0), (1.1, 0.4, 1.0), (0.5, 1.9, 2.1)],
+                 cell=[(3.1, 0, 0), (-0.7, 3.6, 0), (0.6, 1.1, 3.3)], pbc=True)
+    slab = unit.repeat((1, 1, 2))
+    slab.set_cell([*slab.cell[:2], (0, 0, 40)])
+    with pytest.warns(UserWarning, match="no layer above them confirms"):
+        overlayer, bulk = cleed.from_slab(slab)
+    assert_same_atoms(slab, overlayer, bulk)
+    assert_no_warning(unit.repeat((1, 1, 3)), cell=(0, 0, 40))
+
+
+def test_long_cells_and_steps():
+    """The (1x1) cell is found also if it is very long. CLEED cannot calculate steps with a small height."""
+    long = make_supercell(bcc110("Fe", (1, 1, 4), a=2.87, vacuum=10), [[1, 0, 0], [0, 30, 0], [0, 0, 1]])
+    bulk = cleed.from_slab(long)[1]
+    assert abs(np.linalg.det([numbers(bulk, "m1"), numbers(bulk, "m2")])) == pytest.approx(30)
+    for steps, layers in (((2, 1, 1), 5), ((5, 1, 1), 3)):  # the second one has less than two units
+        with pytest.raises(ValueError, match="steps"):
+            cleed.from_slab(surface(crystal("Ni", cubic=True), steps, layers, vacuum=10))
+
+
+@pytest.mark.parametrize("size, atoms, matrix", [((2, 2), 1, [2, 0, 0, 2]), ((3, 1), 1, [3, 0, 1, 1])])
 def test_superstructure(size, atoms, matrix):
     slab = fcc111("Ni", (*size, 4), a=3.52, vacuum=10)
     add_adsorbate(slab, "O", 1.2, "fcc")
@@ -222,7 +627,8 @@ def test_root_three_structure():
     matrix = np.array([numbers(bulk, "m1"), numbers(bulk, "m2")])
     assert abs(np.linalg.det(matrix)) == pytest.approx(3)
     lattice = matrix @ np.array([numbers(bulk, "a1")[:2], numbers(bulk, "a2")[:2]])
-    np.testing.assert_allclose(lattice @ lattice.T, (slab.cell @ slab.cell.T)[:2, :2], atol=1e-4)
+    assert np.hypot(*lattice.T) == pytest.approx(slab.cell.lengths()[:2])
+    assert lattice[0] @ lattice[1] == pytest.approx(-lattice[0] @ lattice[0] / 2)  # 120 degrees
     assert len(overlayer.atoms) == 1
 
 
@@ -230,11 +636,13 @@ def test_root_three_structure():
 
 def test_names_vibrations_and_parameters():
     overlayer, bulk = cleed.from_slab(
-        nickel(), names={"Ni": "Ni_BVH"}, vibrations={"Ni": "dmt 450 58.7 300"}, parameters={"ef": 400, "vr": -8}
+        nickel(), names={"Ni": "Ni_BVH"}, vibrations={"Ni": "dmt 450 58.7 300", "O": ""}, parameters={"ef": 400, "vr": -8}
     )
     assert "Ni_BVH" in str(bulk) and "dmt 450 58.7 300" in str(bulk)
     assert (bulk["ef"], bulk["vr"], bulk["vi"], bulk["lm"]) == ("400", "-8", "4.0", "11")
     assert overlayer.lines[1].split()[1] == "O" and overlayer.lines[1].split()[5:] == []
+    with pytest.raises(ValueError, match="vibrations of O are missing"):
+        cleed.from_slab(nickel(), vibrations={"Ni": "dr1 0.1"})
 
 
 @pytest.mark.parametrize(
@@ -242,7 +650,7 @@ def test_names_vibrations_and_parameters():
     [
         (crystal("Ni", cubic=True), "vacuum"),
         (Atoms("Ni", positions=[(0, 0, 0)], cell=(2, 2, 20), pbc=True), "less than two"),
-        (Atoms("NiCu", positions=[(0, 0, 0), (0, 0, 2)], cell=(2, 2, 20), pbc=True), "not a bulk crystal"),
+        (Atoms("NiCu", positions=[(0, 0, 0), (0, 0, 2)], cell=(2, 2, 20), pbc=True), "bulk is not clear"),
         (Atoms("Ni2", positions=[(0, 0, 0), (0, 0, 2)], cell=[(1, 0, 0), (2, 0, 0), (0, 0, 20)]), "first two lattice"),
     ],
 )
@@ -267,6 +675,50 @@ def test_elements_of_a_slab():
     assert slab.cell.lengths().tolist() == [2, 2, 16]
 
 
+@pytest.mark.parametrize("name", ["Zn-ZnO_O", "ni", "Ni2", "NiO_x", "_Ni", "X"])
+def test_element_must_be_clear(name):
+    """Zn-ZnO_O is a phase shift file of oxygen."""
+    text = f"a1: 2 0 0\na2: 0 2 0\na3: 0 0 -2\npb: Zn 0 0 0\npo: {name} 0 0 2\n"
+    with pytest.raises(ValueError, match="which element"):
+        cleed.to_slab(cleed.InputFile(text))
+
+
+def test_bulk_like_cleed():
+    """CLEED turns a3 into the crystal, and ignores atoms below the unit cell."""
+    text = "a1: 3 0\na2: 0 3\na3: 0.4 0.2 2\npb: Ni 0 0 0\npb: Ni 0 0 -3\npo: O 0 0 1"
+    with pytest.warns(UserWarning, match="1 bulk atoms"):
+        slab = cleed.to_slab(cleed.InputFile(text), units=2, vacuum=10)
+    assert slab.get_chemical_formula() == "Ni2O"
+    order = np.argsort(-slab.positions[:, 2])
+    np.testing.assert_allclose(slab.positions[order], [(0, 0, 3), (0, 0, 2), (2.6, 2.8, 0)], atol=1e-9)
+
+
+@pytest.mark.parametrize(
+    "change, options, message",
+    [
+        (("pb: Ni 0 0 0", ""), {}, "no bulk atoms"),
+        (("a3: 0 0 -2", "a3: 1 0 0"), {}, "a3"),
+        (None, {"vacuum": -1}, "vacuum"),
+        (None, {"vacuum": np.nan}, "vacuum"),
+        (None, {"units": 0}, "unit"),
+    ],
+)
+def test_slab_errors(change, options, message):
+    text = "a1: 2 0 0\na2: 0 2 0\na3: 0 0 -2\npb: Ni 0 0 0\npo: O 0 0 2\n"
+    with pytest.raises(ValueError, match=message):
+        cleed.to_slab(cleed.InputFile(text.replace(*change) if change else text), **options)
+
+
+@pytest.mark.parametrize("matrix", [[3, 1, 3, 2], [3, 2, 3, 1], [1, 0, 7, 1], [2, -1, 1, 2], [-3, 1, 2, -2], [0, 1, 1, 0]])
+def test_number_of_atoms_in_the_superstructure(matrix):
+    m1, m2 = matrix[:2], matrix[2:]
+    text = f"a1: 2 0 0\na2: 0 2 0\na3: 0 0 -2\nm1: {m1[0]} {m1[1]}\nm2: {m2[0]} {m2[1]}\npb: Ni 0 0 0\npo: O 0 0 2\n"
+    slab = cleed.to_slab(cleed.InputFile(text), units=2)
+    assert len(slab) == 2 * abs(round(np.linalg.det([m1, m2]))) + 1
+    distances = slab.get_all_distances(mic=True) + 9 * np.eye(len(slab))
+    assert distances.min() == pytest.approx(2)
+
+
 def test_lattice_vectors_of_the_superstructure():
     text = "a1: 2 0 0\na2: 0 2 0\na3: 1 1 -1.4\nb1: 2 2\nb2: -2 2\npb: Ni 0 0 0\npo: O 0 0 1\n"
     slab = cleed.to_slab(cleed.InputFile(text), units=2)
@@ -287,6 +739,18 @@ def test_command_line(tmp_path, monkeypatch, capsys):
     assert [atom.name for atom in bulk.atoms] == ["Ni_BVH"]
     assert main(["to-slab", "Ni111_O.inp", "Ni111_O.bul", "again.vasp", "--units", "4"]) == 0
     assert read("again.vasp").get_chemical_formula() == "Ni5O"
+
+
+def test_command_line_repeat(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    slab = hcp0001("Ru", (1, 1, 5), a=2.7, c=4.28, vacuum=10)
+    slab.positions[2:, 2] += [0.02, 0.05, -0.08]
+    slab.write("CONTCAR", format="vasp")
+    assert main(["from-slab", "CONTCAR", "none"]) == 1
+    assert "bulk is not clear" in capsys.readouterr().err
+    assert main(["from-slab", "CONTCAR", "height", "--repeat", "4.28"]) == 0
+    assert main(["from-slab", "CONTCAR", "vector", "--repeat", "0", "0", "-4.28"]) == 0
+    assert Path("height.bul").read_text() == Path("vector.bul").read_text()
 
 
 def test_command_line_keeps_files(tmp_path, monkeypatch, capsys):

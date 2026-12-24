@@ -28,6 +28,13 @@ def column(axis, symbol, x, z, step, face, edge, shifts=range(-3, 6), style="-")
         axis.add_patch(plt.Circle((x + i * step, z), RADIUS[symbol], fc=face, ec=edge, lw=1.2, ls=style, zorder=4 if symbol == "O" else 3))
 
 
+def y_in_plane(x, y, cell):
+    """y of the equivalent atom in the drawn plane x = 0. All layers of Ni(111) have atoms in it."""
+    n = np.rint(x / cell[1, 0])
+    assert abs(x - n * cell[1, 0]) < 1e-3
+    return y - n * cell[1, 1]
+
+
 def main():
     slab = fcc111("Ni", (1, 1, 6), a=3.52, vacuum=10)
     slab.positions[4:, 2] += [0.02, 0.09]
@@ -35,28 +42,30 @@ def main():
     slab.positions[:, 2] -= slab.positions[0, 2]
     overlayer, bulk = cleed.from_slab(slab)
     a3 = np.array([float(word) for word in bulk["a3"].split()])
+    a3[1] = y_in_plane(a3[0], a3[1], slab.cell)
     step = 3.52 / 2**0.5 * 3**0.5  # side view along the first lattice vector: only y and z
-    top = slab.positions[3, 2]  # the highest layer which is still bulk
+    a3[1] -= step * np.rint(a3[1] / step)
+    x0, y0, top = slab.positions[3]  # the highest layer which is still bulk
 
     plt.rcParams.update({"font.family": "sans-serif", "font.size": 10, "svg.fonttype": "none", "svg.hashsalt": "cleed"})
     figure, (left, right) = plt.subplots(1, 2, figsize=(8.6, 5.0), sharey=True)
     for atom in slab:
-        column(left, atom.symbol, atom.position[1], atom.position[2], step,
+        column(left, atom.symbol, y0 + y_in_plane(atom.x - x0, atom.y - y0, slab.cell), atom.z, step,
                "white" if atom.symbol == "Ni" else BLUE, INK if atom.symbol == "Ni" else BLUE)
-    column(right, "Ni", slab.positions[3, 1], top, step, GRID, INK)
+    column(right, "Ni", y0, top, step, GRID, INK)
     for unit in range(1, 4):
-        column(right, "Ni", slab.positions[3, 1] + unit * a3[1], top + unit * a3[2], step, "white", "#b3b3b3", style=":")
+        column(right, "Ni", y0 + unit * a3[1], top + unit * a3[2], step, "white", "#b3b3b3", style=":")
     for atom in overlayer.atoms:
-        column(right, atom.name, slab.positions[3, 1] + atom.y, top + atom.z, step,
+        column(right, atom.name, y0 + y_in_plane(atom.x, atom.y, slab.cell), top + atom.z, step,
                "white" if atom.name == "Ni" else BLUE, INK if atom.name == "Ni" else BLUE)
 
-    x = slab.positions[3, 1] + step
+    x = y0 + step
     right.annotate("", (x + a3[1], top + a3[2]), (x, top), zorder=5,
                    arrowprops={"arrowstyle": "-|>", "color": INK, "lw": 2, "shrinkA": 0, "shrinkB": 0})
-    right.text(x + 1.15, top + a3[2] / 2 - 0.1, "a3", color=INK, weight="bold", va="center", zorder=6)
+    right.text(x + 1.3, top - 0.35, "a3", color=INK, weight="bold", va="center", zorder=6)
 
     for axis, title in ((left, "slab of another program"), (right, "the same surface for CLEED")):
-        axis.set_xlim(-0.6, 11.2)
+        axis.set_xlim(-0.6, 11.1)
         axis.set_ylim(-1.6, 14.6)
         axis.set_aspect("equal")
         axis.axis("off")
