@@ -40,6 +40,7 @@ libleed_la_SOURCES =               \
     matfree.c                       \
     matins.c                        \
     matinv.c                        \
+    matrows.c                       \
     matmul.c                        \
     matnattovht.c                   \
     matread.c                       \
