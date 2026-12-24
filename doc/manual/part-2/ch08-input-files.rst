@@ -20,6 +20,9 @@ can either be indicated by a leading ``#`` or by ``c:``. Both are ignored by the
 program. (In the printed manual, comments with ``c:`` are written to the output file. This is not
 the case any more.)
 
+A specifier without its colon is an error. A line with an unknown specifier is not used, and the program
+gives a warning. See :ref:`keyword_rules` for all rules.
+
 The meaning and the syntax of the parameter specifiers is (n: integer number, f: floating
 point number, c: character):
 
