@@ -21,10 +21,9 @@ and the swarm's best-known position.
 
 **Advantages for LEED-IV:**
 
-* Simple and intuitive algorithm
-* Few parameters to tune
-* Good balance of exploration and exploitation
-* Naturally parallelizable
+* No derivatives required
+* Can find a minimum which is not the nearest one
+* The usual values of the settings work for most problems
 
 Mathematical Formulation
 ========================
@@ -67,16 +66,15 @@ To prevent particles from moving too fast, velocities are clamped:
 
    v_{i,j} = \min(\max(v_{i,j}, -v_{max,j}), v_{max,j})
 
-where :math:`v_{max,j} = k \cdot (x_j^{max} - x_j^{min})` with :math:`k \in [0.1, 0.5]`.
+In CLEED :math:`v_{max}` is the same for all parameters (setting ``--pso-vmax``).
 
 Inertia Weight Strategies
 -------------------------
 
-**Constant inertia**: :math:`w = 0.729` (constriction coefficient)
+**Constant inertia**: :math:`w = 0.729`. CLEED uses this one.
 
-**Linear decrease**: :math:`w^{(t)} = w_{max} - \frac{t}{t_{max}}(w_{max} - w_{min})`
-
-Typical values: :math:`w_{max} = 0.9`, :math:`w_{min} = 0.4`
+**Linear decrease**: :math:`w^{(t)} = w_{max} - \frac{t}{t_{max}}(w_{max} - w_{min})`, for example from 0.9 to 0.4. CLEED does
+not have this.
 
 Algorithm Pseudocode
 ====================
@@ -84,11 +82,11 @@ Algorithm Pseudocode
 .. code-block:: text
 
    Algorithm: Particle Swarm Optimization
-   Input: objective function f, bounds [lb, ub], swarm_size, w, c1, c2, max_iter
+   Input: objective function f, v_max, swarm_size, w, c1, c2, max_iter
    Output: best solution g, best fitness f(g)
 
-   1. Initialize particle positions x_i randomly in bounds
-   2. Initialize velocities v_i = 0 (or small random values)
+   1. Initialize particle positions x_i randomly in [-v_max, v_max]
+   2. Initialize velocities v_i randomly in [-v_max, v_max]
    3. Evaluate fitness f(x_i) for all particles
    4. Set personal bests p_i = x_i
    5. Set global best g = argmin_i f(p_i)
@@ -98,68 +96,69 @@ Algorithm Pseudocode
             v_i = w*v_i + c1*r1*(p_i - x_i) + c2*r2*(g - x_i)
    9.     Clamp velocity to [-v_max, v_max]
    10.    Update position: x_i = x_i + v_i
-   11.    Apply bounds constraints
-   12.    Evaluate f(x_i)
-   13.    IF f(x_i) < f(p_i) THEN
-   14.      p_i = x_i
-   15.      IF f(x_i) < f(g) THEN g = x_i
-   16.    END IF
-   17.  END FOR
-   18.  Update inertia weight w (if adaptive)
-   19.  Check convergence criteria
-   20. END FOR
-   21. RETURN g, f(g)
+   11.    Evaluate f(x_i)
+   12.    IF f(x_i) < f(p_i) THEN
+   13.      p_i = x_i
+   14.      IF f(x_i) < f(g) THEN g = x_i
+   15.    END IF
+   16.  END FOR
+   17.  Stop if the lowest R factor is below 0.0005
+   18. END FOR
+   19. RETURN g, f(g)
 
-Parameter Configuration
-=======================
+In CLEED
+========
 
-.. list-table:: PSO Parameters
+Start this method with ``csearch -s pso`` (see :ref:`csearch`). The parameters are the changes of the start structure, so the
+start structure is the point 0.
+
+.. list-table:: Settings
    :header-rows: 1
-   :widths: 20 15 15 50
+   :widths: 30 20 50
 
-   * - Parameter
-     - Symbol
-     - Default
-     - Description
-   * - Swarm size
-     - N
-     - 30
-     - Number of particles. 20-50 typical for most problems.
-   * - Inertia weight
-     - w
+   * - Setting
+     - Value
+     - Meaning
+   * - ``--pso-swarm``
+     - 10 for each parameter
+     - Number of particles. Each iteration needs so many calculations.
+   * - ``--pso-inertia`` (w)
      - 0.729
-     - Balances global/local search. Decrease over time for convergence.
-   * - Cognitive coefficient
-     - c1
-     - 1.49
-     - Personal best attraction. Higher values increase exploration.
-   * - Social coefficient
-     - c2
-     - 1.49
-     - Global best attraction. Higher values increase exploitation.
-   * - Velocity max factor
-     - k
-     - 0.2
-     - v_max = k * (ub - lb). Prevents overshooting.
+     - How much a particle keeps its direction. Smaller values end the search faster.
+   * - ``--pso-c1``
+     - 1.49445
+     - Attraction by the best place of the particle itself.
+   * - ``--pso-c2``
+     - 1.49445
+     - Attraction by the best place of the whole swarm.
+   * - ``--pso-vmax``
+     - value of ``-d`` (0.1 Å)
+     - Largest change of a parameter in one iteration. The first positions are also between -v_max and +v_max. The start
+       structure itself is not one of them.
+   * - ``--max-iters``
+     - 200
+     - Largest number of iterations.
+   * - ``--max-evals``
+     - 2000
+     - Largest number of evaluations of the R factor.
+   * - ``--seed``
+     - fixed
+     - Start value of the random numbers. The same value gives the same search.
 
-**Constriction Coefficients** (Clerc and Kennedy):
-
-For guaranteed convergence, use :math:`\chi = 0.729` with :math:`c_1 = c_2 = 1.49445`:
+The values of w, c1 and c2 come from the constriction factor of Clerc and Kennedy: with :math:`\phi = 4.1`
 
 .. math::
 
-   \chi = \frac{2}{\left|2 - \phi - \sqrt{\phi^2 - 4\phi}\right|}
-   \quad \text{where } \phi = c_1 + c_2 > 4
+   \chi = \frac{2}{\left|2 - \phi - \sqrt{\phi^2 - 4\phi}\right|} = 0.7298,
+   \qquad w = \chi, \quad c_1 = c_2 = \chi \, \phi / 2 .
 
-Implementation Notes
-====================
-
-The CLEED implementation includes:
-
-1. **Bound handling**: Positions reflected at boundaries
-2. **Local best topology**: Optional ring topology instead of global best
-3. **Velocity reinitialization**: Reset particles stuck at boundaries
-4. **Hybrid approach**: Can switch to local optimizer near convergence
+- The search practically always runs until one of the two limits is reached. It only ends earlier if the R factor is below
+  0.0005, which does not happen with measured curves. So choose the limits yourself.
+- There are no hard limits for the parameters. The ranges in the input file (``zr:``) and too short distances (``rm:``) add a
+  penalty to the R factor.
+- The structures are calculated one after the other. To use several processors, let ``cleed_nsym`` calculate several
+  energies at the same time (:envvar:`CLEED_THREADS`), or start several searches with different values of ``--seed`` in different folders.
+- The end of the search is not exact. Continue with ``-s simplex`` from the best structure.
 
 References
 ==========
