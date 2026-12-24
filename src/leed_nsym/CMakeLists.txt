@@ -273,10 +273,8 @@ ELSE (WIN32)
     
         IF(APPLE)
         
-            ADD_EXECUTABLE(cleed_nsym MACOSX_BUNDLE ${cleed_nsym_SRCS})
-            INSTALL(TARGETS cleed_nsym BUNDLE DESTINATION ../Applications)
-            ADD_EXECUTABLE(cleed MACOSX_BUNDLE ${cleed_SRCS})
-            INSTALL(TARGETS cleed BUNDLE DESTINATION ../Applications)
+            ADD_EXECUTABLE(cleed_nsym ${cleed_nsym_SRCS})
+            ADD_EXECUTABLE(cleed ${cleed_SRCS})
             
             TARGET_LINK_LIBRARIES(leed m)
             TARGET_LINK_LIBRARIES(leedStatic m)
@@ -308,14 +306,12 @@ ENDIF()
 IF (WIN32)
     INSTALL (TARGETS leed cleed_nsym cleed
         COMPONENT runtime
-        BUNDLE DESTINATION ../Applications
         RUNTIME DESTINATION bin 
         LIBRARY DESTINATION bin
     )
 ELSE (WIN32)
     INSTALL (TARGETS leed cleed_nsym cleed
         COMPONENT runtime
-        BUNDLE DESTINATION ../Applications
         RUNTIME DESTINATION bin 
         LIBRARY DESTINATION lib
     )

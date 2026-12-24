@@ -71,8 +71,7 @@ ELSE (WIN32)
     
         IF(APPLE)
         
-            ADD_EXECUTABLE(ftsmooth MACOSX_BUNDLE ${ftsmooth_SRCS})
-            INSTALL(TARGETS ftsmooth BUNDLE DESTINATION ../Applications)
+            ADD_EXECUTABLE(ftsmooth ${ftsmooth_SRCS})
             
         ELSE(APPLE)
         
@@ -95,14 +94,12 @@ ENDIF()
 IF (WIN32)
     INSTALL (TARGETS ftsmooth ftsmoothLib
         COMPONENT runtime
-        BUNDLE DESTINATION ../Applications
         RUNTIME DESTINATION bin
         LIBRARY DESTINATION bin
     )
 ELSE (WIN32)
     INSTALL (TARGETS ftsmooth ftsmoothLib
         COMPONENT runtime
-        BUNDLE DESTINATION ../Applications
         RUNTIME DESTINATION bin
         LIBRARY DESTINATION lib
     )
