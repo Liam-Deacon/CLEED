@@ -48,7 +48,7 @@ mat c_bess ( mat Jl, real z_r, real z_i, int l_max )
 
   J_l (z) = (2*l-1)/z J_(l-1)(z) - J_(l-2)(z)
 
- for l < |z|. And an approximation (Miller's device cf. Abramowitz and 
+ for l < |z|, if z is mainly real. And an approximation (Miller's device cf. Abramowitz and 
  Stegun p. 452) for the remaining l_max > l > |z|. In any case, the first
  two Jl are calculated exactly:
   
@@ -85,7 +85,7 @@ mat c_bess ( mat Jl, real z_r, real z_i, int l_max )
 
 *************************************************************************/
 {
-int l, l_int, l_start;                      /* quantum number l */
+int i, l, l_int, l_start;                   /* quantum number l */
 
 real faux_r, faux_i;
 real z_inv_r, z_inv_i;
@@ -197,6 +197,10 @@ real *F_r, *F_i;
  l_int = (int) cri_abs(z_r, z_i);
  l_int = MIN(l_int, l_max);
 
+/* for imaginary arguments Jl decreases with l from the start, and the upwards
+   recurrence is inaccurate for all l */
+ if(R_fabs(z_i) > R_fabs(z_r)) l_int = 0;
+
 /* calculate Jl by upwards recurrence */
  for(l = 2; l <= l_int; l++)
  {
@@ -230,6 +234,8 @@ real *F_r, *F_i;
  if(l_int < l_max)
  {
    l_start = l_max + (int) R_sqrt(ACC*l_max);
+   l = 10 + (int) R_sqrt(l_max*l_max + ACC*cri_abs(z_r, z_i));
+   l_start = MAX(l_start, l);
    F_r = (real *)malloc( (l_start+2) * sizeof(real) );
    F_i = (real *)malloc( (l_start+2) * sizeof(real) );
 
@@ -244,12 +250,24 @@ real *F_r, *F_i;
      cri_mul(F_r+l, F_i+l, faux_r, faux_i, F_r[l+1], F_i[l+1]);
      F_r[l] -= F_r[l+2];
      F_i[l] -= F_i[l+2];
+
+/* Fl increases fast for small z: divide all of them before they are too large */
+     faux_r = cri_abs(F_r[l], F_i[l]);
+     if(faux_r > 1.e100)
+     {
+       for(i = l; i <= l_start; i ++)
+       {
+         F_r[i] /= faux_r;
+         F_i[i] /= faux_r;
+       }
+     }
    }
 
 /* calculate normalizing factor J0 / F0 */
    cri_div(&pref_r, &pref_i, Jl->rel[1], Jl->iel[1], F_r[1], F_i[1]);
 
-   l_int = MAX(2, l_int+1);
+/* J1 of the exact formula is inaccurate for |z| < 1 */
+   l_int = MAX(1, l_int+1);
    for(l = l_int; l <= l_max; l++)
    {
      cri_mul(Jl->rel+l+1, Jl->iel+l+1, pref_r, pref_i, F_r[l+1], F_i[l+1]);
