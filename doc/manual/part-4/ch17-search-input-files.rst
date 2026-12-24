@@ -2,11 +2,58 @@ Chapter 17: Input files (SEARCH)
 ================================
 
 .. note::
-   OCR transcription from `doc/CLEED_Manual.pdf` (pages 47-49). Table 17.1 requires
-   careful review.
+   Text of the printed manual (``doc/CLEED_Manual.pdf``, pages 47-50), compared with the
+   programs of December 2026. The complete description of the file is in :ref:`input_file`.
 
 17.1 Parameter Input
 --------------------
+
+Table 17.1 shows an example input file for a p(1 x 1) Er / Si(111) overlayer structure.
+
+Each parameter or set of parameters, respectively, is specified by two letters and a colon
+at the beginning of a line. There can only be one parameter specifier per line. Comments are indicated by a
+leading ``#``. (The LEED program also accepts ``c:``. The search program prints a warning for it and ignores the line.)
+
+The meaning and the syntax of the parameter specifiers is (n: integer number, f: floating
+point number, c: character):
+
+``a1:``, ``a2: f f f``
+  Lattice vectors of the two-dimensional (1 x 1) unit cell (x, y, z in Å). ``a1`` and ``a2`` have to
+  be parallel to the surface plane.
+
+``m1:``, ``m2: f f``
+  Superstructure matrix defining the relationship between the superstructure lattice vectors ``b1`` and
+  ``b2`` and the (1 x 1) lattice vectors ``a1`` and ``a2``, see :doc:`../part-2/ch08-input-files`.
+
+  The lattice must be the same as in the bulk file ``<project>.bul``, because the LEED program only reads it
+  there.
+
+``po: <phasestring> f f f c c c f {f f}``
+  Atom parameters in overlayer (superstructure unit cell): same syntax as for the LEED program, see
+  :doc:`../part-2/ch08-input-files`. ``nd3`` is not possible in a search.
+
+``rm: <phasestring> f``
+  Minimum radius of atoms specified by ``<phasestring>`` (the same name as in the ``po:`` lines) in Å. If the
+  distance between two atoms is smaller than the
+  sum of their minimum radii, an additional number is added to the actual R factor in
+  order to repel the search from this un-physical geometry. Distances to the atoms of the bulk file are not
+  checked.
+
+``zr: f f``
+  Z-range in Å. The atoms are forced to stay within this range of z coordinates. If an atom
+  exceeds this range, an additional number is added to the actual R factor in order to
+  repel the search from this un-physical geometry. This line must always be there.
+
+``sz: n``
+  Variation of vertical parameters (1) or vertical and lateral parameters (0, default) in agreement
+  with the specified symmetry.
+
+``sr: n f f``
+  Rotational symmetry: degree (n-fold axis, n = 2, 3 or 4), position of axis (x, y in Å). All equivalent atoms
+  must be in the file. ``cleed_sym`` reads the symmetry from the bulk file, so give it there as well.
+
+:ref:`inp_search` describes more specifiers, for example for the angles of incidence (``sa:``) and for parameters
+which are chosen by hand (``spn:``, ``spp:``).
 
 .. code-block:: text
 
@@ -43,40 +90,15 @@ Chapter 17: Input files (SEARCH)
 
 Table 17.1: Sample parameter input file for p(1 x 1) Er / Si(111).
 
-17.2 Bulk parameters
---------------------
-
-Bulk parameters are described in the sample file. The minimum radii are defined per atom type:
-
-``rm: <element> <radius>``
-  Minimum radii for each atom type. If the distance between two atoms is smaller than the
-  sum of their minimum radii, an additional number is added to the actual R factor in
-  order to repel the search from this un-physical geometry.
-
-17.3 R factor control file
---------------------------
-
-Additional parameters:
-
-``zr: f f``
-  Z-range. The atoms are forced to stay within this range of z coordinates. If an atom
-  exceeds this range, an additional number is added to the actual R factor in order to
-  repel the search from this un-physical geometry.
-
-``sz: n``
-  Variation of vertical parameters (1) or vertical and lateral parameters (0) in agreement
-  with the specified symmetry.
-
-``sr: n f f``
-  Rotational symmetry: degree (n-fold axis), position of axis (x, y in Å).
-
+The atom ``Ru`` stands for erbium: phase shifts of erbium were not available, so those of ruthenium are used. The
+files of this example, without the experimental curves, are in the folder ``examples/models/sier``.
 
 17.2 Bulk parameters
 --------------------
 
-<project>.bul. See Chapter 8.
+``<project>.bul``. See :doc:`../part-2/ch08-input-files`.
 
 17.3 R factor control file
 --------------------------
 
-<project>.ctr. See Chapter 14.
+``<project>.ctr``. See :doc:`../part-3/ch14-rfactor-io`.

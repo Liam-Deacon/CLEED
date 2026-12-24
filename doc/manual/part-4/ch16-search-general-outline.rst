@@ -2,7 +2,9 @@ Chapter 16: General outline (SEARCH)
 ====================================
 
 .. note::
-   OCR transcription from `doc/CLEED_Manual.pdf` (pages 45-46). Verify against the PDF.
+   Text of the printed manual (``doc/CLEED_Manual.pdf``, pages 45-46), compared with the
+   programs of December 2026. All options, also those of the newer algorithms, are in
+   :ref:`csearch_options`.
 
 16.1 Syntax
 -----------
@@ -15,22 +17,24 @@ The general calling syntax of the search program is:
            -s <search type> -v <vertex file>
 
 ``-i <parameter file>`` specifying the parameter input file is the only mandatory option.
-The file contains all the geometric and non-geometric parameters needed for the search.
-A sample file is shown in Table 17.1. The parameter file name without extension is used
-as "project name" by the program in order to create names for output files and the
-control file of the R factor program.
+The file contains the start geometry of the overlayer and the constraints of the search.
+A sample file is shown in Table 17.1. The parameter file name without extension (up to the first dot) is used
+as "project name" by the program in order to create names for output files. The bulk file ``<project>.bul`` with the
+non-geometric parameters and the control file ``<project>.ctr`` of the R factor program must be in the current
+directory.
 
 ``-d <initial displacement>`` specifies the initial displacements from the start geometry
-for all parameters.
+for all parameters in Å (default: 0.1).
 
 ``-s <search type>`` specifies the search algorithm to be used for the structure
-optimisation. Possible arguments are: ``ga`` (genetic algorithm, not implemented yet),
-``po`` (Powell's method), ``sa`` (simulated annealing), and ``si``, ``sx`` (both simplex
-algorithm, default).
+optimisation. Possible arguments are: ``po`` (Powell's method), ``sa`` (simulated annealing), ``ps`` (particle
+swarm), ``de`` (differential evolution), and ``si``, ``sx`` (both simplex algorithm, default). Longer
+names such as ``simplex`` are also possible. ``ga`` (genetic algorithm) is not implemented: the program stops with
+an error.
 
 ``-v <vertex file>`` allows to restart the search with the current simplex, if the simplex
-algorithm is used. The argument ``<vertex file>`` is the ``*.ver`` file produced by the
-program.
+algorithm or simulated annealing is used. The argument ``<vertex file>`` is the ``*.ver`` file produced by the
+program. Copy this file to another name before, because the new search overwrites it.
 
 16.2 UNIX-Environment
 ---------------------
@@ -44,5 +48,6 @@ features. The most important is the use of environment variables:
 ``CSEARCH_RFAC``
   Name of the program used for the R factor evaluation.
 
-These variables have to be set using the ``export`` or ``setenv`` UNIX commands,
-respectively, before the program is called for the first time.
+Both variables are mandatory. They have to be set using the ``export`` or ``setenv`` UNIX commands,
+respectively, before the program is called for the first time. The LEED program also needs ``CLEED_PHASE``, see
+:doc:`../part-2/ch07-general-outline`. :ref:`environment_search` describes further variables.
