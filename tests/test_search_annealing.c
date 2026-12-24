@@ -111,6 +111,14 @@ static real enormous(const real *x)
     return record(x, sum_of_squares(x) > 0.0 ? 1.6e308 : 0.0);
 }
 
+/* Equal values, or none, if x[1] is larger than -gap. Only the other side of the start is of use. */
+static real gap, plateau;
+
+static real one_side(const real *x)
+{
+    return record(x, x[1] > -gap ? plateau : 0.1 + sum_of_squares(x));
+}
+
 static real rounded(const real *x)
 {
     return record(x, floor((0.1 + sum_of_squares(x)) * 1e4 + 0.5) / 1e4);
@@ -309,6 +317,17 @@ static int test_first_steps(void)
     }
     CLEED_TEST_ASSERT(plus > 100 && plus < 300);
 
+    /* without any better value they are on both sides of the start, no point is calculated twice */
+    for (int k = 0; k < 2; k++) {
+        CLEED_TEST_ASSERT(anneal(k == 0 ? constant : undefined, 4, 9, 0.07, 3, &r) == 0);
+        for (int i = 1; i < 9; i++) {
+            for (int j = 1; j <= 4; j++) {
+                CLEED_TEST_ASSERT_NEAR(fabs((double)points[i][j]), j == 1 + (i - 1) % 4 ? 0.07 : 0.0, 1e-12);
+                if (i > 4) CLEED_TEST_ASSERT(same(points[i][j], -points[i - 4][j]));
+            }
+        }
+    }
+
     /* small seeds also give different searches from the start */
     int sides[9];
     for (int seed = 1; seed <= 8; seed++) {
@@ -361,6 +380,104 @@ static int test_length_of_steps(void)
     return 0;
 }
 
+/* The largest change of a parameter from one recorded point to another one, without the parameter `except`. */
+static real largest_change(int from, int to, int except)
+{
+    real largest = 0.0;
+    for (int j = 1; j <= dims; j++) {
+        if (j != except) largest = (real)fmax(largest, fabs((double)(points[to][j] - points[from][j])));
+    }
+    return largest;
+}
+
+/* The step from one point to another one is `factor` times the distance between two of the `n` points in `list`.
+   The smallest possible factor, or HUGE_VAL. */
+static real factor_of_direction(int from, int to, const int *list, int n)
+{
+    real factor = HUGE_VAL;
+    for (int k = 0; k < n; k++) {
+        const real *a = points[list[k]];
+        for (int m = k + 1; m < n; m++) {
+            const real *b = points[list[m]];
+            real length = 0.0, product = 0.0, rest = 0.0;
+            for (int j = 1; j <= dims; j++) {
+                length += (b[j] - a[j]) * (b[j] - a[j]);
+                product += (b[j] - a[j]) * (points[to][j] - points[from][j]);
+            }
+            for (int j = 1; j <= dims; j++) {
+                const real change = product / length * (b[j] - a[j]);
+                rest = (real)fmax(rest, fabs((double)(points[to][j] - points[from][j] - change)));
+            }
+            if (rest < 1e-10) factor = (real)fmin(factor, fabs((double)(product / length)));
+        }
+    }
+    return factor;
+}
+
+/* Without any slope all steps after the first ones are accepted, so the rule for them can be seen: three steps along
+   one parameter after the other (two for two parameters), then one in the direction between two of the last 8 n
+   accepted points, up to twice as far. Each step starts from the point before, or from the best one, which is the
+   start here, after a change of the temperature. */
+static int test_steps_in_a_direction(void)
+{
+    static const int dimensions[] = {2, 3, 5};
+    int directed = 0, far_ones = 0;
+    result r;
+    for (int seed = 1; seed <= 20; seed++) {
+        for (int k = 0; k < 3; k++) {
+            const int n = dimensions[k], period = n < 3 ? 3 : 4;
+            int accepted[300], n_accepted = 0, singles = 0;
+            accepted[n_accepted++] = 0;    /* the start, but not the first steps */
+            CLEED_TEST_ASSERT(anneal(constant, n, 300, 0.1, (uint64_t)seed, &r) == 0);
+            for (int i = 2 * n + 1; i < 300; i++) {
+                if (i > 2 * n + 2 && (i - 2 * n - 3) % period == 0) {
+                    const int number = n_accepted < 8 * n ? n_accepted : 8 * n;
+                    const int *last = accepted + n_accepted - number;
+                    const real factor = (real)fmin(factor_of_direction(i - 1, i, last, number),
+                                                   factor_of_direction(0, i, last, number));
+                    CLEED_TEST_ASSERT(factor <= 2.0 + 1e-6);
+                    directed++;
+                    far_ones += factor > 1.0 + 1e-6;
+                } else {
+                    const int parameter = 1 + singles++ % n;
+                    CLEED_TEST_ASSERT(largest_change(i - 1, i, parameter) <= 0.0
+                                      || largest_change(0, i, parameter) <= 0.0);
+                }
+                accepted[n_accepted++] = i;
+            }
+        }
+    }
+    fprintf(stderr, "%d of %d steps are longer than the distance between the two points\n", far_ones, directed);
+    CLEED_TEST_ASSERT(far_ones > directed / 10);
+    return 0;
+}
+
+/* The start is on a plateau, or it has no value, and there is a minimum on one side. A search which always goes on in
+   the same direction finds it in half of the cases. */
+static int test_start_on_a_plateau(void)
+{
+    result r;
+    for (int k = 0; k < 2; k++) {
+        plateau = k == 0 ? NAN : 5.0;
+        for (int n = 1; n <= 5; n += 2) {
+            for (int is_far = 0; is_far < 2; is_far++) {
+                int lost = 0;
+                gap = is_far ? 0.15 : 0.05;
+                for (int j = 1; j <= n; j++) centre[j] = 0.0;
+                centre[1] = -gap - 0.05;
+                for (int seed = 1; seed <= 100; seed++) {
+                    CLEED_TEST_ASSERT(anneal(one_side, n, 2000, 0.1, (uint64_t)seed, &r) == 0);
+                    lost += !(r.value < 0.11);
+                }
+                fprintf(stderr, "%s, %d parameters, minimum begins at %.2f: not found in %d of 100\n",
+                        k == 0 ? "no value" : "plateau", n, (double)gap, lost);
+                CLEED_TEST_ASSERT(lost <= (is_far ? 20 : 0));    /* the first steps are longer than 0.05 */
+            }
+        }
+    }
+    return 0;
+}
+
 /* The last temperatures are 0 then, but the first one is set only once. */
 static int test_enormous_values(void)
 {
@@ -401,6 +518,13 @@ static int test_first_temperature(void)
     CLEED_TEST_ASSERT(a.temp == 0.0);                          /* not known yet */
     CLEED_TEST_ASSERT(anneal(quadratic, 3, 5, 0.1, 1, &a) == 0);
     CLEED_TEST_ASSERT_NEAR(a.temp, 0.055 / log(1.0 / 0.3), 1e-9);
+
+    /* one difference for each parameter if there are more than four: 0.05, 0.06 ... 0.14 */
+    for (int j = 1; j <= 10; j++) centre[j] = 0.0;
+    CLEED_TEST_ASSERT(anneal(quadratic, 10, 10, 0.1, 1, &a) == 0);
+    CLEED_TEST_ASSERT(a.temp == 0.0);
+    CLEED_TEST_ASSERT(anneal(quadratic, 10, 11, 0.1, 1, &a) == 0);
+    CLEED_TEST_ASSERT_NEAR(a.temp, 0.095 / log(1.0 / 0.3), 1e-9);
 
     move_centre(2, 0.2);
     sr_sa_cfg_init(&cfg, 0.1);
@@ -592,6 +716,8 @@ int main(void)
     if (test_start() != 0) return 1;
     if (test_first_steps() != 0) return 1;
     if (test_length_of_steps() != 0) return 1;
+    if (test_steps_in_a_direction() != 0) return 1;
+    if (test_start_on_a_plateau() != 0) return 1;
     if (test_first_temperature() != 0) return 1;
     if (test_enormous_values() != 0) return 1;
     if (test_cooling() != 0) return 1;

@@ -130,8 +130,8 @@ int main(int argc, char *argv[])
   Preset program parameters and
   Decode arguments:
 
-    -d <delta> - (optional) first step of the search, for all methods. Will
-                be ignored with -v option.
+    -d <delta> - (optional) first step of the search, for all methods. The
+                simplex method ignores it with the -v option.
     -i <inp_file> - (mandatory input file) overlayer parameters of all 
                     parameters.
     -v <bak_file> - (optional input file) vertex.

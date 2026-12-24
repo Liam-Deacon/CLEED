@@ -20,8 +20,8 @@
  *   13 (1987) 262: steps along one parameter after the other, each with its
  *   own length, which follows the ratio of accepted steps. After each
  *   temperature the search goes on from the best point.
- * - R. Hooke, T. A. Jeeves, J. ACM 8 (1961) 212: after a step to a worse point
- *   the next step of this parameter goes to the other side.
+ * - R. Hooke, T. A. Jeeves, J. ACM 8 (1961) 212: after a step which has not found
+ *   a better point the next step of this parameter goes to the other side.
  * - W. R. Gilks, G. O. Roberts, E. I. George, The Statistician 43 (1994) 179:
  *   some steps have the direction between two earlier points of the search.
  *   They find the way along narrow valleys between the parameters.
@@ -90,7 +90,7 @@ typedef struct sr_sa_state {
   int temp_from;      /* evaluations before the first temperature */
   int temp_index;
   int max_iters;
-  real *difference;   /* the first differences of function values */
+  real *difference;   /* half of each of the first differences of function values */
   int n_difference;
   int max_difference;
 } sr_sa_state;
@@ -162,12 +162,12 @@ static int sr_sa_compare(const void *a, const void *b)
 static void sr_sa_first_temperature(sr_sa_state *s, real difference)
 {
   if (!isfinite(difference)) return;
-  s->difference[++s->n_difference] = (real)fabs((double)difference);
+  s->difference[++s->n_difference] = (real)(0.5 * fabs((double)difference));    /* the sum of two is a number then */
   if (s->n_difference < s->max_difference) return;
 
   const int n = s->n_difference;
   qsort(s->difference + 1, (size_t)n, sizeof(real), sr_sa_compare);
-  const real median = (real)0.5 * s->difference[(n + 1) / 2] + (real)0.5 * s->difference[n / 2 + 1];
+  const real median = s->difference[(n + 1) / 2] + s->difference[n / 2 + 1];
 
   s->temp_start = (real)(-(double)median / log(SA_START_ACCEPT));
   if (s->temp_max > 0.0 && s->temp_start > s->temp_max) s->temp_start = s->temp_max;
@@ -245,10 +245,12 @@ static void sr_sa_run(sr_sa_state *s)
     s->single_steps = is_directed ? 0 : s->single_steps + 1;
 
     const real f = sr_sa_evaluate(s, s->trial);
-    const int is_accepted = is_first ? !(f > before) : sr_sa_is_accepted(s, f);
+    const int is_better = f < before;    /* not if the values are equal, or if both points have no value */
+    const int is_accepted = is_first ? is_better : sr_sa_is_accepted(s, f);
     if (is_accepted) sr_sa_accept(s, f);
     if (!is_directed) {
-      if (f > before) s->side[s->parameter] = -s->side[s->parameter];    /* next time to the other side */
+      /* Next time to the other side. Without this for equal values, all steps on a plateau would go the same way. */
+      if (!is_better) s->side[s->parameter] = -s->side[s->parameter];
       if (!is_first) sr_sa_adapt_step(s, s->parameter, is_accepted);
     }
 
