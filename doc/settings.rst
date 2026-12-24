@@ -211,8 +211,8 @@ These options belong to the command ``cmake -S . -B build``, for example ``-DWIT
      - ``OFF``
      - Build the :ref:`graphical programs <graphical_programs>`. Needs Qt.
    * - ``BUILD_PATT``
-     - ``OFF``
-     - Build :ref:`patt`. It does not compile at present.
+     - ``ON``
+     - Build :ref:`patt`.
    * - ``BUILD_SET_ENV``
      - ``OFF``
      - Build the old program ``set_env``. It needs Python 2 and does not compile with Python 3. Use the scripts :ref:`set_env` instead.

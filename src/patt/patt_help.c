@@ -1,104 +1,84 @@
 /*********************************************************************
-LD/24.04.14
-  file contains functions:
+ *                       PATT_HELP.C
+ *
+ *  Copyright 1993-2014 Georg Held
+ *  Copyright 2013-2014 Liam Deacon
+ *
+ *  Licensed under GNU General Public License 3.0 or later.
+ *  Some rights reserved. See COPYING, AUTHORS.
+ *
+ * @license GPL-3.0+ <http://spdx.org/licenses/GPL-3.0+>
+ *********************************************************************/
 
-  usage (24.04.14)
-     Provides syntax help and other information before exiting
+/*! \file
+ *  Help text and version of patt.
+ */
 
-  info (24.04.14)
-     Provides version information then exits
-  
-Changes:
+#include "patt.h"
 
-*********************************************************************/
-
-#include "patt_ver.h"
-#include "patt_def.h"
-#include <stdio.h>
-
-/* Print Patt usage */
-void usage(FILE *output) 
+void patt_usage(FILE *stream)
 {
-   fprintf(output,"syntax:\npatt ");
-   fprintf(output,"-i <input> -o <output> (-ni -rs <spot size> -rg <spot size> ...)\n\n");
-   fprintf(output,"mandatory arguments:\n");
-   fprintf(output,"-i <input>\tspecify input file path.\n");
-   fprintf(output,"-o <output>\tspecify input file path.\n");
-   fprintf(output,"\noptional arguments:\n");
-   fprintf(output,"-fn <string>\tcustom footnote string.\n"); 
-   fprintf(output,"--index (<GS flags> <SS flags>)\n");
-   fprintf(output,"\tspecify indexes to show\n");
-   fprintf(output,"\t<*flags> are a list of file indices to show\n");
-   fprintf(output,"\te.g. '--index 0,2 1*' will print\n");
-   fprintf(output,"\tGS spots from files 0 & 2\nSS spots from 1 to n\n");
-   fprintf(output,"--index-gs\n");
-   fprintf(output,"-gi\t\tonly print GS spot indices.\n");
-   fprintf(output,"--index-ss\n");
-   fprintf(output,"-si\t\tonly print SS spot indices.\n");
-   fprintf(output,"--no-index\n");
-   fprintf(output,"-ni\t\tdo not print spot indices.\n");
-   fprintf(output,"--no-symbols\n");
-   fprintf(output,"-ns\t\tdo not use different symbols\n");
-   fprintf(output,"\t\tfor superstructure spots.\n");
-   fprintf(output,"--radius\n");
-   fprintf(output,"--radius-ss <spot size>\n");
-   fprintf(output,"-rs <spot size>\tspot size of SS spots.\n");
-   fprintf(output,"\t\tdefault: %2.1f\n", RADIUS_SS);
-   fprintf(output,"--radius-gs\n");
-   fprintf(output,"-rg <spot size>\tspot size of GS spots.\n");
-   fprintf(output,"\t\tdefault: %2.1f\n", RADIUS_GS);
-   fprintf(output,"--black\t\tdo not colour domains (default).\n");
-   fprintf(output,"--greyscale\tuse greyscale coloured domains.\n");
-   fprintf(output,"--rgb\t\tuse coloured domains.\n");
-   fprintf(output,"--overlap\tprint SS spot strokes over GS spots.\n");
-   fprintf(output,"--no-fill\tdo not fill any spots or screen.\n");
-   fprintf(output,"\t\tnote: to only fill GS or SS spots\n");
-   fprintf(output,"\t\tuse '--no-fill' then '--gs-fill'\n");
-   fprintf(output,"\t\tor '--ss-fill', respectively.\n");
-   fprintf(output,"--gs-fill\tfill GS (integer order) spots.\n");
-   fprintf(output,"--ss-fill\tfill SS (superstructure) spots.\n");
-   fprintf(output,
-    "--gun <size> <angle>\n\t\tprint a simulated electron gun\n");
-   fprintf(output,"\t\tnote: arguments are optional.\n");
-   fprintf(output,"--screen\tprint a simulated LEED screen.\n");
-   fprintf(output,"--screen-fill\tfill in screen if '--no-fill' used.\n");
-   fprintf(output,"--legend\tadd legend for domains.\n");
-   fprintf(output,"--help -h\tprint this help.\n");
-   fprintf(output,"--energy -e\tenergy in eV.\n");
-   fprintf(output,"--title -t\tTitle for figure.\n");
-   fprintf(output,"--clip -c\tClip to edge of screen.\n");
-   fprintf(output,"--version\tprint version info.\n");
-   fprintf(output,"\nThe input is as follows:\n\n<Input file>\n");
-   fprintf(output,"\nc 2 Domains of (3 2 / -2 1) = (r7 x r7)\n");
-   fprintf(output,"1.0  1732 \ta1 <real lattice vector>\n");
-   fprintf(output,"1.0 -1732 \ta2 <real lattice vector>\n");
-   fprintf(output,
-    "1.5	  	radius <= longest radius rez. Lattice vector * radius>\n");
-   fprintf(output,
-    "2 	  	Number of domains\n# M1\n   3 2 M1 	<first domain>\n");
-   fprintf(output,
-    "-2 1 M1\n# M2\nSy 		<Domain: mirroring the first on the 2nd y-axis>\n");
-   fprintf(output,"<End Input>\n\n");
-   fprintf(output,"#	- Comment (input file only)\n");
-   fprintf(output,
-    "c 	- Headline Comment (appears in the plot as a headline)\n\n");
-   fprintf(output,
-    "Possible representations of the SS-matrix:\n\n");
-   fprintf(output,"m11 m12 (real matrix)\nm21 m22\n\n");
-   fprintf(output,
-    "R<phi> 	 - rotation of the SS prior to <phi> degrees\n");
-   fprintf(output,
-    "Sx	 - mirroring the previous SS on the x-axis\n");
-   fprintf(output,
-   "Sy 	 - mirroring the previous SS on the y-axis\n\n");
-   fprintf(output,"Special input file variables (using '${VARNAME}'):\n");
-   
+  fputs(
+    "syntax: patt -i <input> [<input> ...] -o <output> [OPTIONS]\n"
+    "\n"
+    "Draw the LEED pattern of a surface with one or several superstructure domains.\n"
+    "\n"
+    "Files:\n"
+    "  -i --input <files>         one to six input files (default: standard input)\n"
+    "  -o --output <file>         output file (default: standard output)\n"
+    "  -f --format <ps|eps|svg>   format of the output (default: svg for a file *.svg,\n"
+    "                             otherwise ps)\n"
+    "Texts, x and y are points (1/72 inch) from the centre of the pattern:\n"
+    "  -t --title <text> [x y [size]]    title\n"
+    "  -fn --footer <text> [x y [size]]  text at the bottom\n"
+    "  --header <text> [x y [size]]      small text at the top\n"
+    "  -e --energy <text> [x y [size]]   energy, a number has the unit eV\n"
+    "Indices:\n"
+    "  -ni --no-index             no indices\n"
+    "  -gi --index-gs             only the indices of the substrate spots\n"
+    "  -si --index-ss             only the indices of the superstructure spots\n"
+    "  --index <files> [<files>]  substrate and superstructure spots of these input files\n"
+    "Spots:\n"
+    "  -rg --radius-gs <number>   radius of the substrate spots\n"
+    "  -rs --radius-ss <number>   radius of the superstructure spots\n"
+    "  -ns --no-symbols           the same symbol for all domains\n"
+    "  --rgb                      colours (default)\n"
+    "  --greyscale --grayscale    shades of grey\n"
+    "  --black                    everything black\n"
+    "  --no-fill                  fill nothing\n"
+    "  --gs-fill --ss-fill --screen-fill\n"
+    "                             after --no-fill: fill the substrate spots, the\n"
+    "                             superstructure spots, the screen\n"
+    "  --overlap                  superstructure spots over the substrate spots\n"
+    "Other parts:\n"
+    "  -c --clip                  cut off spots and indices at the edge of the screen\n"
+    "  -s --screen                draw the screen\n"
+    "  -g --gun [angle [radius]]  draw the electron gun, angle of its holder in degrees\n"
+    "  --vectors [<files> [<domains> ...]]\n"
+    "                             reciprocal lattice vectors: list of files for the\n"
+    "                             substrate, then a list of domains for each file\n"
+    "  -h --help                  print this help\n"
+    "  -V --version               print the version\n"
+    "\n"
+    "Lists of files and domains begin with 0, for example 0,2 or 1-3 or 1* (all from 1).\n"
+    "\n"
+    "Input file:\n"
+    "  # comment\n"
+    "  c 2 domains of (3 2 / -2 1)   title, more than one line is possible\n"
+    "  1.0  1.732                    lattice vector a1: x y\n"
+    "  1.0 -1.732                    lattice vector a2: x y\n"
+    "  1.5                           radius in units of the longest reciprocal vector,\n"
+    "                                spots up to 0.1 % outside are also drawn\n"
+    "  2                             number of domains\n"
+    "   3 2                          superstructure matrix of the first domain\n"
+    "  -2 1\n"
+    "  Sy                            next domain: a matrix, or a change of the one before:\n"
+    "                                R<angle> rotation in degrees, Sx or Sy mirror axis\n",
+    stream);
 }
 
-void info()
+void patt_info(void)
 {
-    printf("%s - version %s (%s)\n", PROG, PROG_VERSION, PROG_PLAT);
-    printf("\n%s\n", PROG_SHORTDESC);
-    printf("\n%s\n%s\n", PROG_COPYRIGHT, PROG_LICENSE);
-    printf("\nQuestions, error reports and corrections: %s\n", PROG_MAINTAINER);
+  printf("%s\n\nDraw LEED patterns\n\nCopyright (C) 1993-2014 Georg Held\nCopyright (C) 2013-2014 Liam Deacon\n",
+         PATT_CREATOR);
 }
