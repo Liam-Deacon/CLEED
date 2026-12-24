@@ -6,16 +6,22 @@
    Returns the text of the result file. */
 async function calculate(createProgram, files) {
   const messages = [];
-  const print = function (line) { messages.push(line); };
+  const print = function (line) {
+    messages.push(line);
+    if (messages.length > 10) { messages.shift(); }
+  };
   const program = await createProgram({
     print: print,
     printErr: print,
     preRun: [function (module) { module.ENV.CLEED_PHASE = "/"; }],
   });
   Object.entries(files).forEach(function ([name, text]) { program.FS.writeFile("/" + name, text); });
+  const node = typeof process === "object" ? process : {};
+  const exitCode = node.exitCode;                  // Emscripten changes the one of Node
   const status = program.callMain(["-i", "surface.inp", "-b", "surface.bul", "-o", "result.res"]);
+  node.exitCode = exitCode;
   if (status !== 0) {
-    throw new Error("CLEED stopped:\n" + messages.slice(-10).join("\n"));
+    throw new Error("CLEED stopped:\n" + messages.join("\n"));
   }
   return program.FS.readFile("/result.res", { encoding: "utf8" });
 }
