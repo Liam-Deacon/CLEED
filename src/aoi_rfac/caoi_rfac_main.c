@@ -1,318 +1,175 @@
 /*********************************************************************
 ZZ/03.03.08
-  file contains functions:
-
-  main (03.03.08)
-     Main program for CAOI_RFAC_MAIN program 
-     (calls crfac program for each angle of incidence)
+  main program of caoi_rfac: calls the R factor program for each angle of incidence
 
 Changes:
+ LD/24.12.26 - stop if anything is missing or if a calculation fails,
+               read the file of the option -t
 
 *********************************************************************/
 
+#include <ctype.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <math.h>
+
+#include "aoi_tools.h"
 #include "caoi_rfac.h"
-#include "gh_stddef.h"
 #include "proghelp.h"
 
-int sa;
-char proj_name[STRSIZE];
+typedef struct r_factor { double value, error, shift, range; } r_factor;
+
+/* Write the part of each angle to its own file. The parts begin with a line "Copy of ...", see caoi_leed. */
+static void split_results(const char *results, const char *control, int angles)
+{
+  char line[AOI_SIZE], name[AOI_SIZE] = "";
+  int parts = 0;
+  FILE *in = aoi_open(results, "r"), *out = NULL;
+
+  while (fgets(line, sizeof(line), in) != NULL)
+  {
+    if (strncmp(line, "Copy of ", 8) == 0)
+    {
+      if (out != NULL) aoi_close(out, name);
+      out = NULL;
+      if (++parts > angles) break;
+      aoi_name_of_angle(name, control, parts, ".the");
+      out = aoi_open(name, "w");
+    }
+    else if (out != NULL) fputs(line, out);
+    else if (parts == 0 && line[0] != '#') break;
+  }
+  if (ferror(in)) aoi_fail("could not read the file \"%s\"", results);
+  fclose(in);
+  if (out != NULL) aoi_close(out, name);
+  if (parts == 0) aoi_fail("\"%s\" is not a result file of caoi_leed: there is no line \"Copy of ...\"", results);
+  if (parts != angles)
+    aoi_fail("the bulk file has %d angles (sa:), but \"%s\" has %s", angles, results, parts > angles ? "more" : "less");
+}
+
+/* The control file for one angle: the lines "ia: <number> ..." of this angle, and all lines without "ia:" */
+static void write_control(const char *control, const char *name, int angle, int angles)
+{
+  char line[AOI_SIZE];
+  int curves = 0;
+  FILE *in = aoi_open(control, "r"), *out = aoi_open(name, "w");
+
+  while (fgets(line, sizeof(line), in) != NULL)
+  {
+    const char *text = aoi_key(line, "ia:");
+    if (text != NULL)
+    {
+      double number;
+      if (!aoi_number(&text, " \t\r\n:e", &number) || number < 1. || floor(number) != number)
+        aoi_fail("the number of the angle is missing: %s", line);
+      text += strspn(text, " \t:");
+      if (!isalpha((unsigned char)*text)) aoi_fail("this line has no curve: %s", line);
+      if (number > angles && angle == 1)
+        aoi_warn("there are only %d angles (sa:), this line is not used: %s", angles, line);
+      if ((int)number != angle) continue;
+    }
+    else text = line;
+    curves += text[0] != '#' && strstr(text, "ef=") != NULL;
+    fputs(text, out);
+  }
+  fclose(in);
+  aoi_close(out, name);
+  if (curves == 0) aoi_fail("there is no curve (ef=) for the angle %d in \"%s\"", angle, control);
+}
+
+/* The line "R factor, error, shift, range" of crfac */
+static r_factor read_r_factor(const char *name)
+{
+  static const char *const behind = " \t\r\n#";
+  char line[AOI_SIZE];
+  r_factor r = {0., 0., 0., 0.};
+  FILE *file = aoi_open(name, "r");
+
+  while (fgets(line, sizeof(line), file) != NULL)
+  {
+    const char *text = line;
+    r_factor next;
+    if (aoi_number(&text, behind, &next.value) && aoi_number(&text, behind, &next.error)
+        && aoi_number(&text, behind, &next.shift) && aoi_number(&text, behind, &next.range)) r = next;
+  }
+  fclose(file);
+  if (!(r.range > 0.) || !(r.error > 0.)) aoi_fail("there is no R factor in \"%s\"", name);
+  return r;
+}
+
+/* Copy up to "most" numbers with commas between them */
+static void copy_numbers(char *copy, size_t size, const char *option, const char *value, int most)
+{
+  const char *text = value;
+  size_t length = 0;
+
+  for (int i = 0; i < most; i++)
+  {
+    double number;
+    if (!aoi_number(&text, " \t,", &number)) break;
+    length += (size_t)snprintf(copy + length, size - length, "%s%.10g", i > 0 ? "," : "", number);
+    text += strspn(text, " \t");
+    if (*text == '\0') return;
+    if (*text++ != ',') break;
+  }
+  aoi_fail("wrong value of %s: %s", option, value);
+}
 
 int main(int argc, char *argv[])
-
 {
+  char bulk[AOI_SIZE], one[AOI_SIZE], theory[AOI_SIZE], out[AOI_SIZE], arguments[AOI_ARGUMENTS];
+  char shift[128] = "-10,10,0.5", potential[64] = "";
+  const char *control = NULL, *results = NULL, *type = "rp";
+  double sum = 0., sum_range = 0., sum_shift = 0., sum_error = 0.;
 
-  int i;
-  int i_arg;
-  int length;
-  int iaux;
-  char linebuffer[STRSIZE];
-  char string[STRSIZE];
-  FILE *fp;
-  FILE *fpp;
-  char res_file[STRSIZE];                 /* input/output files */
-  char ctr_file[STRSIZE];
-  char rfac_type[STRSIZE];
-  float m_rfac_shift_range;
-  float p_rfac_shift_range;
-  float rfac_shift_step;
-  float rfac;
-  float faux, shift;
-  float enrange;
-  float averfac;
-  float averenr;
-  float avershift;
-  float sum;
-  float sterror;
-  float sum1;
-
-
-/*********************************************************************
- set default values 
-*********************************************************************/
-  m_rfac_shift_range = -10.;
-  p_rfac_shift_range =  10.;
-  rfac_shift_step = 0.5;
-  strncpy(rfac_type,"rp", STRSIZE);
-  strncpy(res_file,"---", STRSIZE);
-  strncpy(ctr_file,"---", STRSIZE);
-  iaux = 0;
-/*********************************************************************
-  Decode arguments:
-
-    -c <ctr_file> - control file 
-
-    -t <res_file> - (output file) IV output.
-*********************************************************************/
-
-  if (argc < 2) 
+  aoi_program = "caoi_rfac";
+  if (argc < 2) { usage(STDERR); return 1; }
+  for (int i = 1; i < argc; i++)
   {
-      #ifdef ERROR
-      fprintf(STDERR,"*** error (caoi_rfac_main): syntax error\n");
-      usage(STDERR);
-      #endif
-      exit(1);
+#define IS(a, b) (strcmp(argv[i], a) == 0 || strcmp(argv[i], b) == 0)
+    if (IS("-h", "--help")) { usage(stdout); return 0; }
+    else if (IS("-V", "--version")) { info(); return 0; }
+    else if (IS("-t", "--theory")) results = aoi_file_value(argc, argv, &i);
+    else if (IS("-c", "--control")) control = aoi_file_value(argc, argv, &i);
+    else if (IS("-r", "--rfactor")) type = aoi_value(argc, argv, &i);
+    else if (IS("-s", "--shift")) copy_numbers(shift, sizeof(shift), "-s", aoi_value(argc, argv, &i), 3);
+    else if (IS("-v", "--potential")) copy_numbers(potential, sizeof(potential), "-v", aoi_value(argc, argv, &i), 1);
+    else aoi_fail("unknown option \"%s\", see caoi_rfac -h", argv[i]);
   }
-  
-  for (i_arg = 1; i_arg < argc; i_arg++)
+  if (results == NULL) aoi_fail("no result file (option -t)");
+  if (control == NULL) aoi_fail("no control file (option -c)");
+
+  const char letter = (char)tolower((unsigned char)type[1]);       /* crfac also reads two characters */
+  if (potential[0] != '\0' && !(atof(potential) > 0.)) aoi_fail("the potential (-v) must be larger than 0");
+  if (tolower((unsigned char)type[0]) != 'r' || letter == '\0' || strchr("12bps", letter) == NULL)
+    aoi_fail("wrong value of -r: %s, it can be r1, r2, rb, rp or rs", type);
+
+  aoi_name(bulk, control, ".bul");
+  const char *program = aoi_single("CAOI_RFAC");
+  const int angles = aoi_number_of_angles(bulk);
+  split_results(results, control, angles);
+
+  for (int i = 1; i <= angles; i++)
   {
-    if(*argv[i_arg] != '-')
-    {
-      #ifdef ERROR
-      fprintf(STDERR,"*** error (caoi_rfac_main):\tsyntax error:\n");
-      fprintf(STDERR,"\tusage: \tcaoi_rfac -t <res_file> -c <ctr_file>");
-      #endif
-      exit(1);
-    }
-    else
-    {
+    aoi_name_of_angle(one, control, i, ".ctr");
+    aoi_name_of_angle(theory, control, i, ".the");
+    aoi_name_of_angle(out, control, i, ".dum");
+    write_control(control, one, i, angles);
+    if (snprintf(arguments, sizeof(arguments), "-t \"%s\" -c \"%s\" -r r%c -s %s%s%s > \"%s\"", theory, one, letter,
+                 shift, potential[0] ? " -v " : "", potential, out) >= (int)sizeof(arguments))
+      aoi_fail("the names of the files are too long");
+    aoi_run(program, arguments);
 
-      /* Read parameter input file */
-      if(strncmp(argv[i_arg], "-t", 2) == 0 ||
-         strcmp(argv[i_arg], "--theory") == 0 )
-      {
-        i_arg++;
-        printf("\n%s\n",argv[i_arg]);
-        strncpy(res_file, argv[i_arg], STRSIZE);
-        printf("\n%s\n",res_file);
-      } /* -t */
-
-      /* Read parameter input file */
-      if(strncmp(argv[i_arg], "-c", 2) == 0 ||
-         strcmp(argv[i_arg], "--control") == 0 )
-      {
-        i_arg++;
-        printf("\n%s\n",argv[i_arg]);
-        strncpy(ctr_file, argv[i_arg], STRSIZE);
-        printf("\n%s\n",ctr_file);
-      } /* -i */
-
-      /* Read R factor type*/
-      if(strncmp(argv[i_arg], "-r", 2) == 0 ||
-         strcmp(argv[i_arg], "--rfactor") == 0 )
-      {
-        i_arg++;
-        printf("\n%s\n",argv[i_arg]);
-        strncpy(rfac_type, argv[i_arg], STRSIZE);
-        printf("\n%s\n",rfac_type);
-      } /* -r */
-
-
-      /* Read initial shift, final shift, step of a shift*/
-      if(strncmp(argv[i_arg], "-s", 2) == 0 ||
-         strcmp(argv[i_arg], "--shift") == 0 )
-      {
-        i_arg++;
-	
-        sscanf(argv[i_arg],"%f,%f,%f", &m_rfac_shift_range, &p_rfac_shift_range, &rfac_shift_step);
-	
-      } /* -s */
-      
-      /* help */
-      if ((strcmp(argv[i_arg], "-h") == 0) || 
-          (strcmp(argv[i_arg], "--help") == 0))
-      {
-        usage(stdout);
-        exit(0);
-      }
-      
-      /* version info */
-      if ((strcmp(argv[i_arg], "-V") == 0) ||
-           (strcmp(argv[i_arg], "--version") == 0))
-      {
-        info();
-        exit(0);
-      }
-
-    }  /* else */
-    
-  }  /* for i_arg */
-
-/*****************************************************************
-  Check arguments:
-  - check existence of ctr_file.
-  - check existence of res_file.
-******************************************************************/
-
-  if(strncmp(res_file, "---", 3) == 0)
-  {
-    #ifdef ERROR
-    fprintf(STDERR,
-        "*** error (caoi_rfac_main): no .res file (option -t) specified\n");
-    #endif
-    exit(1);
+    const r_factor r = read_r_factor(out);
+    printf("# angle %d: %f %f %f %f\n", i, r.value, r.error, r.shift, r.range);
+    sum += r.value * r.range;
+    sum_range += r.range;
+    sum_shift += r.shift;
+    sum_error += 1. / (r.error * r.error);
   }
-
-  if(strncmp(ctr_file, "---", 3) == 0)
-  {
-    #ifdef ERROR
-    fprintf(STDERR,
-        "*** error (caoi_rfac_main): no .ctr file (option -t) specified\n");
-    #endif
-    exit(1);
-  }
-
-
-/***********************************************************************
- Read sa value from the .bul file 
-************************************************************************/
-
-  length = strlen(ctr_file) - 4;        /* assume 3 char file extension */
-  strncpy(proj_name,ctr_file,length);
-  strncpy(string,ctr_file,length);
-  sprintf(string+length,".bul");
-
-
-  if ((fp = fopen(string,"r")) == NULL)
-  {
-    #ifdef ERROR
-    fprintf(STDERR,
-      "*** error (caoi_rfac_main): could not open output file \"%s\"\n",
-      string);
-    #endif
-    exit(1);
-  }
-
-  while (fgets(linebuffer,STRSIZE,fp))
-  {
-    if (!strncasecmp(linebuffer,"sa:",3)) 
-    {
-      iaux = sscanf(linebuffer+3," %d",&sa);
-    }
-  }  /*while*/
-
-  fclose(fp);
-
-/************ Makes .ctr file for each angle **********/
-
-  strncpy(string,ctr_file,length);
-  sprintf(string+length,".ctr");
-  ctrinp(string);
-
-/********** Calls rfac progam sa times ********************/
-
-
-  for (i=0;i<sa;i++)
-  {
-
-    strncpy(string,proj_name,STRSIZE);
-    sprintf(string+length,"ia_%d",i+1);
-
-    sprintf(linebuffer,
-         "\"%s\" -t \"%s.res\" -c \"%s.ctr\" -r \"%s\" -s %.2f,%.2f,%.2f > \"%s.dum\"",
-         getenv("CAOI_RFAC"),
-         string,                  /* project name for the. file */
-         string,                  /* project name for control file */
-         rfac_type,                 /*type of R factor*/
-         m_rfac_shift_range,          /*initial shift*/
-         p_rfac_shift_range,            /*final shift*/
-         rfac_shift_step,             /*step of a shift*/
-         string);                 /* project name for output file */
-
-
-    if (system (linebuffer)) 
-    {
-      fprintf(STDERR,
-        "*** error (caoi_rfac_main): system call: '%s' failed\n", linebuffer);
-    }
-
-  } /*for i*/
-
-/***************Read R factor value from .dum file*******************/
-
-  sum1=0;
-  avershift=0;
-  averfac=0;
-  sum=0;
-
-  for (i=0;i<sa;i++)
-  {
-    strncpy(string,proj_name,STRSIZE);
-    sprintf(string+length,"ia_%d.dum",i+1);
-
-    if ((fpp = fopen(string,"r")) == NULL)
-    {
-      #ifdef ERROR
-      fprintf(STDERR,
-        "*** error (caoi_rfac_main): could not open output file \"%s\"\n",
-        string);
-      #endif
-      exit(1);
-    }
-
-    while (fgets(linebuffer,STRSIZE,fpp)!= NULL)
-    {
-      iaux = sscanf(linebuffer, 
-                    "%f %f %f %f", &rfac, &faux, &shift , &enrange);
-    }  /*while*/
-
-
-    fprintf(STDERR, "\nR%d = %f\n", i+1, rfac);
-    avershift = avershift + shift;
-    averfac=averfac+rfac*enrange;
-    sum = sum + enrange;
-    sum1 = sum1 + (1/faux)*(1/faux);
-    fclose(fpp);
-
-  } /*for*/
-
-
-  avershift = (avershift/sa);
-  averfac = (averfac/sum);
-  averenr = (sum);
-  sterror = sqrtf(1/sum1);
-  fprintf(STDERR, "<R> = %f\n", averfac);
-  fprintf(STDERR, 
-          "\n%f %f %f %f     #     Rp  RR  shift range\n", 
-          averfac, sterror, avershift, averenr);
-
-/************** Open proj_name.dum file and write the average R factor **********************/
-/*******************************************************************************************
-  strncpy(string,proj_name,STRSIZE);
-  sprintf(string+length,".dum");
-
- if ((fp = fopen(string,"w")) == NULL)
-    {
-#ifdef ERROR
-      fprintf(STDERR,
-      "*** error (caoi_rfac_main): could not open output file \"%s\"\n",
-      string);
-#endif
-     exit(1);
-    }
- fprintf(fp, "<R> = %f\n", averfac);
- fprintf(fp, "\n%f %f %f %f     #     Rp  RR  shift range\n", averfac, sterror, avershift, averenr);
-
-************************************************************************************************/
-  printf("\n%f %f %f %f     #     Rp  RR  shift range\n", 
-            averfac, sterror, avershift, averenr);
-  exit(0);
-  
-  iaux = iaux * 1; /* remove warning */
-
+  printf("%f %f %f %f     #     R%c%s  RR  shift range\n", sum / sum_range, sqrt(1. / sum_error), sum_shift / angles,
+         sum_range, letter, letter == 'b' ? "1" : "");
+  if (fflush(stdout) != 0 || ferror(stdout)) aoi_fail("could not write the output");
   return 0;
-  
-} /*main*/
+}
