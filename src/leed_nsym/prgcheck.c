@@ -33,6 +33,7 @@ defined(__WIN32__) || defined(__MINGW__) || defined(_WIN64)
 #endif
 
 #include "gh_stddef.h"
+#include "leed_energies.h"
 
 #ifndef MBYTE
 #define MBYTE 1048576
@@ -61,10 +62,10 @@ RETURN VALUE:
 *************************************************************************/
 {
 double new_secs;
-static double old_secs = 0.;
-static struct rusage *r_usage = NULL;  /* stucture defined in sys/resource.h 
+static LEED_THREAD_LOCAL double old_secs = 0.;
+static LEED_THREAD_LOCAL struct rusage *r_usage = NULL;  /* stucture defined in sys/resource.h 
                                           and sys/time.h (timeval) */
-static char *hostname;
+static LEED_THREAD_LOCAL char *hostname;
 
  if (r_usage == NULL) 
  {
@@ -84,10 +85,9 @@ static char *hostname;
 
  if(outp != NULL)
  {
-   fprintf(outp,"%s\t", message);
    fprintf(outp,
-     "(leed_cpu_time) total time on %s: %10.6f s, diff: %10.6f s\n", 
-                hostname, new_secs, new_secs-old_secs);
+     "%s\t(leed_cpu_time) total time on %s: %10.6f s, diff: %10.6f s\n", 
+                message, hostname, new_secs, new_secs-old_secs);
  }
  old_secs = new_secs;
  return(new_secs - old_secs);

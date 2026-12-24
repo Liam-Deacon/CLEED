@@ -31,20 +31,21 @@ GH/10.08.95 - WARNING output at the end of mk_ylm_coef.
 
 #include "mat.h"
 #include "qm.h"
+#include "leed_energies.h"
 
 #define MEM_BLOCK 256           /* memory block for coef */
 #define UNUSED    -1
 
-static real *coef  = NULL;      /* coefficients in the power series of Ylm */
+static LEED_THREAD_LOCAL real *coef  = NULL;      /* coefficients in the power series of Ylm */
 
-static real *r_pre = NULL;      /* prefactors used to calculate Ylm r/c_ylm */
-static real *i_pre = NULL;
-static real *r_prec = NULL;     /* prefactors used to calculate Yl-m c_ylm */
-static real *i_prec = NULL;
+static LEED_THREAD_LOCAL real *r_pre = NULL;      /* prefactors used to calculate Ylm r/c_ylm */
+static LEED_THREAD_LOCAL real *i_pre = NULL;
+static LEED_THREAD_LOCAL real *r_prec = NULL;     /* prefactors used to calculate Yl-m c_ylm */
+static LEED_THREAD_LOCAL real *i_prec = NULL;
 
-static int l_max_coef = UNUSED;
-static int l_max_r = UNUSED;
-static int l_max_c = UNUSED;
+static LEED_THREAD_LOCAL int l_max_coef = UNUSED;
+static LEED_THREAD_LOCAL int l_max_r = UNUSED;
+static LEED_THREAD_LOCAL int l_max_c = UNUSED;
 
 /*======================================================================*/
 /*======================================================================*/
