@@ -2,8 +2,10 @@ Chapter 10: LEED-specific Functions
 ===================================
 
 .. note::
-   OCR transcription from `doc/CLEED_Manual.pdf` (pages 26-29). This chapter includes
-   dense equations that need careful verification.
+   Text of the printed manual (``doc/CLEED_Manual.pdf``, pages 26-29), compared with the
+   source code of December 2026. Equations 10.4, 10.5 and 10.7 were tested with numbers from the
+   functions.
+   All functions are described in :ref:`api-leed-nsym`.
 
 10.1 Introduction
 -----------------
@@ -20,42 +22,54 @@ Function definitions:
 .. code-block:: text
 
    (lmsbravl.c:)
-   int ms_bravl(mat *p_Tpp, mat *p_Rpm,
-               struct var_str *v_par, struct layer_str *layer,
-               struct beam_str *beams)
+   int leed_ms(mat *p_Tpp, mat *p_Rpm,
+               leed_var_t *v_par, leed_layer_t *layer,
+               leed_beam_t *beams)
+
+   (lmsbravlsym.c:)
+   int leed_ms_sym(mat *p_Tpp, mat *p_Rpm,
+                   leed_var_t *v_par, leed_layer_t *layer,
+                   leed_beam_t *beams)
 
    (lmsbravlnd.c:)
-   int ms_bravl_nd(mat *p_Tpp, mat *p_Tmm, mat *p_Rpm, mat *p_Rmp,
-                  struct var_str *v_par, struct layer_str *layer,
-                  struct beam_str *beams)
+   int leed_ms_nd(mat *p_Tpp, mat *p_Tmm, mat *p_Rpm, mat *p_Rmp,
+                  leed_var_t *v_par, leed_layer_t *layer,
+                  leed_beam_t *beams)
 
    (lmslsumii.c:)
-   mat ms_lsum_ii(mat Llm, real k_r, real k_i, real *k_in, real *a,
-                 int l_max, real epsilon)
+   mat leed_ms_lsum_ii(mat Llm, real k_r, real k_i, real *k_in, real *a,
+                       int l_max, real epsilon)
 
    (lmstmatii.c:)
-   mat ms_tmat_ii(mat Tii, mat Llm, mat Tl, int l_max)
+   mat leed_ms_tmat_ii(mat Tii, mat Llm, mat Tl, int l_max)
 
    (lmstmatndii.c:)
-   mat ms_tmat_nd_ii(mat Tii, mat Llm, mat Tlm_in, int l_max)
+   mat leed_ms_tmat_nd_ii(mat Tii, mat Llm, mat Tlm_in, int l_max)
 
    (lmsymat.c:)
-   mat ms_ymat(mat Ymat, int l_max, struct beam_str *beams, int n_beams)
+   mat leed_ms_ymat(mat Ymat, int l_max, leed_beam_t *beams, int n_beams)
 
    (lmsypy.c:)
-   mat ms_yp_yxp(mat Yxmat, mat Ymat)
-   mat ms_yp_yxm(mat Yxmat, mat Ymat)
-   mat ms_yp_ym(mat Ymmat, mat Ypmat)
+   mat leed_ms_yp_yxp(mat Yxmat, mat Ymat)
+   mat leed_ms_yp_yxm(mat Yxmat, mat Ymat)
+   mat leed_ms_yp_ym(mat Ymmat, mat Ypmat)
 
-The function ``ms_bravl`` calculates the multiple scattering matrix for a single Bravais
-layer of scatterers. According to equation (??) in Ref. [43], this equation can be written
-in matrix notation as:
+(In the printed manual the names have no ``leed_`` at the beginning, and ``leed_ms``, ``leed_ms_nd`` and
+``leed_ms_sym`` are called ``ms_bravl``, ``ms_bravl_nd`` and ``ms_bravl_sym``.)
+
+The functions ``leed_ms``, ``leed_ms_sym`` and ``leed_ms_nd`` calculate the multiple scattering matrix for a
+single Bravais layer of scatterers. ``cleed_nsym`` always uses ``leed_ms_nd``, ``cleed_sym`` uses
+``leed_ms_sym``. ``leed_ms`` is the simplest version. It is not used by the programs any more.
+According to Ref. [43], the matrix can be written in matrix notation as:
 
 .. math::
 
    M = \frac{1}{\kappa \cdot A} Y^{\mathrm{out}\,\pm} \left\{(1 - \tau \cdot G)^{-1}\tau\right\}
    Y^{\mathrm{in}\,\pm}
    \tag{10.1}
+
+:math:`A` is the area of the unit cell of the layer. For the transmission the unscattered wave (unit matrix) is
+added.
 
 The matrices :math:`Y^{\mathrm{in}}` and :math:`Y^{\mathrm{out}}` perform the transformation from
 plane-wave representation (used between the layers) into the spherical wave representation
@@ -66,40 +80,47 @@ plane-wave representation (used between the layers) into the spherical wave repr
    Y^{\mathrm{in}\,\pm}_{lm,\vec{k}} = Y^{\ast}_{lm}(\vec{k}^{\pm})
    \tag{10.2}
 
-computed by the functions ``ms_ymat`` and ``ms_yp_ym``, and
+computed by the functions ``leed_ms_yp_yxp`` and ``leed_ms_yp_yxm``, and
 
 .. math::
 
-   Y^{\mathrm{out}\,\pm}_{\vec{k},lm} = \frac{8i}{k_z} Y_{lm}(\vec{k}^{\pm})
+   Y^{\mathrm{out}\,\pm}_{\vec{k},lm} = \frac{8 \pi^2 i}{k_z} Y_{lm}(\vec{k}^{\pm})
    \tag{10.3}
 
-computed by the functions ``ms_yp_yxp`` and ``ms_yp_yxm``.
+computed by the functions ``leed_ms_ymat`` and ``leed_ms_yp_ym`` (without the factor
+:math:`8 \pi^2 i / k_z`). In the printed manual the names of the functions are exchanged, and
+:math:`\pi^2` is missing.
 
 The expression embraced by the :math:`Y` matrices describes the multiple scattering
 process inside the layer. :math:`G` is the propagator matrix:
 
 .. math::
 
-   G_{l_1m_1,l_2m_2} = \sum_{l_3m_3} i^{l_1 - l_2} (-1)^{(l_2-l_1-l_3)/2 - m_1}
+   G_{l_1m_1,l_2m_2} = i \sum_{l_3m_3} i^{l_2 - l_1} (-1)^{(l_2-l_1-l_3)/2 - m_1}
    \, C_{l_1m_1,l_3m_3,l_2m_2} \cdot L_{l_3m_3}
    \tag{10.4}
 
-with :math:`C_{l_1m_1,l_3m_3,l_2m_2}` being a Clebsch-Gordan coefficient and
-:math:`L_{l_3m_3}` the lattice sum:
+with :math:`C_{l_1m_1,l_3m_3,l_2m_2}` being a Clebsch-Gordan coefficient (the function ``cg`` in
+:doc:`ch11-quantum-mechanical-functions`) and :math:`L_{l_3m_3}` the lattice sum:
 
 .. math::
 
    L_{l_3m_3} = (-1)^{m_3} 4\pi \cdot Y_{l_3m_3}\left(\cos \frac{\pi}{2}, 0\right)
-   \cdot \sum_{\vec{R}_j} \exp\left[i\vec{k}_{\mathrm{in}}\vec{R}_j - i\varphi(\vec{R}_j)\right]
+   \cdot \sum_{\vec{R}_j \ne 0} \exp\left[i\vec{k}_{\mathrm{in}}\vec{R}_j - i m_3 \varphi(\vec{R}_j)\right]
    \cdot h^{(1)}_{l_3}(\kappa \cdot |\vec{R}_j|)
    \tag{10.5}
 
-computed in the function ``ms_lsum_ii``. :math:`\vec{R}_j` is the position of the jth atom
-inside the layer; :math:`h^{(1)}_{l_3}` the Hankel function of the first kind, and
-:math:`\kappa = \sqrt{2E}` the length of the wave vector.
+computed in the function ``leed_ms_lsum_ii``. :math:`\vec{R}_j` is the position of the jth atom
+inside the layer and :math:`\varphi(\vec{R}_j)` its azimuth; :math:`h^{(1)}_{l_3}` the Hankel function of the
+first kind, and :math:`\kappa = \sqrt{2E}` the length of the wave vector (:math:`E` is the complex energy
+inside the crystal, in atomic units). The sum ends at the distance where :math:`\exp(-\kappa_i |\vec{R}_j|)` is
+less than ``ep:``.
+
+In the printed manual the factor :math:`i` in (10.4) and :math:`m_3` in the exponent of (10.5) are missing, and
+(10.4) has :math:`i^{l_1 - l_2}`. The equations above agree with the functions to 14 digits.
 
 :math:`\tau` is the atomic scattering matrix :math:`t` times :math:`-\kappa`. The functions
-``ms_bravl`` and ``ms_bravl_sym`` assume isotropic scatterers with a diagonal scattering
+``leed_ms`` and ``leed_ms_sym`` assume isotropic scatterers with a diagonal scattering
 matrix which only depends on :math:`l` and not on the :math:`m` quantum numbers.
 
 .. math::
@@ -108,40 +129,37 @@ matrix which only depends on :math:`l` and not on the :math:`m` quantum numbers.
    \, \delta_{l_1l_2}\,\delta_{m_1m_2}
    \tag{10.6}
 
-The diagonality of :math:`\tau` is explicitly used in the function ``ms_tmat_ii`` called by
-``ms_bravl`` and ``ms_bravl_sym`` which computes the matrix expression:
+The diagonality of :math:`\tau` is explicitly used in the function ``leed_ms_tmat_ii`` called by
+the three functions (by ``leed_ms_nd`` for isotropic atoms) which computes the transposed matrix of the
+expression:
 
 .. math::
 
    (1 - \tau \cdot G)^{-1}\tau
    \tag{10.7}
 
-The function ``ms_tmat_nd_ii`` and the calling function ``ms_bravl_nd`` treat the more
-general case of anisotropic scatterers (e.g. anisotropic thermal vibrations) with
-non-diagonal scattering matrices which can also depend on *m* (see below).
+The function ``leed_ms_tmat_nd_ii`` and the calling function ``leed_ms_nd`` treat the more
+general case of anisotropic scatterers (e.g. anisotropic thermal vibrations, ``nd3`` in the input file) with
+non-diagonal scattering matrices which can also depend on *m*.
 
 Before performing any calculations, the function checks whether some quantities needed in
-the calculation can be reused from the last call of ``ms_bravl``. In the next steps the
-function calculates the lattice sum (if needed) by calling ``ms_lsum_ii``,
-:math:`(1 - t \cdot G)^{-1}t` by calling ``ms_tmat_ii``, and the transformation matrices
-:math:`Y^{\pm}` by calling ``ms_ymat`` first and then ``ms_yp_yxp`` and ``ms_yp_yxm``,
+the calculation can be reused from its last call. In the next steps the
+function calculates the lattice sum (if needed) by calling ``leed_ms_lsum_ii``,
+:math:`(1 - \tau \cdot G)^{-1}\tau` by calling ``leed_ms_tmat_ii``, and the transformation matrices
+:math:`Y^{\pm}` by calling ``leed_ms_ymat`` first and then ``leed_ms_yp_yxp`` and ``leed_ms_yp_yxm``,
 respectively. After multiplying the outgoing wavefunctions (:math:`Y^{+}`) with
-:math:`i 8\pi/(|k|A k'_{\perp})`, the reflection and transmission are put together.
-
-.. TODO:: Equation verification screenshots (PDF p27-28):
-..   doc/manual/verify/equations/eq-10-1.png (10.1)
-..   doc/manual/verify/equations/eq-10-2-3.png (10.2-10.3)
-..   doc/manual/verify/equations/eq-10-4.png (10.4)
-..   doc/manual/verify/equations/eq-10-5.png (10.5)
-..   doc/manual/verify/equations/eq-10-6.png (10.6)
-..   doc/manual/verify/equations/eq-10-7.png (10.7)
+:math:`i 8\pi^2/(\kappa A k'_{\perp})`, the reflection and transmission are put together.
 
 10.3 Multiple scattering: combined space method
 -----------------------------------------------
 
-.. TODO:: (PDF p29) The section heading is present but no body text appears on the page.
+The printed manual has no text here. Layers with several atoms per unit cell (composite layers) are
+calculated by the functions ``leed_ms_compl_nd`` (``cleed_nsym``) and ``leed_ms_compl_sym``
+(``cleed_sym``), see :ref:`api-leed-nsym`. :ref:`close_layers` describes which atoms form a composite layer.
 
 10.4 Layer Doubling
 -------------------
 
-.. TODO:: (PDF p29) The section heading is present but no body text appears on the page.
+The printed manual has no text here. Section 3.5 in :doc:`../part-1/ch03-theory-iv-curves` explains the
+method, and :ref:`api-leed-nsym` describes the functions ``leed_ld_2n`` (stack of bulk layers) and
+``leed_ld_2lay`` (two different layers).
