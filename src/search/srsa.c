@@ -71,7 +71,8 @@ static int sr_sa_read_start(const char *bak_file, int ndim, real *x)
 void sr_sa(int ndim, real dpos, const char *bak_file, const char *log_file)
 {
   real *x = sr_alloc_vector((size_t)ndim);       /* all parameters are 0 */
-  if (x == NULL)
+  sr_search->par_min = sr_alloc_vector((size_t)ndim);
+  if (x == NULL || sr_search->par_min == NULL)
   {
     fprintf(STDERR, "*** error (sr_sa): allocation failure\n");
     exit(1);
@@ -126,9 +127,12 @@ void sr_sa(int ndim, real dpos, const char *bak_file, const char *log_file)
 
   log_stream = sr_sa_open_log_append(log_file);
   if (temp_start > 0.0) fprintf(log_stream, "\n=> First temperature: %.4f\n", (double)temp_start);
-  sr_optimizer_log_results(log_stream, "sr_sa", ndim, nfunc, x, rmin);
+  /* Not x and rmin: they can belong to a structure with a penalty above 1, which was not calculated or not saved. */
+  sr_optimizer_log_results(log_stream, "sr_sa", ndim, nfunc, sr_search->par_min, sr_search->rtot_min);
   fclose(log_stream);
 
+  sr_free_vector(sr_search->par_min);
+  sr_search->par_min = NULL;
   sr_free_vector(x);
 } /* end of function sr_sa */
 
