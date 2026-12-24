@@ -13,7 +13,7 @@
 #endif
 
 #ifndef CLEED_REVISION
-/** Commit and date, for example "5852308a1b2c 2026-12-24". */
+/** Commit and date, for example "0123456789ab 2026-12-27". */
 #define CLEED_REVISION "unknown"
 #endif
 

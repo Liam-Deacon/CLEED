@@ -1,5 +1,5 @@
 # Revision of the source code: short number of the git commit and its date, for example
-# "5852308a1b2c 2026-12-24". The programs write it into their files (line "#rv" of the result
+# "0123456789ab 2026-12-27". The programs write it into their files (line "#rv" of the result
 # files), see doc/corrections.rst. It never contains the date of the build or a folder, so that
 # two builds of one commit are the same.
 #
