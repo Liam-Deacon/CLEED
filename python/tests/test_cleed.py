@@ -348,6 +348,20 @@ def test_first_step_of_powell(bulk, tmp_path):
     assert "largest number of calculations (--max-evals)" in log
 
 
+def test_result_in_the_log_file(bulk, tmp_path):
+    """The last lines of the log file of Powell's method are the best of all calculated structures."""
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    result = cleed.search(tmp_path / "Ni111_Cu.inp", method="powell", options=["--max-evals", "9"])
+    log = (tmp_path / "Ni111_Cu.log").read_text("latin-1")
+    trials = [float(line.split("par:")[1].split()[0]) for line in log.splitlines() if " par:" in line]
+    assert len(trials) == 9
+    best = int(result.r_factors.argmin())
+    assert float(re.search(r"rmin = ([0-9.]+)", log)[1]) == pytest.approx(result.r_factors[best], abs=1e-4)  # 4 digits in the log file
+    assert float(re.search(r"Optimum parameter set:\n([-0-9.]+) ", log)[1]) == pytest.approx(trials[best], abs=1e-3)
+
+
 @pytest.mark.parametrize("step", ["0", "-0.1", "0,1", "text", "nan"])
 def test_wrong_first_step(step, bulk, tmp_path):
     for path in NICU.iterdir():

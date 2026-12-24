@@ -141,7 +141,7 @@ static int sr_bracket_minimum(sr_bracket *k, const real *f_minus, const real *f_
     k->b = k->c;
     k->fb = k->fc;
   }
-  return -1;
+  return sr_objective_exhausted(ctx->obj) ? 1 : -1;
 }
 
 /**
@@ -354,10 +354,10 @@ static int sr_linmin(real *p, const real *dir, int n, real ftol, real *fret, sr_
   int rc = sr_bracket_minimum(&k, f_minus, f_plus, &ctx);
   if (rc == 0) sr_brent_minimise(&k, &ctx, tol);
 
-  for (int j = 1; j <= n; j++) {
-    p[j] += ctx.best_alpha * dir[j];
+  if (ctx.best_f < *fret) {
+    for (int j = 1; j <= n; j++) p[j] += ctx.best_alpha * dir[j];
+    *fret = ctx.best_f;
   }
-  *fret = ctx.best_f;
 
   sr_free_vector(ctx.tmp);
   return (rc < 0) ? -2 : 0;
@@ -517,5 +517,5 @@ int sr_powell(real *p, real **xi, int n, real ftol, int *iter,
 
   int rc = sr_powell_run(&ctx, iter);
   sr_powell_free_work(p_prev, p_extrap, dir);
-  return rc;
+  return (rc >= 0 && !(*fret < (real)HUGE_VAL)) ? -3 : rc;    /* the function had no value at all */
 }
