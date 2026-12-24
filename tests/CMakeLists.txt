@@ -509,6 +509,16 @@ add_test(
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_bulk_cells.cmake
 )
 
+add_test(
+    NAME leed.right_angle
+    COMMAND ${CMAKE_COMMAND}
+        -DSYM=$<TARGET_FILE:cleed_sym>
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DCOMPARE=$<TARGET_FILE:leed_compare>
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_right_angle.cmake
+)
+
 string(TOUPPER "${CMAKE_BUILD_TYPE}" build_type)
 string(FIND "${CMAKE_C_FLAGS} ${CMAKE_C_FLAGS_${build_type}}" "fast" fast_math) # -ffast-math, -Ofast
 if(fast_math EQUAL -1)
