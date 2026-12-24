@@ -57,9 +57,10 @@ def test_letters_which_are_not_ascii(tmp_path):
 
 def test_atoms_of_overlayer_and_bulk_in_one_file():
     both = cleed.InputFile("pb: Ni 0 0 0\npo: Cu 0 0 2\n\tpo: Cu 0 0 3\n")
-    assert [atom.name for atom in both.atoms] == ["Cu"]
+    assert [(atom.name, atom.z) for atom in both.atoms] == [("Cu", 2), ("Cu", 3)]
     both.move(0, z=2.5)
-    assert both.lines[1] == "po: Cu 0 0 2.5"
+    both.move(1, z=3.5)
+    assert both.lines[1:] == ["po: Cu 0 0 2.5", "\tpo: Cu 0 0 3.5"]
     assert [atom.name for atom in cleed.InputFile("pb: Ni 0 0 0\n").atoms] == ["Ni"]
 
 
@@ -123,12 +124,23 @@ def test_incomplete_atom(line, bulk):
 
 
 def test_parameters_are_read_like_the_programs_do(bulk):
-    bulk.lines += ["Ef: 158 # comment", "\tef: 111"]
-    assert bulk["ef"] == "158"
-    assert cleed.calculate(NICU / "Ni111_Cu.inp", bulk).energy[-1] == 158
+    for line in ("Ef: 158 # comment", " \tEF: 154"):
+        bulk.lines.append(line)
+        value = int(line.split()[1])
+        assert float(bulk["ef"].split()[0]) == value
+        assert cleed.calculate(NICU / "Ni111_Cu.inp", bulk).energy[-1] == value
     search = cleed.InputFile("spn: 1\n")
     search["spn"] = 2
     assert search.lines == ["spn: 2"]
+
+
+@pytest.mark.parametrize("wrong, file", [("pp: Cu_BVH 0 0 6.09", "surface.inp"), ("lx: 5", "bulk.bul")])
+def test_unknown_keyword(wrong, file, bulk):
+    surface = cleed.InputFile.read(NICU / "Ni111_Cu.inp")
+    (surface if file == "surface.inp" else bulk).lines.append(wrong)
+    with pytest.warns(cleed.CleedWarning, match=f'the keyword "{wrong[:3]}" in the file ".*" is unknown') as record:
+        cleed.calculate(surface, bulk)
+    assert len(record) == 1
 
 
 def test_parameters():

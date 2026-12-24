@@ -210,8 +210,9 @@ leed_atom_t * atoms_rd;   /* this vector of structure atom_str is
    fprintf(STDCTR,"%s", linebuffer);
 #endif
    /* find first non blank character */
-   for( i_str = 0;  *(linebuffer+i_str) == ' '; i_str ++);
+   i_str = (int)strspn(linebuffer, " \t");
    check_input_line(linebuffer+i_str);
+   check_keyword(linebuffer+i_str, filename);
    switch( *(linebuffer+i_str) )
    {
      case ('a'): case ('A'):
@@ -407,16 +408,7 @@ leed_atom_t * atoms_rd;   /* this vector of structure atom_str is
      {
      /* go on if 2nd letter is different from 'b' */
        if( (*(linebuffer+i_str+1) != 'b') && (*(linebuffer+i_str+1) != 'B') )
-       {
-     /* "po" is known to function leed_read_overlayer, all others cause warning */
-         if( (*(linebuffer+i_str+1) != 'o') && (*(linebuffer+i_str+1) != 'O') )
-#ifdef WARNING
-           fprintf(STDWAR,
-"* warning (leed_inp_read_bul): could not interpret line \n\t%s\t(in file \"%s\")\n",
-           linebuffer, filename);
-#endif
          break;
-       }
 
        atoms_rd = ( leed_atom_t *) realloc( 
                    atoms_rd, (i_atoms+2) * sizeof(leed_atom_t) );
