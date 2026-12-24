@@ -127,7 +127,7 @@ jobs:
           -DCMAKE_C_FLAGS=-fsanitize=thread -DCMAKE_C_FLAGS_RELEASE="-O1 -g" \
           -DUSE_OPENMP=OFF -DWITH_QT=OFF \
           -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
-        cmake --build build-tsan --parallel
+        cmake --build build-tsan --parallel 4
         # the test is worth nothing without the instrumentation
         nm "$(find build-tsan -name 'libleed.so*' -type f | head -n 1)" | grep __tsan_func_entry
         TSAN_OPTIONS="exitcode=66 report_thread_leaks=0" \
@@ -145,7 +145,7 @@ jobs:
         cmake -S . -B build-blas -DCMAKE_BUILD_TYPE=Release -DWITH_BLAS=ON \
           -DBLA_VENDOR=$vendor -DWITH_QT=OFF -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF \
           -DBUILD_TESTING=ON
-        cmake --build build-blas --parallel
+        cmake --build build-blas --parallel 4
         ctest --test-dir build-blas -R "leed|sym" --output-on-failure
 
   webassembly:
@@ -207,7 +207,7 @@ jobs:
       run: |
         cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWITH_QT=ON \
           -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
-        cmake --build build --parallel
+        cmake --build build --parallel 4
 
     - name: Test without a screen
       # without Qt the programs and their tests are left out
