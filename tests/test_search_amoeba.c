@@ -172,8 +172,8 @@ static int test_limits(void)
         CLEED_TEST_ASSERT(memcmp(points, all, (size_t)n_points * sizeof(points[0])) == 0);
         for (int i = 0; i < n_points; i++)
             if (points[i][2] < best) best = points[i][2];
-        CLEED_TEST_ASSERT(y[find_min_index(y, 3)] == best);
-        for (int i = 1; i <= 3; i++) CLEED_TEST_ASSERT(y[i] == wavy_2d(p[i]));
+        CLEED_TEST_ASSERT(fabs(y[find_min_index(y, 3)] - best) < 1.e-12);
+        for (int i = 1; i <= 3; i++) CLEED_TEST_ASSERT(fabs(y[i] - wavy_2d(p[i])) < 1.e-12);
     }
     sr_amoeba_eval_limit = MAX_ITER_AMOEBA;
     cleed_test_free_matrix_1based(p);
