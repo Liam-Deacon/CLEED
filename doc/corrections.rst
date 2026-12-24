@@ -214,7 +214,7 @@ Weak partial waves in layers with several atoms
      - ``ep: 1.e-3``: 0.02 to 0.4 % for Si, Ni, Cu, Pt and Re(10-10), 3 % for a model with Re atoms at short distances.
        ``ep: 1.e-2``: 0.5 to 2 %, and 6 % for this model. All with ``lm: 8``.
    * - Since
-     - 2014. A note in the source for this part of the program is from 7 August 1995.
+     - Version of 2014. A note in the source for this part of the program is from 7 August 1995.
    * - In your files
      - ``ep:`` in :file:`*.bul`. The output of the program lists the layers and their atoms.
    * - What to do
@@ -390,7 +390,7 @@ Phase shifts in Rydberg
      - The energies were multiplied by 2 (``cleed_nsym``) or by 0.07 (``cleed_sym``) instead of 0.5, so the phase
        shifts of other energies were used. The size was not measured.
    * - Since
-     - 2014. A note in the source gives 15 July 2003 for the factor in ``cleed_nsym``.
+     - Version of 2014. A note in the source gives 15 July 2003 for the factor in ``cleed_nsym``.
    * - Corrected
      - 23 December 2026, pull request `#87`_
 
@@ -512,7 +512,7 @@ Smoothing and common range
        with a shift should have an R factor of 0. Pendry's R factor was 0.04 to 0.06 for curves of ``Ni111_Cu``, and R2
        was 0.29 for a test curve with sharp peaks.
    * - Since
-     - 2014. The last notes in the two source files are from August 1995.
+     - Version of 2014. The last notes in the two source files are from August 1995.
    * - In your files
      - The range, the fourth number in the output of ``crfac``, is another one: 1565 eV before and 1525 eV
        now for ``Ni111_Cu``.
@@ -639,7 +639,7 @@ come in addition:
      - 17 December 2025 (`#31`_) to 24 December 2026, `#104`_. The method of 2014 was another one.
    * - ``--max-evals`` with ``powell`` or ``sa``
      - Had no effect, so the search was longer than wanted.
-     - `#104`_
+     - 9 January to 24 December 2026, `#104`_
 
 .. _correction_tools:
 
