@@ -537,6 +537,11 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
      fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE MONOCLINE STRUCTURE HAS ONE MIRRORPLANE\n\n");
      break;
    }
+   case MONO_2MIR:
+   {
+     fprintf(STDOUT,"\n(leed_read_overlayer)SYMMETRY :\tTHE CENTRED STRUCTURE HAS TWO MIRRORPLANES\n\n");
+     break;
+   }
    case REC_2ROT:
    { 
      fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE RECTANGULAR STRUCTURE HAS ROTATIONSYMMETRY 2!\n\n");
@@ -560,6 +565,11 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
    case HEX_1MIR:
    {
      fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE HEXAGONAL STRUCTURE HAS ONE MIRRORPLANES\n\n");
+     break;
+   }
+   case HEX_2MIR:
+   {
+     fprintf(STDOUT,"(leed_read_overlayer)SYMMETRY :\tTHE HEXAGONAL STRUCTURE HAS TWO MIRRORPLANES\n\n");
      break;
    }
    case HEX_3MIR:

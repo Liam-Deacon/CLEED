@@ -122,12 +122,14 @@ extern "C" {
 #define NOSYM      101
 #define MONO_2ROT  102
 #define MONO_1MIR  111
+#define MONO_2MIR  121
 
 #define REC_2ROT   202
 #define REC_1MIR   211
 #define REC_2MIR   221
 
 #define HEX_1MIR   311
+#define HEX_2MIR   321
 #define HEX_3ROT   303  
 #define HEX_3MIR   331
 

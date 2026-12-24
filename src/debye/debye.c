@@ -28,12 +28,20 @@ static int read_line(char *buffer, size_t buffer_size)
     return 1;
 }
 
-/* a number which is at least 0, or -1; a unit can follow: 343 K, 63.546 Da */
-static double read_number(const char *text)
+/* a number which is at least 0, or -1; one of the units can follow, e.g. " Da amu " */
+static double read_number(const char *text, const char *units)
 {
-    char *end;
+    char *end, unit[8] = " ";
     double value = strtod(text, &end);
-    int complete = (*end == '\0' || isspace((unsigned char)*end) || isalpha((unsigned char)*end));
+    int complete;
+
+    while (isspace((unsigned char)*end)) end++;
+    complete = (*end == '\0');
+    if (!complete && strlen(end) < sizeof(unit) - 2 && !strchr(end, ' ')) {
+        strcat(unit, end);
+        strcat(unit, " ");
+        complete = (strstr(units, unit) != NULL);
+    }
     return (end != text && complete && value >= 0.0 && isfinite(value)) ? value : -1.0;
 }
 
@@ -69,6 +77,7 @@ int main(int argc, char *argv[]) {
   int i;
   int kilo_flag, verbose_flag;
   int atomic_weight;
+  const char *mass_units;
   
   double temp, amu, mass, debye_temp, step, integral = 0.0;
   long double displacement, rms_displacement, dr1;
@@ -130,9 +139,10 @@ int main(int argc, char *argv[]) {
   }
   
   /* the last value counts if an option is given twice; missing values are asked for */
-  temp = read_number(temp_str);
-  debye_temp = read_number(debye_str);
-  amu = read_number(amu_str);
+  mass_units = kilo_flag ? " kg " : " Da amu u ";
+  temp = read_number(temp_str, " K ");
+  debye_temp = read_number(debye_str, " K ");
+  amu = read_number(amu_str, mass_units);
   if (*temp_str && temp < 0.0) {
     fprintf(stderr, "*** error (debye): wrong temperature '%s'\n", temp_str);
     return 1;
@@ -142,7 +152,7 @@ int main(int argc, char *argv[]) {
     return 1;
   }
   if (*amu_str && amu <= 0.0) {
-    fprintf(stderr, "*** error (debye): wrong mass '%s'\n", amu_str);
+    fprintf(stderr, "*** error (debye): wrong mass '%s' (amu, or kg with --kg)\n", amu_str);
     return 1;
   }
   if (!*temp_str && debye_temp > 0.0 && amu > 0.0)
@@ -169,7 +179,7 @@ int main(int argc, char *argv[]) {
 	      fprintf(stderr, "Failed to read input.\n");
 	      return 1;
 	    }
-	    amu = read_number(line); 
+	    amu = read_number(line, mass_units); 
 	  }
   
   if (!kilo_flag) {
@@ -186,7 +196,7 @@ int main(int argc, char *argv[]) {
 	      fprintf(stderr, "Failed to read input.\n");
 	      return 1;
 	    }
-	    temp = read_number(line);
+	    temp = read_number(line, " K ");
 	  } 
 
   /* get Debye temperature */
@@ -196,7 +206,7 @@ int main(int argc, char *argv[]) {
 	      fprintf(stderr, "Failed to read input.\n");
 	      return 1;
 	    }
-	    debye_temp = read_number(line); 
+	    debye_temp = read_number(line, " K "); 
 	  } 
   
   /* Calculate mean square displacement of atomic vibrations in the Debye model:

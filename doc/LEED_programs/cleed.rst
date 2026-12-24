@@ -71,7 +71,10 @@ The program stops with an error message for other angles of incidence and for
 Give all mirror planes of the structure, for example four lines :code:`sm:` 
 for a square structure with 4mm symmetry. The program takes the exact direction 
 of a mirror plane from the lattice, therefore :code:`sm: 1.245 -0.7188` is 
-sufficient for an angle of -30 degrees.
+sufficient for an angle of -30 degrees. The lattice vectors are also made 
+exactly symmetric. If they have only three or four digits, the intensities can 
+therefore differ slightly from those of :code:`cleed_nsym` (up to about 1 % for 
+three digits).
 This mode is also available via :code:`cleed --sym`.
 
 .. _cleed_nsym:
