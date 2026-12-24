@@ -1,34 +1,36 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "cleed"
-version = "0.0.0"
-description = "Computational Low Energy Electron Diffraction (CLEED) tooling"
+dynamic = ["version"]
+description = "Python interface to the CLEED programs for low energy electron diffraction"
 readme = "Readme.md"
-requires-python = ">=3.8"
-license = { file = "LICENSE.txt" }
-authors = [
-  { name = "Liam Deacon", email = "liam.deacon@diamond.ac.uk" }
-]
-keywords = ["LEED", "diffraction", "surface"]
+requires-python = ">=3.9"
+license = { text = "GPL-3.0-or-later" }
+authors = [{ name = "Liam Deacon" }]
+keywords = ["LEED", "diffraction", "surface", "crystallography"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3 :: Only",
-  "Operating System :: OS Independent",
 ]
+dependencies = ["numpy"]
 
 [project.optional-dependencies]
 phaseshifts = ["phaseshifts"]
+test = ["pytest"]
 
-[project.scripts]
-cleed = "cleed.cli:main"
+[project.urls]
+Source = "https://github.com/Liam-Deacon/CLEED"
 
 [tool.setuptools]
-package-dir = {"" = "python"}
+package-dir = { "" = "python" }
+packages = ["cleed"]
 
-[tool.setuptools.packages.find]
-where = ["python"]
+[tool.setuptools.dynamic]
+version = { file = "VERSION" }
+
+[tool.pytest.ini_options]
+testpaths = ["python/tests"]
