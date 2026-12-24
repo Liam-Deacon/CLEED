@@ -443,7 +443,7 @@ foreach(sequence "0;1;2" "1;2;0" "2;0;1" "2;1;0" "1;0;2" "0;2;1")
   expect_stop("number of atoms does not match with symmetry [^\n]* Is an atom missing, or are there less than three decimals for a1, a2" "${input}")
 endforeach()
 # the rotation must also put the lattice on itself, this is no question of the atoms
-foreach(lattice "4 0;0 6;4;4" "4 0;0 4.05;4;4" "4 0;0 4;3;6" "4 0;0 4;6;3" "4 0;2 3.4641;4;4" "4 0;2.05 3.4641;6;3" "4 0;480 6;4;4")
+foreach(lattice "4 0;0 6;4;4" "8 0;0 4;4;4" "4 0;0 4.05;4;4" "4 0;0 4;3;6" "4 0;0 4;6;3" "4 0;2 3.4641;4;4" "4 0;2.05 3.4641;6;3" "4 0;480 6;4;4")
   list(GET lattice 0 a1)
   list(GET lattice 1 a2)
   list(GET lattice 2 axis)
@@ -453,6 +453,8 @@ foreach(lattice "4 0;0 6;4;4" "4 0;0 4.05;4;4" "4 0;0 4;3;6" "4 0;0 4;6;3" "4 0;
 endforeach()
 expect_parameters(1 "4 0" "0 4.03" "4 0 0" "X_test 0. 0. 1.")
 expect_parameters(1 "4 0" "480 4" "4 0 0" "X_test 0. 0. 1.")
+# the limit for the lattice is 1 % of the length
+expect_parameters(1 "40 0" "0 40.3" "4 0 0" "X_test 0. 0. 1.")
 expect_parameters(1 "24.6 0" "12.3 21.3" "6 0 0" "X_test 0. 0. 1.")        # 10 * 2.46, 5 * 2.46 and 10 * 2.13
 structure(input "4. 0." "1. 5." "2 0 0" "X_test 0.02 0. 1.")
 expect_stop("number of atoms does not match with symmetry .0.: the rotation axis 2 puts this atom [^\n]* at .-0.020, [-0.]+, 1.000.,"
