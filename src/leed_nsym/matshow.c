@@ -10,6 +10,10 @@
   GH/19.09.00 - Change CFORM to CFORM_2 (no more abs. value)
   
 *********************************************************************/
+/**
+ * @file matshow.c
+ * @brief Matrix: print the elements.
+ */
 #include <math.h>  
 #include <stdio.h>
 
@@ -31,16 +35,18 @@
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Print the elements of a matrix to STDOUT (for tests).
+ *
+ * For a matrix with only one element, only the line with the dimensions is printed.
+ *
+ * @param[in] M  Matrix.
+ *
+ * @return 1 if o.k., 0 if failed.
+ *
+ * @ingroup matrix_fn_io
+ */
 int matshow(mat M)
-/*********************************************************************
-
- Show the elements of a matrix (STDOUT).
-
- RETURN VALUES: 
-   1, if o.k.
-   0, if failed.
-
-*********************************************************************/
 {
 int i_r, i_c;
   

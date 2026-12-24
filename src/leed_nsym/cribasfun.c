@@ -23,6 +23,10 @@ GH/18.08.94 - type real instead of double
 GH/30.08.97 - all functions are void delete all return statements).
 
 *********************************************************************/
+/**
+ * @file cribasfun.c
+ * @brief Basic operations with complex numbers.
+ */
 
 #include <math.h>
 #include <stdio.h>
@@ -32,20 +36,24 @@ GH/30.08.97 - all functions are void delete all return statements).
 /*=====================================================================*/
 /*=====================================================================*/
 
+/**
+ * @brief Product of two complex numbers: res = fac1 * fac2.
+ *
+ * In all functions cri_*, the real part (*_r) and the imaginary part (*_i) are
+ * separate numbers. The result is written through pointers. These can point to the
+ * arguments of the same call, because the arguments are passed by value.
+ *
+ * @param[out] res_r   Real part of the result.
+ * @param[out] res_i   Imaginary part of the result.
+ * @param[in]  fac1_r  Real part of the first factor.
+ * @param[in]  fac1_i  Imaginary part of the first factor.
+ * @param[in]  fac2_r  Real part of the second factor.
+ * @param[in]  fac2_i  Imaginary part of the second factor.
+ *
+ * @ingroup leed_fn_complex
+ */
 void cri_mul(real *res_r, real *res_i,
             real fac1_r, real fac1_i, real fac2_r, real fac2_i)
-
-/************************************************************************
-
- complex multiplication
-
- res = fac1 * fac2
-
- res_r, res_i  - result ( input of pointers ).
- fac1_r, fac1_i, fac2_r, fac2_i
-               - factors (arguments);
-
-************************************************************************/
 {
  *res_r = fac1_r*fac2_r - fac1_i*fac2_i;
  *res_i = fac1_r*fac2_i + fac1_i*fac2_r;
@@ -54,23 +62,23 @@ void cri_mul(real *res_r, real *res_i,
 /*=====================================================================*/
 /*=====================================================================*/
 
+/**
+ * @brief Quotient of two complex numbers: res = num / den.
+ *
+ * Numerator and denominator are divided by the larger part of den, so that |den|^2
+ * cannot overflow (R. L. Smith, Algorithm 116, Commun. ACM 5 (1962) 435).
+ *
+ * @param[out] res_r  Real part of the result.
+ * @param[out] res_i  Imaginary part of the result.
+ * @param[in]  num_r  Real part of the numerator.
+ * @param[in]  num_i  Imaginary part of the numerator.
+ * @param[in]  den_r  Real part of the denominator.
+ * @param[in]  den_i  Imaginary part of the denominator.
+ *
+ * @ingroup leed_fn_complex
+ */
 void cri_div(real *res_r, real *res_i, 
             real num_r, real num_i, real den_r, real den_i)
-
-/************************************************************************
-
- complex division
-
- res = num/den
-
- Numerator and denominator are divided by the larger part of den, so that |den|^2
- cannot overflow (R. L. Smith, Algorithm 116, Commun. ACM 5 (1962) 435).
-
- res_r, res_i  - result ( input of pointers ).
- num_r, num_i  - numerator (argument)
- den_r, den_i  - denominator (argument);
-
-************************************************************************/
 {
 real r, faux;
  if (R_fabs(den_r) >= R_fabs(den_i))
@@ -92,18 +100,21 @@ real r, faux;
 /*=====================================================================*/
 /*=====================================================================*/
 
+/**
+ * @brief Square root of a complex number: res = sqrt(arg).
+ *
+ * The real part of the result is not negative. For a negative real argument, the
+ * result is positive imaginary. So the z component of the wave vector of an
+ * evanescent beam has a positive imaginary part.
+ *
+ * @param[out] res_r  Real part of the result.
+ * @param[out] res_i  Imaginary part of the result.
+ * @param[in]  arg_r  Real part of the argument.
+ * @param[in]  arg_i  Imaginary part of the argument.
+ *
+ * @ingroup leed_fn_complex
+ */
 void cri_sqrt(real *res_r, real *res_i, real arg_r, real arg_i)
-
-/************************************************************************
- 
- complex square root 
- 
- res = sqrt(arg)
-
- res_r, res_i  - result ( input of pointers ).
- arg_r, arg_i  - argument of the root function (argument)
-
-************************************************************************/
 {
  real larger, other;
 
@@ -142,18 +153,17 @@ void cri_sqrt(real *res_r, real *res_i, real arg_r, real arg_i)
 /*=====================================================================*/
 /*=====================================================================*/
 
+/**
+ * @brief Exponential function of a complex number: res = exp(arg).
+ *
+ * @param[out] res_r  Real part of the result.
+ * @param[out] res_i  Imaginary part of the result.
+ * @param[in]  arg_r  Real part of the argument.
+ * @param[in]  arg_i  Imaginary part of the argument.
+ *
+ * @ingroup leed_fn_complex
+ */
 void cri_exp(real *res_r, real *res_i, real arg_r, real arg_i)
-
-/************************************************************************
-
- complex exponent
-
- res = R_exp(arg)
-
- res_r, res_i  - result ( input of pointers ).
- arg_r, arg_i  - argument of the exponetial function (argument)
-
-************************************************************************/
 {
 real faux;
  if (IS_EQUAL_REAL(arg_i, 0.))
@@ -181,18 +191,19 @@ real faux;
 /*=====================================================================*/
 /*=====================================================================*/
 
+/**
+ * @brief Exponential function of i times a complex number: res = exp(i * arg).
+ *
+ * For a wave: arg is the product of the wave vector and the position.
+ *
+ * @param[out] res_r  Real part of the result.
+ * @param[out] res_i  Imaginary part of the result.
+ * @param[in]  arg_r  Real part of the argument.
+ * @param[in]  arg_i  Imaginary part of the argument.
+ *
+ * @ingroup leed_fn_complex
+ */
 void cri_expi(real *res_r, real *res_i, real arg_r, real arg_i)
-
-/************************************************************************
-
- complex exponent
-
- res = exp(i*arg)
-
- res_r, res_i  - result ( input of pointers ).
- arg_r, arg_i  - argument of the exponetial function (argument)
-
-************************************************************************/
 {
 real faux;
 
@@ -232,18 +243,16 @@ real faux;
 /*=====================================================================*/
 /*=====================================================================*/
 
+/**
+ * @brief Integer power of i: res = i^arg_int.
+ *
+ * @param[out] res_r    Real part of the result (1, 0 or -1).
+ * @param[out] res_i    Imaginary part of the result (1, 0 or -1).
+ * @param[in]  arg_int  Exponent, can be negative.
+ *
+ * @ingroup leed_fn_complex
+ */
 void cri_powi(real *res_r, real *res_i, int arg_int)
-
-/************************************************************************
-
- integer power of i
-
- res = i^arg_int
-
- res_r, res_i  - result ( input of pointers ).
- arg_int       - integer argument: exponent
-
-************************************************************************/
 {
  arg_int = arg_int%4;
  switch(arg_int)

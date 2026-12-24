@@ -19,6 +19,10 @@ Changes:
   GH/15.07.03 - fix bug in energy scaleing factor for Ry (was 2./HART, now 2.).
 
 *********************************************************************/
+/**
+ * @file linpphasend.c
+ * @brief Input: read phase shifts.
+ */
 
 #include <limits.h>
 #include <math.h>
@@ -37,7 +41,18 @@ Changes:
 #endif
 
 #ifdef __STRICT_ANSI__
-char *strdup(const char *str) /* strdup is not standard C (its POSIX) */
+/**
+ * @brief Copy a string into new memory.
+ *
+ * Replacement for systems without this function: strdup is not standard C (it is
+ * POSIX).
+ *
+ * @param[in] str  String to be copied.
+ *
+ * @return Copy of the string, to be freed by the caller; NULL if there is no
+ *         memory.
+ */
+char *strdup(const char *str)
 {
     int n = strlen(str) + 1;
     char *dup = malloc(n);
@@ -50,18 +65,18 @@ static int i_phase = 0;      /* number of atom types */
 
 /********************************************************************/
 
+/**
+ * @brief Set the number of phase shift sets which are already stored.
+ *
+ * @param[in] n  New number of sets.
+ *
+ * @return The new number, i.e. the argument.
+ *
+ * @see leed_leed_inp_phase_nd()
+ *
+ * @ingroup leed_fn_input
+ */
 int leed_update_phase( int n)
-
-/*********************************************************************
-  Update the number of phase shifts i_phase
-
-INPUT:
-  int n number i_phase will be set to.
-
-RETURN VALUE:
-  i_phase (i.e. equal to the argument)
-
-*********************************************************************/
 {
   i_phase = n;
   return(i_phase);
@@ -69,21 +84,22 @@ RETURN VALUE:
 
 /********************************************************************/
 
+/**
+ * @brief Read the phase shifts of one energy from a line.
+ *
+ * The numbers may follow each other without a blank ("0.1000-0.2000", FORTRAN
+ * format of the input files of Van Hove and Tong). They can have exponents with E
+ * or D. Missing or unreadable values are set to 0.
+ *
+ * @param[in,out] line  Line of the file. It is modified.
+ * @param[in]  nl       Number of phase shifts to be read.
+ * @param[out] pshift   Phase shifts, @p nl values.
+ *
+ * @return Number of missing or unreadable values.
+ *
+ * @ingroup leed_fn_input
+ */
 int leed_read_phase_row(char *line, int nl, real *pshift)
-
-/************************************************************************
-
- Read nl phase shifts from line (which is modified).
-
- The numbers may follow each other without a blank ("0.1000-0.2000",
- FORTRAN format of the VHT input files) and have exponents with E or D.
- Missing or unreadable values are set to 0.
-
- RETURN VALUE:
-
-  number of missing or unreadable values
-
-*************************************************************************/
 {
 int i, n_missing;
 char *str, *next;
@@ -107,31 +123,54 @@ char *str, *next;
 
 /*======================================================================*/
 
+/**
+ * @brief Read phase shifts from a file and add them to the list of phase shifts.
+ *
+ * If the list already contains a set with the same file name, the same @p t_type and
+ * the same values dr[1], dr[2] and dr[3] (within GEO_TOLERANCE), no new set is stored
+ * and the index of the old one is returned. dr[0] is not compared.
+ *
+ * The first line of the file, after comment lines which start with "#", contains the
+ * number of energies, the largest l and the unit of the energies: "eV", "Ry", or
+ * Hartree without a unit. Two lines follow for each energy: the energy, and the phase
+ * shifts for l = 0, 1, ... in radian. The energies must increase, which is not checked
+ * here. They are converted to Hartree. The value for energy number i and quantum
+ * number l is stored as
+ *
+ * @code
+ * pshift[i * (lmax + 1) + l]
+ * @endcode
+ *
+ * The list ends with an element with @c lmax = I_END_OF_LIST.
+ *
+ * @param[in] phaseinp  Full path of the phase shift file if the name starts with
+ *                      "/". Otherwise a name for the type of atom: the file is
+ *                      then "name.phs" in the directory which is given by the
+ *                      environment variable CLEED_PHASE.
+ * @param[in] dr        Thermal vibrations: dr[0] is the mean square displacement
+ *                      in Bohr^2, which is used for T_DIAG; dr[1], dr[2] and dr[3]
+ *                      are the root mean square displacements in x, y and z in Bohr,
+ *                      which are used for T_NOND. They must also be set for T_DIAG,
+ *                      because they decide if an old set is used again.
+ * @param[in] t_type    Type of the scattering matrix: T_DIAG (diagonal) or T_NOND
+ *                      (not diagonal, for anisotropic vibrations).
+ * @param[in,out] p_phs_shifts  Address of the pointer to the list of phase shifts. If
+ *                      the pointer is NULL, a new list is started.
+ *
+ * @return Index of the set in the list (0 is the first one). This is the number
+ *         which the atoms get as their type.
+ *
+ * @note The program ends if the file cannot be opened, if the name does not start with
+ *       "/" and CLEED_PHASE is not set, if the name or the first line is not valid, if
+ *       there is something else in the place of an energy, or if there are no phase
+ *       shifts at all. If the table ends too early, the function prints a warning and
+ *       uses the energies which are complete. Missing phase shifts are set to 0, also
+ *       with a warning.
+ *
+ * @ingroup leed_fn_input
+ */
 int leed_leed_inp_phase_nd( char * phaseinp, real * dr, int t_type, 
                  leed_phs_t **p_phs_shifts )
-
-/*********************************************************************
-
-  Read phase shifts from an input file and store them.
-
- INPUT:
-
-  char * phaseinp (input)  Either full path name of phase shift file 
-         if starting with "/" or tag for type of atom (will be expanded
-         into a full filename by using CLEED_PHASE and extension ".phs").
-  
-  real * dr (input) displacement vector for thermic vibrations
-  
-  leed_phs_t **p_phs_shifts (output) phase shifts.
-
- DESIGN:
-
-  The phase shifts in the input file must be for increasing energies.
-  The storage scheme is:
-  
-  
-
-*********************************************************************/
 {
 FILE *inp_stream;
 
