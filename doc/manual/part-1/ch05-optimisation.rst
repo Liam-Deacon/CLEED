@@ -143,9 +143,11 @@ Constraints are applied to prevent searches from exploring unphysical regions:
 - **z-range constraints**: Lowest and highest z of the atoms (``zr:``)
 
 These limits are not walls. When one of them is violated, a penalty is added to the R-factor to repel the
-search from this region. If the penalty is greater than 1, the program saves the time for the LEED
-calculation and uses the largest R-factor so far. Only the first two calculations are always done.
-The distances to the atoms of the bulk file are not checked. The line ``zr:`` must always be there.
+search from this region. :ref:`inp_search` gives its size, also for the special case of 0 as a limit of ``zr:``. If the
+penalty is greater than 1, the program saves the time for the LEED calculation and uses the largest R-factor so far.
+Only the first two calculations are always done.
+The distances to the atoms of the bulk file are not checked. Without the line ``zr:`` the program stops. It also
+stops with an error at the end if the penalty of the best geometry is greater than 1.
 
 5.7 Practical Search Strategy
 -----------------------------

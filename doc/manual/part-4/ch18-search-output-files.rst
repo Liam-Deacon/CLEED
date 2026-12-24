@@ -13,7 +13,12 @@ the name of the parameter input file up to the first dot. The log file starts wi
 of atom positions in the start geometry followed by a listing of the parameters and the
 corresponding R factor values of each search step. The R factor ``rf``, the additional number ``rg`` for un-physical
 geometries and their sum ``rt`` are listed separately. The search minimises the sum. If ``rg`` is greater than 1, there
-is no LEED calculation, and the line shows ``rfmax``, the largest R factor so far, instead of ``rf``.
+is no LEED calculation (except for the first two geometries), and the line shows ``rfmax``, the largest R factor so
+far, instead of ``rf``.
+
+The end of the file contains the result. Look there first: a line which begins with ``=> The search has stopped at the
+largest number of`` or with ``=> No useful result`` says that the result is perhaps not a minimum yet, or that there
+is none. See :ref:`search_files`.
 
 18.2 LEED files
 ---------------

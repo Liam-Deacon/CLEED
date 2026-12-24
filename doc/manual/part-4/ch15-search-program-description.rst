@@ -20,7 +20,8 @@ Within each search step a set of geometrical parameters is chosen by the algorit
 depending on the R factor values achieved before and in accordance with user-specified
 symmetry constraints. The parameters are written to a file serving as input for the LEED
 program whose output is then fed into the R factor program in order to calculate an R
-factor value for this parameter set. The search program always uses Pendry's R factor with energy shifts from -10
-to 10 eV in steps of 0.25 eV, see :ref:`csearch_rfactor`.
+factor value for this parameter set. The search program uses Pendry's R factor with energy shifts from -10
+to 10 eV in steps of 0.25 eV. The lines ``rft:`` and ``rfr:`` of the input file change the type of the R factor and the
+range of the shifts, see :ref:`csearch_rfactor`.
 
 :doc:`../part-1/ch05-optimisation` describes the algorithms and says which one to use.

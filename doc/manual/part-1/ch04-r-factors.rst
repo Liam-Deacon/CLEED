@@ -122,8 +122,9 @@ are correct, the value ``vr:`` of the calculation plus the shift :math:`s` is an
 potential. For the final result put it into the bulk file and calculate again.
 
 ``crfac`` tries all shifts from -10 to 10 eV in steps of 0.5 eV, or those of the option ``-s``.
-:ref:`csearch` always uses steps of 0.25 eV. A shift at the end of the range is a sign that
-the geometry or the inner potential is far from the right value.
+:ref:`csearch` always uses steps of 0.25 eV. Its range is also -10 to 10 eV, or that of the line ``rfr:`` in the
+input file. A shift at the end of the range is a sign that the geometry or the inner potential is far from the right
+value.
 
 4.5 Averaging and Weighting
 ---------------------------
@@ -137,7 +138,8 @@ average:
    \tag{4.7}
 
 where :math:`w_i` is the user-defined weight (``wt=`` in the :ref:`control file <control_file>`) and
-:math:`\Delta E_i` is the energy range which experiment and theory have in common for the i-th beam.
+:math:`\Delta E_i` is the energy range which experiment and theory have in common for the i-th beam. ``crfac -a all``
+also prints this average for each group of curves with the same ``id=``, see :ref:`crfac_groups`.
 
 4.6 Error Estimation
 --------------------

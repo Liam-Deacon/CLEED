@@ -41,9 +41,9 @@ file of the LEED program. A beam which is not there is left out with the message
 of the beams of a list is there, ``crfac`` stops with an error. For ``cleed_sym`` use the indices which this
 program has selected for each group of equivalent beams.
 
-``<ID number>`` is an integer number attached to this pair of IV curves. It has no effect at present. (In
-the printed manual, the option ``-a all`` calculates partial R factors for all groups of IV curves
-sharing the same ID numbers.)
+``<ID number>`` is an integer number attached to this pair of IV curves. With the option ``-a all``, ``crfac``
+also calculates partial R factors for all groups of IV curves sharing the same ID number. The average R factor does
+not depend on these numbers.
 
 ``<weight>`` is a positive real number defining the weight of this pair of IV curves when
 calculating the average R factor. This weight (default: 1) will be multiplied with the
@@ -101,7 +101,7 @@ The first value is the actual R factor, followed by Pendry's RR factor defining 
 statistical error (relative to the R factor, see section 4.6 in :doc:`../part-1/ch04-r-factors`). The third
 number is the energy shift between the experimental and theoretical IV curves in eV, the last value is the
 total overlap (in eV) between experimental and theoretical IV curves, without the weights ``wt``. These values are
-followed by a comment specifying them. The shift is added to the energies of the theory. See also
-:ref:`crfac_output`.
+followed by a comment specifying them. The shift is added to the energies of the theory. With ``-a all`` there is
+one more line for each ID number, see :ref:`crfac_groups`. See also :ref:`crfac_output`.
 
 (The line above is from the printed manual. The measured curves for it are not available.)

@@ -11,8 +11,8 @@ Chapter 13: General outline (R factor program)
 The R factor program performs the comparison of calculated and experimental IV curves.
 The agreement is quantified in terms of the R (reliability) factor. It offers the choice
 between five different R factors: R1, R2, Rb [54], Rp [53], and Rs, see
-:doc:`../part-1/ch04-r-factors`. (Rs is not in the printed manual.) The search program always uses Rp,
-see :ref:`csearch_rfactor`.
+:doc:`../part-1/ch04-r-factors`. (Rs is not in the printed manual.) The search program uses Rp, or another one if
+its input file has the line ``rft:``, see :ref:`csearch_rfactor`.
 The output R factor value is the optimum achieved by shifting the energy axes of
 experimental and theoretical I-V curves with respect to each other. This shift acts as
 a correction for any non-optimum value of the real part of the optical potential (``vr:``) in the LEED
@@ -42,20 +42,19 @@ Argument details:
 - ``-a <ID flag>`` defines whether only the average R factor is calculated (argument
   ``average``, default) or partial R factors for each subset of IV curves sharing a common
   ID number (argument ``all``). Only the first two characters of the argument are
-  significant. **This option has no effect at present:** only the average R factor is printed. For partial
-  R factors, make one control file for each group.
+  significant. The partial R factors are in additional lines below the average. They belong to the energy shift
+  of the average, not to their own best shift, see :ref:`crfac_groups`.
 - ``-c <control file>`` specifies the control file which defines the correlation between
   experimental and theoretical IV curves. A sample control file is shown in Table 14.1.
 - ``-h`` causes the program to show a short list of arguments.
 - ``-o <output file>`` specifies the output file where the R factor values are written to
-  (default: standard output). **This option has no effect at present:** the values always go to the standard
-  output. Use ``crfac ... > <output file>``.
+  (default: standard output). An old file with this name is replaced.
 - ``-r <R factor>`` specifies the R factor to be calculated. Valid arguments are: ``r1``
   (R1), ``r2`` (R2), ``rb`` (Rb1), ``rs`` (Rs), and ``rp`` (Rp, default). In the printed manual ``rb`` gives two
   values, Rb1 and Rb2. The program only calculates Rb1.
 - ``-s <shift1,shift2,shift3>`` defines the range (arguments shift1 and shift2) and
   stepwidth (shift3) of energy shifts between experimental and theoretical IV curves in eV
-  (default: ``-10,10,0.5``). There are no blanks between the numbers.
+  (default: ``-10,10,0.5``). There must be commas between the numbers, otherwise the program stops with an error.
 - ``-t <theoretical file>`` specifies the file containing the theoretical IV curves, i.e.
   the results file from the LEED program.
 - ``-v <optical potential>`` specifies the value of the imaginary part of the optical potential used in the
@@ -65,6 +64,8 @@ Argument details:
   energy/intensity pairs to separate files so that they can be plotted. ``<IV output file>``
   specifies the body of the file names to which the number of the pair of curves and the letter ``e``
   (experimental) or ``t`` (theoretical) is added, for example ``<IV output file>.01e``.
+
+Versions until December 2026 ignored the options ``-a`` and ``-o``.
 
 13.3 UNIX-Environment
 ---------------------

@@ -192,8 +192,8 @@ Atoms in close layers
      - Error of the old intensities for 50 to 300 eV, ``ep: 1.e-3`` and ``lm: 8``: 0.4 % for Ni(110), 1 % for Cu(110),
        3 % for Pt(110), 11 % for Re(10-10) with distances of 0.80 and 1.59 Å, and 3 % for oxygen 0.77 Å above Ni(100).
    * - Since
-     - 2014 (``MIN_DIST`` in ``leed_def.h``). The manual says 1.1 Å. Before 28 March 2014 ``linpbullayer.c`` had its own
-       value, which is not known for certain.
+     - 2014 (``MIN_DIST`` in ``leed_def.h``). The printed manual says 1.1 Å. Before 28 March 2014 ``linpbullayer.c`` had
+       its own value, which is not known for certain.
    * - In your files
      - The heights of the atoms in :file:`*.bul` and :file:`*.inp`.
    * - What to do
@@ -475,7 +475,7 @@ Calculate again if weak beams matter.
 Rare cases
 ----------
 
-All entries are in the version of 2014.
+All entries are in the version of 2014, except the last one.
 
 .. list-table::
    :header-rows: 1
@@ -502,6 +502,12 @@ All entries are in the version of 2014.
      - A pivot below 2e-16 was replaced by 1e-20. 30 calculations, also with very small vibrations, gave the same digits
        before and after the correction.
      - `#96`_
+   * - A copy of Table 8.1 from the web page of the :doc:`manual <manual/part-2/ch08-input-files>`, made between
+       10 January 2026 and the end of December 2026
+     - The second bulk atom was at (0, -2.14, 0) instead of (0, 0, -2.14). The programs were right, but they calculated
+       this other crystal without a message: 0.0066 instead of 0.0136 for the (0,0) beam at 32 eV. The table in the PDF
+       was always right.
+     - web page only
 
 .. _correction_rfactor:
 
