@@ -366,6 +366,9 @@ FILE *io_stream, *log_stream;
 
    rtot_min = rfac + rgeo;
    sr_search->rgeo_min = rgeo;
+   sr_search->rtot_min = rtot_min;
+   for(i_par = 1; (sr_search->par_min != NULL) && (i_par <= sr_search->n_par); i_par++)
+     sr_search->par_min[i_par] = par[i_par];
 
    free(old_path);
    free(new_path);

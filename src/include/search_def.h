@@ -109,6 +109,8 @@ struct search_str
 
 /* result */
  real rgeo_min;        /**< Penalty of the best calculated structure (*.pmin, *.rmin), see sr_ckgeo and sr_evalrf */
+ real rtot_min;        /**< R factor + penalty of this structure */
+ real *par_min;        /**< Parameters of this structure (1 ... n_par), or NULL if they are not needed */
 };
 
 /** @} */ /* end of search_config group */

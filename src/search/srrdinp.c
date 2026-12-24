@@ -288,6 +288,8 @@ struct type_str *types;      /* this vector of structure type_str is
  zr_lines = 0;
  sr_search->z_min = sr_search->z_max = 0.;
  sr_search->rgeo_min = 0.;
+ sr_search->rtot_min = HUGE_VAL;
+ sr_search->par_min = NULL;
  sr_search->z_only = 0;
  sr_search->rot_deg = 1;
  sr_search->rot_axis[1] = sr_search->rot_axis[2] = 0.;
