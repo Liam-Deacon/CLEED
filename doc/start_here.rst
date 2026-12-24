@@ -43,7 +43,7 @@ curves, compares them with the experiment, and improves the structure.
 
 ``csearch`` runs this loop for you. The number which says how well the curves
 agree is called the **R factor**. This page uses the one of Pendry
-:cite:p:`Pendry1980`, :math:`R_P`:
+:cite:p:`start-Pendry1980`, :math:`R_P`:
 
 .. list-table::
    :header-rows: 1
@@ -174,7 +174,7 @@ structure. In another terminal, ``tail -f Ni111_Cu.log`` shows the progress.
 
 .. figure:: _static/figures/tutorial_search.svg
    :alt: R factor of each trial structure. The best value falls quickly at the
-         beginning and then only slowly to 0.068.
+         beginning and stays at 0.07 from the 15th structure.
    :width: 80%
 
    The R factor of each trial structure (points) and the best one so far (line).
@@ -192,6 +192,7 @@ The curves of this structure are in ``Ni111_Cu.rmin``:
 .. code-block:: console
 
    $ crfac -c Ni111_Cu.ctr -t Ni111_Cu.rmin
+   0.068435 0.143569 -0.50 1552.50		#  Rp  RR  shift  range
 
 .. figure:: _static/figures/tutorial_iv_curves.svg
    :alt: Measured and calculated curves of five beams, before and after the
@@ -245,7 +246,11 @@ How to continue
 - How to get I(V) curves from the images of a camera: :ref:`mkiv`, and how to
   smooth them: :ref:`ftsmooth`.
 - The theory: :ref:`background`, and the book of Van Hove and Tong
-  :cite:p:`VanHoveTong1979`.
+  :cite:p:`start-VanHoveTong1979`.
+
+.. bibliography::
+   :filter: docname in docnames
+   :keyprefix: start-
 
 The figures on this page were made with ``doc/tools/tutorial_figures.py``, which
 runs the same commands.
