@@ -100,12 +100,11 @@ CLEED_PHASE (see above)
 CSEARCH_LEED (path to executable LEED-IV program: normally cleed_nsym)
 CSEARCH_RFAC (path to executable R factor program: crfac)
 
-A shell script doing this can be found in 'bin/set_env' (again, the directory path
-of the parent directory must be changed in this file). For users with a Python 
-interpreter installed, the script 'set_env.py' allows much more sophisticated setups,
-for more details see:
-    
-    set_env.py --help
+The script 'bin/set_env.sh' in the folder of the installation does this. The shell must read it:
+
+    source <folder of CLEED>/bin/set_env.sh
+
+The option --help shows how to choose other programs. See also 'doc/LEED_programs/set_env.rst'.
 
 The search is started by:
 

@@ -1,0 +1,228 @@
+#!/bin/sh
+# The scripts which set the variables of CLEED, in a folder like that of an installation
+# and with an empty environment.
+#
+# usage: sh test_set_env.sh <src/scripts> <working folder> [<python3>]
+scripts=$1
+work=$2
+python=$3
+failed=0
+
+rm -rf "$work"
+mkdir -p "$work/cleed it's/bin" "$work/cleed it's/phase" "$work/other/bin" "$work/home/cleed/phase" "$work/run" || exit 1
+work=$(cd "$work" && pwd -P)
+top="$work/cleed it's"                          # a blank and a quotation mark in the name
+cp "$scripts"/set_env* "$top/bin/" || exit 1
+for program in cleed_nsym cleed_sym caoi_leed caoi_rfac crfac csearch phsh.py; do
+    printf '#!/bin/sh\necho %s\n' "$program" > "$top/bin/$program"
+done
+printf '#!/bin/sh\n' > "$work/other/bin/cleed_nsym"
+chmod +x "$top"/bin/* "$work/other/bin/cleed_nsym"
+echo > "$top/phase/Ni.phs"
+cd "$work/run" || exit 1
+
+fail()
+{
+    echo "FAILED: $*" >&2
+    failed=1
+}
+
+# with <search path> <command>...: a program with no other variables than these
+with()
+{
+    search=$1
+    shift
+    env -i HOME="$work/home" PATH="$search" TERM=dumb "$@"
+}
+
+# expect <name> <expected lines> <real lines>
+expect()
+{
+    if [ "$2" != "$3" ]; then
+        fail "$1
+--- expected
+$2
+--- is
+$3"
+    fi
+}
+
+system=/usr/bin:/bin
+show='for name in CLEED_HOME CLEED_PHASE CSEARCH_LEED PHASESHIFTS_LEED CAOI_LEED CSEARCH_RFAC CAOI_RFAC; do
+    printenv $name | sed "s|^|$name=|"; done'
+folders="CLEED_HOME=$top
+CLEED_PHASE=$top/phase"
+default="$folders
+CSEARCH_LEED=$top/bin/cleed_nsym
+CSEARCH_RFAC=$top/bin/crfac"
+symmetry="$folders
+CSEARCH_LEED=$top/bin/cleed_sym
+CSEARCH_RFAC=$top/bin/crfac"
+angles="$folders
+CSEARCH_LEED=$top/bin/caoi_leed
+CAOI_LEED=$top/bin/cleed_nsym
+CSEARCH_RFAC=$top/bin/caoi_rfac
+CAOI_RFAC=$top/bin/crfac"
+angles_symmetry="$folders
+CSEARCH_LEED=$top/bin/caoi_leed
+CAOI_LEED=$top/bin/cleed_sym
+CSEARCH_RFAC=$top/bin/caoi_rfac
+CAOI_RFAC=$top/bin/crfac"
+everything="$folders
+CSEARCH_LEED=$top/bin/phsh.py
+PHASESHIFTS_LEED=$top/bin/caoi_leed
+CAOI_LEED=$top/bin/cleed_sym
+CSEARCH_RFAC=$top/bin/caoi_rfac
+CAOI_RFAC=$top/bin/crfac"
+
+for script in "$top"/bin/*.sh; do
+    for shell in sh bash zsh dash; do
+        command -v $shell > /dev/null || continue
+        $shell -n "$script" || fail "$shell -n $script"
+    done
+done
+
+for shell in bash zsh; do
+    command -v $shell > /dev/null || { echo "there is no $shell"; continue; }
+    program=$(command -v $shell)
+    # run <options for set_env.sh>: the variables after "source"
+    run()
+    {
+        # shellcheck disable=SC2016
+        with "$system" "$program" -c 'file=$1; show=$2; shift 2; source "$file" "$@" > /dev/null || exit 1; eval "$show"' \
+            "$shell" "$top/bin/$script" "$show" "$@"
+    }
+    script=set_env.sh
+    expect "$shell" "$default" "$(run)"
+    expect "$shell --check" "$default" "$(run --check 2>/dev/null)"
+    expect "$shell sym" "$symmetry" "$(run -x sym)"
+    expect "$shell aoi" "$angles" "$(run --ext aoi)"
+    expect "$shell all" "$everything" "$(run -x aoi sym phsh)"
+    script=set_env_csym.sh
+    expect "$shell $script" "$symmetry" "$(run)"
+    script=set_env_aoi.sh
+    expect "$shell $script" "$angles" "$(run)"
+    script=set_env_aoi_csym.sh
+    expect "$shell $script" "$angles_symmetry" "$(run)"
+    # the name alone, as in the manual; the shell must go on, also after an error
+    # shellcheck disable=SC2016
+    expect "$shell in PATH" "$top/bin/crfac, 0, on" "$(with "$top/bin:$system" "$program" -c \
+        'source set_env.sh --check > /dev/null 2>&1; echo "$CSEARCH_RFAC, $?, on"')"
+    # shellcheck disable=SC2016
+    expect "$shell after an error" "1, , on" "$(with "$system" "$program" -c \
+        'source "$1" --wrong 2>/dev/null; echo "$?, $CLEED_HOME, on"' "$shell" "$top/bin/set_env.sh")"
+done
+
+if command -v csh > /dev/null; then
+    cat > run.csh <<'END'
+source "$CLEED_HOME/bin/set_env.csh"
+printenv CLEED_HOME
+printenv CLEED_PHASE
+printenv CSEARCH_LEED
+printenv CSEARCH_RFAC
+END
+    expect csh "$(echo "$default" | sed 's/^[A-Z_]*=//')" "$(with "$system" CLEED_HOME="$top" csh -f run.csh 2>&1)"
+fi
+
+# The programs set_env.sh and set_env.py have the same options. They print commands for the shell on the
+# standard output, and all messages on the standard error.
+programs="set_env.sh"
+[ -z "$python" ] || programs="$programs set_env.py"
+for script in $programs; do
+    if [ "$script" = set_env.py ]; then start=$python; else start="sh"; fi
+    # call <options>: the variables after "eval"
+    call()
+    {
+        # shellcheck disable=SC2016
+        with "$path" ${home:+CLEED_HOME="$home"} SHOW="$show" sh -c 'commands=$("$@") || exit 1; eval "$commands"; eval "$SHOW"' sh \
+            "$start" "$file" "$@"
+    }
+    path=$system
+    file="$top/bin/$script"
+    home=""
+    expect "$script" "$default" "$(call)"
+    expect "$script --check" "$default" "$(call --check 2>/dev/null)"
+    expect "$script sym" "$symmetry" "$(call -x sym)"
+    expect "$script aoi" "$angles" "$(call --ext aoi)"
+    expect "$script all" "$everything" "$(call -c -x aoi sym phsh 2>/dev/null)"
+    expect "$script one by one" "$everything" "$(call -x phsh -x aoi --ext sym)"
+    expect "$script --env" "$folders
+CSEARCH_LEED=my leed
+CSEARCH_RFAC=$top/bin/crfac" "$(call -e "CSEARCH_LEED:my leed" X:1)"
+    # shellcheck disable=SC2088
+    expect "$script home folder" "CLEED_PHASE=$work/home/cleed/phase" "$(call -e "CLEED_PHASE:~/cleed/phase" | grep PHASE=)"
+    expect "$script option" "CSEARCH_LEED=$work/run/leed" "$(cp "$top/bin/cleed_sym" leed; call --leed ./leed | grep LEED=)"
+    path="$work/other/bin:$system"
+    expect "$script PATH" "CSEARCH_LEED=$work/other/bin/cleed_nsym" "$(call | grep LEED=)"
+    path=$system
+    ln -s "../../cleed it's/bin/$script" "$work/other/bin/$script"
+    file="$work/other/bin/$script"
+    expect "$script link" "$default" "$(call)"
+    cp "$top/bin/$script" "$work/other/bin/copy"
+    file="$work/other/bin/copy"
+    home=$top
+    expect "$script CLEED_HOME" "$default" "$(call)"
+
+    file="$top/bin/$script"
+    home=""
+    # wrong <text of the message> <options>
+    wrong()
+    {
+        text=$1
+        shift
+        if out=$(with "$system" "$start" "$file" "$@" 2> messages); then fail "$script $*: status 0"; fi
+        [ -z "$out" ] || fail "$script $*: $out"
+        grep -q -e "$text" messages || fail "$script $*: $(cat messages)"
+    }
+    rm -f cleed.ini
+    wrong "--wrong" --wrong
+    wrong "abc" abc
+    wrong "xyz" -x sym xyz
+    wrong "value\|expected" -x
+    wrong "--ext" --ext -c
+    wrong "value\|expected" -e
+    wrong "<var>:<value>\|name of a variable" -e novalue
+    wrong "<var>:<value>\|name of a variable" -e 1a:b
+    wrong "<var>:<value>\|name of a variable" -e "A;touch wrong;B:c"
+    wrong "--leed" --leed
+    wrong "/none" --leed /none
+    wrong "Ni.phs" --leed "$top/phase/Ni.phs"
+    wrong "none" --rfac none
+    wrong "CLEED_HOME" -e "CLEED_HOME:$work/none"
+    wrong "CLEED_PHASE" -e "CLEED_PHASE:$work/none"
+    wrong "[*].phs" --check -e "CLEED_PHASE:$work/run"
+    wrong "CSEARCH_LEED" --check -e "CSEARCH_LEED:my leed"
+    wrong "CAOI_RFAC" --check -x aoi -e "CAOI_RFAC:none"
+    wrong "none" --check --search none
+    [ ! -e wrong ] || fail "$script starts a program from the name of a variable"
+    [ ! -e cleed.ini ] || fail "$script writes a file after an error"
+done
+
+if [ -n "$python" ]; then
+    ini()
+    {
+        with "$system" "$python" "$top/bin/set_env.py" "$@" > /dev/null || fail "set_env.py $*"
+    }
+    ini
+    expect "cleed.ini" "; CLEED environment values set by: set_env.py
+[ENVIRONMENT]
+$default" "$(sed '/^$/d' cleed.ini)"
+    printf '[OTHER]\nKey=100%%\n[ENVIRONMENT]\n; text\nCSEARCH_LEED=old\nCSEARCH_RFAC = my rfac\nX=%%APPDATA%%\n' > in.ini
+    ini -i in.ini -o out.ini
+    expect "INI file" "Key=100%
+CSEARCH_LEED=old
+CSEARCH_RFAC=my rfac
+X=%APPDATA%
+$folders" "$(grep "=" out.ini)"
+    ini -i in.ini -o in.ini -x sym -e X:2          # the same file; the options have priority
+    expect "INI file and -x" "CSEARCH_LEED=$top/bin/cleed_sym
+CSEARCH_RFAC=$top/bin/crfac
+X=2" "$(grep "=" in.ini | grep '^[CX]' | grep -v ^CLEED | sort)"
+    echo "CSEARCH_LEED=old" > in.ini
+    wrong "section" -i in.ini
+    printf '[ENVIRONMENT]\nA B=1\n' > in.ini
+    wrong "name of a variable" -i in.ini
+    wrong "none.ini" -i none.ini
+    wrong "none/x.ini" -o none/x.ini
+fi
+exit $failed

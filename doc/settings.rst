@@ -161,7 +161,7 @@ All tables
    * - ``debye``
      - :ref:`debye_options`
      - none
-   * - ``set_env.py``
+   * - ``set_env.sh``, ``set_env.py``
      - :ref:`set_env_options`
      - :file:`cleed.ini`
 
@@ -212,7 +212,7 @@ These options belong to the command ``cmake -S . -B build``, for example ``-DWIT
      - Build :ref:`patt`. It does not compile at present.
    * - ``BUILD_SET_ENV``
      - ``OFF``
-     - Build the old program ``set_env``.
+     - Build the old program ``set_env``. It needs Python 2 and does not compile with Python 3. Use the scripts :ref:`set_env` instead.
    * - ``PACK_SOURCE``
      - ``OFF``
      - Put the source code into the package of ``cpack``.

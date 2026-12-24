@@ -713,6 +713,17 @@ add_test(
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_install.cmake
 )
 
+# the scripts which set the environment variables (bash, zsh, csh and Python, as far as they are there)
+if (UNIX)
+    find_program(CLEED_PYTHON3 python3)
+    mark_as_advanced(CLEED_PYTHON3)
+    if (NOT CLEED_PYTHON3)
+        set(CLEED_PYTHON3 "")
+    endif()
+    add_test(NAME scripts.set_env COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/test_set_env.sh"
+        "${PROJECT_SOURCE_DIR}/src/scripts" "${CMAKE_CURRENT_BINARY_DIR}/set env" ${CLEED_PYTHON3})
+endif()
+
 if (EMSCRIPTEN)
     # these need two threads
     set_tests_properties(leed.threads_Ni111_Cu leed.threads_Ni111_2x2O leed.energies
