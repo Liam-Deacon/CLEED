@@ -40,6 +40,12 @@ endif()
 
 file(READ "${out_inf}" inf_contents)
 
+file(STRINGS "${out_xyz}" atoms REGEX "^[A-Z][a-z]? ")
+list(LENGTH atoms n_atoms)
+if(n_atoms LESS 2)
+  message(FATAL_ERROR "${out_xyz} contains ${n_atoms} atoms")
+endif()
+
 set(needles "")
 if(DEFINED NEEDLES_PIPE)
   string(REPLACE "|" ";" needles "${NEEDLES_PIPE}")

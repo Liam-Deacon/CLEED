@@ -298,7 +298,7 @@ real vaux[2];
      par->layers[i].a_lat[0] = 0;
      par->layers[i].rel_area = par->rel_area_sup;
 
-   for(i_c = 1; i_c <= 4; i_c ++)
+   for(i_c = 1; i_c <= 3; i_c ++)
      par->layers[i].vec_to_next[i_c] = vec[4 * i + i_c];
 
 /************************************************************************
@@ -313,7 +313,7 @@ real vaux[2];
    }
    else
    {
-    for(i_c = 1; i_c <= 4; i_c ++)
+    for(i_c = 1; i_c <= 3; i_c ++)
        par->layers[i].vec_from_last[i_c] = vec[4*(i-1) + i_c];
    }
   

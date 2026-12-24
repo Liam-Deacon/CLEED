@@ -12,12 +12,13 @@ Contents:
 
 .. toctree::
    :maxdepth: 2
-   :numbered:
-   :glob:
    
    introduction
    background
+   manual/index
    environment
+   algorithms/index
+   api/index
    python_package
    file_formats
    LEED_programs

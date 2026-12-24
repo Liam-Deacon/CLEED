@@ -25,6 +25,8 @@ file contains function:
 #define WRITE
 #define ERROR
 
+#define E_ROUND 1.e-6          /* rounding errors of energies */
+
 
 int cr_mklist(real *eng, real *e_int, real *t_int, 
               real shift,
@@ -89,7 +91,7 @@ FILE *str_e_int, *str_t_int;
 /* Find first expt. energy (i_elo) within the theor. energy range */
    for( i_elo = 0; 
         (i_elo < exp_leng) &&
-        ( (exp_list+i_elo)->energy < (the_list->energy - shift) );
+        ( (exp_list+i_elo)->energy < (the_list->energy + shift) - E_ROUND );
         i_elo ++)
    { ; }
 /* Return zero if no overlap */
@@ -98,7 +100,7 @@ FILE *str_e_int, *str_t_int;
 /* Write lists eng, e_int/2 */
    for(i_eng = i_elo, n_eng = 0;
        (i_eng < exp_leng) &&
-       ( (exp_list+i_eng)->energy < ((the_list+the_leng-1)->energy - shift) );
+       ( (exp_list+i_eng)->energy <= ((the_list+the_leng-1)->energy + shift) + E_ROUND );
        i_eng ++, n_eng ++)
    {
      eng[n_eng]  = (exp_list+i_eng)->energy;
@@ -126,7 +128,7 @@ FILE *str_e_int, *str_t_int;
 /* Find first theor. energy (i_elo) within the expt. energy range */
    for( i_elo = 0;
         (i_elo < the_leng) &&
-        ( (the_list+i_elo)->energy < (exp_list->energy + shift) );
+        ( (the_list+i_elo)->energy < (exp_list->energy - shift) - E_ROUND );
         i_elo ++)
    { ; }
 /* Return zero if no overlap */
@@ -135,7 +137,7 @@ FILE *str_e_int, *str_t_int;
 /* Write lists eng, e_int, and t_int */
    for(i_eng = i_elo, n_eng = 0;
        (i_eng < the_leng) &&
-       ( (the_list+i_eng)->energy < ((exp_list+exp_leng-1)->energy + shift) );
+       ( (the_list+i_eng)->energy <= ((exp_list+exp_leng-1)->energy - shift) + E_ROUND );
        i_eng ++, n_eng ++)
    {
      eng[n_eng]  = (the_list+i_eng)->energy + shift;

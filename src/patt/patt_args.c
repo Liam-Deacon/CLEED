@@ -329,33 +329,34 @@ int parse_patt_args(int argc, char *argv[],
        {
 
              
+         /* each format on its own; "else" continues with the next one */
          #ifdef _USE_CAIRO
-         
          #ifdef CAIRO_HAS_PS_SURFACE
          if (strcasecmp(argv[i_arg], "ps") == 0) 
              *format = PATT_PS;
-         #else
-             *format = PATT_PS_OLD;
+         else
          #endif
          #ifdef CAIRO_HAS_IMAGE_SURFACE
-         else if (strcasecmp(argv[i_arg], "png") == 0) 
+         if (strcasecmp(argv[i_arg], "png") == 0) 
              *format = PATT_PNG;
+         else
+         #endif
          #ifdef CAIRO_HAS_PDF_SURFACE
-         else if (strcasecmp(argv[i_arg], "pdf") == 0) 
+         if (strcasecmp(argv[i_arg], "pdf") == 0) 
              *format = PATT_PDF;
+         else
          #endif
          #ifdef CAIRO_HAS_SVG_SURFACE
-         else if (strcasecmp(argv[i_arg], "svg") == 0) 
-             *format = PATT_SVG;    
-         #endif
-         
-         #endif
-         
+         if (strcasecmp(argv[i_arg], "svg") == 0) 
+             *format = PATT_SVG;
          else
+         #endif
+         #endif /* _USE_CAIRO */
          {
-           fprintf(stderr, "***error (patt): "
-                   "'%s' format is either not supported or is invalid - "
-                   "defaulting to 'ps'\n");
+           if (strcasecmp(argv[i_arg], "ps") != 0)
+             fprintf(stderr, "***error (patt): "
+                     "'%s' format is either not supported or is invalid - "
+                     "defaulting to 'ps'\n", argv[i_arg]);
            *format = PATT_PS_OLD;
          }
        }
