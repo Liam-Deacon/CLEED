@@ -20,6 +20,12 @@ static int calls, dims;
 static real points[MAX_CALLS][MAX_DIM + 1], values[MAX_CALLS];
 static real centre[MAX_DIM + 1], scale = 1.0;
 
+/* Exactly the same number, false for NAN. */
+static int same(real a, real b)
+{
+    return a <= b && a >= b;
+}
+
 static real record(const real *x, real f)
 {
     if (calls < MAX_CALLS) {
@@ -132,8 +138,8 @@ static int anneal(real (*f)(const real *), int n, int evals, real step, uint64_t
         if (!isnan(values[i]) && (lowest < 0 || values[i] < values[lowest])) lowest = i;
     }
     if (lowest >= 0) {
-        CLEED_TEST_ASSERT(r->value == values[lowest]);
-        for (int j = 1; j <= n; j++) CLEED_TEST_ASSERT(r->best[j] == points[lowest][j]);
+        CLEED_TEST_ASSERT(same(r->value, values[lowest]));
+        for (int j = 1; j <= n; j++) CLEED_TEST_ASSERT(same(r->best[j], points[lowest][j]));
     }
     return 0;
 }
@@ -247,21 +253,23 @@ static int test_same_seed_same_search(void)
         /* no point is calculated twice */
         for (int i = 0; i < 300; i++) {
             for (int k = 0; k < i; k++) {
-                CLEED_TEST_ASSERT(points[i][1] != points[k][1] || points[i][2] != points[k][2]
-                                  || points[i][3] != points[k][3]);
+                CLEED_TEST_ASSERT(!same(points[i][1], points[k][1]) || !same(points[i][2], points[k][2])
+                                  || !same(points[i][3], points[k][3]));
             }
         }
 
         CLEED_TEST_ASSERT(anneal(several_minima, 3, 300, 0.1, (uint64_t)seed, &b) == 0);
         for (int i = 0; i < 300; i++) {
-            for (int j = 1; j <= 3; j++) CLEED_TEST_ASSERT(first[i][j] == points[i][j]);
+            for (int j = 1; j <= 3; j++) CLEED_TEST_ASSERT(same(first[i][j], points[i][j]));
         }
-        CLEED_TEST_ASSERT(a.value == b.value && a.temp == b.temp);
+        CLEED_TEST_ASSERT(same(a.value, b.value) && same(a.temp, b.temp));
 
         /* another seed: nearly all points are different */
         CLEED_TEST_ASSERT(anneal(several_minima, 3, 300, 0.1, (uint64_t)seed + 1, &b) == 0);
         int different = 0;
-        for (int i = 0; i < 300; i++) different += first[i][1] != points[i][1] || first[i][2] != points[i][2];
+        for (int i = 0; i < 300; i++) {
+            different += !same(first[i][1], points[i][1]) || !same(first[i][2], points[i][2]);
+        }
         CLEED_TEST_ASSERT(different > 250);
     }
     return 0;
@@ -283,7 +291,7 @@ static int test_first_steps(void)
                 CLEED_TEST_ASSERT_NEAR(fabs((double)points[i][j]), j == parameter ? 0.07 : 0.0, 1e-12);
             }
             if (i < 5) plus += points[i][i] > 0.0;
-            else CLEED_TEST_ASSERT(points[i][parameter] == -points[i - 4][parameter]);
+            else CLEED_TEST_ASSERT(same(points[i][parameter], -points[i - 4][parameter]));
         }
 
         centre[1] = 5.0;                                      /* one parameter, the minimum is far away */
@@ -386,9 +394,9 @@ static int test_first_temperature(void)
     cfg.temp_max = 0.5 * a.temp;
     memset(b.best, 0, sizeof(b.best));
     CLEED_TEST_ASSERT(sr_sa_optimize(&cfg, 3, quadratic, b.best, &b.value, NULL, &b.temp) == 0);
-    CLEED_TEST_ASSERT(b.temp == cfg.temp_max);
+    CLEED_TEST_ASSERT(same(b.temp, cfg.temp_max));
     CLEED_TEST_ASSERT(anneal(constant, 2, 100, 0.1, 1, &a) == 0);
-    CLEED_TEST_ASSERT(a.temp == (real)1e-4);
+    CLEED_TEST_ASSERT(same(a.temp, (real)1e-4));
     return 0;
 }
 
@@ -500,7 +508,7 @@ static int test_limits_and_missing_values(void)
         for (int i = 0; i < 200; i++) memcpy(first[i], points[i], sizeof(first[i]));
         CLEED_TEST_ASSERT(anneal(partly_infinite, 2, 200, 0.1, (uint64_t)seed, &r) == 0);
         for (int i = 0; i < 200; i++) {
-            CLEED_TEST_ASSERT(first[i][1] == points[i][1] && first[i][2] == points[i][2]);
+            CLEED_TEST_ASSERT(same(first[i][1], points[i][1]) && same(first[i][2], points[i][2]));
         }
     }
 
@@ -523,8 +531,8 @@ static int test_start(void)
     centre[1] = 0.0;
     centre[2] = 0.0;
     CLEED_TEST_ASSERT(sr_sa_optimize(&cfg, 2, quadratic, x, &value, NULL, NULL) == 0);
-    CLEED_TEST_ASSERT(calls == 1 && points[0][1] == 0.25 && points[0][2] == -3.0);
-    CLEED_TEST_ASSERT(x[1] == 0.25 && x[2] == -3.0 && value == values[0]);
+    CLEED_TEST_ASSERT(calls == 1 && same(points[0][1], 0.25) && same(points[0][2], -3.0));
+    CLEED_TEST_ASSERT(same(x[1], 0.25) && same(x[2], -3.0) && same(value, values[0]));
     return 0;
 }
 
