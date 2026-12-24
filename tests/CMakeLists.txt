@@ -72,17 +72,17 @@ else()
 endif()
 add_test(NAME search.powell COMMAND test_search_powell)
 
-add_executable(test_search_amebsa
-    test_search_amebsa.c
+add_executable(test_search_annealing
+    test_search_annealing.c
     $<TARGET_OBJECTS:cleed_test_support>
 )
-target_include_directories(test_search_amebsa PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+target_include_directories(test_search_annealing PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
 if (WIN32)
-    target_link_libraries(test_search_amebsa PRIVATE searchStatic m)
+    target_link_libraries(test_search_annealing PRIVATE searchStatic m)
 else()
-    target_link_libraries(test_search_amebsa PRIVATE search m)
+    target_link_libraries(test_search_annealing PRIVATE search m)
 endif()
-add_test(NAME search.amebsa COMMAND test_search_amebsa)
+add_test(NAME search.annealing COMMAND test_search_annealing)
 
 add_executable(test_search_parse
     test_search_parse.c

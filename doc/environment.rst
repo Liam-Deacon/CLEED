@@ -128,14 +128,14 @@ this is an error for an option. Text behind the number of a variable is not noti
 
 .. envvar:: CSEARCH_MAX_EVALS
 
-   Same as ``--max-evals``. Integer greater than 0. Default: 2000 for simplex,
-   particle swarm and differential evolution, no limit for Powell and simulated annealing.
+   Same as ``--max-evals``. Integer greater than 0. Default: 2000 for simplex, simulated annealing,
+   particle swarm and differential evolution, no limit for Powell.
 
 .. envvar:: CSEARCH_MAX_ITERS
 
    Same as ``--max-iters``. Integer greater than 0. Default: 100 for Powell, 200 for
-   simulated annealing (at each temperature), particle swarm and differential
-   evolution. Not used by simplex.
+   particle swarm and differential evolution. For simulated annealing it is the largest
+   number of evaluations at each of the 30 temperatures, default: no limit. Not used by simplex.
 
 .. envvar:: CSEARCH_SEED
 

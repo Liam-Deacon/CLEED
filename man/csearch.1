@@ -56,7 +56,7 @@ specifies the parameter input file and is the only mandatory option. The file co
 .IP -d
 .I <initial_dispacement> 
 .RS
-specifies the initial displacements from the start geometry for all parameters (default 0.1 Angstrom). It must be larger than 0.
+specifies the initial displacements from the start geometry for all parameters (default 0.1 Angstrom). It must be larger than 0. No step of simulated annealing is longer than 5 times this value.
 .RE
 .IP -s
 .I <search_type>
@@ -79,12 +79,12 @@ specifies the search algorithm to be used for the structure optimisation. Possib
 .IP --max-evals
 .I <n>
 .RS
-limits the number of calculated structures, for all methods.
+limits the number of calculated structures, for all methods. The default is 2000, only Powell's method has no limit. Simulated annealing always uses exactly this number.
 .RE
 .IP --max-iters
 .I <n>
 .RS
-limits iterations (Powell/annealing/PSO/DE). This overrides the default iteration budget.
+limits iterations (Powell/annealing/PSO/DE). This overrides the default iteration budget. For simulated annealing it is the largest number of calculated structures at each of the 30 temperatures (default: no limit).
 .RE
 .IP --seed
 .I <n>
@@ -139,9 +139,9 @@ sets the DE initial span.
 .IP -v
 .I <vertex_file> 
 .RS
-allows the search to be restarted with the current simplex, provided the simplex algorithm is used. The argument 
+allows the search to be restarted with the current simplex, provided the simplex algorithm is used. Simulated annealing starts from the best vertex of the file. The argument 
 .I <vertex_file>
- is the *.ver file produced by the program.
+ is the *.ver file produced by the simplex algorithm.
 .RE
 
 .SH ENVIRONMENT

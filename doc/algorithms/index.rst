@@ -33,7 +33,7 @@ Algorithm Selection Guide
      - Notes
    * - Initial exploration
      - DE, PSO
-     - SA
+     - SA, or several simplex searches
      - Global methods explore parameter space
    * - Near-optimal refinement
      - Simplex
@@ -86,21 +86,14 @@ inner potential.
 Parameter Bounds
 ----------------
 
-All optimizers respect box constraints on parameters:
-
-.. math::
-
-   x_i^{min} \leq x_i \leq x_i^{max} \quad \forall i \in \{1, \ldots, n\}
+There are no hard limits for the parameters. The ranges in the input file (``zr:``) and too short distances (``rm:``)
+add a penalty to the R factor, for all methods. If the penalty is larger than 1, no intensities are calculated.
 
 Convergence Criteria
 --------------------
 
-Optimization terminates when any of these conditions is met:
-
-1. R-factor falls below target threshold
-2. Maximum iterations/evaluations reached
-3. Parameter changes fall below tolerance
-4. R-factor improvement stagnates
+Each method has its own rules, see the table of the methods in :ref:`csearch`. All of them stop after ``--max-evals``
+calculated structures. Simulated annealing has no other criterion.
 
 
 References

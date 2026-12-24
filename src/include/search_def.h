@@ -218,7 +218,8 @@ struct search_str
                                    input geometry (used to set up the vertex
                                    for sr_amoeba) */
 #define MAX_ITER_AMOEBA 2000    /* max. number of iterations in sr_amoeba */
-#define MAX_ITER_SA     200     /* max. iterations per temperature in sr_sa */
+#define MAX_ITER_SA     0       /* max. evaluations per temperature in sr_sa, 0: no limit */
+#define MAX_EVAL_SA     2000    /* number of evaluations in sr_sa */
 #define MAX_ITER_PSO    200     /* max. number of iterations in sr_pso */
 #define MAX_EVAL_PSO    2000    /* max. number of evaluations in sr_pso */
 #define MAX_ITER_DE     200     /* max. number of iterations in sr_de */
