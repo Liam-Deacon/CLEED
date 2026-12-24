@@ -128,6 +128,11 @@ def test_kinds_of_arrays():
     assert core.r_factor([(single, (energy, peaks(energy - 2.0)))]).value == pytest.approx(expected.value, abs=1e-5)
 
 
+def test_double_precision():
+    energy = np.array([50.0, 50.0 + 1e-9, 60, 70, 80])  # the first two are equal in single precision
+    assert core.r_factor([((energy, peaks(energy)), (energy, peaks(energy)))]).value == pytest.approx(0, abs=1e-9)
+
+
 def test_weights():
     energy = np.arange(50.0, 151)
     good, bad = (energy, peaks(energy)), (energy, peaks(energy * 1.3))

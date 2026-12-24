@@ -58,11 +58,15 @@ static int test_curves(void)
     CLEED_TEST_ASSERT(b.energy[1] == 11. && b.intensity[1] == 5.);
     CLEED_TEST_ASSERT(cleed_curve_copy(&a, &a) == CLEED_ERROR_ARGUMENT);
     CLEED_TEST_ASSERT(cleed_curve_copy(NULL, &a) == CLEED_ERROR_ARGUMENT);
-    CLEED_TEST_ASSERT(cleed_curve_copy(&b, NULL) == CLEED_ERROR_ARGUMENT);
+    CLEED_TEST_ASSERT(a.n == 3);               /* not changed */
     cleed_curve_free(&b);
     CLEED_TEST_ASSERT(b.n == 0 && b.energy == NULL && b.intensity == NULL);
-    CLEED_TEST_ASSERT(cleed_curve_copy(&a, &b) == CLEED_ERROR_ARGUMENT);
-    CLEED_TEST_ASSERT(a.n == 3);               /* not changed */
+    for (int i = 0; i < 2; i++) {
+        cleed_curve c;
+        memset(&c, 0x55, sizeof(c));            /* never used before */
+        CLEED_TEST_ASSERT(cleed_curve_copy(&c, i == 0 ? &b : NULL) == CLEED_ERROR_ARGUMENT);
+        CLEED_TEST_ASSERT(c.n == 0 && c.energy == NULL && c.intensity == NULL);
+    }
     cleed_curve_free(&a);
 
     snprintf(text, sizeof(text), "%s", cleed_error_text(1234));
@@ -307,6 +311,10 @@ static int test_wrong_arguments(void)
     WRONG_OPTION(type, 6);
     WRONG_OPTION(vi, 0.);
     WRONG_OPTION(vi, -4.);
+    WRONG_OPTION(vi, 1001.);
+    WRONG_OPTION(shift_first, -2e6);
+    WRONG_OPTION(shift_last, 2e6);
+    WRONG_OPTION(shift_step, 1001.);
     WRONG_OPTION(shift_first, 10.5);
     WRONG_OPTION(shift_step, 0.);
     WRONG_OPTION(shift_step, -0.5);
@@ -329,6 +337,18 @@ static int test_wrong_arguments(void)
     pair.weight = 0.;
     CLEED_TEST_ASSERT(cleed_rfactor(&pair, 1, NULL, &r) == CLEED_ERROR_ARGUMENT);
     pair.weight = 1.;
+
+    pair.weight = 2e30;
+    CLEED_TEST_ASSERT(cleed_rfactor(&pair, 1, NULL, &r) == CLEED_ERROR_ARGUMENT);
+    pair.weight = 1.;
+    a.energy[60] = 1.1e6;
+    CLEED_TEST_ASSERT(cleed_rfactor(&pair, 1, NULL, &r) == CLEED_ERROR_CURVE);
+    a.energy[60] = 9e5;                         /* too many steps of 0.5 eV */
+    CLEED_TEST_ASSERT(cleed_rfactor(&pair, 1, NULL, &r) == CLEED_ERROR_ARGUMENT);
+    a.energy[60] = 130.;
+    b.intensity[7] = -2e30;
+    CLEED_TEST_ASSERT(cleed_rfactor(&pair, 1, NULL, &r) == CLEED_ERROR_CURVE);
+    b.intensity[7] = 1.;
 
     a.energy[7] = a.energy[6];
     CLEED_TEST_ASSERT(cleed_rfactor(&pair, 1, NULL, &r) == CLEED_ERROR_CURVE);

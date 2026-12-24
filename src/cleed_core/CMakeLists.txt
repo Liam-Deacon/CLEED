@@ -20,7 +20,7 @@ if(NOT WIN32)
 endif()
 
 foreach(_target ${_targets})
-    target_compile_definitions(${_target} PRIVATE CLEED_CORE_VERSION="${PROJECT_VERSION}")
+    target_compile_definitions(${_target} PRIVATE CLEED_CORE_VERSION="${PROJECT_VERSION}" CLEED_QUIET)
     if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")  # -ffast-math removes the checks for nan
         target_compile_options(${_target} PRIVATE -fno-fast-math)
     endif()

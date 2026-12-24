@@ -72,8 +72,10 @@ int cleed_curve_copy(cleed_curve *copy, const cleed_curve *curve)
 {
   int rc;
 
-  if (copy == NULL || curve == NULL || copy == curve || curve->energy == NULL || curve->intensity == NULL)
-    return CLEED_ERROR_ARGUMENT;
+  if (copy == NULL || copy == curve) return CLEED_ERROR_ARGUMENT;
+  copy->n = 0;
+  copy->energy = copy->intensity = NULL;
+  if (curve == NULL || curve->energy == NULL || curve->intensity == NULL) return CLEED_ERROR_ARGUMENT;
   rc = cleed_curve_alloc(copy, curve->n);
   if (rc != CLEED_OK) return rc;
   memcpy(copy->energy, curve->energy, curve->n * sizeof(double));

@@ -69,7 +69,11 @@ CLEED_API int cleed_curve_alloc(cleed_curve *curve, size_t n);
 /** @brief Free the memory of cleed_curve_alloc, cleed_curve_copy or cleed_curve_read. The curve is empty afterwards. */
 CLEED_API void cleed_curve_free(cleed_curve *curve);
 
-/** @brief A copy with its own memory. Like cleed_curve_alloc, it does not free the old content of `copy`. */
+/**
+ * @brief A copy with its own memory.
+ *
+ * Like cleed_curve_alloc, it does not free the old content of `copy`, which is empty after an error.
+ */
 CLEED_API int cleed_curve_copy(cleed_curve *copy, const cleed_curve *curve);
 
 /**
@@ -78,6 +82,9 @@ CLEED_API int cleed_curve_copy(cleed_curve *copy, const cleed_curve *curve);
  * Text behind the two numbers, empty lines, and lines beginning with "#" are ignored. The points are sorted. One point is
  * enough here, and equal energies are kept, but cleed_rfactor does not accept such curves. Like cleed_curve_alloc, the
  * function does not free the old content of `curve`, which is empty after an error.
+ *
+ * Unlike crfac, it returns CLEED_ERROR_FILE for a line of text without "#", for example a title. It does so too if the
+ * program has set a locale for numbers with a decimal comma (setlocale with LC_NUMERIC or LC_ALL).
  */
 CLEED_API int cleed_curve_read(cleed_curve *curve, const char *file);
 
@@ -103,7 +110,7 @@ typedef struct cleed_rfactor_options {
                            with vi/2, but not if vi is below 0.2 eV */
   double shift_first; /**< the energies of the theory are moved by first, first + step, ... in eV */
   double shift_last;  /**< no shift is larger than this. It is used itself if last - first is a multiple of the step */
-  double shift_step;  /**< larger than 0. This is also the largest energy step for the comparison of the curves: the
+  double shift_step;  /**< larger than 0 (up to 1000). This is also the largest energy step for the comparison of the curves: the
                            common range is divided into equal steps. At most 1,000,000 steps are possible */
 } cleed_rfactor_options;
 

@@ -104,7 +104,12 @@ Theoretical intensities below 1e-10 at the beginning of a curve are left out, as
 intensity before it appears. Use the intensities as :ref:`cleed_nsym` writes them, relative to the incident beam.
 
 ``cleed_curve_read`` sorts the points by their energy. It also accepts a file with a single point or with equal energies,
-which ``cleed_rfactor`` then refuses. Otherwise the functions return an error.
+which ``cleed_rfactor`` then refuses. Otherwise the functions return an error. A title in the file needs a ``#`` at the
+beginning of its line.
+
+If your program uses the language of the user for numbers, with a decimal comma, files with a decimal point cannot be
+read: ``cleed_curve_read`` returns ``CLEED_ERROR_FILE``. Many graphical programs do this when they start. Call
+``setlocale(LC_NUMERIC, "C")`` before you read the file.
 
 Who frees the memory
 ====================
