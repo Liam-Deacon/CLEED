@@ -268,6 +268,11 @@ foreach(atom 9999999999 -1 1.5 x)
 endforeach()
 replaced(input "spp:" "spp: 0 1.0")
 expect_stop("x, y or z is expected behind the number of the atom: spp: 0 1.0" "${input}")
+replaced(input "po:" "po: X_test 0.0 0.0 1.0\npo: X_test 0.5 0.5 3.0")
+search(last "${input}" -s sx --max-evals 1)      # "-" is the last atom, the first one has no line
+if(NOT rc EQUAL 0 OR NOT log_contents MATCHES "z_par:\t0.000 *\n.*z_par:\t1.000 *\n")
+  message(FATAL_ERROR "spp: - with two atoms (rc=${rc}): ${log_contents} ${stderr}")
+endif()
 foreach(line "- z" "- z x" "- z 1.d0" "- z 1,0")
   replaced(input "spp:" "spp: ${line}")
   expect_stop("a coefficient is missing or not complete: spp: ${line}" "${input}")
@@ -357,7 +362,7 @@ endforeach()
 # angles: they are written into the lines "it:" and "ip:" of the bulk file
 search(angles "${text}sa: 1\nit: 2.0\nip: 30.0\n" -s sx -d 0.1 --max-evals 5)
 file(READ "${workdir}/angles.bmin" best)
-if(NOT rc EQUAL 0 OR NOT log_contents MATCHES " theta:[-0-9.]+ phi:[-0-9.]+ " OR NOT best MATCHES "\nip: [0-9.]+\nit: [0-9.]+\n"
+if(NOT rc EQUAL 0 OR NOT log_contents MATCHES "z_par:\t1.000 *\n" OR NOT log_contents MATCHES " theta:[-0-9.]+ phi:[-0-9.]+ " OR NOT best MATCHES "\nip: [0-9.]+\nit: [0-9.]+\n"
     OR best MATCHES "\nip: 0.00\nit: 0.00\n")
   message(FATAL_ERROR "search of the angles (rc=${rc}): ${best} ${log_contents} ${stderr}")
 endif()
