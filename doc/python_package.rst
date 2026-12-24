@@ -114,8 +114,11 @@ Reference
    :members: value, rr, shift, range
 
 .. autoclass:: cleed.Comparison
+   :members: beams, file, energy, experiment, theory
 
 .. autoclass:: cleed.SearchResult
-   :members: r_factors, surface, curves
+   :members: r_factors, surface, bulk, curves
 
 .. autoexception:: cleed.CleedError
+
+.. autoexception:: cleed.CleedWarning

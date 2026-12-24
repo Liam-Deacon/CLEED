@@ -16,6 +16,7 @@ from importlib.metadata import PackageNotFoundError, version
 from .files import Atom, Curves, InputFile
 from .programs import (
     CleedError,
+    CleedWarning,
     Comparison,
     RFactor,
     SearchResult,
@@ -34,6 +35,7 @@ except PackageNotFoundError:  # used from the source code without installation
 __all__ = [
     "Atom",
     "CleedError",
+    "CleedWarning",
     "Comparison",
     "Curves",
     "InputFile",

@@ -14,10 +14,15 @@ PathType = Union[str, "PathLike[str]"]
 
 # Like the C code: blanks (no tabs) before the key, upper or lower case, and no blank is
 # needed between numbers with a sign.
-_ATOM = re.compile(r" *p[ob]:\s*(\S+)\s+", re.IGNORECASE)
+_ATOM = re.compile(r" *(p[ob]):\s*(\S+)\s+", re.IGNORECASE | re.ASCII)
 _NUMBER = re.compile(r"\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)")
 _KEY = re.compile(r" *([A-Za-z]\w*):([^#]*)")
 _SAME_BEAM = 0.02  # tolerance of crfac for the sum of both differences
+
+
+def read_lines(path: PathType) -> list[str]:
+    """Lines of a text file (not with ``splitlines``, which also splits at a part of "Å")."""
+    return Path(path).read_text(encoding="latin-1").rstrip("\n").split("\n")
 
 
 @dataclass(frozen=True)
@@ -34,12 +39,12 @@ class InputFile:
     """An ``.inp`` or ``.bul`` file. Lines which are not changed stay exactly as they are."""
 
     def __init__(self, text: str):
-        self.lines = text.splitlines()
+        self.lines = text.rstrip("\n").split("\n") if text else []
 
     @classmethod
     def read(cls, path: PathType) -> InputFile:
         """Read a file."""
-        return cls(Path(path).read_text(encoding="latin-1"))
+        return cls("\n".join(read_lines(path)))
 
     def write(self, path: PathType) -> None:
         """Write a file."""
@@ -79,23 +84,28 @@ class InputFile:
 
     def _atom_lines(self) -> list[tuple[int, str, list[tuple[int, int]]]]:
         """Number of the line, name, and the places of x, y and z for each atom."""
-        result = []
+        overlayer, bulk = [], []
         for number, line in enumerate(self.lines):
-            start = _ATOM.match(line)
-            if not start and not re.match(" *p[ob]:", line, re.IGNORECASE):
+            key = re.match(" *p([ob]):", line, re.IGNORECASE)
+            if not key:
                 continue
+            start = _ATOM.match(line)
             places, end = [], start.end() if start else 0
             while start and len(places) < 3 and (match := _NUMBER.match(line, end)):
                 places.append(match.span(1))
                 end = match.end()
             if len(places) < 3:
                 raise ValueError(f"an atom needs a name and three coordinates: {line}")
-            result.append((number, start[1], places))
-        return result
+            (overlayer if key[1] in "oO" else bulk).append((number, start[2], places))
+        return overlayer or bulk
 
     @property
     def atoms(self) -> list[Atom]:
-        """The atoms in the sequence of the file."""
+        """The atoms in the sequence of the file.
+
+        These are the atoms of the overlayer (``po:``), or those of the bulk (``pb:``) if there
+        are no others.
+        """
         return [
             Atom(name, *(float(self.lines[number][start:end]) for start, end in places))
             for number, name, places in self._atom_lines()
@@ -112,7 +122,7 @@ class InputFile:
                 if not np.isfinite(value):
                     raise ValueError(f"{value} is not a position")
                 before, after = line[:start], line[end:]
-                line = before + " " * (before[-1:] != " ") + f"{value:.10g}"
+                line = before + " " * (not before.endswith(" ")) + f"{value:.10g}"
                 line += " " * (after[:1] not in ("", " ")) + after
         self.lines[number] = line
 
@@ -132,17 +142,22 @@ class Curves:
     @classmethod
     def read(cls, path: PathType) -> Curves:
         """Read a result file (``.res``)."""
-        beams, rows, energies = {}, [], None
-        for line in Path(path).read_text(encoding="latin-1").splitlines():
+        beams, rows, counts = {}, [], {}
+        for line in read_lines(path):
             words = line.split()
             if line.startswith("#bi"):
                 beams[int(words[1])] = (float(words[2]), float(words[3]))
-            elif line.startswith("#en"):
-                energies = int(words[1])
+            elif line.startswith(("#en", "#bn")):
+                counts[line[1:3]] = int(words[1])
             elif words and not line.startswith("#"):
                 rows.append([float(word) for word in words])
-        complete = sorted(beams) == list(range(len(beams))) and len(rows) == (energies or len(rows))
-        if not beams or not rows or not complete or any(len(row) != len(beams) + 1 for row in rows):
+        complete = (
+            beams and rows
+            and sorted(beams) == list(range(counts.get("bn", len(beams))))
+            and len(rows) == counts.get("en", len(rows))
+            and all(len(row) == len(beams) + 1 for row in rows)
+        )
+        if not complete:
             raise ValueError(f"{path} is not a complete result file")
         table = np.array(rows)
         return cls(table[:, 0], [beams[index] for index in range(len(beams))], table[:, 1:])
