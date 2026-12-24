@@ -207,6 +207,7 @@ add_test(
         -DAOI_RFAC=$<TARGET_FILE:caoi_rfac>
         -DNSYM=$<TARGET_FILE:cleed_nsym>
         -DCRFAC=$<TARGET_FILE:crfac>
+        -DCSEARCH=$<TARGET_FILE:csearch>
         -DSILENT=$<TARGET_FILE:program_without_output>
         -DEXAMPLE=${PROJECT_SOURCE_DIR}/examples/models/nicu
         -DPHASE=${PROJECT_SOURCE_DIR}/data/phase

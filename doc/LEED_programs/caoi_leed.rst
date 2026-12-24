@@ -43,7 +43,8 @@ Options
      - file
      - name of ``-i`` with the ending :file:`.res`
      - The results of all angles. Without its ending it is also the beginning of the
-       names of the files for each angle.
+       names of the files for each angle. The endings ``.res``, ``.par``, ``.inp``,
+       ``.bsr``, ``.bul`` and ``.ctr`` are cut, others are a part of the name.
    * - ``-h``, ``--help``
      - none
      -
@@ -77,8 +78,10 @@ The angles are in the bulk file.
      - One line for each angle: the number (1, 2, ...), then ``ip`` and ``it`` in
        degrees. Note the sequence: the azimuth is first.
 
-There must be exactly one ``ipt:`` line for each of the angles 1 to ``sa``. Lines ``it:`` and
-``ip:`` in the bulk file are not used. All other lines are those of a normal
+There must be exactly one ``ipt:`` line for each of the angles 1 to ``sa``. Lines with higher
+numbers are not used, with a warning. Lines ``it:`` and ``ip:`` in the bulk file are not used
+either, so :ref:`csearch` cannot vary the angles (``sa: 1`` in its input file) together with
+``caoi_leed``. All other lines are those of a normal
 :ref:`bulk file <bulk_file>`.
 
 For each angle *N* the program writes :file:`<result>ia_N.bsr`, a bulk file with only this
@@ -87,12 +90,11 @@ angle, and starts, here with the result file :file:`p.res`::
     "$CAOI_LEED" -b "pia_N.bsr" -i "p.par" -o "pia_N.res" > "pia_N.out"
 
 Then it joins the files :file:`pia_N.res` in :file:`p.res`. There is a line ``Copy of ...``
-before each part, so :ref:`crfac` cannot read :file:`p.res`. :ref:`caoi_rfac` reads the single
-files.
+before each part, so :ref:`crfac` cannot read :file:`p.res`, but :ref:`caoi_rfac` can.
 
 If anything is wrong or a calculation fails, the program stops with a message and the exit
 status 1. The old files :file:`p.res` and :file:`pia_N.res` are deleted before the first
-calculation, so there are never results of an earlier run among the new ones.
+calculation, and :file:`p.res` is only written when all calculations were successful.
 
 Environment
 -----------

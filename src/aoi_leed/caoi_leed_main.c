@@ -22,6 +22,7 @@ typedef struct angle_pair { double phi, theta; int found; } angle_pair;
 /* The lines "ipt: <number> <azimuth> <polar angle>" */
 static angle_pair *read_angles(const char *bulk, int angles)
 {
+  static const char *const behind = " \t\r\n#";
   char line[AOI_SIZE];
   angle_pair *pairs = calloc((size_t)angles + 1, sizeof(*pairs));
   FILE *file = aoi_open(bulk, "r");
@@ -30,18 +31,22 @@ static angle_pair *read_angles(const char *bulk, int angles)
   while (fgets(line, sizeof(line), file) != NULL)
   {
     const char *text = aoi_key(line, "ipt:");
-    int number = 0, end = 0;
-    double phi = 0., theta = 0.;
+    double number, phi, theta;
 
     if (text == NULL) continue;
-    if (sscanf(text, "%d %lf %lf %n", &number, &phi, &theta, &end) < 3 || (text[end] != '\0' && text[end] != '#')
-        || !(fabs(phi) < 1e6) || !(fabs(theta) < 1e6))
-      aoi_fail("a line needs a number, the azimuth and the polar angle: %s", line);
-    if (number < 1 || number > angles) aoi_fail("the angles have the numbers 1 to %d (sa:), but not: %s", angles, line);
-    if (pairs[number].found) aoi_fail("the angle %d is there twice: %s", number, line);
-    pairs[number].phi = phi;
-    pairs[number].theta = theta;
-    pairs[number].found = 1;
+    if (!aoi_number(&text, behind, &number) || !aoi_number(&text, behind, &phi) || !aoi_number(&text, behind, &theta)
+        || !aoi_only_text(text) || number < 1. || floor(number) != number)
+      aoi_fail("a line needs the number of the angle, the azimuth and the polar angle: %s", line);
+    if (number > angles)
+    {
+      aoi_warn("there are only %d angles (sa:), this line is not used: %s", angles, line);
+      continue;
+    }
+    angle_pair *pair = &pairs[(int)number];
+    if (pair->found) aoi_fail("the angle %d is there twice: %s", (int)number, line);
+    pair->phi = phi;
+    pair->theta = theta;
+    pair->found = 1;
   }
   fclose(file);
   for (int i = 1; i <= angles; i++)
@@ -67,28 +72,29 @@ static void write_bulk(const char *bulk, const char *name, const angle_pair *pai
   aoi_close(out, name);
 }
 
-/* All results in one file */
-static void join(const char *result, int angles)
+/* Add the results of one angle to the file with all results */
+static void add_result(FILE *all, const char *name)
 {
-  char name[AOI_SIZE], text[AOI_SIZE];
-  FILE *out = aoi_open(result, "w");
+  char line[AOI_SIZE];
+  int data = 0;
+  FILE *in = aoi_open(name, "r");
 
-  for (int i = 1; i <= angles; i++)
+  fprintf(all, "Copy of %s\n", name);
+  while (fgets(line, sizeof(line), in) != NULL)
   {
-    size_t length;
-    aoi_name_of_angle(name, result, i, ".res");
-    FILE *in = aoi_open(name, "r");
-    fprintf(out, "Copy of %s\n", name);
-    while ((length = fread(text, 1, sizeof(text), in)) > 0) fwrite(text, 1, length, out);
-    if (ferror(in)) aoi_fail("could not read the file \"%s\"", name);
-    fclose(in);
+    data |= line[0] != '#' && line[strspn(line, " \t\r\n")] != '\0';
+    fputs(line, all);
   }
-  aoi_close(out, result);
+  if (ferror(in)) aoi_fail("could not read the file \"%s\"", name);
+  fclose(in);
+  if (!data) aoi_fail("there are no intensities in the file \"%s\"", name);
 }
 
 int main(int argc, char *argv[])
 {
-  char bulk[AOI_SIZE] = "", result[AOI_SIZE] = "", name[AOI_SIZE], one[AOI_SIZE], out[AOI_SIZE], arguments[3 * AOI_SIZE];
+  static const char *const files[] = {".bsr", ".res", ".out"};
+  char bulk[AOI_SIZE] = "", result[AOI_SIZE] = "", part[AOI_SIZE + 8];
+  char name[3][AOI_SIZE], arguments[AOI_ARGUMENTS];
   const char *overlayer = NULL;
 
   aoi_program = "caoi_leed";
@@ -97,9 +103,9 @@ int main(int argc, char *argv[])
   {
     if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) { usage(stdout); return 0; }
     else if (strcmp(argv[i], "-V") == 0 || strcmp(argv[i], "--version") == 0) { info(); return 0; }
-    else if (strcmp(argv[i], "-i") == 0) overlayer = aoi_value(argc, argv, &i);
-    else if (strcmp(argv[i], "-b") == 0) snprintf(bulk, sizeof(bulk), "%s", aoi_value(argc, argv, &i));
-    else if (strcmp(argv[i], "-o") == 0) snprintf(result, sizeof(result), "%s", aoi_value(argc, argv, &i));
+    else if (strcmp(argv[i], "-i") == 0) overlayer = aoi_file_value(argc, argv, &i);
+    else if (strcmp(argv[i], "-b") == 0) snprintf(bulk, sizeof(bulk), "%s", aoi_file_value(argc, argv, &i));
+    else if (strcmp(argv[i], "-o") == 0) snprintf(result, sizeof(result), "%s", aoi_file_value(argc, argv, &i));
     else aoi_fail("unknown option \"%s\", see caoi_leed -h", argv[i]);
   }
   if (overlayer == NULL) aoi_fail("no parameter file (option -i)");
@@ -107,27 +113,43 @@ int main(int argc, char *argv[])
   if (result[0] == '\0') aoi_name(result, overlayer, ".res");
 
   const char *program = aoi_single("CAOI_LEED");
+  fclose(aoi_open(overlayer, "r"));
   const int angles = aoi_number_of_angles(bulk);
   angle_pair *pairs = read_angles(bulk, angles);
 
+  /* never write to an input file */
+  if (aoi_same_file(result, overlayer) || aoi_same_file(result, bulk))
+    aoi_fail("the results cannot be written to an input file: %s", result);
+  for (int i = 1; i <= angles; i++)
+    for (int j = 0; j < 3; j++)
+    {
+      aoi_name_of_angle(name[j], result, i, files[j]);
+      if (aoi_same_file(name[j], overlayer) || aoi_same_file(name[j], bulk))
+        aoi_fail("this input file would be overwritten: %s", name[j]);
+    }
+
   /* no old results if a calculation fails */
-  remove(result);
+  aoi_remove(result);
   for (int i = 1; i <= angles; i++)
   {
-    aoi_name_of_angle(one, result, i, ".res");
-    remove(one);
+    aoi_name_of_angle(name[1], result, i, ".res");
+    aoi_remove(name[1]);
   }
+
+  /* the file with all results gets its name when it is complete */
+  snprintf(part, sizeof(part), "%s.part", result);
+  FILE *all = aoi_open(part, "w");
   for (int i = 1; i <= angles; i++)
   {
-    aoi_name_of_angle(name, result, i, ".bsr");
-    aoi_name_of_angle(one, result, i, ".res");
-    aoi_name_of_angle(out, result, i, ".out");
-    write_bulk(bulk, name, &pairs[i]);
-    if (snprintf(arguments, sizeof(arguments), "-b \"%s\" -i \"%s\" -o \"%s\" > \"%s\"", name, overlayer, one, out)
-        >= (int)sizeof(arguments)) aoi_fail("the names of the files are too long");
+    for (int j = 0; j < 3; j++) aoi_name_of_angle(name[j], result, i, files[j]);
+    write_bulk(bulk, name[0], &pairs[i]);
+    if (snprintf(arguments, sizeof(arguments), "-b \"%s\" -i \"%s\" -o \"%s\" > \"%s\"", name[0], overlayer, name[1],
+                 name[2]) >= (int)sizeof(arguments)) aoi_fail("the names of the files are too long");
     aoi_run(program, arguments);
+    add_result(all, name[1]);
   }
-  join(result, angles);
+  aoi_close(all, part);
+  if (rename(part, result) != 0) aoi_fail("could not write the file \"%s\"", result);
   free(pairs);
   return 0;
 }

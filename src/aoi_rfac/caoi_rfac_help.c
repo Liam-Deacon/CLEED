@@ -24,12 +24,13 @@ void usage(FILE *output) {
           "  -c --control <file>            : control file with the lines \"ia: <number of the angle> ef=...\"\n"
           "  -t --theory <file>             : result file of caoi_leed\n"
           "  -r --rfactor r1|r2|rb|rp|rs    : R factor, default rp\n"
-          "  -s --shift <first,last,step>   : energy shifts in eV, default -10,10,0.5\n"
+          "  -s --shift first[,last[,step]] : energy shifts in eV, default -10,10,0.5\n"
           "  -v --potential <number>        : imaginary part of the optical potential in eV, default 4.0\n"
           "  -h --help                      : print help and exit\n"
           "  -V --version                   : print version and information about this program\n"
           "\n"
-          "The number of angles (sa:) is read from the bulk file with the name of the control file (.bul).\n", output);
+          "The number of angles (sa:) is read from the bulk file with the name of the control file (.bul).\n"
+          "The result file has one part for each angle. Files such as *.rmin of csearch are possible, too.\n", output);
 }
 
 void info()

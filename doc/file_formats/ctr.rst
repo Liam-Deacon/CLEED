@@ -43,7 +43,7 @@ Each line is a set of ``key=value`` segments separated by ``:``, in any order::
      - number
      - 1
      - Weight of this curve in the average R factor. It is multiplied with the energy range of the
-       curve.
+       curve. It only counts between curves for the same angle of incidence (``ia:``).
    * - ``id``
      - integer
      - 1
