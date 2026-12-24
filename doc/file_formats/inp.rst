@@ -52,6 +52,8 @@ Lattice and atoms
        displacements. If the phase shift file does not exist, the LEED program stops, and so does the
        search.
 
+The lowest atom should be at least 1.5 Å above the highest atom of the :file:`*.bul` file, see :ref:`close_layers`.
+
 .. _inp_search:
 
 Settings of the search
