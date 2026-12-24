@@ -47,6 +47,7 @@ SET (rfaclib_SRCS
     crfrmin.c
     crfrb.c
     crfrp.c
+    crfrs.c
     crfr1.c
     crfr2.c
     crfsort.c
@@ -62,7 +63,9 @@ SET (crfac_SRCS crfac.c)
 ADD_LIBRARY(rfac SHARED ${rfaclib_SRCS})
 ADD_LIBRARY(rfacStatic STATIC ${rfaclib_SRCS})
 
-SET_TARGET_PROPERTIES(rfacStatic PROPERTIES OUTPUT_NAME rfac)
+IF (NOT WIN32)
+    SET_TARGET_PROPERTIES(rfacStatic PROPERTIES OUTPUT_NAME rfac)
+ENDIF()
 
 IF (WIN32)
     ENABLE_LANGUAGE(RC)
@@ -96,7 +99,11 @@ ENDIF (WIN32)
 
 TARGET_LINK_LIBRARIES(rfac m)
 TARGET_LINK_LIBRARIES(rfacStatic m)
-TARGET_LINK_LIBRARIES(crfac rfac m)
+IF (WIN32)
+    TARGET_LINK_LIBRARIES(crfac rfacStatic m)
+ELSE()
+    TARGET_LINK_LIBRARIES(crfac rfac m)
+ENDIF()
 
 IF (WIN32)
     INSTALL (TARGETS crfac rfac

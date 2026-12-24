@@ -93,7 +93,7 @@ leed_beam_t *beams_out;
 #ifdef ERROR
    fprintf(STDERR," *** error (leed_beam_get_selection): allocation error.\n");
 #endif
-   exit(1);
+   leed_exit(1);
  }
  else
  {

@@ -2,8 +2,20 @@
 #include "atom.h"
 #include "lattice.h"
 #include <stdio.h>
-#include <strings.h>
+#include "strings.h"
 #include <limits.h>
+#include "cleed_string.h"
+
+#ifndef PATH_MAX
+#ifdef _WIN32
+#ifndef _MAX_PATH
+#define _MAX_PATH 260
+#endif
+#define PATH_MAX _MAX_PATH
+#else
+#define PATH_MAX 4096
+#endif
+#endif
 
 void latt_parse_args(int argc, char *argv[], lattice_t *latt)
 {
@@ -64,7 +76,7 @@ void latt_parse_args(int argc, char *argv[], lattice_t *latt)
         ARG_PARSE_FLOAT(latt->c_latt);
       }
 
-      /* d: maximum displacement in x & y */
+      /* d: maximum displacement in x, y & z */
       if (ARG_ISH("-d", 2) || ARG_IS("--max-displacement"))
       {
         ARG_PARSE_FLOAT(latt->max_disp_z);
@@ -128,8 +140,7 @@ void latt_parse_args(int argc, char *argv[], lattice_t *latt)
           latt->input_filename = (char*) malloc(sizeof(char) * PATH_MAX);
         }
      
-        strncpy(latt->input_filename, argv[i_arg], PATH_MAX);
-        strcat(latt->input_filename, "\0");
+        cleed_strlcpy(latt->input_filename, argv[i_arg], PATH_MAX);
         latt->latt_type = LAT_INP;
       }
 
@@ -151,7 +162,7 @@ void latt_parse_args(int argc, char *argv[], lattice_t *latt)
         i_arg++;
         if (i_arg < argc) 
         {
-          strncpy(at_name, argv[i_arg], NAMSZ);
+          cleed_strlcpy(at_name, argv[i_arg], NAMSZ);
           latt->atoms->element = at_name;
         }
         else 
@@ -166,14 +177,24 @@ void latt_parse_args(int argc, char *argv[], lattice_t *latt)
       if (ARG_IS("-s") || ARG_IS("--script"))
       {
         i_arg++;
-        if (i_arg < argc) strcpy(latt->script, argv[i_arg]);
-        i_arg++;
+        if (i_arg >= argc)
+        {
+          fprintf(stderr, "*** error (latt): no script specified\n");
+          exit(INVALID_ARGUMENT_ERROR);
+        }
+        cleed_strlcpy(latt->script, argv[i_arg], STRSZ * STRSZ);
+        continue;
       }
 
       /* t  lattice type */
       if (ARG_ISH("-t", 2) || ARG_IS("--lattice"))
       {
         i_arg++;
+        if (i_arg >= argc)
+        {
+          fprintf(stderr, "*** error (latt): no lattice type specified\n");
+          exit(INVALID_ARGUMENT_ERROR);
+        }
         if      ARG_ISH("fc", 2) {latt->latt_type = LAT_FCC;}
         else if ARG_ISH("hc", 2) {latt->latt_type = LAT_HCP;}
         else if ARG_ISH("bc", 2) {latt->latt_type = LAT_BCC;}
@@ -196,13 +217,16 @@ void latt_parse_args(int argc, char *argv[], lattice_t *latt)
       if (ARG_ISH("-o", 2) || ARG_IS("--output"))
       {
         i_arg++;
-        if (i_arg >= argc) break;
+        if (i_arg >= argc)
+        {
+          fprintf(stderr, "***error (latt): option \"-o\" needs a value\n");
+          exit(-1);
+        }
         if (latt->output_filename == NULL)
         {
           latt->output_filename = (char*) malloc(sizeof(char) * PATH_MAX);
         }
-        strcpy(latt->output_filename, argv[i_arg]);
-        strcat(latt->output_filename, "\0");
+        cleed_strlcpy(latt->output_filename, argv[i_arg], PATH_MAX);
       }
    
     } /* else */

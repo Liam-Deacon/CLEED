@@ -30,12 +30,11 @@ real rr;
  main structures:
 */
 struct crargs  args;              /* program parameters from argument list */
-struct crivcur *iv_cur;           /* input data */
-
-char rfversion[STRSZ];            /* current program version */
-char t[1], e[1];
-
-strcpy(t, "t");strcpy(e, "e");
+	struct crivcur *iv_cur;           /* input data */
+	
+	char rfversion[STRSZ];            /* current program version */
+	char t[2] = "t";
+	char e[2] = "e";
 
 /* print program version */
  rf_version(rfversion);
@@ -87,6 +86,7 @@ strcpy(t, "t");strcpy(e, "e");
 
 #ifdef CONTROL
  if(args.r_type == RP_FACTOR)       fprintf(STDCTR,"Rp = ");
+ else if (args.r_type == RS_FACTOR) fprintf(STDCTR,"Rs = ");
  else if (args.r_type == R1_FACTOR) fprintf(STDCTR,"R1 = ");
  else if (args.r_type == R2_FACTOR) fprintf(STDCTR,"R2 = ");
  else if (args.r_type == RB_FACTOR) fprintf(STDCTR,"Rb1 = ");
@@ -96,6 +96,7 @@ strcpy(t, "t");strcpy(e, "e");
 
  fprintf(STDOUT,"%.6f %.6f %.2f %.2f\t\t#  ", r_min, rr, s_min, e_range);
  if(args.r_type == RP_FACTOR)       fprintf(STDCTR,"Rp  RR  shift  range\n");
+ else if (args.r_type == RS_FACTOR) fprintf(STDCTR,"Rs  RR  shift  range\n");
  else if (args.r_type == R1_FACTOR) fprintf(STDCTR,"R1  RR  shift  range\n");
  else if (args.r_type == R2_FACTOR) fprintf(STDCTR,"R2  RR  shift  range\n");
  else if (args.r_type == RB_FACTOR) fprintf(STDCTR,"Rb1 RR  shift  range\n");

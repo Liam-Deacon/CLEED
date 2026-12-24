@@ -96,6 +96,27 @@ PR descriptions must cover:
 - **Links**: related issues and GitHub **permalinks**
 - **Follow-ups** (if any) as checkboxes
 
+#### Multi-line `gh` bodies (avoid literal `\\n`)
+
+When using the GitHub CLI, prefer passing multi-line content via a file. Shell quoting can easily turn newlines into literal `\\n`, or break on braces/quotes.
+
+Use `--body-file` / `--title` with a here-doc:
+
+```bash
+cat <<'EOF' > /tmp/pr-body.md
+## Summary
+- ...
+
+## Testing
+- ...
+EOF
+
+gh pr create --title "fix(latt): ..." --body-file /tmp/pr-body.md
+gh pr comment 22 --body-file /tmp/pr-body.md
+```
+
+For small one-liners, `--body "..."` is fine, but prefer `--body-file` for anything with formatting.
+
 ### 5) Keep issues actionable
 
 Include these in issues:
@@ -110,6 +131,14 @@ Include these in issues:
 - Avoid committing build directories (`build/`, `CMakeFiles/`) or configure outputs (`config.status`, `config.log`).
 - Prefer adding missing ignores instead of generated content.
 - Keep formatting aligned with adjacent code; avoid sweeping refactors in one PR.
+
+## Documentation (reStructuredText)
+
+- The Sphinx sources under `doc/` are `*.rst` (reStructuredText), not Markdown; whitespace/indentation and blank lines are part of the syntax.
+- Prefer `.. toctree::` navigation over `.. include::` so pages are addressable and cross-references behave predictably.
+- Avoid tabs; use spaces (tabs can create accidental block quotes / unexpected indentation).
+- See `skills/restructured-text/SKILL.md` for repo-specific conventions and common pitfalls.
+- For schematic structure figures (SVGs) tied to examples, see `skills/structure-figures/SKILL.md`.
 
 ## Suggested escalation path
 
