@@ -18,7 +18,7 @@ import sys
 # If extensions (or modules to document with autodoc) are in another directory,
 # add these directories to sys.path here. If the directory is relative to the
 # documentation root, use os.path.abspath to make it absolute, like shown here.
-#sys.path.insert(0, os.path.abspath('.'))
+sys.path.insert(0, os.path.abspath('../python'))
 
 # -- General configuration ------------------------------------------------
 
@@ -46,6 +46,10 @@ extensions = [
     # Usability
     'sphinx_copybutton',
 ]
+
+# The Python package is documented without its dependencies
+autodoc_mock_imports = ['numpy']
+autodoc_typehints = 'none'
 
 # -- Todo Extension Configuration ------------------------------------------
 # Show TODOs in output (useful for tracking documentation work)

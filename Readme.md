@@ -17,25 +17,34 @@ input files, to <g.held@reading.ac.uk> when you encounter any problems (I am sur
 Installation
 ------------
 
-In order to target as many different systems in the simplest way the CLEED package has been 
-developed using CMake as a dependency tracking and makefile generation program. CMake is 
-available on all major desktop platforms and a GUI is also available for Windows users.
+CLEED needs a C compiler, CMake (3.21 or newer) and libtiff:
 
-Use the following command in order to install CLEED for your system:
+| System | Command |
+| --- | --- |
+| Debian, Ubuntu | `sudo apt-get install build-essential cmake libtiff-dev` |
+| macOS (Homebrew) | `brew install cmake libtiff` |
+| Windows | Visual Studio with the C++ tools, and [vcpkg](https://learn.microsoft.com/vcpkg/) |
 
-    cd /path/to/cleed/source
-    cmake -G <generator-name> --build build/ -i
-    cd build/
-    <make> install
+Compile the programs, test them, and install them into a folder of your choice:
 
-Where <generator-name> is the target platform e.g. "Unix Makefiles" or "MinGW Makefiles".
-<make> is usually "make" (Unix/GNU Linux) or "mingw32-make" (Windows). The '-i' option is
-voluntary, but is useful if you wish to be lead through the setup in a step-by-step fashion.
+    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
+    cmake --build build --config Release --parallel
+    ctest --test-dir build -C Release
+    cmake --install build --config Release --prefix ~/cleed
 
-Note Windows users will require MinGW installed (other compiler tool chains such as MSVC 
-and CYGWIN have not been tested). 
+On Windows, add `-DCMAKE_TOOLCHAIN_FILE=<folder of vcpkg>/scripts/buildsystems/vcpkg.cmake` to the
+first command. CMake then installs libtiff itself.
 
-If you are unable to compile the programs, pre-compiled packages are also available.
+The programs are in `~/cleed/bin`, the phase shifts in `~/cleed/phase` and the examples in
+`~/cleed/examples`. The programs need to know where the phase shifts are:
+
+    export PATH="$HOME/cleed/bin:$PATH"
+    export CLEED_PHASE="$HOME/cleed/phase"
+
+In the PowerShell of Windows:
+
+    $env:PATH = "$HOME\cleed\bin;$env:PATH"
+    $env:CLEED_PHASE = "$HOME\cleed\phase"
 
 
 Getting Started

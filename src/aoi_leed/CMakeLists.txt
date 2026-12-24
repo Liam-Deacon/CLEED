@@ -56,8 +56,7 @@ ELSE (WIN32)
     
         IF(APPLE)
         
-            ADD_EXECUTABLE(caoi_leed MACOSX_BUNDLE ${caoi_leed_SRCS})
-            INSTALL(TARGETS caoi_leed BUNDLE DESTINATION ../Applications)
+            ADD_EXECUTABLE(caoi_leed ${caoi_leed_SRCS})
             
         ELSE(APPLE)
         
@@ -72,7 +71,6 @@ ENDIF (WIN32)
 TARGET_LINK_LIBRARIES (caoi_leed m)
 
 INSTALL (TARGETS caoi_leed 
-    BUNDLE DESTINATION ../Applications
     RUNTIME DESTINATION bin
     COMPONENT runtime
 )

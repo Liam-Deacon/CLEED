@@ -232,7 +232,7 @@ FILE *res_stream;
   leed_inp_read_bul_nd(&bulk, &phs_shifts, bul_file);
   leed_inp_leed_read_par(&v_par, &eng, bulk, bul_file);
   leed_read_overlayer_nd(&over, &phs_shifts, bulk, par_file);
-  n_set = leed_beam_gen(&beams_all, bulk, v_par, eng->fin);
+  n_set = leed_beam_gen(&beams_all, bulk, v_par, eng);
    
   leed_inp_show_beam_op(bulk, over, phs_shifts);
 
@@ -243,7 +243,7 @@ FILE *res_stream;
   }
 
   leed_out_head(res_stream);
-  leed_output_beam_list(&beams_out, beams_all, eng, res_stream);
+  leed_output_beam_list(&beams_out, beams_all, eng, v_par, res_stream);
 
 #ifdef CONTROL
   fprintf(STDCTR, "(CLEED_NSYM): E_ini = %.1f, E_fin = %.1f, E_stp %.1f\n", 
