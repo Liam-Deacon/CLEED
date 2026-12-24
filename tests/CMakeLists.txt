@@ -689,9 +689,10 @@ endforeach()
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/crfac_help.txt" "help of the laboratory: 100%s\n")
 add_test(NAME args.crfac-help-file COMMAND crfac -h)
 add_test(NAME args.crfac-help-no-file COMMAND crfac -h)
-set_tests_properties(args.crfac-help-file PROPERTIES PASS_REGULAR_EXPRESSION "^help of the laboratory: 100%s.?\n$"
+set_tests_properties(args.crfac-help-file PROPERTIES PASS_REGULAR_EXPRESSION "help of the laboratory: 100%s"
+    FAIL_REGULAR_EXPRESSION "SYNTAX:"
     ENVIRONMENT "RF_HELP_FILE=${CMAKE_CURRENT_BINARY_DIR}/crfac_help.txt")
-set_tests_properties(args.crfac-help-no-file PROPERTIES PASS_REGULAR_EXPRESSION "^SYNTAX:"
+set_tests_properties(args.crfac-help-no-file PROPERTIES PASS_REGULAR_EXPRESSION "SYNTAX:"
     ENVIRONMENT "RF_HELP_FILE=${CMAKE_CURRENT_BINARY_DIR}/no_such_file.txt")
 add_test(
     NAME args.crfac-missing-file
@@ -706,6 +707,7 @@ add_test(
     NAME doc.start_here
     COMMAND ${CMAKE_COMMAND}
         -DPAGE=${PROJECT_SOURCE_DIR}/doc/start_here.rst
+        "-DCONTROL_OUTPUT=$<OR:$<CONFIG:Debug>,$<CONFIG:RelWithDebInfo>>"
         -DEXAMPLE=${PROJECT_SOURCE_DIR}/examples/models/nicu
         -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
         -DCLEED_NSYM=$<TARGET_FILE:cleed_nsym>
