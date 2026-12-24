@@ -28,6 +28,7 @@ int main(void)
                                   40.};
     static const double complex direction[] = {-I, 1., 0.8 + 0.6 * I};
     static const int l_max[] = {1, 2, 5, 40};
+    static const double zero[] = {3.141592653589793, 6.283185307179591, 4.493409457909064, 7.725251836937707};
     int failed = 0, i, j, l, n;
 
     for (n = 0; n < (int)(sizeof(l_max) / sizeof(*l_max)); n++)
@@ -46,6 +47,16 @@ int main(void)
         printf("z = %g %+g i, l <= %d: relative error %.1e\n", creal(z), cimag(z), l_max[n],
                worst);
         if (worst > 1.e-13) failed = 1;
+        matfree(bessel);
+    }
+    /* near the zeros of j_0 and j_1; here, the series loses three digits */
+    for (i = 0; i < (int)(sizeof(zero) / sizeof(*zero)); i++) {
+        mat bessel = c_bess(NULL, zero[i], 0., 8);
+        double worst = 0.;
+        for (l = 0; l <= 8; l++)
+            worst = fmax(worst, hypot(bessel->rel[l + 1] - creal(series(l, zero[i])), bessel->iel[l + 1]));
+        printf("z = %.15g, l <= 8: error %.1e\n", zero[i], worst);
+        if (!(worst < 1.e-13)) failed = 1;
         matfree(bessel);
     }
     return failed;

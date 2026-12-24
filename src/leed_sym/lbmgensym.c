@@ -238,9 +238,9 @@ leed_beam_t *bm_off;
                     (bm_off+0)->k_r[1], (bm_off+0)->k_r[2]);
 #endif
 
- i_beams = leed_beam_set_range(b_par);
- for(n1 = -i_beams, i_set = 1; n1 <= i_beams;                     n1++)
- for(n2 = -i_beams;           (n2 <= i_beams) && (i_set < n_set); n2++)
+ i_beams = leed_beam_set_range(b_par, 0, NULL, NULL);
+ for(n1 = -i_beams, i_set = 1; n1 <= i_beams; n1++)
+ for(leed_beam_set_range(b_par, n1, &n2, &n2_max); (n2 <= n2_max) && (i_set < n_set); n2++)
  {
    k_x = n1*m11 + n2*m21;
    k_y = n1*m12 + n2*m22;

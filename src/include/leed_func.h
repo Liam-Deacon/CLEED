@@ -68,7 +68,7 @@ int leed_beam_rotation_matrix_free(real ** );
     /* Find the beams to be included (lbmgen.c) */
 int leed_beam_gen(leed_beam_t **, leed_cryst_t *,
                 leed_var_t *, const leed_energy_t *);
-int leed_beam_set_range(const leed_cryst_t *);
+int leed_beam_set_range(const leed_cryst_t *, int, int *, int *);
     /* Find the beams to be included (lbmgenrot.c) */
 int leed_beam_gen_sym(leed_beam_t **, leed_cryst_t *, leed_cryst_t *,
              leed_var_t *, real);
