@@ -553,6 +553,15 @@ add_test(
         -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_mirror_planes.cmake
 )
+add_test(
+    NAME leed.close_layers
+    COMMAND ${CMAKE_COMMAND}
+        -DSYM=$<TARGET_FILE:cleed_sym>
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DCOMPARE=$<TARGET_FILE:leed_compare>
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_close_layers.cmake
+)
 # bulk repeat vector with a component parallel to the surface
 add_leed_example(Si111_Er_r1 ${models}/sier/Si111_Er.inp ${models}/sier/Si111_Er_r1.bul)
 # layer across the boundary of the bulk unit cell
@@ -596,6 +605,10 @@ add_executable(test_leed_symmetric_lattice test_leed_symmetric_lattice.c)
 target_include_directories(test_leed_symmetric_lattice PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
 target_link_libraries(test_leed_symmetric_lattice PRIVATE leedStatic m)
 add_test(NAME leed.symmetric_lattice COMMAND test_leed_symmetric_lattice)
+add_executable(test_leed_layers test_leed_layers.c)
+target_include_directories(test_leed_layers PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+target_link_libraries(test_leed_layers PRIVATE leedStatic m)
+add_test(NAME leed.layers COMMAND test_leed_layers)
 add_executable(test_leed_matrix test_leed_matrix.c)
 target_include_directories(test_leed_matrix PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
 target_link_libraries(test_leed_matrix PRIVATE leedStatic m)
