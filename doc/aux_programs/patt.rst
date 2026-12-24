@@ -41,22 +41,25 @@ Options
      - Meaning
    * - ``-i``, ``--input``
      - files
-     - One to six input files, drawn in the same figure. Without this option the program reads the
-       standard input.
+     - One to six input files, drawn in the same figure. The option can be repeated. Without this option
+       the program reads the standard input.
    * - ``-o``, ``--output``
      - file
      - Output file. Without this option the figure goes to the standard output. The output file cannot
-       be one of the input files.
+       be one of the input files. Its name cannot begin with ``-``.
    * - ``-f``, ``--format``
      - ``ps``, ``eps``, ``svg``
      - Format of the output. ``ps`` and ``eps`` are the same. Default: ``svg`` if the name of the output
-       file ends with ``.svg``, otherwise ``ps``.
+       file ends with ``.svg``, otherwise ``ps``. Endings of other picture formats, for example ``.png``,
+       are refused.
    * - ``-t``, ``--title``
      - text [x y [size]]
-     - Title, additional to the titles of the input files. Default position: -200 350, size 26.
+     - Title, additional to the titles of the input files. Default position: -200 350, size 26. It is
+       higher if the input files have more than four titles together.
    * - ``--header``
      - text [x y [size]]
-     - Small text at the top. Default position: -200 400, size 10.
+     - Small text at the top. Default position: -200 400, size 10. It is also higher if there are many
+       titles.
    * - ``-fn``, ``--footer``
      - text [x y [size]]
      - Text at the bottom. Default: name and version of the program at -200 -250, size 10.
@@ -93,7 +96,8 @@ Options
    * - ``--index``
      - files [files]
      - Write the indices of the substrate spots for the files of the first list, and those of the
-       superstructure spots for the files of the second list.
+       superstructure spots for the files of the second list. Of the options for indices only the last
+       one is used.
    * - ``-rg``, ``--radius-gs``
      - number
      - Radius of the substrate spots. Default: 10 divided by the radius in the input file. The size of
@@ -144,16 +148,17 @@ A wrong option or a wrong input file gives a message on the standard error outpu
 Input file
 ----------
 
-The sequence of the lines is fixed. Text behind the values is ignored. Empty lines and lines with ``#``
-at the beginning are comments.
+The sequence of the lines is fixed. Text behind the values is ignored, but the program gives a warning if it
+begins with another number, for example for ``1 5`` instead of ``1.5``. Empty lines and lines with ``#`` at the
+beginning are comments.
 
 1. ``c`` and a title. Several lines are possible, or none.
 2. ``a1``: two numbers x and y.
 3. ``a2``: two numbers x and y. The unit of length is arbitrary, only the shape of the pattern
    depends on it. The two vectors can be right-handed or left-handed.
-4. Radius of the pattern, in units of the longest reciprocal lattice vector of the substrate. Spots
-   inside of this circle are drawn, and those which are up to 0.1 % of the radius outside of it. Therefore
-   a spot on the circle is not lost if ``1.732`` stands for √3.
+4. Radius of the pattern, in units of the longest reciprocal lattice vector of the substrate, at least
+   0.01. Spots inside of this circle are drawn, and those which are up to 0.1 % of the radius outside of it.
+   Therefore a spot on the circle is not lost if ``1.732`` stands for √3.
 5. Number of domains. 0 gives the pattern of the clean surface.
 6. For each domain one of
 
@@ -162,7 +167,7 @@ at the beginning are comments.
    - ``Sx`` or ``Sy``: the domain before, mirrored at the x or y axis.
 
 The first domain needs a matrix. Lines after the last domain are not used, and the program gives a warning
-for them.
+for them. A pattern cannot have more than 200000 spots.
 
 Example, two domains of a (√7 × √7) structure on fcc(111)::
 
@@ -200,9 +205,10 @@ The superstructure matrix gives the lattice vectors of the superstructure from t
   superstructure. These spots are the sums of the substrate beam and any reciprocal lattice vector of the
   superstructure, if the sum is in the circle. They have no indices.
 
-For a rotated or mirrored domain the program calculates the new matrix and looks at its numbers. If the
-substrate has this symmetry, but the numbers are not whole within 0.01, there is a warning. The vectors ``a1``
-and ``a2`` need more digits then, for example ``1.73205`` for a large matrix.
+For a rotated or mirrored domain the program calculates the new matrix and looks at its numbers. There is a
+warning if the domain before is commensurate and the new one is not. This is correct if the substrate does not
+have this symmetry. Otherwise the vectors ``a1`` and ``a2`` need more digits, for example ``1.732`` instead of
+``1.7``, and ``1.73205`` for a large matrix.
 
 A superstructure spot at the position of a substrate spot has no indices of its own. An index which several
 domains share is written once, in the colour of the first of them. With several input files the index 0,0 is
@@ -238,3 +244,21 @@ PDF and PNG
     gs -q -dSAFER -dEPSCrop -r300 -sDEVICE=png16m -o pattern.png pattern.ps
 
 The PostScript file is an EPS file with one page and can be put into LaTeX documents.
+
+Differences to version 1.4
+--------------------------
+
+The program draws the same spots as version 1.4, apart from the tolerance and the edge of the circle (see below).
+These things are different:
+
+- Version 1.4 printed the reciprocal vectors, the matrices and their determinants on the standard output. Now
+  the matrix of each domain is a comment in the figure file, with the word commensurate or incommensurate.
+- Without input files, version 1.4 asked for each value. Now the input file is read from the standard input
+  without questions.
+- With ``-e``, version 1.4 calculated the radius of the pattern from the energy. The formula had wrong units.
+  Now the energy is only a text, and the radius always comes from the input file.
+- Version 1.4 took a number of the matrix for a whole number if it was up to 0.1 smaller or 0.05 larger. The
+  limit is 0.01 now.
+- Spots on the edge of the circle are drawn, also if they are up to 0.1 % outside. Version 1.4 also lost some
+  spots near the edge if the reciprocal vectors of a domain had a very small or a very large angle.
+- For left-handed vectors ``a1`` and ``a2`` the indices had the wrong sign.
