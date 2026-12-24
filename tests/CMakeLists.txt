@@ -412,6 +412,14 @@ else()
     target_link_libraries(test_leed_layer_cache PRIVATE leed m)
 endif()
 add_test(NAME leed.layer_cache COMMAND test_leed_layer_cache)
+add_executable(test_leed_matrix test_leed_matrix.c)
+target_include_directories(test_leed_matrix PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+target_link_libraries(test_leed_matrix PRIVATE leedStatic m)
+if (NOT MSVC)
+    # the test looks for NaN, also in a MinSizeRel build
+    target_compile_options(test_leed_matrix PRIVATE -fno-fast-math)
+endif()
+add_test(NAME leed.matrix COMMAND test_leed_matrix)
 add_test(
     NAME leed.energies
     COMMAND ${CMAKE_COMMAND}

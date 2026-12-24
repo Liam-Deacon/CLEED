@@ -92,6 +92,7 @@ MATOBJ =  matabs.o      \
           matfree.o     \
           matins.o      \
           matinv.o      \
+          matrows.o     \
           matmul.o      \
           matnattovht.o \
           matread.o     \
