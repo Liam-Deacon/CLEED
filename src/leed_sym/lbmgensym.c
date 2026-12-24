@@ -44,6 +44,41 @@ WB/07.09.98 - bezug auf einheitlichen Winkel(zur 1.Ebene)
 #define GEO_TOLERANCE 0.001
 #endif
 
+/* Indices of the beam (ind_1, ind_2) after the reflection at a mirror plane */
+static void reflect_indices(const leed_cryst_t *b_par, real alpha,
+                            real ind_1, real ind_2, real *new_1, real *new_2)
+{
+const real *a = b_par->a, *g = b_par->a_1;
+real c = R_cos(2.*alpha), s = R_sin(2.*alpha);
+real k_x = ind_1*g[1] + ind_2*g[3];
+real k_y = ind_1*g[2] + ind_2*g[4];
+real x = c*k_x + s*k_y, y = s*k_x - c*k_y;
+
+ *new_1 = (x*a[1] + y*a[3]) / (2.*PI);
+ *new_2 = (x*a[2] + y*a[4]) / (2.*PI);
+}
+
+/*
+  Only one of the equivalent beams of a set is in the list, the one between two
+  mirror planes. These must be mirror planes of the set itself: with three mirror
+  planes, each set of half order beams of a 2x2 superstructure has only one of them.
+*/
+static real wedge_start(const leed_cryst_t *b_par, const leed_beam_t *set)
+{
+int i;
+real ind_1, ind_2;
+
+ for(i = 0; i < b_par->n_mir; i ++)
+ {
+   reflect_indices(b_par, b_par->alpha[i], set->ind_1, set->ind_2, &ind_1, &ind_2);
+   ind_1 -= set->ind_1;
+   ind_2 -= set->ind_2;
+   if( (R_fabs(ind_1 - R_nint(ind_1)) < K_TOLERANCE) &&
+       (R_fabs(ind_2 - R_nint(ind_2)) < K_TOLERANCE) ) return(b_par->alpha[i]);
+ }
+ return(b_par->alpha[0]);
+}
+
 int leed_beam_gen_sym(leed_beam_t ** p_beams, 
                leed_cryst_t *b_par, 
                leed_cryst_t *o_par,
@@ -238,11 +273,15 @@ leed_beam_t *bm_off;
                     (bm_off+0)->k_r[1], (bm_off+0)->k_r[2]);
 #endif
 
- for(n1 = -n_set, i_set = 1; n1 <= n_set;                     n1++)
- for(n2 = -n_set;           (n2 <= n_set) && (i_set < n_set); n2++)
+ i_beams = leed_beam_set_range(b_par, 0, NULL, NULL);
+ for(n1 = -i_beams, i_set = 1; n1 <= i_beams; n1++)
+ for(leed_beam_set_range(b_par, n1, &n2, &n2_max); (n2 <= n2_max) && (i_set < n_set); n2++)
  {
    k_x = n1*m11 + n2*m21;
    k_y = n1*m12 + n2*m22;
+/* 0 can be a small negative number */
+   if( (k_x < 0.) && (k_x > -K_TOLERANCE) ) k_x = 0.;
+   if( (k_y < 0.) && (k_y > -K_TOLERANCE) ) k_y = 0.;
    if( (k_x >= 0.) && (k_x + K_TOLERANCE < 1.) && 
        (k_y >= 0.) && (k_y + K_TOLERANCE < 1.) &&
        (R_hypot(k_x, k_y) > K_TOLERANCE)          )
@@ -267,14 +306,14 @@ leed_beam_t *bm_off;
    }
  } /* for n1,n2 */
  
-#ifdef WARNING
  if( i_set != n_set)
  {
-   fprintf(STDWAR,"* warning (leed_beam_gen_sym): wrong number of beam sets found.\n");
-   fprintf(STDWAR,"                    found: %d, should be: %d\n",
+#ifdef ERROR
+   fprintf(STDERR," *** error (leed_beam_gen_sym): %d beam sets found instead of %d, check superstructure\n",
            i_set, n_set);
- }
 #endif
+   exit(1);
+ }
 
 /**********************************************************************
   Find the beam sets which are equivalent through symmetry.
@@ -289,25 +328,20 @@ leed_beam_t *bm_off;
    det = 1. / det;
 
 
- switch(b_par->symmetry)
+ switch(b_par->n_mir)
  {
 
 /************************************************************************************
 
    CASE ROTATIONSYMMETRY !!!!!
 
-here we have to call the function leed_beam_gen_rot also in case of NOSYM,because we must 
+here we have to call the function leed_beam_gen_rot also without symmetry, because we must 
 allocate and set the variables eout_b/s and ein_b/s .
 Otherwise the program couldn't work. These variables are 
 needed in the routines bravelsym and complsym 
 
 *************************************************************************************/ 
-   case HEX_3ROT:
-   case REC_2ROT:
-   case MONO_2ROT:
-   case SQ_2ROT:
-   case SQ_4ROT:
-   case NOSYM:
+   case 0:
    { 
     R_n = leed_beam_get_rotation_matrices(n_rot);
 
@@ -538,7 +572,7 @@ needed in the routines bravelsym and complsym
          )
 /* ~ 1 deg tolerance by adding +/- DEG_TO_RAD */
        {
-        for(i=0;i<12;i++)
+        for(i=0;i<13;i++)
         {
          (beams + i_beams)->k_x_sym[i] = 0.;
          (beams + i_beams)->k_y_sym[i] = 0.;
@@ -551,27 +585,15 @@ needed in the routines bravelsym and complsym
         k_x = n1*g1_x + n2*g2_x + (bm_off+i_set)->k_r[1];
         k_y = n1*g1_y + n2*g2_y + (bm_off+i_set)->k_r[2];
 
-   /*** rotate beamvec ****/
-        if(n_rot == 4)
-        {   
-         (beams + i_beams)->k_x_sym[1]= k_x * R_n[2][1] + k_y * R_n[2][2];
-         (beams + i_beams)->k_y_sym[1]= k_x * R_n[2][3] + k_y * R_n[2][4]; 
-         (beams + i_beams)->k_p_sym[1]= 2 * 2 * PI/n_rot;
-         (beams + i_beams)->k_x_sym[2]= k_x * R_n[1][1] + k_y * R_n[1][2];
-         (beams + i_beams)->k_y_sym[2]= k_x * R_n[1][3] + k_y * R_n[1][4];
-         (beams + i_beams)->k_p_sym[2]= 1 * 2 * PI/n_rot;
-         (beams + i_beams)->k_x_sym[3]= k_x * R_n[3][1] + k_y * R_n[3][2];
-         (beams + i_beams)->k_y_sym[3]= k_x * R_n[3][3] + k_y * R_n[3][4];
-         (beams + i_beams)->k_p_sym[3]= 3 * 2 * PI/n_rot;
-        }
-        else /**n_rot 1,2,3 **/
+   /* Rotate the beam. The first n_eqb_b beams must belong to this beam set: the
+      rotations by multiples of 2*pi/n_eqb_b, e.g. 180 degrees for (1/2, 0). */
+        for(i = 1; i < n_rot; i ++)
         {
-         for(i_rot = 1; i_rot < n_rot; i_rot ++)
-         {
-          (beams + i_beams)->k_x_sym[i_rot]= k_x * R_n[i_rot][1] + k_y * R_n[i_rot][2];
-          (beams + i_beams)->k_y_sym[i_rot]= k_x * R_n[i_rot][3] + k_y * R_n[i_rot][4];
-          (beams + i_beams)->k_p_sym[i_rot]= i_rot * 2 * PI/n_rot;
-         }
+         const int n_b = (bm_off+i_set)->n_eqb_b;
+         i_rot = (i % n_b) * (n_rot / n_b) + i / n_b;
+         (beams + i_beams)->k_x_sym[i]= k_x * R_n[i_rot][1] + k_y * R_n[i_rot][2];
+         (beams + i_beams)->k_y_sym[i]= k_x * R_n[i_rot][3] + k_y * R_n[i_rot][4];
+         (beams + i_beams)->k_p_sym[i]= i_rot * 2 * PI/n_rot;
         }
 
 /* k_par, k_x/y, without the parallel component of k_in */
@@ -862,14 +884,7 @@ needed in the routines bravelsym and complsym
 
 ***********************************************************************/
    
-   case HEX_3MIR:
-   case HEX_1MIR: 
-   case SQ_1MIR:
-   case REC_1MIR:
-   case MONO_1MIR:
-   case REC_2MIR:
-   case SQ_2MIR:
-   case SQ_4MIR:
+   case 1: case 2: case 3: case 4: case 6:
    {
 
     for(i_set = 1; i_set < n_set; i_set ++)
@@ -882,33 +897,7 @@ needed in the routines bravelsym and complsym
       {
       for(i = 0; i < n_mir - j; i++)
       {
-       k_x = (bm_off+i_set)->k_r[1];
-       k_y = (bm_off+i_set)->k_r[2];
-
-       R_m[1] = R_cos(2* b_par->alpha[i]);
-       R_m[2] = R_sin(2* b_par->alpha[i]);
-       R_m[3] = R_m[2];
-       R_m[4] = - R_m[1];
-
-
-  /* calculate R^-1 = At^-1 R At */
-       m11 = R_m[1]*a1_x*a2_y + R_m[2]*a1_y*a2_y
-           - R_m[3]*a1_x*a2_x - R_m[4]*a1_y*a2_x;
-       m11 *= det;
-       m21 = - R_m[1]*a1_x*a1_y - R_m[2]*a1_y*a1_y
-             + R_m[3]*a1_x*a1_x + R_m[4]*a1_y*a1_x;
-       m21 *= det;
-       m12 = R_m[1]*a2_x*a2_y + R_m[2]*a2_y*a2_y
-           - R_m[3]*a2_x*a2_x - R_m[4]*a2_y*a2_x;
-       m12 *= det;
-       m22 = - R_m[1]*a2_x*a1_y - R_m[2]*a2_y*a1_y
-             + R_m[3]*a2_x*a1_x + R_m[4]*a2_y*a1_x;
-       m22 *= det;
- 
-  /* calculate (ind_1(i),ind_2(i)) R^-1 */
-
-       k_x = equalset1 * m11 + equalset2 * m21;
-       k_y = equalset1 * m12 + equalset2 * m22;
+       reflect_indices(b_par, b_par->alpha[i], equalset1, equalset2, &k_x, &k_y);
 #ifdef CONTROL_X
       fprintf(STDCTR,"(Drehung) k_x = %f , k_y = %f (ind_1 = %f ind_2 = %f)\n",
       k_x, k_y, equalset1, equalset2);
@@ -972,6 +961,7 @@ needed in the routines bravelsym and complsym
 
       }/*for n_mir*/
       }/*for j --- n_mir-j */
+      (bm_off+i_set)->k_p_sym[0] = wedge_start(b_par, bm_off+i_set);
      }/*if n_eqb_s != 0 */ 
     }/*for i_set */
 
@@ -1105,10 +1095,13 @@ needed in the routines bravelsym and complsym
 
      faux_r = SQUARE(k_x) + SQUARE(k_y);      /* length of vector */
      faux_i = R_atan2(k_y, k_x);              /* angle of vector */
-     wedge = faux_i - b_par->alpha[0];
+     wedge = faux_i - ((i_set > 0) ? (bm_off+i_set)->k_p_sym[0] : b_par->alpha[0]);
 
      if(wedge < 0)
        wedge += 2*PI;
+/* beams on the first mirror plane, rounded to the other side */
+     if(wedge > 2*PI - GEO_TOLERANCE)
+       wedge = 0.;
 
      if(faux_r <= k_max_2  &&
         ((IS_EQUAL_REAL(k_x, 0.) && IS_EQUAL_REAL(k_y, 0.)) || 
@@ -1143,7 +1136,7 @@ needed in the routines bravelsym and complsym
                      faux_r, R_atan2(k_y, k_x) + PI);
 #endif
 
-       for(i=0;i<12;i++)
+       for(i=0;i<13;i++)
        {
         (beams + i_beams)->k_x_sym[i] = 0.;
         (beams + i_beams)->k_y_sym[i] = 0.;
@@ -1476,7 +1469,7 @@ needed in the routines bravelsym and complsym
    {
 #ifdef ERROR
     fprintf(STDERR,
-    "*** error (LEED): symmetry flag is false\n");
+    "*** error (leed_beam_gen_sym): %d mirror planes are not possible\n", b_par->n_mir);
     exit(1);
 #endif
      break;
