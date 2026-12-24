@@ -172,7 +172,7 @@ The search stops if one of these is true:
 
 1. The values of the vertices are nearly equal: :math:`\max_i f(\mathbf{x}_i) - \min_i f(\mathbf{x}_i) < \epsilon`. The
    size of the simplex is not tested.
-2. The number of calculated structures has reached ``--max-evals`` (default: 2000). See :ref:`csearch` for the details.
+2. The number of evaluations has reached ``--max-evals`` (default: 2000). See :ref:`csearch` for the details.
 
 Implementation Notes
 ====================

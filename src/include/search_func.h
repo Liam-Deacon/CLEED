@@ -92,13 +92,15 @@ typedef struct sr_sa_cfg {
   // cppcheck-suppress unusedStructMember
   int max_evals;  /**< Number of evaluations, all of them are used without max_iters (default: 2000) */
   // cppcheck-suppress unusedStructMember
-  int max_iters;  /**< Largest number of evaluations at each of the 30 temperatures (default: 0, no limit) */
+  int max_iters;  /**< Largest number of evaluations at each of the 30 temperatures (default: 0, no limit). It has no
+                       effect if the first temperature is never known, for example if no two points have a value. */
   // cppcheck-suppress unusedStructMember
   real step;      /**< First step of all parameters (default: dpos or 1.0). No step is longer than 5 times this. */
   // cppcheck-suppress unusedStructMember
-  real temp_max;  /**< Largest first temperature (default: 0, no limit) */
+  real temp_max;  /**< Largest first temperature, in units of the function (default: 0, no limit) */
   // cppcheck-suppress unusedStructMember
-  real temp_end;  /**< Last temperature, a difference of function values which does not matter (default: 1e-4) */
+  real temp_end;  /**< Last temperature, a difference of function values which does not matter (default: 1e-4). It has
+                       the unit of the function: the default is made for R factors, not for other scales. */
   // cppcheck-suppress unusedStructMember
   uint64_t seed;  /**< RNG seed (default: 0, the built-in value) */
 } sr_sa_cfg;

@@ -99,7 +99,7 @@ Convergence Criteria
 --------------------
 
 Each method has its own rules, see the table of the methods in :ref:`csearch`. All of them stop after ``--max-evals``
-calculated structures. For simulated annealing there is only this limit and ``--max-iters``.
+evaluations. For simulated annealing there is only this limit and ``--max-iters``.
 
 
 References

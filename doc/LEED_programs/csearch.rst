@@ -182,16 +182,16 @@ Options
      - 2000, or no limit
      - Largest number of evaluations, this is of calls of the function which is minimised. The default is 2000, only
        Powell's method has no limit without this option. Simulated annealing uses exactly this number, or fewer with
-       ``--max-iters``, because its temperatures are spread over it. The simplex method and Powell's method never do more
-       than this number. The first swarm and the first population are always calculated completely. A structure with a
+       ``--max-iters``, because its temperatures are spread over it. The simplex method and Powell's method never do
+       more than this number. The first swarm and the first population are always calculated completely. A structure with a
        penalty above 1, because it is outside of a range, is one evaluation too, but it costs no LEED calculation.
        Only the first two structures of a search are always calculated.
    * - ``--max-iters``
      - integer > 0
      - 100 or 200, or no limit
      - Largest number of iterations. For Powell's method (100), particle swarm (200) and differential evolution
-       (200). For simulated annealing it is the largest number of evaluations at each of the 30 temperatures. It
-       has no limit without this option, but ``--max-evals`` is valid.
+       (200). For simulated annealing it is the largest number of evaluations at each of the 30 temperatures, after the
+       first temperature is known. It has no limit without this option, but ``--max-evals`` is valid.
    * - ``--seed``
      - unsigned 64-bit integer
      - 0
@@ -265,7 +265,7 @@ The names of the methods (capital letters are allowed):
        ``--max-iters``.
    * - ``sa``, ``anneal``, ``annealing``, ``simulated``, ``simulated-annealing``
      - :ref:`Simulated annealing <algorithm-sa>`
-     - All 30 temperatures are done, this is after ``--max-evals`` evaluations, or earlier with ``--max-iters``.
+     - After ``--max-evals`` evaluations, or earlier with ``--max-iters``, when all 30 temperatures are done.
    * - ``ps``, ``pso``, ``swarm``
      - :ref:`Particle swarm <csearch_pso>`
      - The best R factor is less than 5e-4, ``--max-evals`` or ``--max-iters``.
@@ -297,6 +297,8 @@ Other rules:
   no real search. The last line of the log file is then
   ``=> No useful result: no geometry inside the limits was found (zr, rm)``, and the program stops with an error
   and the exit status 1. The files of the search remain.
+- If the R factor program gives no R factor for a structure (for example ``nan``), the search stops with an error. This
+  is so for all methods.
 
 .. _csearch_rfactor:
 

@@ -85,7 +85,7 @@ limits the number of evaluations of the R factor, for all methods. An evaluation
 .IP --max-iters
 .I <n>
 .RS
-limits iterations (Powell/annealing/PSO/DE). This overrides the default iteration budget. For simulated annealing it is the largest number of calculated structures at each of the 30 temperatures (default: no limit).
+limits iterations (Powell/annealing/PSO/DE). This overrides the default iteration budget. For simulated annealing it is the largest number of evaluations at each of the 30 temperatures, after the first temperature is known (default: no limit).
 .RE
 .IP --seed
 .I <n>
@@ -206,7 +206,7 @@ The .inp, .bul and .ctr files all need the same filename prefix before the file 
 .PP
 The line 'zr: <z_min> <z_max>' with the range of z is mandatory in the .inp file. The lines 'rft: r1|r2|rb|rp|rs' (default rp) and 'rfr: <shift in eV>' (default 10) set the type of the R factor and the largest energy shift. The shifts are multiples of 0.25 eV.
 .PP
-The end of the *.log file says if --max-evals or --max-iters has ended the search. For simulated annealing there is no such line. The exit status is 1 if the search finds no geometry inside the limits 'zr:' and 'rm:'. A simplex search can be continued with \-v if all vertices of the first simplex were calculated (one more than the number of parameters).
+The end of the *.log file says if --max-evals or --max-iters has ended the search. For simulated annealing there is no such line. The exit status is 1 if the search finds no geometry inside the limits 'zr:' and 'rm:', or if there is no R factor for a structure. A simplex search can be continued with \-v if all vertices of the first simplex were calculated (one more than the number of parameters).
 .PP
 Typically, 50 to 100 eV of data is needed per geometry search parameter, e.g. for 1 atom with 3 parameters would require 150-300eV of data. This is because the precision (error bar) $RR$ depends on the energy range with a larger range leading to greater precision. For complex adsorbate structures or overlayer superstructures, more data is needed because there are more parameters to fit. One solution would be to go to higher experimental energies, however this leads to a loss of sensitivity, difficulties in resolving the LEED pattern (spots too close), vastly increased CLEED calculation times due to more scattering, as well as beam damage to the sample. As such an alternative route would be to use different angles of incidence. For more information see 
 .I caoi(1)
