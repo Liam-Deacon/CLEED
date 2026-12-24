@@ -330,6 +330,27 @@ def test_limit_of_evaluations(method, bulk, tmp_path):
     assert len(result.r_factors) == 7
 
 
+def test_first_step_of_powell(bulk, tmp_path):
+    """The option -d is the first step along each parameter."""
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    cleed.search(tmp_path / "Ni111_Cu.inp", method="powell", options=["-d", "0.03", "--max-evals", "3"])
+    log = (tmp_path / "Ni111_Cu.log").read_text("latin-1")
+    steps = [float(line.split("par:")[1].split()[0]) for line in log.splitlines() if " par:" in line]
+    assert steps[:2] == [0, 0.03] and abs(steps[2]) >= 0.03
+    assert "largest number of calculations (--max-evals)" in log
+
+
+@pytest.mark.parametrize("step", ["0", "-0.1", "0,1", "text", "nan"])
+def test_wrong_first_step(step, bulk, tmp_path):
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    with pytest.raises(cleed.CleedError, match="must be a number above 0"):
+        cleed.search(tmp_path / "Ni111_Cu.inp", options=["-d", step])
+
+
 def test_failed_search_keeps_the_earlier_result(bulk, tmp_path):
     for path in NICU.iterdir():
         shutil.copy(path, tmp_path)

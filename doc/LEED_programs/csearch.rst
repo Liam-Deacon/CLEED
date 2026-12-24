@@ -168,9 +168,7 @@ Options
      - Size of the first step from the start geometry, for all parameters.
        Particle swarm and differential evolution start with values from -d to +d.
        The steps of the angles are 5 degrees (``it``) and 50 degrees (``ip``) for
-       ``-d 1``, so 0.5 and 5 degrees with the default. The program does not check
-       the value: with a text or with 0 the simplex varies nothing, and particle swarm and differential evolution
-       use 1 Å.
+       ``-d 1``, so 0.5 and 5 degrees with the default. The value must be larger than 0.
    * - ``-v``
      - file
      - none
@@ -262,7 +260,7 @@ The names of the methods (capital letters are allowed):
    * - ``po``, ``powell``
      - Powell
      - The value changes less than about 2.5e-4 in one iteration, ``--max-evals`` or
-       ``--max-iters``.
+       ``--max-iters``. There is a line in the log file if a limit has ended the search.
    * - ``sa``, ``anneal``, ``annealing``, ``simulated``, ``simulated-annealing``
      - Simulated annealing
      - The temperature has fallen from 3.5 to 5e-4 (factor 0.75 for each step), or ``--max-evals``.

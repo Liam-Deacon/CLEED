@@ -136,14 +136,15 @@ In CLEED
      - First step along each direction. The program first looks one step forward and one step back, and then goes
        on in larger and larger steps until the R factor rises again.
    * - Accuracy on a line
-     - 2 % of the step
-     - A line search ends if the position of the minimum is known so accurately (0.002 Å for ``-d 0.1``).
+     - 0.00005 or 2 % of the step
+     - A line search ends if the parabola through the best three points promises less than this for the R factor, or if
+       the position of the minimum is known so accurately (0.002 Å for ``-d 0.1``).
    * - Tolerance of the R factor
      - 0.00025
      - The search ends if one iteration (all directions) improves the R factor by less than this.
    * - ``--max-iters``
      - 100
-     - Largest number of iterations. One iteration needs about 10 calculated structures for each parameter.
+     - Largest number of iterations. One iteration needs about 4 to 8 calculated structures for each parameter.
    * - ``--max-evals``
      - no limit
      - Largest number of calculated structures.

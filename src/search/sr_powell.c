@@ -36,6 +36,8 @@
 #define MAX_ITER_POWELL 100
 #endif
 
+#define SR_POWELL_CONVERGED 3
+
 /**
  * @brief The objective function, and how often it was called.
  */
@@ -48,7 +50,8 @@ typedef struct sr_objective {
 static real sr_objective_call(sr_objective *obj, const real *p)
 {
   obj->used++;
-  return (*obj->func)(p);
+  const real f = (*obj->func)(p);
+  return isnan(f) ? (real)HUGE_VAL : f;    /* worse than any other point */
 }
 
 static int sr_objective_exhausted(const sr_objective *obj)
@@ -87,33 +90,56 @@ static real sr_line_eval(real alpha, sr_line_ctx *ctx)
 }
 
 /**
- * @brief Find a, b, c with a minimum between a and c. The value at a = 0 is known (`best_f`).
+ * @brief Three points on the line, b between a and c, with f(b) <= f(a) and f(b) <= f(c).
  */
-static int sr_bracket_minimum(real *a, real *b, real *c, real *fb, sr_line_ctx *ctx)
+typedef struct sr_bracket {
+  real a, b, c;
+  real fa, fb, fc;
+} sr_bracket;
+
+/**
+ * @brief Find a bracket. The value at 0 is known (`best_f`), those at -1 and 1 may be known, too (or NULL).
+ *
+ * Returns 0, 1 if there is nothing more to do (no evaluations are left, or the function does not change along
+ * the line), or -1 if the function falls without end.
+ */
+static int sr_bracket_minimum(sr_bracket *k, const real *f_minus, const real *f_plus, sr_line_ctx *ctx)
 {
-  /* Simple forward/backward bracketing with expansion. */
-  static const real first_steps[] = {1.0, -1.0, 0.1, -0.1};
   const real golden = (real)1.618033988749895;
   const int max_expand = 64;
   const real f0 = ctx->best_f;
 
-  /* Ensure we move downhill from a to b. */
-  *a = 0.0;
-  for (int i = 0; i < 4; i++) {
-    if (i > 0 && sr_objective_exhausted(ctx->obj)) return 1;
-    *b = first_steps[i];
-    *fb = sr_line_eval(*b, ctx);
-    if (*fb <= f0) break;
+  k->a = 0.0;
+  k->fa = f0;
+  k->b = 1.0;
+  k->fb = (f_plus != NULL) ? *f_plus : sr_line_eval(k->b, ctx);
+  if (!(k->fb < f0)) {
+    const real f_1 = k->fb;
+    if (f_minus == NULL && sr_objective_exhausted(ctx->obj)) return 1;
+    k->b = -1.0;
+    k->fb = (f_minus != NULL) ? *f_minus : sr_line_eval(k->b, ctx);
+    if (!(k->fb < f0)) {
+      const int constant = (k->fb == f0) && (f_1 == f0);
+      k->a = -1.0;
+      k->fa = k->fb;
+      k->b = 0.0;
+      k->fb = f0;
+      k->c = 1.0;
+      k->fc = f_1;
+      return constant;
+    }
   }
 
-  for (int k = 0; k < max_expand; k++) {
+  /* go on downhill */
+  for (int i = 0; i < max_expand; i++) {
     if (sr_objective_exhausted(ctx->obj)) return 1;
-    *c = *b + golden * (*b - *a);
-    real fc = sr_line_eval(*c, ctx);
-    if (*fb <= fc) return 0;
-    *a = *b;
-    *b = *c;
-    *fb = fc;
+    k->c = k->b + golden * (k->b - k->a);
+    k->fc = sr_line_eval(k->c, ctx);
+    if (!(k->fc < k->fb)) return 0;
+    k->a = k->b;
+    k->fa = k->fb;
+    k->b = k->c;
+    k->fb = k->fc;
   }
   return -1;
 }
@@ -136,18 +162,20 @@ typedef struct sr_brent_state {
   real e;
 } sr_brent_state;
 
-static void sr_brent_init(sr_brent_state *s, real ax, real bx, real cx, real fbx)
+static void sr_brent_init(sr_brent_state *s, const sr_bracket *k)
 {
-  s->a = (ax < cx) ? ax : cx;
-  s->b = (ax < cx) ? cx : ax;
-  s->x = bx;
-  s->w = bx;
-  s->v = bx;
-  s->fx = fbx;
-  s->fw = s->fx;
-  s->fv = s->fx;
-  s->d = 0.0;
-  s->e = 0.0;
+  const int a_is_better = k->fa < k->fc;
+
+  s->a = (k->a < k->c) ? k->a : k->c;
+  s->b = (k->a < k->c) ? k->c : k->a;
+  s->x = k->b;
+  s->fx = k->fb;
+  s->w = a_is_better ? k->a : k->c;
+  s->fw = a_is_better ? k->fa : k->fc;
+  s->v = a_is_better ? k->c : k->a;
+  s->fv = a_is_better ? k->fc : k->fa;
+  s->d = s->b - s->a;       /* the first step can be a parabola through the three points */
+  s->e = s->d;
 }
 
 static int sr_brent_is_converged(const sr_brent_state *s, real m, real tol2)
@@ -185,9 +213,10 @@ static int sr_brent_parabolic_step(sr_brent_state *s, real m, real tol1, real to
   real etmp = s->e;
   s->e = s->d;
 
-  if ((real)fabs((double)p) >= (real)fabs((double)((real)0.5 * q * etmp))) return -1;
-  if (p <= q * (s->a - s->x)) return -1;
-  if (p >= q * (s->b - s->x)) return -1;
+  /* written in this way, infinite values give no parabola */
+  if (!((real)fabs((double)p) < (real)fabs((double)((real)0.5 * q * etmp)))) return -1;
+  if (!(p > q * (s->a - s->x))) return -1;
+  if (!(p < q * (s->b - s->x))) return -1;
 
   s->d = p / q;
   sr_brent_adjust_step(s, m, tol1, tol2);
@@ -272,27 +301,46 @@ static void sr_brent_update(sr_brent_state *s, real u, real fu)
   sr_brent_update_worse(s, u, fu);
 }
 
-static void sr_brent_minimise(real ax, real bx, real cx, real fbx, sr_line_ctx *ctx, real tol)
+/**
+ * @brief Can the minimum of the parabola through the best three points be lower than the best one by `gain`?
+ *
+ * Also true if there is no such parabola.
+ */
+static int sr_brent_can_gain(const sr_brent_state *s, real gain)
+{
+  const real xw = s->w - s->x, xv = s->v - s->x;
+
+  if (IS_EQUAL_REAL(xw, 0.0) || IS_EQUAL_REAL(xv, 0.0) || IS_EQUAL_REAL(xw, xv)) return 1;
+
+  const real slope_w = (s->fw - s->fx) / xw, slope_v = (s->fv - s->fx) / xv;
+  const real curvature = (slope_w - slope_v) / (xw - xv);    /* f = fx + slope * x + curvature * x^2 */
+  const real slope = slope_w - curvature * xw;
+
+  if (!(curvature > 0.0)) return !(IS_EQUAL_REAL(slope_w, 0.0) && IS_EQUAL_REAL(slope_v, 0.0));
+  return !(slope * slope / ((real)4.0 * curvature) < gain);
+}
+
+static void sr_brent_minimise(const sr_bracket *k, sr_line_ctx *ctx, real tol, real gain)
 {
   /*
-   * Brent's method (derivative-free) on a bracket [ax,cx] with a point bx.
+   * Brent's method (derivative-free) on a bracket.
    * This implementation is written from the algorithm description.
    * The accuracy is relative to the length of the direction, or to x if this is
    * larger. Without the first part a minimum near to 0 would never be accurate
-   * enough.
+   * enough. The search ends earlier if no more than `gain` can be expected.
    */
   const int itmax = 100;
   const real cgold = (real)0.3819660112501051; /* 1 - 1/phi */
 
   sr_brent_state s;
-  sr_brent_init(&s, ax, bx, cx, fbx);
+  sr_brent_init(&s, k);
 
   for (int iter = 0; iter < itmax && !sr_objective_exhausted(ctx->obj); iter++) {
     real m = (s.a + s.b) * (real)0.5;
     real tol1 = tol * (real)fmax(fabs((double)s.x), 1.0);
     real tol2 = (real)2.0 * tol1;
 
-    if (sr_brent_is_converged(&s, m, tol2)) return;
+    if (sr_brent_is_converged(&s, m, tol2) || !sr_brent_can_gain(&s, gain)) return;
 
     sr_brent_choose_step(&s, m, tol1, tol2, cgold);
     real u = sr_brent_propose_u(&s, tol1);
@@ -302,9 +350,15 @@ static void sr_brent_minimise(real ax, real bx, real cx, real fbx, sr_line_ctx *
 
 /**
  * @brief Go to the minimum along a line. `fret` is the value at p, before and after.
+ *
+ * The values at p - dir and p + dir are calculated if they are NULL.
  */
-static int sr_linmin(real *p, const real *dir, int n, real tol, real *fret, sr_objective *obj)
+static int sr_linmin(real *p, const real *dir, int n, real ftol, real *fret, sr_objective *obj,
+                     const real *f_minus, const real *f_plus)
 {
+  const real tol = (real)sqrt((double)ftol);   /* the function is a parabola near to its minimum */
+  const real gain = (real)0.1 * ftol;
+
   sr_line_ctx ctx;
   ctx.n = n;
   ctx.p0 = p;
@@ -315,9 +369,9 @@ static int sr_linmin(real *p, const real *dir, int n, real tol, real *fret, sr_o
   ctx.tmp = sr_alloc_vector((size_t)n);
   if (ctx.tmp == NULL) return -1;
 
-  real a = 0.0, b = 0.0, c = 0.0, fb = 0.0;
-  int rc = sr_bracket_minimum(&a, &b, &c, &fb, &ctx);
-  if (rc == 0) sr_brent_minimise(a, b, c, fb, &ctx, tol);
+  sr_bracket k;
+  int rc = sr_bracket_minimum(&k, f_minus, f_plus, &ctx);
+  if (rc == 0) sr_brent_minimise(&k, &ctx, tol, gain);
 
   for (int j = 1; j <= n; j++) {
     p[j] += ctx.best_alpha * dir[j];
@@ -352,7 +406,7 @@ static void sr_powell_free_work(real *p_prev, real *p_extrap, real *dir)
   sr_free_vector(p_prev);
 }
 
-static int sr_powell_minimise_all_directions(real *p, real **xi, int n, real tol, real *fret, sr_objective *obj,
+static int sr_powell_minimise_all_directions(real *p, real **xi, int n, real ftol, real *fret, sr_objective *obj,
                                              real *dir, int *out_best_dir)
 {
   real biggest_drop = 0.0;
@@ -361,7 +415,7 @@ static int sr_powell_minimise_all_directions(real *p, real **xi, int n, real tol
   for (int i = 1; i <= n && !sr_objective_exhausted(obj); i++) {
     for (int j = 1; j <= n; j++) dir[j] = xi[j][i];
     real f_before = *fret;
-    if (sr_linmin(p, dir, n, tol, fret, obj) != 0) return -2;
+    if (sr_linmin(p, dir, n, ftol, fret, obj, NULL, NULL) != 0) return -2;
 
     real drop = (real)fabs((double)(f_before - *fret));
     if (drop > biggest_drop) {
@@ -376,16 +430,7 @@ static int sr_powell_minimise_all_directions(real *p, real **xi, int n, real tol
 
 static int sr_powell_converged(real f_start, real f_end, real ftol)
 {
-  return ((real)fabs((double)(f_start - f_end)) <= (real)0.5 * ftol) ? 1 : 0;
-}
-
-static void sr_powell_extrapolate(real *p, int n, real *p_prev, real *p_extrap, real *dir)
-{
-  for (int j = 1; j <= n; j++) {
-    p_extrap[j] = (real)2.0 * p[j] - p_prev[j];
-    dir[j] = p[j] - p_prev[j];
-    p_prev[j] = p[j];
-  }
+  return !(f_start - f_end > (real)0.5 * ftol);    /* also if there is no value at all */
 }
 
 typedef struct sr_powell_run_ctx {
@@ -393,7 +438,6 @@ typedef struct sr_powell_run_ctx {
   real **xi;
   int n;
   real ftol;
-  real line_tol;    /* accuracy of the position on a line */
   real *fret;
   sr_objective obj;
   real *p_prev;
@@ -401,53 +445,63 @@ typedef struct sr_powell_run_ctx {
   real *dir;
 } sr_powell_run_ctx;
 
-static void sr_powell_maybe_update_direction(sr_powell_run_ctx *ctx, int best_dir,
-                                             real f_start, real f_extrap)
+/**
+ * @brief The way of the last iteration as a new direction, instead of the one with the largest drop.
+ *
+ * p_prev (value f_start), p (value fret) and the extrapolated point p + (p - p_prev) are on one line.
+ */
+static void sr_powell_new_direction(sr_powell_run_ctx *ctx, int best_dir, real f_start)
 {
-  if (f_extrap >= f_start) return;
+  for (int j = 1; j <= ctx->n; j++) {
+    ctx->dir[j] = ctx->p[j] - ctx->p_prev[j];
+    ctx->p_extrap[j] = ctx->p[j] + ctx->dir[j];
+  }
+  const real f_extrap = sr_objective_call(&ctx->obj, ctx->p_extrap);
+  const real f_end = *ctx->fret;
+  const real *f_minus = &f_start, *f_plus = &f_extrap;
 
-  real f_saved = *ctx->fret;
-  if (sr_linmin(ctx->p, ctx->dir, ctx->n, ctx->line_tol, ctx->fret, &ctx->obj) != 0) return;
-  if (*ctx->fret >= f_saved) return;
+  if (!(f_extrap < f_start)) return;
+  if (f_extrap < f_end) {                                  /* go on from there */
+    for (int j = 1; j <= ctx->n; j++) ctx->p[j] = ctx->p_extrap[j];
+    *ctx->fret = f_extrap;
+    f_minus = &f_end;
+    f_plus = NULL;
+  }
+  if (sr_objective_exhausted(&ctx->obj)) return;
+
+  if (sr_linmin(ctx->p, ctx->dir, ctx->n, ctx->ftol, ctx->fret, &ctx->obj, f_minus, f_plus) != 0) return;
+  if (!(*ctx->fret < f_end)) return;
 
   for (int j = 1; j <= ctx->n; j++) ctx->xi[j][best_dir] = ctx->dir[j];
 }
 
-static void sr_powell_copy_prev(sr_powell_run_ctx *ctx)
-{
-  for (int j = 1; j <= ctx->n; j++) ctx->p_prev[j] = ctx->p[j];
-}
-
+/** @brief Returns 0 to go on, SR_POWELL_..., or a negative number for an error. */
 static int sr_powell_iteration(sr_powell_run_ctx *ctx)
 {
-  real f_start = *ctx->fret;
+  const real f_start = *ctx->fret;
   int best_dir = 1;
 
-  if (sr_powell_minimise_all_directions(ctx->p, ctx->xi, ctx->n, ctx->line_tol, ctx->fret, &ctx->obj, ctx->dir,
+  for (int j = 1; j <= ctx->n; j++) ctx->p_prev[j] = ctx->p[j];
+  if (sr_powell_minimise_all_directions(ctx->p, ctx->xi, ctx->n, ctx->ftol, ctx->fret, &ctx->obj, ctx->dir,
                                         &best_dir) != 0) {
     return -2;
   }
 
-  if (sr_objective_exhausted(&ctx->obj)) return 1;
-  if (sr_powell_converged(f_start, *ctx->fret, ctx->ftol)) return 1;
+  if (sr_objective_exhausted(&ctx->obj)) return SR_POWELL_MAX_EVALS;
+  if (sr_powell_converged(f_start, *ctx->fret, ctx->ftol)) return SR_POWELL_CONVERGED;
 
-  sr_powell_extrapolate(ctx->p, ctx->n, ctx->p_prev, ctx->p_extrap, ctx->dir);
-  real f_extrap = sr_objective_call(&ctx->obj, ctx->p_extrap);
-  if (sr_objective_exhausted(&ctx->obj)) return 1;
-  sr_powell_maybe_update_direction(ctx, best_dir, f_start, f_extrap);
-
-  return sr_objective_exhausted(&ctx->obj);
+  sr_powell_new_direction(ctx, best_dir, f_start);
+  return sr_objective_exhausted(&ctx->obj) ? SR_POWELL_MAX_EVALS : 0;
 }
 
 static int sr_powell_run(sr_powell_run_ctx *ctx, int *iter)
 {
   const int limit = sr_powell_iter_limit > 0 ? sr_powell_iter_limit : MAX_ITER_POWELL;
-  for (*iter = 1; *iter <= limit; (*iter)++) {
-    int rc = sr_powell_iteration(ctx);
-    if (rc == 0) continue;
-    return (rc == 1) ? 0 : rc;
+  for (*iter = 1; ; (*iter)++) {
+    const int rc = sr_powell_iteration(ctx);
+    if (rc != 0) return (rc == SR_POWELL_CONVERGED) ? 0 : rc;
+    if (*iter >= limit) return SR_POWELL_MAX_ITERS;
   }
-  return -3;
 }
 
 int sr_powell(real *p, real **xi, int n, real ftol, int *iter,
@@ -470,7 +524,6 @@ int sr_powell(real *p, real **xi, int n, real ftol, int *iter,
   ctx.xi = xi;
   ctx.n = n;
   ctx.ftol = ftol;
-  ctx.line_tol = (real)sqrt((double)ftol); /* the function is a parabola near to its minimum */
   ctx.fret = fret;
   ctx.obj.func = func;
   ctx.obj.used = 0;
@@ -480,7 +533,6 @@ int sr_powell(real *p, real **xi, int n, real ftol, int *iter,
   ctx.dir = dir;
 
   *fret = sr_objective_call(&ctx.obj, p);
-  sr_powell_copy_prev(&ctx);
 
   int rc = sr_powell_run(&ctx, iter);
   sr_powell_free_work(p_prev, p_extrap, dir);

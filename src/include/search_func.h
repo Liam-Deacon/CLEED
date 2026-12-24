@@ -101,6 +101,9 @@ static inline sr_amebsa_func sr_amebsa_cfg_get_funk(const sr_amebsa_cfg *cfg)
 int sr_amebsa(real **p, real *y, int ndim, real *pb, real *yb,
               const sr_amebsa_cfg *cfg, int *iter);
 
+#define SR_POWELL_MAX_EVALS 1
+#define SR_POWELL_MAX_ITERS 2
+
 /**
  * @brief Powell direction-set minimiser.
  *
@@ -109,12 +112,13 @@ int sr_amebsa(real **p, real *y, int ndim, real *pb, real *yb,
  * @param p In/out point vector (`1..n`).
  * @param xi In/out direction matrix (`[1..n][1..n]`), columns are directions.
  * @param n Dimensionality of the parameter vector.
- * @param ftol Termination tolerance of the function. The accuracy along a line is sqrt(ftol) of the
- *             length of the direction.
+ * @param ftol Termination tolerance of the function. A search along a line ends if the position is known to
+ *             sqrt(ftol) of the length of the direction, or if no more than ftol/10 can be gained.
  * @param iter Output number of iterations.
  * @param fret Output best function value.
  * @param func Objective function.
- * @return 0 on success, non-zero on failure.
+ * @return 0 if the search has found a minimum, SR_POWELL_MAX_EVALS or SR_POWELL_MAX_ITERS if it has stopped
+ *         at a limit, or a negative number for an error.
  */
 int sr_powell(real *p, real **xi, int n, real ftol, int *iter, real *fret,
               real (*func)(const real *));
