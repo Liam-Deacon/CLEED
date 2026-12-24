@@ -15,7 +15,7 @@ Syntax
 
 ::
 
-    caoi_leed -i <parameter_file> -b <bulk_file>
+    caoi_leed -i <parameter_file> [ -b <bulk_file> ] [ -o <result_file> ]
 
 .. _caoi_leed_options:
 
@@ -34,17 +34,16 @@ Options
      - file
      - mandatory
      - Parameter file with the atoms of the overlayer (``po:``), for example
-       :file:`p.par`. The name without the last four characters is the name of the
-       project, here ``p``.
+       :file:`p.par`.
    * - ``-b``
      - file
-     - file of ``-i``
-     - Bulk file. Always give it: the overlayer file has no bulk atoms. It must be
-       :file:`<project>.bsr`, here :file:`p.bsr`.
+     - name of ``-i`` with the ending :file:`.bsr`
+     - Bulk file with the angles, see below.
    * - ``-o``
      - file
-     - :file:`<project>.res`
-     - Accepted, but has no effect. The result is always :file:`<project>.res`.
+     - name of ``-i`` with the ending :file:`.res`
+     - The results of all angles. Without its ending it is also the beginning of the
+       names of the files for each angle.
    * - ``-h``, ``--help``
      - none
      -
@@ -54,17 +53,14 @@ Options
      -
      - Print the version and stop.
 
-The option ``-e`` in the help text is ignored. An option at the end without its value
-crashes the program.
+Other options are refused.
 
 .. _caoi_leed_input:
 
 Input
 -----
 
-The angles are in the bulk file. The number of angles is read from a file with the fixed
-name :file:`<project>.bsr`, and the calculations also look for files with the name of the
-project. With another name for ``-b`` all calculations fail. (:ref:`csearch` writes the file with the right name.)
+The angles are in the bulk file.
 
 .. list-table::
    :header-rows: 1
@@ -75,28 +71,28 @@ project. With another name for ``-b`` all calculations fail. (:ref:`csearch` wri
      - Meaning
    * - ``sa:``
      - integer
-     - Number of angles. If it is missing, the program stops with exit status 1 and
-       without a message.
+     - Number of angles, 1 or more.
    * - ``ipt:``
      - number of the angle, azimuth, polar angle
      - One line for each angle: the number (1, 2, ...), then ``ip`` and ``it`` in
-       degrees, rounded to 0.01. Note the sequence: the azimuth is first.
+       degrees. Note the sequence: the azimuth is first.
 
-The bulk file must not contain ``it:`` and ``ip:`` lines of its own. All other lines are
-those of a normal :ref:`bulk file <bulk_file>`. The LEED programs print a harmless warning
-for the line ``sa:``.
+There must be exactly one ``ipt:`` line for each of the angles 1 to ``sa``. Lines ``it:`` and
+``ip:`` in the bulk file are not used. All other lines are those of a normal
+:ref:`bulk file <bulk_file>`.
 
-For each angle *N* the program writes :file:`<project>ia_N.bsr`, starts ::
+For each angle *N* the program writes :file:`<result>ia_N.bsr`, a bulk file with only this
+angle, and starts, here with the result file :file:`p.res`::
 
     "$CAOI_LEED" -b "pia_N.bsr" -i "p.par" -o "pia_N.res" > "pia_N.out"
 
-and joins the files :file:`pia_N.res` in :file:`p.res`. They are joined with a line ``Copy of ...`` between them, so
-:ref:`crfac` cannot read :file:`p.res`. :ref:`caoi_rfac` reads the single files.
+Then it joins the files :file:`pia_N.res` in :file:`p.res`. There is a line ``Copy of ...``
+before each part, so :ref:`crfac` cannot read :file:`p.res`. :ref:`caoi_rfac` reads the single
+files.
 
-.. warning::
-
-   If a calculation fails there is a message, but the exit status can be 0, and an old file :file:`pia_N.res` is joined
-   as if it were new. Delete old ``*ia_N.res`` files before you start, and look at the messages.
+If anything is wrong or a calculation fails, the program stops with a message and the exit
+status 1. The old files :file:`p.res` and :file:`pia_N.res` are deleted before the first
+calculation, so there are never results of an earlier run among the new ones.
 
 Environment
 -----------
