@@ -42,8 +42,9 @@ static part at(part m, int row, int col)
   return m;
 }
 
-/* size of a complex number, at most 1.42 times its modulus */
-static real size(real re, real im) { return R_fabs(re) + R_fabs(im); }
+/* Modulus of a complex number. With |re| + |im| instead, elements of L could be
+   larger than 1, and rounding errors would grow faster. */
+static real size(real re, real im) { return R_hypot(re, im); }
 
 /* C -= A B for C(rows,n), A(rows,len) and B(len,n) */
 static void subtract_product(part c, part a, part b, int rows, int len, int n)

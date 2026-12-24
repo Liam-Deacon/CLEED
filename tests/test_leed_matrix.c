@@ -92,6 +92,25 @@ static int inverse_of_rows_with_different_size(void)
     return failed;
 }
 
+/* Diagonal 1 + i/2, below -1.2, last column 1.5. If |re| + |im| selects the pivots instead
+ * of the modulus, nothing is exchanged and rounding errors grow by 2^n (LAPACK: 2000).
+ * For any choice of pivots, there are other matrices for which this happens. */
+static int inverse_with_modulus(void)
+{
+    const int n = 64;
+    mat a = matalloc(NULL, n, n, NUM_COMPLEX), inverse;
+    int failed, i, k;
+    for (i = 0; i < n; i++)
+        for (k = 0; k < n; k++) {
+            a->rel[1 + i*n + k] = (k == n - 1) ? 1.5 : (i == k) ? 1. : (i > k) ? -1.2 : 0.;
+            a->iel[1 + i*n + k] = (i == k && k != n - 1) ? 0.5 : 0.;
+        }
+    inverse = matinv(NULL, a);
+    failed = check("pivots", n, n, n, difference(a, inverse, NULL), 1.e-12);
+    matfree(a); matfree(inverse);
+    return failed;
+}
+
 static int inverse_of_special_matrices(void)
 {
     static const double tiny[] = {1., 1.e-17, 1.e-200};
@@ -211,5 +230,6 @@ int main(void)
     }
     failed += inverse_of_rows_with_different_size();
     failed += inverse_of_special_matrices();
+    failed += inverse_with_modulus();
     return failed ? 1 : 0;
 }
