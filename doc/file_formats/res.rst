@@ -28,6 +28,11 @@ Lines which start with ``#`` are the header, all other lines are data.
    * - ``#vn``
      - text
      - Version.
+   * - ``#rv``
+     - text
+     - Commit of the source from which the program was built, and the date of this commit. ``+changes`` means that the
+       source was changed, ``unknown`` that it is not known. Older files do not have this line, see
+       :ref:`file_versions`.
    * - ``#ts``
      - text
      - Date and time of the start.
@@ -56,6 +61,7 @@ The start of a file (the data lines are shortened)::
 
     #pn CLEED_NSYM
     #vn cleed_nsym (0.1.0 - )
+    #rv 5852308d64fe 2026-12-24
     #ts Thu Dec 24 08:49:15 2026
     #
     #en 21 70.000000 150.000000 4.000000
