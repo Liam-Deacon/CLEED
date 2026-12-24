@@ -281,6 +281,8 @@ set_tests_properties(latt.minimal_fixture PROPERTIES
 )
 
 # The input file must stay, and an incomplete output is an error.
+add_test(NAME latt.options COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:latt>
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_latt_options.cmake")
 add_test(NAME latt.same_file COMMAND ${CMAKE_COMMAND} "-DLATT=$<TARGET_FILE:latt>"
     "-DINPUT=${PROJECT_SOURCE_DIR}/examples/models/nicu/Ni111_Cu.bul" "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/latt same file"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_latt_same_file.cmake")
@@ -397,6 +399,26 @@ add_test(
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_mkiv.cmake
 )
 
+add_executable(mkiv_image mkiv_image.c)
+add_test(
+    NAME mkiv.cases
+    COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:mkiv>
+        -DIMAGE=$<TARGET_FILE:mkiv_image>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_mkiv_cases.cmake
+)
+# known spots with different sizes and positions, compared with exact sums
+add_executable(mkiv_exact mkiv_exact.c)
+if(UNIX)
+    target_link_libraries(mkiv_exact m)
+endif()
+add_test(
+    NAME mkiv.exact
+    COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:mkiv>
+        -DEXACT=$<TARGET_FILE:mkiv_exact>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_mkiv_exact.cmake
+)
 add_test(
     NAME mkiv.version
     COMMAND $<TARGET_FILE:mkiv> -V
@@ -704,7 +726,7 @@ add_debye_test(wrong_temperature "error" "-T|-5|-D|343|-M|63.546")
 # An option without its value must give an error message, not a crash.
 # (PASS_REGULAR_EXPRESSION alone would ignore the exit status.)
 if (BUILD_MKIV)
-    set(mkiv_options mkiv:-i mkiv:-o)
+    set(mkiv_options mkiv:-b mkiv:-B mkiv:-i mkiv:-m mkiv:-o mkiv:-p mkiv:-P)
 endif()
 if (BUILD_PATT)
     set(patt_options patt:-i patt:-o patt:-f patt:-t patt:-fn patt:--header patt:-e patt:-rg patt:-rs patt:--index)
@@ -938,7 +960,8 @@ if (WITH_QT AND TARGET Qt6::Widgets AND NOT WIN32)
         "lineModel=Co|dblspin_h=0|dblspin_k=0|dblspin_l=1|doubleSpinBox_a=2.51|doubleSpinBox_c=4.07|comboPacking=hcp|checkBox_Advanced=on"
         "-h|0|-k|0|-l|1|-a|2.51|-c|4.07|-t|hcp|-n|Co" "")
     add_gui_latt_test(input "checkBox_UseInputFile=on|lineInput=${bulk}" "-i|${bulk}" "")
-    add_gui_latt_test(zero "dblspin_l=0" "" "latt could not calculate this lattice.*Miller indices are zero")
+    add_gui_latt_test(zero "dblspin_l=0|doubleSpinBox_a=3.52" "" "latt could not calculate this lattice.*Miller indices are zero")
+    add_gui_latt_test(no_constant "dblspin_l=1" "" "latt could not calculate this lattice.*'0' is not a valid number for -a")
     add_gui_latt_test(same_file "checkBox_UseInputFile=on|lineInput=@DIR@/gui.xyz" "" "The output would replace the input file")
     add_gui_latt_test(same_inf_file "checkBox_UseInputFile=on|lineInput=@DIR@/gui.xyz.inf" "" "The output would replace the input file")
     add_gui_latt_test(inf_is_a_folder "lineModel=Fe|dblspin_h=2|dblspin_k=-1|dblspin_l=1|doubleSpinBox_a=2.87|comboPacking=bcc" "" "The atoms could not be written")

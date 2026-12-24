@@ -127,7 +127,7 @@ char *fname;
     
     if (write)      /* write to "ima.byte" if desired */ 
     {
-        if (out_tif(image, file_path))
+        if (out_tif(image, file_path, MARKED_IMAGE))
             ERR_EXIT_X("(drawbound): failed to write to '%s'!", file_path);
     }
     

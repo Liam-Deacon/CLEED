@@ -67,17 +67,10 @@ int conv_mat2tif(ImageMatrix *mat_image, tifvalues *tif_image)
   tif_image->rowsperstrip = 20;
   tif_image->stripbytecounts = 134775408;
 */
-  tif_image->xresolution = 0;
-  tif_image->yresolution = 0;
+  tif_image->xresolution = 1;
+  tif_image->yresolution = 1;
   tif_image->planarconfiguration = 1;
-  tif_image->resolutionunit = 2;
-
-/**********************************************
-    tif_image->ENERGY/CURRENT are not defined.
-
-  tif_image->ENERGY = image->ispare1;
-  tif_image->CURRENT = image->ispare2;
-**********************************************/
+  tif_image->resolutionunit = 1;    /* none, the pixels are square */
 
 /* Allocate memory for tif_image pointer buf */
 
@@ -115,8 +108,9 @@ int conv_mat2tif(ImageMatrix *mat_image, tifvalues *tif_image)
     min_val = MIN(*(data_shor + i), min_val);
   }
 
-  if(max_val > min_val) norm = 255. / (max_val - min_val);
-  else norm = 255.;
+  /* the same value everywhere: a mask of a completely visible screen stays white */
+  if(max_val == min_val) min_val = 0;
+  norm = 255. / (max_val - min_val);
 
   fprintf (stdout, "(conv_mat2tif_log): min/max_val = %d/%d, norm = %f\n", 
                    min_val, max_val, norm);
@@ -132,7 +126,6 @@ int conv_mat2tif(ImageMatrix *mat_image, tifvalues *tif_image)
 
   if(tif_image->buf != NULL) 
   {
-    fprintf(stderr,"(conv_mat2tif_log): free buffer\n");
     free(tif_image->buf);
   }
   tif_image->buf = (char*) data_char;

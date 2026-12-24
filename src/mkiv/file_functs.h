@@ -31,6 +31,8 @@ int file_copy(const char *src_path, const char *dst_path);
 /* convenience function for backing up files */
 int file_backup(const char *filepath);
 
+void use_file(const char *path, const char *purpose, int output);
+
 /* move contents of src file into dst file */
 int file_move(const char *src_path, const char *dst_path);
 

@@ -256,8 +256,6 @@ not use them.
      - Ignored, the calculation is made.
    * - :envvar:`CLEED_HOME`
      - Not read by the compiled programs.
-   * - ``mkiv -P <file>``
-     - The positions are always read from :file:`mkiv.pos`.
 
 Many programs also ignore unknown options without a message, for example
 ``cleed_nsym -z``. Check the spelling if an option seems to have no effect.
