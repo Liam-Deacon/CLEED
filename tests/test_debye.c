@@ -15,10 +15,10 @@ int main(void)
 {
     const double hbar = 1.054571817e-34, k_b = 1.380649e-23, amu = 1.66053907e-27, bohr = 5.29177211e-11;
     const double t_d = 343., mass = 63.546;
-    double ratio;
-    int failed = 0;
+    double ratio = 0.02;
+    int failed = 0, n;
 
-    for (ratio = 0.02; ratio < 30.; ratio *= 1.3) {
+    for (n = 0; n < 28; n++, ratio *= 1.3) {
         double h = 1. / (ratio * 2000.), sum = 0., exact, value;
         int i;
         for (i = 0; i < 2000; i++) sum += h * h * (i + 0.5) / expm1(h * (i + 0.5));

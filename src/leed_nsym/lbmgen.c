@@ -53,11 +53,12 @@ int leed_beam_set_range(const leed_cryst_t *c_par, int n1, int *n2_min, int *n2_
 {
 const real *m = c_par->m_super;
 const real tolerance = 1.e-6;
-real low = 0., high = -3.;
-int side, found = 0;
 
  if(n2_min != NULL)
  {
+   real low = 0., high = -3.;
+   int side, found = 0;
+
    for(side = 0; side < 4; side ++)      /* k_1 = 0, k_1 = 1, k_2 = 0, k_2 = 1 */
    {
      const real fixed = side % 2;

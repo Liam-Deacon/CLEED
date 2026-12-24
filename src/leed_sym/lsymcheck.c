@@ -146,6 +146,51 @@ real det;
  for(i = 1; i <= 4; i ++) A[i] = sum[i]/n;
 }
 
+/* Do the mirror planes fit to the lattice? The average of the vectors is only
+   calculated for lattices which leed_check_mirror_sym accepts afterwards. */
+static int planes_fit(const leed_cryst_t *p_cryst, real tolerance)
+{
+int i;
+real R[5], M[5];
+
+ for(i = 0; i < p_cryst->n_mir; i ++)
+ {
+   mirror_matrix(p_cryst->alpha[i], R);
+   if( ! lattice_matrix(p_cryst->a, R, tolerance, M) ) return(0);
+ }
+ return(1);
+}
+
+/* Exact and sorted directions of the mirror planes, which are multiples of 30 or
+   45 degrees apart */
+static void make_directions_exact(leed_cryst_t *p_cryst)
+{
+int i, n;
+int n_mir = p_cryst->n_mir;
+real R[5], M[5];
+real *alpha = p_cryst->alpha;
+real shift = 0.;
+
+ for(i = 0; i < n_mir; i ++)
+ {
+   mirror_matrix(alpha[i], R);
+   if(lattice_matrix(p_cryst->a, R, MIRROR_TOLERANCE, M))
+     alpha[i] = plane_direction(p_cryst->a, M, alpha[i]);
+ }
+ for(i = 1; i < n_mir; i ++)
+ {
+   n = (int) R_nint((alpha[i] - alpha[0]) / (PI/12.));
+   shift += (alpha[i] - alpha[0] - n*(PI/12.)) / n_mir;
+   alpha[i] = alpha[0] + ((n % 12 + 12) % 12) * (PI/12.);
+   for(n = i; (n > 1) && (alpha[n] < alpha[n-1]); n --)
+   {
+     real angle = alpha[n];
+     alpha[n] = alpha[n-1]; alpha[n-1] = angle;
+   }
+ }
+ for(i = 0; i < n_mir; i ++) alpha[i] += shift;
+}
+
 /**************************************************************************
  Lattice vectors and directions of mirror planes have few digits in the input
  file, e.g. "sm: 1.245 -0.7188" for -30 degrees. The beams on a mirror plane
@@ -159,59 +204,36 @@ real det;
 void leed_make_lattice_symmetric(leed_cryst_t *p_cryst)
 {
 int i, n;
-int as_given = 1, exact = 1;             /* does the lattice have the planes? */
 int n_mir = p_cryst->n_mir, n_rot = p_cryst->n_rot;
 real R[5], M[5];
-real *A = p_cryst->a;
-real *alpha = p_cryst->alpha;
-real angle, shift = 0.;
 
- if(n_mir > 0)
+ if( (n_mir > 0) && planes_fit(p_cryst, MIRROR_TOLERANCE) )
  {
+   int as_given = planes_fit(p_cryst, EPSILON);
    real *given = (real *) malloc(n_mir * sizeof(real));
 
-   for(i = 0; i < n_mir; i ++) given[i] = alpha[i];
-   for(i = 0; (i < n_mir) && exact; i ++)
-   {
-     mirror_matrix(alpha[i], R);
-     as_given = as_given && lattice_matrix(A, R, EPSILON, M);
-     exact = lattice_matrix(A, R, MIRROR_TOLERANCE, M);
-     if(exact) alpha[i] = plane_direction(A, M, alpha[i]);
-   }
+   if(given == NULL) return;
+   for(i = 0; i < n_mir; i ++) given[i] = p_cryst->alpha[i];
+   make_directions_exact(p_cryst);
 
-/* mirror planes of a lattice are multiples of 30 or 45 degrees apart */
-   for(i = 1; i < n_mir; i ++)
-   {
-     n = (int) R_nint((alpha[i] - alpha[0]) / (PI/12.));
-     shift += (alpha[i] - alpha[0] - n*(PI/12.)) / n_mir;
-     alpha[i] = alpha[0] + ((n % 12 + 12) % 12) * (PI/12.);
-     for(n = i; (n > 1) && (alpha[n] < alpha[n-1]); n --)
+   if(as_given || planes_fit(p_cryst, EPSILON))
+     for(n = 0; n < N_AVERAGE; n ++)
      {
-       angle = alpha[n]; alpha[n] = alpha[n-1]; alpha[n-1] = angle;
+       mirror_matrix(p_cryst->alpha[n % n_mir], R);
+       average_with(p_cryst->a, R, 2);
      }
-   }
-   for(i = 0; i < n_mir; i ++) alpha[i] += shift;
-
-   for(i = 0; (i < n_mir) && exact && ! as_given; i ++)
-   {
-     mirror_matrix(alpha[i], R);
-     exact = lattice_matrix(A, R, EPSILON, M);
-   }
-   for(n = 0; exact && (n < N_AVERAGE); n ++)
-   {
-     mirror_matrix(alpha[n % n_mir], R);
-     average_with(A, R, 2);
-   }
-   for(i = 0; (i < n_mir) && ! exact; i ++) alpha[i] = given[i];
+   else
+     for(i = 0; i < n_mir; i ++) p_cryst->alpha[i] = given[i];
    free(given);
  }
 
  if(n_rot > 1)
  {
-   angle = 2.*PI / n_rot;
+   real angle = 2.*PI / n_rot;
+
    R[1] = R_cos(angle); R[2] = -R_sin(angle);
    R[3] = -R[2];        R[4] = R[1];
-   if(lattice_matrix(A, R, EPSILON, M)) average_with(A, R, n_rot);
+   if(lattice_matrix(p_cryst->a, R, EPSILON, M)) average_with(p_cryst->a, R, n_rot);
  }
 }
 
