@@ -1,108 +1,184 @@
 .\" Process this file with 'groff -man -Tascii patt.1'
-.\" man page author: Liam Deacon (liam.deacon@diamond.ac.uk)
+.\" man page author: Liam Deacon
 .\"
-.TH patt 1 "MARCH 2014" CLEED "User Manuals"
+.TH patt 1 "DECEMBER 2026" CLEED "User Manuals"
 .\"===================================================================
 
 .SH NAME
 
-patt \- generate LEED patterns
+patt \- draw LEED patterns
 
 .SH SYNOPSIS
 
-.B patt \-i <input> \-o <output> 
-.I [OPTIONS...]
-
-.SH AVAILABILITY
-
-patt is available as part of the CLEED package and should be available on any platform where there is a GNU C compiler (GCC) tool chain. GCC is readily available on most Linux distributions, however Windows users can install MinGW, the minimalist GNU tool set for Windows.   
+.B patt \-i
+.I <input> [<input> ...]
+.B \-o
+.I <output> [OPTIONS...]
 
 .SH DESCRIPTION
 
-patt is a computer program written in C which 
+patt draws the LEED pattern of a surface with one or several superstructure domains. It reads the lattice vectors of the surface and the superstructure matrices from a small text file, and writes a PostScript or SVG file with the spots and their indices.
+
+Positions, sizes and radii of the figure are in points (1/72 inch). Positions begin at the centre of the pattern, y points up. The circle with the radius of the input file has 200 points in the figure.
 
 .SH OPTIONS
 
-.IP -i
-.IP \-\-input 
-.I <filename>
-.RS
-followed by the filename prefix to input files [default='patt']. 
-.RE
-.IP -o
-.IP \-\-output
-.I <filename>
-.RS 
-followed by the filename prefix to output files [default='patt']. 
-.RE
-.IP -b
-.IP \-\-current 
-.I value
-.RS 
-followed by the beam current value. 
-.RE
-.IP -B
-.IP \-\-beam
-.I prefix
-.RS
-followed by the filename prefix for .raw and .smo files [default='beam']. 
-.RE
-.IP -h 
-.IP \-\-help 
-.RS 
-give more detailed information during computations. 
-.RE
+.SS Files
+.TP
+.BR \-i ", " \-\-input " \fI<files>\fR"
+one to six input files, drawn in the same figure (default: standard input). The option can be repeated.
+.TP
+.BR \-o ", " \-\-output " \fI<file>\fR"
+output file (default: standard output)
+.TP
+.BR \-f ", " \-\-format " \fIps|eps|svg\fR"
+format of the output (default: svg if the name of the output file ends with .svg, otherwise ps). Endings of other picture formats are refused.
 
-.IP \-q \-\-quiet \-\-quick
-.RS
-faster with no graphical output and only a few prints to stdout.
-.RE
-.IP -v 
-.IP --verbose 
-.RS 
-give more detailed information during program flow. 
-.RE
+.SS Texts
+.TP
+.BR \-t ", " \-\-title " \fI<text> [x y [size]]\fR"
+title, additional to the titles of the input files
+.TP
+.BR \-\-header " \fI<text> [x y [size]]\fR"
+small text at the top
+.TP
+.BR \-fn ", " \-\-footer " \fI<text> [x y [size]]\fR"
+text at the bottom (default: name and version of the program)
+.TP
+.BR \-e ", " \-\-energy " \fI<text> [x y [size]]\fR"
+energy, which is only written into the figure. A number has the unit eV.
 
-.IP -V 
-.IP --version 
-.RS 
-give version and additional information about this program. 
-.RE
+.SS Indices
+.TP
+.BR \-ni ", " \-\-no\-index
+no indices
+.TP
+.BR \-gi ", " \-\-index\-gs
+only the indices of the substrate spots
+.TP
+.BR \-si ", " \-\-index\-ss
+only the indices of the superstructure spots
+.TP
+.BR \-\-index " \fI<files> [<files>]\fR"
+indices of the substrate spots for the files of the first list, and of the superstructure spots for the files of the second list. Of the options for indices only the last one is used.
 
-.\" Document here situations in which the program can be used, if there are uses that are not obvious.
+.SS Spots
+.TP
+.BR \-rg ", " \-\-radius\-gs " \fI<number>\fR"
+radius of the substrate spots (default: 10 divided by the radius in the input file)
+.TP
+.BR \-rs ", " \-\-radius\-ss " \fI<number>\fR"
+radius of the superstructure spots (default: 5 divided by the radius in the input file)
+.TP
+.BR \-ns ", " \-\-no\-symbols
+circles for all domains, smaller ones for the later domains if several of them have a spot at the same place
+.TP
+.B \-\-rgb
+colours (default)
+.TP
+.BR \-\-greyscale ", " \-\-grayscale
+shades of grey
+.TP
+.B \-\-black
+everything black
+.TP
+.B \-\-no\-fill
+fill nothing
+.TP
+.BR \-\-gs\-fill ", " \-\-ss\-fill ", " \-\-screen\-fill
+together with \-\-no\-fill: fill the substrate spots, the superstructure spots, the screen
+.TP
+.B \-\-overlap
+draw the superstructure spots over the substrate spots
+
+.SS Other parts
+.TP
+.BR \-c ", " \-\-clip
+cut off the spots and indices at the edge of the screen, but not the vectors, the electron gun and the texts
+.TP
+.BR \-s ", " \-\-screen
+draw the LEED screen
+.TP
+.BR \-g ", " \-\-gun " \fI[angle [radius]]\fR"
+draw the electron gun. The angle of its holder is in degrees, counterclockwise from the x axis (default: 297 30).
+.TP
+.BR \-\-vectors " \fI[<files> [<domains> ...]]\fR"
+draw the reciprocal lattice vectors: a list of files for the substrate, then a list of domains for each file (default: substrate of file 0)
+.TP
+.BR \-h ", " \-\-help
+print a help text
+.TP
+.BR \-V ", " \-\-version
+print the version
+
+.PP
+Files and domains have numbers which begin with 0. A list has numbers and ranges with commas and without spaces: 0,2 or 1\-3 or '1*' (all from number 1).
+
+.SH INPUT FILE
+
+The sequence of the lines is fixed. Text behind the values is ignored, with a warning if it begins with another number. Empty lines and lines with # at the beginning are comments.
+.IP 1. 4
+c and a title. Several lines are possible, or none.
+.IP 2. 4
+Lattice vector a1 of the substrate: two numbers x and y.
+.IP 3. 4
+Lattice vector a2.
+.IP 4. 4
+Radius of the pattern, in units of the longest reciprocal lattice vector of the substrate, at least 0.01. Spots up to 0.1 % outside of this circle are also drawn.
+.IP 5. 4
+Number of domains. 0 gives the pattern of the clean surface.
+.IP 6. 4
+For each domain: two lines with the superstructure matrix, or R<angle> (the domain before, rotated by this angle in degrees), or Sx or Sy (the domain before, mirrored at the x or y axis).
+
+.PP
+If all numbers of the matrix are whole numbers (within 0.01), they are rounded, the superstructure is commensurate and the indices are fractions. This is also checked for the matrix of a rotated or mirrored domain, with a warning if only the domain before is commensurate. Otherwise the indices are decimal numbers, and the spots of multiple scattering are drawn without indices: the sums of a substrate beam in the figure and any reciprocal lattice vector of the superstructure, if the sum is in the circle.
+.PP
+An index which several domains share is written once, in the colour of the first of them.
+
+.SH EXIT STATUS
+
+0, or 1 with a message for a wrong option, wrong input or an output file which cannot be written.
+
 .SH EXAMPLES
 
-.SH NOTES
-
-Both *.inp and *.var input files contain the parameters in arbitrary sequence. The values are preceded by the parameter names that are mentioned above. If a parameter occurs more than one time, the last value is taken. If it doesn't occur at all and a sensible value can be preset, the program takes such values. Be careful with that option because the program will not mention if you forget a value and it is preset by its own value. The used parameter values might be controlled in output file. 
-
-.\"Document here all errors and other messages returned to the user. Include the cause and the recovery actions whenever appropriate and possible.
-.\".SH MESSAGES AND EXIT CALLS
-
-.\" Document here the significant changes in each release of the product.
-.\".SH HISTORY
-
-.SH FILES
-
-INPUT FILES: 
-
+Input file r7.patt:
+.PP
+.nf
+    # comment
+    c 2 domains of (3 2 / \-2 1)
+    1.0 \-1.732       a1
+    1.0  1.732       a2
+    1.2              radius
+    2                number of domains
+      3   2
+     \-2   1
+    Sy
+.fi
+.PP
+Draw it with the screen and the vectors of the first domain, and convert it to PDF:
+.PP
+.nf
+    patt \-i r7.patt \-o r7.ps \-s \-\-vectors 0 0
+    ps2pdf \-dEPSCrop r7.ps r7.pdf
+.fi
 
 .SH AUTHOR
 
-Georg Held <g.held@reading.ac.uk>.
+Georg Held, Liam Deacon
 
 .SH CONTACT
 
-Please email questions, bug fixes or any suggestions to either Georg Held or Liam Deacon <liam.deacon@diamond.ac.uk>.
-
-.\"Document here things that work as designed but which may be unclear or surprising to the user. (This is the System V replacement for the BUGS category; you too can pretend your product has no bugs!)
-.\".SH CAVEATS
+Please send questions, error reports, corrections or any suggestions to the issue page:
+https://github.com/Liam\-Deacon/CLEED/issues
 
 .SH COPYRIGHT
 
-Copyright (C) 1995-2014 Georg Held
+Copyright (C) 1993\-2014 Georg Held
+.br
+Copyright (C) 2013\-2014 Liam Deacon
 .PP
-LICENSE
+Licensed under GNU General Public License 3.0 or later.
+
 .SH SEE ALSO
 
-caoi_leed(1), caoi_rfac(1), cleed_nsym(1), cleed_sym(1), crfac(1), csearch(1), debye(1), ftsmooth(1), latt(1), mkiv(1), phsh(1)  
+caoi_leed(1), caoi_rfac(1), cleed_nsym(1), cleed_sym(1), crfac(1), csearch(1), debye(1), ftsmooth(1), latt(1), mkiv(1), phsh(1), ps2pdf(1)

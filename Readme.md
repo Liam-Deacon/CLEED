@@ -11,8 +11,8 @@ experimental IV data curves with those simulated by the cleed program and a 'goo
 with the R-Factor program crfac. Optimisation of the input parameters is performed by csearch.
 
 A (still rather incomplete) documentation of the program package can be found 
-in 'doc/CLEED_Manual.pdf', but it is probably best to send me an email, with all 
-input files, to <g.held@reading.ac.uk> when you encounter any problems (I am sure you will ...)
+in 'doc/CLEED_Manual.pdf', but it is probably best to open an issue, with all 
+input files, on <https://github.com/Liam-Deacon/CLEED/issues> when you encounter any problems (I am sure you will ...)
 
 Installation
 ------------
@@ -65,6 +65,10 @@ step](https://liam-deacon.github.io/CLEED/start_here.html) and
 `cleed_nsym` calculates any surface. `cleed_sym` uses rotation axes and mirror planes and is
 faster for symmetric surfaces at normal incidence. The tests compare both programs.
 
+**Do you have results of an older version?** Corrections in December 2026 changed intensities and
+R factors. [This page](https://liam-deacon.github.io/CLEED/corrections.html) shows which input is
+concerned, how much, and what to calculate again.
+
 A set of sample input files for Er/Si(111) (no expt. IV curves), Benzene on Ru(0001) 
 and O and Cu/Ni(111) can be found in under SIER, RUBENZ, NIO and NICU in the 'examples/'
 directory of the CLEED installation.
@@ -100,12 +104,11 @@ CLEED_PHASE (see above)
 CSEARCH_LEED (path to executable LEED-IV program: normally cleed_nsym)
 CSEARCH_RFAC (path to executable R factor program: crfac)
 
-A shell script doing this can be found in 'bin/set_env' (again, the directory path
-of the parent directory must be changed in this file). For users with a Python 
-interpreter installed, the script 'set_env.py' allows much more sophisticated setups,
-for more details see:
-    
-    set_env.py --help
+The script 'bin/set_env.sh' in the folder of the installation does this. The shell must read it:
+
+    source <folder of CLEED>/bin/set_env.sh
+
+The option --help shows how to choose other programs. See also 'doc/LEED_programs/set_env.rst'.
 
 The search is started by:
 

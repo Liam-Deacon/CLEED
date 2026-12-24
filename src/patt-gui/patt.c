@@ -36,7 +36,7 @@ format:
 
 BUGS
     Please report any bugs (with a description on how to reproduce
-the problem) to l.deacon@pgr.reading.ac.uk
+the problem) to https://github.com/Liam-Deacon/CLEED/issues
 
 AUTHORS
     Georg Held <g.held@reading.ac.uk>
@@ -91,9 +91,9 @@ NOTES
 #endif
 
 #define VERSION "PATTERN - version 1.4 LD/13.06.13"
-#define NOTES "Pattern is part of the CLEED package by Georg Held\n\t(contact g.held@reading.ac.uk)"
+#define NOTES "Pattern is part of the CLEED package by Georg Held"
 #ifndef BUG_CONTACT
-#define BUG_CONTACT "Liam Deacon (l.m.deacon@gmail.co.uk)"
+#define BUG_CONTACT "https://github.com/Liam-Deacon/CLEED/issues"
 #endif
 
 #define SPOT_GS 0

@@ -35,36 +35,17 @@ ENDIF (PYTHONLIBS_FOUND AND BUILD_SET_ENV)
     
 # install scripts
 IF (WIN32)
-    FILE (GLOB WINDOWS_SCRIPTS *.bat *.cmd *.ps1 *.py *.exe) 
-    
     INSTALL(FILES
-        ${WINDOWS_SCRIPTS}
+        set_env.cmd set_env_aoi.bat set_env_csym.bat set_env_aoi_csym.bat set_env.py
         DESTINATION bin
         COMPONENT applications
     )
 ELSE (WIN32)
-    IF (UNIX)
-        IF (APPLE)
-            # Currently same as Linux
-            FILE (GLOB LINUX_SCRIPTS 
-                ${PROJECT_SOURCE_DIR}/src/scripts/*.sh
-                ${PROJECT_SOURCE_DIR}/src/scripts/*.py
-            )    
-            INSTALL(PROGRAMS
-                ${LINUX_SCRIPTS}
-                DESTINATION bin
-                COMPONENT applications
-            )
-        ELSE (APPLE)
-            FILE (GLOB LINUX_SCRIPTS 
-                ${PROJECT_SOURCE_DIR}/src/scripts/*.sh
-                ${PROJECT_SOURCE_DIR}/src/scripts/*.py
-            )    
-            INSTALL(PROGRAMS
-                ${LINUX_SCRIPTS}
-                DESTINATION bin
-                COMPONENT applications
-            )
-        ENDIF (APPLE)
-    ENDIF (UNIX)
+    # (not set_env2exe.py, which belongs to the build with Python 2)
+    INSTALL(PROGRAMS
+        set_env.sh set_env_aoi.sh set_env_csym.sh set_env_aoi_csym.sh set_env.py
+        DESTINATION bin
+        COMPONENT applications
+    )
+    INSTALL(FILES set_env.csh DESTINATION bin COMPONENT applications)
 ENDIF (WIN32)

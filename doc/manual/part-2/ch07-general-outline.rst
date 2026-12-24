@@ -64,8 +64,8 @@ These can be set manually or using the provided ``set_env.sh`` script.
 **Required Variables**
 
 ``CLEED_HOME``
-   Base directory for the CLEED installation. Used to locate executables
-   and default data paths.
+   Base directory for the CLEED installation. Only the scripts ``set_env``
+   use it, to locate executables and default data paths.
 
 ``CLEED_PHASE``
    Directory containing atomic phase shift files (``.phs``). Phase shifts
@@ -80,12 +80,12 @@ These can be set manually or using the provided ``set_env.sh`` script.
 **Search Program Variables**
 
 ``CSEARCH_LEED``
-   Path to the LEED calculation executable called by ``csearch``.
-   Defaults to ``cleed_nsym`` if not set.
+   Path to the LEED calculation executable called by ``csearch``,
+   for example ``cleed_nsym``. Mandatory for a search.
 
 ``CSEARCH_RFAC``
-   Path to the R-factor executable called by ``csearch``.
-   Defaults to ``crfac`` if not set.
+   Path to the R-factor executable called by ``csearch``, usually
+   ``crfac``. Mandatory for a search.
 
 **Angle-of-Incidence Variables**
 
@@ -107,11 +107,13 @@ The easiest way to configure the environment is using the provided script:
 
 This script:
 
-1. Locates CLEED executables in PATH or CLEED_HOME
+1. Locates CLEED executables in PATH or CLEED_HOME (default: the folder
+   of the installation to which the script belongs)
 2. Sets all required environment variables
 3. Optionally verifies that all paths are valid (with ``--check``)
 
-For Windows users, ``set_env.cmd`` provides equivalent functionality.
+For Windows users, ``set_env.cmd`` sets the same variables. It has no options.
+See :ref:`set_env`.
 
 .. _ch07-workflow:
 

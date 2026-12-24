@@ -20,7 +20,7 @@
 SET(CRFAC_VERSION_MAJOR "${CPACK_PACKAGE_VERSION_MAJOR}")
 SET(CRFAC_VERSION_MINOR "${CPACK_PACKAGE_VERSION_MINOR}")
 SET(CRFAC_VERSION_PATCH "${CPACK_PACKAGE_VERSION_PATCH}")
-SET(CRFAC_MAINTAINER "${CPACK_PACKAGE_VENDOR} <${CPACK_PACKAGE_CONTACT}>")
+SET(RFAC_MAINTAINER "${CPACK_PACKAGE_CONTACT}")
 CONFIGURE_FILE( "${PROJECT_SOURCE_DIR}/src/include/rfac_ver.h.in"
    "${PROJECT_SOURCE_DIR}/src/include/rfac_ver.h" IMMEDIATE @ONLY )
 
@@ -60,10 +60,11 @@ SET (crfac_SRCS crfac.c)
 ###############################################################################
 # INSTALL TARGETS
 ###############################################################################
-ADD_LIBRARY(rfac SHARED ${rfaclib_SRCS})
+ADD_LIBRARY(rfac ${rfaclib_SRCS})
 ADD_LIBRARY(rfacStatic STATIC ${rfaclib_SRCS})
+CLEED_USE_REVISION(rfac rfacStatic)
 
-IF (NOT WIN32 AND NOT EMSCRIPTEN) # both libraries are static there
+IF (BUILD_SHARED_LIBS AND NOT WIN32 AND NOT EMSCRIPTEN) # otherwise both libraries are static, or have a file *.lib
     SET_TARGET_PROPERTIES(rfacStatic PROPERTIES OUTPUT_NAME rfac)
 ENDIF()
 
@@ -106,15 +107,15 @@ ENDIF()
 
 IF (WIN32)
     INSTALL (TARGETS crfac rfac
+        COMPONENT runtime
         RUNTIME DESTINATION bin
         LIBRARY DESTINATION bin
-        COMPONENT runtime
     )
 ELSE (WIN32)
     INSTALL (TARGETS crfac rfac
+        COMPONENT runtime
         RUNTIME DESTINATION bin
         LIBRARY DESTINATION lib
-        COMPONENT runtime
     )
 ENDIF (WIN32)
 
