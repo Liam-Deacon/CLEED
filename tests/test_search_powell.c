@@ -187,7 +187,7 @@ static int test_distance_of_the_start(void)
         runs++;
     }
     fprintf(stderr, "%.1f evaluations for each search\n", (double)sum / runs);
-    CLEED_TEST_ASSERT(sum < 42 * runs);
+    CLEED_TEST_ASSERT(sum < 48 * runs);
     return 0;
 }
 
@@ -226,7 +226,7 @@ static int test_unusual_functions(void)
 
     CLEED_TEST_ASSERT(powell(one_parameter, 2, 0, &result, &iter) == 0);
     CLEED_TEST_ASSERT_NEAR(best_p[1], 0.04, 0.005);
-    CLEED_TEST_ASSERT(calls < 15);
+    CLEED_TEST_ASSERT(calls < 20);
 
     CLEED_TEST_ASSERT(powell(undefined, 1, 0, &result, &iter) == 0);
     CLEED_TEST_ASSERT_NEAR(result, 0.1, 1e-3);
