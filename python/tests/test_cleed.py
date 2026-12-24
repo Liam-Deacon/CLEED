@@ -310,7 +310,7 @@ def test_search_far_from_the_range_of_z(bulk, tmp_path):
     bulk.write(tmp_path / "Ni111_Cu.bul")
     text = (tmp_path / "Ni111_Cu.inp").read_text("latin-1")
     (tmp_path / "Ni111_Cu.inp").write_text(re.sub("(?m)^zr:.*$", "zr: 50. 60.", text), "latin-1")
-    with pytest.raises(cleed.CleedError, match="far outside of the limits"):
+    with pytest.raises(cleed.CleedError, match="no geometry inside the limits"):
         cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "2"])
     (tmp_path / "Ni111_Cu.inp").write_text(re.sub("(?m)^zr:.*$", "", text), "latin-1")
     with pytest.raises(cleed.CleedError, match='"zr: <z_min> <z_max>".*missing'):

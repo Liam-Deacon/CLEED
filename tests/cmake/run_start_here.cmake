@@ -1,7 +1,7 @@
 # Run the commands of doc/start_here.rst (without the search, which takes a minute) and
 # compare the output of crfac with the numbers on the page.
 #
-# Variables: PAGE, EXAMPLE, PHASE, CLEED_NSYM, CRFAC
+# Variables: PAGE, EXAMPLE, PHASE, CLEED_NSYM, CRFAC, DEBUG
 cmake_minimum_required(VERSION 3.16)
 
 set(work "${CMAKE_CURRENT_BINARY_DIR}/start_here")
@@ -41,6 +41,9 @@ foreach(line IN LISTS lines)
             RESULT_VARIABLE code OUTPUT_VARIABLE result ERROR_VARIABLE err)
         if(NOT code EQUAL 0)
             message(FATAL_ERROR "${line}: '${code}' ${result}${err}")
+        endif()
+        if(DEBUG)                                     # these programs also print other lines
+            string(REGEX REPLACE "^.*\n([^\n]+\n)$" "\\1" result "${result}")
         endif()
     elseif(line MATCHES "^   [$]")
         message(FATAL_ERROR "command is unknown to this test: ${line}")
