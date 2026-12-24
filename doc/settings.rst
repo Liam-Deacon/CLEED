@@ -206,7 +206,7 @@ These options belong to the command ``cmake -S . -B build``, for example ``-DWIT
      - Download and install the Python package :ref:`phaseshifts <phsh>`. Needs Python, Cython and F2PY.
    * - ``WITH_QT``
      - ``OFF``
-     - Build the graphical programs. Needs Qt.
+     - Build the :ref:`graphical programs <graphical_programs>`. Needs Qt.
    * - ``BUILD_PATT``
      - ``OFF``
      - Build :ref:`patt`. It does not compile at present.

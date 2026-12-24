@@ -13,3 +13,4 @@ Auxiliary Programs
    aux_programs/latt
    aux_programs/patt
    aux_programs/phsh
+   aux_programs/graphical_programs
