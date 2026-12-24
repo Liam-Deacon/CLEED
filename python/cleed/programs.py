@@ -132,11 +132,14 @@ def _warn(errors: str, shift: float | None = None) -> None:
     """
     normal = ("could not interpret line", "phase shifts missing in file")
     messages = {}
-    for match in re.finditer(r"^\s*\*+ warning \([^)]*\): *(.*)$", errors, re.M):
-        with_shift = re.search(r"for shift ([-+.\d]+) eV", match[1])
-        if any(text in match[1] for text in normal) or (with_shift and float(with_shift[1]) != shift):
+    for line in errors.split("\n"):
+        if not re.match(r" *\*+ warning ", line):
             continue
-        messages[match[1].strip()] = None
+        message = line.partition("): ")[2].strip()
+        with_shift = re.search(r"for shift ([-+.\d]+) eV", message)
+        if any(text in message for text in normal) or (with_shift and float(with_shift[1]) != shift):
+            continue
+        messages[message] = None
     for message in messages:
         warnings.warn(message, CleedWarning, stacklevel=3)
 

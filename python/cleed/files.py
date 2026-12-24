@@ -122,7 +122,7 @@ class InputFile:
                 if not np.isfinite(value):
                     raise ValueError(f"{value} is not a position")
                 before, after = line[:start], line[end:]
-                line = before + " " * (before[-1:] != " ") + f"{value:.10g}"
+                line = before + " " * (not before.endswith(" ")) + f"{value:.10g}"
                 line += " " * (after[:1] not in ("", " ")) + after
         self.lines[number] = line
 
