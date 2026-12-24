@@ -232,7 +232,7 @@ SET (cleed_SRCS
 ###############################################################################
 # INSTALL TARGETS
 ###############################################################################
-ADD_LIBRARY(leed SHARED ${leedlib_SRCS})
+ADD_LIBRARY(leed ${leedlib_SRCS})
 ADD_LIBRARY(leedStatic STATIC ${leedlib_SRCS})
 FIND_PACKAGE(Threads REQUIRED)
 TARGET_LINK_LIBRARIES(leed Threads::Threads)
@@ -245,7 +245,7 @@ IF (WITH_BLAS)
     ENDFOREACH ()
 ENDIF ()
 
-IF (NOT WIN32 AND NOT EMSCRIPTEN) # both libraries are static there
+IF (BUILD_SHARED_LIBS AND NOT WIN32 AND NOT EMSCRIPTEN) # otherwise both libraries are static, or have a file *.lib
     SET_TARGET_PROPERTIES(leedStatic PROPERTIES OUTPUT_NAME leed)
 ENDIF()
 

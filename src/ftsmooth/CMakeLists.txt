@@ -46,11 +46,11 @@ SET (ftsmooth_SRCS ftsmooth_main.c)
 ###############################################################################
 # INSTALL TARGETS
 ###############################################################################
-ADD_LIBRARY(ftsmoothLib SHARED ${ftsmoothlib_SRCS})
+ADD_LIBRARY(ftsmoothLib ${ftsmoothlib_SRCS})
 ADD_LIBRARY(ftsmoothLibStatic STATIC ${ftsmoothlib_SRCS})
 
 SET_TARGET_PROPERTIES(ftsmoothLib PROPERTIES OUTPUT_NAME ftsmooth)
-IF (NOT WIN32 AND NOT EMSCRIPTEN) # both libraries are static there
+IF (BUILD_SHARED_LIBS AND NOT WIN32 AND NOT EMSCRIPTEN) # otherwise both libraries are static, or have a file *.lib
     SET_TARGET_PROPERTIES(ftsmoothLibStatic PROPERTIES OUTPUT_NAME ftsmooth)
 ENDIF()
 

@@ -221,7 +221,7 @@ These options belong to the command ``cmake -S . -B build``, for example ``-DWIT
      - Put the source code into the package of ``cpack``.
    * - ``BUILD_SHARED_LIBS``
      - ``ON``
-     - Has no effect: shared and static libraries are always built.
+     - Build shared libraries (:file:`lib*.so`, :file:`*.dylib`, :file:`*.dll`), too. With ``OFF``, all libraries are static, and the programs do not need the folder :file:`lib`. The Python module :ref:`cleed.core <python_core>` needs ``ON``.
 
 ``ON``, ``YES``, ``TRUE`` and ``1`` mean the same, and also ``OFF``, ``NO``, ``FALSE`` and ``0``. The commands for an installation are in :ref:`Installation`.
 

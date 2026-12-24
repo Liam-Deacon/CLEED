@@ -60,10 +60,10 @@ SET (crfac_SRCS crfac.c)
 ###############################################################################
 # INSTALL TARGETS
 ###############################################################################
-ADD_LIBRARY(rfac SHARED ${rfaclib_SRCS})
+ADD_LIBRARY(rfac ${rfaclib_SRCS})
 ADD_LIBRARY(rfacStatic STATIC ${rfaclib_SRCS})
 
-IF (NOT WIN32 AND NOT EMSCRIPTEN) # both libraries are static there
+IF (BUILD_SHARED_LIBS AND NOT WIN32 AND NOT EMSCRIPTEN) # otherwise both libraries are static, or have a file *.lib
     SET_TARGET_PROPERTIES(rfacStatic PROPERTIES OUTPUT_NAME rfac)
 ENDIF()
 

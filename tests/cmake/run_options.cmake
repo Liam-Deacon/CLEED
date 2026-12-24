@@ -52,7 +52,8 @@ configure(0 text)
 expect_same(0 "${off}" "${text}")
 
 # ON and OFF must be different
-foreach(pattern "CPACK_COMPONENTS_ALL [^\n]*documentation" "CPACK_COMPONENTS_ALL [^\n]*source")
+foreach(pattern "CPACK_COMPONENTS_ALL [^\n]*documentation" "CPACK_COMPONENTS_ALL [^\n]*source"
+        "leed_nsym/[^\n]*(leed[.]dll|libleed[.](so|dylib))")
     if(NOT on MATCHES "${pattern}")
         message(FATAL_ERROR "not found with ON: ${pattern}")
     endif()
