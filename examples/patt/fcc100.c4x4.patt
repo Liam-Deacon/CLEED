@@ -6,5 +6,5 @@ c fcc(100) c(4x4)
 1            No of domains
   2  -2  M1
   2   2  M1
-R90
-R120
+#R90
+#R120
