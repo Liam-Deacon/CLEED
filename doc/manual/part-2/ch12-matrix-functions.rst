@@ -9,12 +9,12 @@ Chapter 12: Matrix Functions
 -----------------
 
 In contrast to the conventional definition of matrices in C as arrays of pointers to arrays
- of numbers (integer, float, etc.), in our programs matrices are structures ``struct mat_str``
- (defined in ``mat.h``, see Table 12.1). This has the advantage that all relevant information
- such as matrix dimensions (rows, cols) and the type of matrix elements (num_type) can be
- exchanged between functions together with the matrix elements themselves through a single
- variable of type ``mat``, which is a pointer to this structure (``typedef struct mat_str *mat``
- in ``mat.h``).
+of numbers (integer, float, etc.), in our programs matrices are structures ``struct mat_str``
+(defined in ``mat.h``, see Table 12.1). This has the advantage that all relevant information
+such as matrix dimensions (rows, cols) and the type of matrix elements (num_type) can be
+exchanged between functions together with the matrix elements themselves through a single
+variable of type ``mat``, which is a pointer to this structure (``typedef struct mat_str *mat``
+in ``mat.h``).
 
 .. code-block:: c
 
@@ -34,15 +34,15 @@ In contrast to the conventional definition of matrices in C as arrays of pointer
 Table 12.1: Matrix structure (see code listing above).
 
 In order to make the matrix type independent of the type of the matrix elements, complex
- matrices are effectively stored as two matrices, one containing the real part of the
- elements (``*rel``) and one containing the imaginary part (``*iel``). For real matrices
- ``iel`` is a null pointer; in addition, the structure element ``num_type`` is an integer
- number representing the type of the matrix elements.
+matrices are effectively stored as two matrices, one containing the real part of the
+elements (``*rel``) and one containing the imaginary part (``*iel``). For real matrices
+``iel`` is a null pointer; in addition, the structure element ``num_type`` is an integer
+number representing the type of the matrix elements.
 
 The structure element ``mat_type`` is another integer number representing the matrix type
- (rectangular, square, diagonal) which decides upon the storage scheme of the matrix
- elements and various other things. For example, the matrix inversion routine checks first
- of all, if the matrix to be inverted is square at all, and sends an error message if not.
+(rectangular, square, diagonal) which decides upon the storage scheme of the matrix
+elements and various other things. For example, the matrix inversion routine checks first
+of all, if the matrix to be inverted is square at all, and sends an error message if not.
 
 The storage scheme for rectangular and square matrices is:
 
@@ -55,8 +55,8 @@ The storage scheme for rectangular and square matrices is:
 ---------------------------
 
 The matrix functions described in this section are mainly called by other "high level"
- matrix functions in order to check, allocate, free, etc. memory space used to store a
- matrix. They are listed in Table 12.2.
+matrix functions in order to check, allocate, free, etc. memory space used to store a
+matrix. They are listed in Table 12.2.
 
 .. list-table:: Table 12.2: Basic matrix functions
    :header-rows: 1
