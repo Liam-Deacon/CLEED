@@ -81,6 +81,8 @@ Key parameters:
 - **Cooling schedule**: Rate of temperature decrease
 - **Final temperature**: When to terminate the search
 
+The temperatures and steps of csearch are described in :ref:`algorithm-sa`.
+
 5.4.2 Genetic Algorithm
 ^^^^^^^^^^^^^^^^^^^^^^^
 

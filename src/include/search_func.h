@@ -58,49 +58,6 @@ extern "C" {
 int sr_amoeba(real **p, real *y, int ndim, real ftol,
               real (*funk)(const real *), int *nfunk);
 
-typedef real (*sr_amebsa_func)(const real *);
-
-/**
- * @brief Configuration for @ref sr_amebsa.
- *
- * Grouping these inputs avoids "too many parameters" warnings and keeps
- * the public API stable while allowing internal evolution.
- */
-typedef struct sr_amebsa_cfg {
-  real ftol;
-  sr_amebsa_func funk;
-  real temptr;
-} sr_amebsa_cfg;
-
-/**
- * @brief Accessor for the objective function pointer in @ref sr_amebsa_cfg.
- *
- * This is used to keep the `sr_amebsa_cfg` layout explicit while avoiding
- * "unused member" warnings in some static analysis configurations.
- *
- * @param cfg Configuration pointer.
- * @return Objective function pointer (may be NULL if cfg is NULL).
- */
-static inline sr_amebsa_func sr_amebsa_cfg_get_funk(const sr_amebsa_cfg *cfg)
-{
-  return cfg ? cfg->funk : NULL;
-}
-
-/**
- * @brief Simulated annealing wrapper around the simplex method.
- *
- * @param p Simplex vertices (`[1..ndim+1][1..ndim]`), updated in-place.
- * @param y Function values at `p` (`1..ndim+1`), updated in-place.
- * @param ndim Dimensionality of the parameter vector.
- * @param pb Output best point (`1..ndim`).
- * @param yb Output best function value.
- * @param cfg Annealing + tolerance configuration.
- * @param iter In/out evaluation budget (input) and used evaluations (output).
- * @return 0 on success, non-zero on failure.
- */
-int sr_amebsa(real **p, real *y, int ndim, real *pb, real *yb,
-              const sr_amebsa_cfg *cfg, int *iter);
-
 #define SR_POWELL_MAX_EVALS 1
 #define SR_POWELL_MAX_ITERS 2
 
@@ -123,6 +80,50 @@ int sr_amebsa(real **p, real *y, int ndim, real *pb, real *yb,
 int sr_powell(real *p, real **xi, int n, real ftol, int *iter, real *fret,
               real (*func)(const real *));
 ///@}
+
+/**
+ * @brief Configuration for simulated annealing. Values of 0 mean the default.
+ */
+typedef struct sr_sa_cfg {
+  // cppcheck-suppress unusedStructMember
+  int max_evals;  /**< Number of evaluations, all of them are used (default: 2000) */
+  // cppcheck-suppress unusedStructMember
+  int max_iters;  /**< Largest number of evaluations at each of the 30 temperatures (default: 0, no limit) */
+  // cppcheck-suppress unusedStructMember
+  real step;      /**< First step of all parameters (default: dpos or 1.0). No step is longer than 5 times this. */
+  // cppcheck-suppress unusedStructMember
+  real temp_max;  /**< Largest first temperature (default: 0, no limit) */
+  // cppcheck-suppress unusedStructMember
+  real temp_end;  /**< Last temperature, a difference of function values which does not matter (default: 1e-4) */
+  // cppcheck-suppress unusedStructMember
+  uint64_t seed;  /**< RNG seed (default: 0, the built-in value) */
+} sr_sa_cfg;
+
+/**
+ * @brief Initialise the configuration of simulated annealing.
+ *
+ * @param cfg Configuration, nothing is done if it is NULL.
+ * @param dpos First step, 1.0 is used if it is not above 0.
+ */
+void sr_sa_cfg_init(sr_sa_cfg *cfg, real dpos);
+
+/**
+ * @brief Adaptive simulated annealing (Kirkpatrick et al. 1983, Corana et al. 1987).
+ *
+ * The first temperature follows from the first function values. A point where the function is not a number is
+ * worse than any other point.
+ *
+ * @param cfg Configuration (may be NULL for defaults).
+ * @param ndim Dimensionality of the parameter vector.
+ * @param func Objective function.
+ * @param best Start point on input, the best point of all evaluations on output (`1..ndim`).
+ * @param best_val Output function value at `best`, infinite if the function has no value anywhere.
+ * @param evals Output number of evaluations (may be NULL).
+ * @param temp_start Output first temperature, 0 if there were too few evaluations for it (may be NULL).
+ * @return 0 on success, non-zero on failure.
+ */
+int sr_sa_optimize(const sr_sa_cfg *cfg, int ndim, real (*func)(const real *), real *best, real *best_val,
+                   int *evals, real *temp_start);
 
 /**
  * @brief Default configuration values for PSO (Clerc's constriction).
@@ -254,11 +255,11 @@ int sr_de_optimize(const sr_de_cfg *cfg, int ndim, real (*func)(const real *),
 /**
  * @brief Simulated annealing search driver.
  * @param ndim Number of search dimensions.
- * @param dpos Initial displacement for simplex setup.
- * @param bak_file Backup file path for checkpointing.
+ * @param dpos First step along each parameter.
+ * @param bak_file Vertex file of a simplex search, start from its best vertex. "---": start from the input file.
  * @param log_file Log file path for progress output.
- * @see sr_amebsa
- * @note Based on Kirkpatrick et al. (1983).
+ * @see sr_sa_optimize
+ * @note Based on Kirkpatrick et al. (1983) and Corana et al. (1987).
  */
 void sr_sa(int ndim, real dpos, const char *bak_file, const char *log_file);
 

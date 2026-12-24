@@ -253,6 +253,7 @@ int m_par = 0;
 
  if (sr_rdver_read_vertices(ver_stream, ver_file, y, p, ndim, m_par) != 0)
  {
+   SR_RDVER_ERROR(" *** error (sr_rdver): \"%s\" must have %d complete vertices\n", ver_file, m_par);
    fclose(ver_stream);
    SR_RDVER_BAIL();
  }
