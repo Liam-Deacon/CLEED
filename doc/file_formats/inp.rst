@@ -10,11 +10,13 @@ Purpose
 ``.inp`` files contain the start geometry of the overlayer and the settings of the search for
 :ref:`csearch`. :ref:`cleed` can read the same file with the option ``-i``: it only uses the atoms
 (``po``) and ignores the other lines with the warning "could not interpret line". The program
-:ref:`latt` can draw the surface.
+:ref:`latt` can write the positions of the atoms, but it needs all three lattice vectors ``a1``, ``a2`` and ``a3`` in the
+same file.
 
 The rules for the lines are in :ref:`keyword_rules`. :ref:`csearch` first reads the lattice and the angles from the
 :file:`*.bul` file, then this file. Values in this file have priority for the search, but
-the LEED program always takes them from the :file:`*.bul` file.
+the LEED program takes the lattice from the :file:`*.bul` file. The angles ``it`` and ``ip`` of this file are also used
+for the LEED calculation.
 
 Lattice and atoms
 =================
@@ -33,8 +35,10 @@ Lattice and atoms
      - Lattice vectors of the (1×1) surface unit cell.
    * - ``m1:``, ``m2:``
      - two numbers each
-     - ``.bul`` file, unit matrix
-     - Superstructure matrix, see :ref:`file_format_conventions`.
+     - ``.bul`` file
+     - Superstructure matrix, see :ref:`file_format_conventions`. One of the two files must contain ``m1`` and ``m2`` (or
+       ``b1`` and ``b2``) if ``sr`` is used, also for (1×1). Otherwise the program stops: "number of atoms does not match
+       with symmetry".
    * - ``b1:``, ``b2:``
      - x y, in Å
      - from ``m1``, ``m2``
@@ -70,7 +74,8 @@ Settings of the search
    * - ``rm:``
      - name r, in Å
      - 0
-     - Minimum radius of all atoms with this name. If the distance of two atoms is less than the sum of
+     - Minimum radius of all atoms with this name in ``po``. Distances to the atoms of the bulk file are not
+       checked. If the distance of two atoms is less than the sum of
        their radii, a penalty is added to the R factor. If the line is missing for a name, the radius is 0,
        with a warning. One line for each name.
    * - ``sz:``
@@ -97,7 +102,8 @@ Settings of the search
    * - ``it:``, ``ip:``
      - degrees
      - ``.bul`` file, 0
-     - Start values for ``sa: 1``.
+     - Angles of incidence for the LEED calculation. They replace those of the :file:`*.bul` file if it has lines
+       ``it:`` and ``ip:``, also without ``sa: 1``, and are rounded to 0.01. With ``sa: 1`` they are the start values.
    * - ``spn:``
      - integer
      - none
@@ -130,7 +136,8 @@ Small search
 
 Copy :file:`examples/models/nicu` to a new directory, save this as :file:`demo.inp`, and copy
 :file:`Ni111_Cu.bul` to :file:`demo.bul` and :file:`Ni111_Cu.ctr` to :file:`demo.ctr`. The search
-has two parameters, z of Cu and z of Ni, because both atoms are on the axis:
+has two parameters, z of Cu and z of Ni, because each atom is on a threefold axis (the axis through the origin is
+repeated by the lattice):
 
 .. code-block:: none
 

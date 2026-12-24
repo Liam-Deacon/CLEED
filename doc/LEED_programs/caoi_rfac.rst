@@ -58,7 +58,7 @@ Options
      - Print the version and stop.
 
 The options ``-a``, ``-o``, ``-v`` and ``-w`` of ``crfac`` do not work here, although the help text
-contains some of them. The optical potential of the R factor is always the default
+contains some of them. An option at the end without its value crashes the program. The optical potential of the R factor is always the default
 of 4 eV. Use a script as :envvar:`CAOI_RFAC` to change it, see
 :ref:`csearch_rfactor`.
 
@@ -89,7 +89,7 @@ The numbers are
 - the mean value of the energy shifts in eV. Each angle has its own best shift.
 - the sum of the energy ranges in eV.
 
-Before this line the program prints its arguments. The program does not check whether
+The title is always ``Rp``, also for the other types. Before this line the program prints its arguments. The program does not check whether
 ``crfac`` was successful: with wrong options it prints a meaningless number and the exit
 status is 0. Look at the files :file:`<project>ia_N.dum` if the result is strange.
 

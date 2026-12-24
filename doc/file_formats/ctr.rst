@@ -37,7 +37,8 @@ Each line is a set of ``key=value`` segments separated by ``:``, in any order::
      - Indices of the calculated beam, for example ``(1.00,0.00)``. Several beams are added with ``+`` or
        subtracted with ``-``: ``(1,0)+(0,1)``. A weight is **behind** the beam: ``(1,0)*0.2+(0,1)*0.8``. The
        indices must agree to 0.02 with a beam of the :ref:`result file <result_file>`. A beam which does not
-       exist is an error.
+       exist is **left out** with the message "Could not find". Only if none of the beams exists, the program
+       stops with an error.
    * - ``wt``
      - number
      - 1
@@ -62,7 +63,8 @@ Rules:
   message: ``ti=(1,0) + (0,1)`` only uses the first beam.
 - A weight in front of a beam, ``0.2*(1,0)``, is ignored without a message.
 - ``#`` for a comment must be in the first column. Empty lines are allowed.
-- Curves with less than two intensities unequal to zero in the common range are left out with a warning.
+- An experimental file with less than two points is an error. A curve with less than two energies in the common
+  range is left out with a warning. The common range depends on the shift.
 
 Example (from ``examples/models/nicu/Ni111_Cu.ctr``)
 ====================================================

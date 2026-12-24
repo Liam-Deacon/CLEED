@@ -165,11 +165,12 @@ Options
    * - ``-d``
      - number in Å
      - 0.10
-     - Size of the first step from the start geometry, for all parameters.
+     - Size of the first step from the start geometry, for all parameters. Not used by Powell's method.
        Particle swarm and differential evolution start with values from -d to +d.
        The steps of the angles are 5 degrees (``it``) and 50 degrees (``ip``) for
        ``-d 1``, so 0.5 and 5 degrees with the default. The program does not check
-       the value: with a text or with 0 nothing is varied.
+       the value: with a text or with 0 the simplex varies nothing, and particle swarm and differential evolution
+       use 1 Å.
    * - ``-v``
      - file
      - none
@@ -181,9 +182,9 @@ Options
      - integer > 0
      - 2000
      - Largest number of R factor evaluations. For simplex, particle swarm and
-       differential evolution. The limit is checked after each step of the
-       algorithm, so there can be some more evaluations. The first
-       simplex (number of parameters + 1) is not counted.
+       differential evolution. The first simplex (number of parameters + 1), the first swarm and the
+       first population are always calculated completely. The simplex checks the limit
+       after each step, so there can be some more evaluations.
    * - ``--max-iters``
      - integer > 0
      - 100 or 200
@@ -215,7 +216,8 @@ Options
    * - ``--pso-vmax``
      - number > 0, in Å
      - value of ``-d``
-     - Particle swarm: largest change of a parameter in one iteration.
+     - Particle swarm: largest change of a parameter in one iteration. The first positions are also not further
+       from the start geometry than this value.
    * - ``--de-pop``
      - integer ≥ 4
      - 10 × parameters, at least 20
@@ -255,10 +257,10 @@ The names of the methods (capital letters are allowed):
      - Stops if
    * - ``si``, ``sx``, ``simplex``
      - Downhill simplex
-     - The R factors of all vertices agree to 5e-4, or ``--max-evals``.
+     - The values of all vertices agree to 5e-4, or ``--max-evals``.
    * - ``po``, ``powell``
      - Powell
-     - The R factor changes less than about 2.5e-4 in one iteration, or
+     - The value changes less than about 2.5e-4 in one iteration, or
        ``--max-iters``.
    * - ``sa``, ``anneal``, ``annealing``, ``simulated``, ``simulated-annealing``
      - Simulated annealing
@@ -269,11 +271,12 @@ The names of the methods (capital letters are allowed):
    * - ``de``, ``differential``, ``differential-evolution``
      - :ref:`Differential evolution <csearch_de>`
      - The best R factor is less than 5e-4, ``--max-evals`` or ``--max-iters``.
-   * - ``ga``, ``genetic``
+   * - ``ga``, ``genetic``, ``genetic-algorithm``
      - Genetic algorithm
      - Not implemented, the program stops with an error.
 
-Particle swarm and differential evolution practically always run until one of the
+All methods minimise the R factor plus the penalty ``rg`` (see below). Particle swarm and differential evolution
+practically always run until one of the
 limits is reached, because the R factor of real data is never less than 5e-4.
 
 Other rules:
@@ -314,7 +317,7 @@ Then::
 
 Geometries which violate ``zr:`` or ``rm:`` get an additional value ``rg`` which is
 added to the R factor. If it is greater than 1, there is no LEED calculation for this
-geometry.
+geometry, except for the first two.
 
 .. _csearch_environment:
 
@@ -343,17 +346,17 @@ directory, so work in a copy::
     cp -R examples/models/nicu test
     cd test
 
-Simplex with a first step of 0.05 Å and at most 100 evaluations::
+Simplex with a first step of 0.05 Å which stops early, after about 10 evaluations::
 
-    csearch -i Ni111_Cu.inp -d 0.05 --max-evals 100
+    csearch -i Ni111_Cu.inp -d 0.05 --max-evals 10
 
 Continue this search from its last simplex::
 
     cp Ni111_Cu.ver start.ver
     csearch -i Ni111_Cu.inp -v start.ver
 
-Differential evolution with 12 members, 20 generations, and coordinates up to
-0.2 Å from the start geometry::
+Differential evolution with 12 members and 20 generations. The first coordinates are up to
+0.2 Å from the start geometry, later ones can be further away. This takes some minutes::
 
     csearch -i Ni111_Cu.inp -s de --de-pop 12 --max-iters 20 -d 0.2 --seed 7
 

@@ -67,7 +67,7 @@ of 5 with respect to the non-symmetrised version). This mode is also available v
 :code:`cleed --sym`. The symmetry is given by ``sr:`` or ``sm:`` in the bulk file,
 see :ref:`bul_symmetry`. There are some restrictions:
 
-- Only normal incidence. The program stops with an error message for other angles.
+- Only normal incidence, ``it: 0``. The program stops with an error message for other angles.
 - Only isotropic vibrations. The program stops with an error message for ``nd3``.
 - A rotation axis and mirror planes cannot be combined.
 - The lattice vectors are made exactly symmetric. If they have only three or four digits,
@@ -113,7 +113,9 @@ The input can be one file, or it can be split into two files. The bulk file
 (:code:`-b`) contains all the parameters which are not varied during the
 optimisation: lattice, bulk atoms, energies, angles, potential, accuracy and
 symmetry. The parameter file (:code:`-i`) then only contains the atoms of the
-overlayer (``po:``), all other lines in it are ignored. Consequently, the search
+overlayer (``po:``). The calculation ignores all other lines in it, but ``it:``, ``nd3``, ``sr:`` and ``sm:`` also count
+for the :ref:`selection of the mode <cleed_mode>`, and ``vr:`` changes the value which is printed in the protocol. Do not
+write them into this file. Consequently, the search
 program has to produce only this file in each iteration step of an automated
 search. Without :code:`-b` all lines are read from the parameter file. The formats
 are described in :ref:`bulk_file` and :ref:`input_file`.
@@ -187,8 +189,9 @@ Bulk matrices
 If several overlayers are calculated for the same bulk, the symmetrised program
 can save the reflection matrices of the bulk with :code:`-w <storage_file>` and
 use them again with :code:`-r <storage_file>`. With :code:`-r`, all parameters
-must be given as usual. The program stops with an error if the bulk, the
-energies or the beams differ from those of the saved matrices. The list of beams
+must be given as usual. The program compares each energy with the next saved one, and stops with an error if the bulk, the
+energy or the beams differ. The calculation can end earlier than the saved one, but it must have the same first energy and
+step. The list of beams
 also depends on the smallest distance between layers, including the overlayer.
 With one of these options only one thread is used.
 
@@ -242,10 +245,12 @@ Environment
 Examples
 --------
 
-The files of these examples are in :file:`examples/models/nicu`::
+The files of these examples are in :file:`examples/models/nicu`. Start in the directory of the source code and work in a
+copy::
 
     export CLEED_PHASE=$PWD/data/phase
-    cd examples/models/nicu
+    cp -R examples/models/nicu test
+    cd test
     cleed -i Ni111_Cu.inp -b Ni111_Cu.bul -o nicu.res > nicu.out
 
 The bulk file contains ``sr: 3 0.0 0.0``, so the symmetrised mode is selected. The
