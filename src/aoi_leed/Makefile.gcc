@@ -45,7 +45,7 @@ LDFLAGS = -lm
 #============================================================================
 
 OBJ = caoi_leed_main.o \
-      caoi_leed_bsr.o  \
+      aoi_tools.o  \
       caoi_leed_help.o
 
 #customise the following to best suite your system

@@ -26,7 +26,7 @@ CONFIGURE_FILE( "${PROJECT_SOURCE_DIR}/src/include/caoi_leed.h.in"
 
 # sources
 SET (caoi_leed_SRCS
-    caoi_leed_bsr.c
+    aoi_tools.c
     caoi_leed_help.c
     caoi_leed_main.c
 )
