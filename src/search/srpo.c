@@ -117,9 +117,11 @@ void sr_po(int ndim, real dpos, const char *bak_file, const char *log_file)
   fprintf(log_stream, "=> Start search (abs. tolerance = %.3e)\n", R_TOLERANCE);
   fclose(log_stream);
 
-  if (sr_powell(b.p, b.xi, ndim, R_TOLERANCE, &nfunc, &rmin, sr_evalrf) != 0)
+  const int rc = sr_powell(b.p, b.xi, ndim, R_TOLERANCE, &nfunc, &rmin, sr_evalrf);
+  if (rc < 0)
   {
     fprintf(STDERR, "*** error (sr_po): Powell minimiser failed\n");
+    exit(1);
   }
 
 /***********************************************************************
@@ -127,6 +129,11 @@ void sr_po(int ndim, real dpos, const char *bak_file, const char *log_file)
 ***********************************************************************/
 
   log_stream = sr_po_open_log_append(log_file);
+  if (rc != 0)
+  {
+    fprintf(log_stream, "\n=> The search has stopped at the largest number of %s\n",
+            rc == SR_POWELL_MAX_EVALS ? "calculations (--max-evals)" : "iterations (--max-iters)");
+  }
   sr_po_write_results(log_stream, ndim, nfunc, rmin, b.p);
   fclose(log_stream);
 

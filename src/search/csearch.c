@@ -46,7 +46,7 @@ static int sr_parse_positive_int(const char *value, const char *invalid_msg)
 
   errno = 0;
   parsed = strtol(value, &end, 10);
-  if (end == value || errno == ERANGE || parsed <= 0 || parsed > INT_MAX) {
+  if (end == value || *end != '\0' || errno == ERANGE || parsed <= 0 || parsed > INT_MAX) {
 #ifdef ERROR
     fprintf(STDERR,"%s", invalid_msg);
 #endif
@@ -62,7 +62,7 @@ static uint64_t sr_parse_seed(const char *value, const char *invalid_msg)
 
   errno = 0;
   parsed = strtoull(value, &end, 10);
-  if (end == value || errno == ERANGE) {
+  if (end == value || *end != '\0' || errno == ERANGE) {
 #ifdef ERROR
     fprintf(STDERR,"%s", invalid_msg);
 #endif
@@ -75,7 +75,7 @@ static real sr_parse_positive_real(const char *value, const char *invalid_msg)
 {
   char *end = NULL;
   double parsed = strtod(value, &end);
-  if (end == value || parsed <= 0.0) {
+  if (end == value || *end != '\0' || !(parsed > 0.0 && parsed < 1.e30)) {
 #ifdef ERROR
     fprintf(STDERR,"%s", invalid_msg);
 #endif
@@ -174,7 +174,8 @@ int main(int argc, char *argv[])
         value = sr_consume_arg(argc, argv, &i_arg,
             "*** error (SEARCH): initial displacement value not given\n");
       }
-      delta = (real)atof(value);
+      delta = sr_parse_positive_real(value,
+          "*** error (SEARCH): the initial displacement (option -d) must be a number above 0\n");
       continue;
     }
 

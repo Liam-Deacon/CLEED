@@ -124,7 +124,7 @@ Search
 
 The following variables set the default of an option of :ref:`csearch`. The option
 has priority. A variable with a text or a number out of the range is ignored without a message, whereas
-this is an error for an option. Text behind a number is not noticed: ``5abc`` is read as 5.
+this is an error for an option. Text behind the number of a variable is not noticed: ``5abc`` is read as 5.
 
 .. envvar:: CSEARCH_MAX_EVALS
 
