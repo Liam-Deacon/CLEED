@@ -65,6 +65,10 @@ step](https://liam-deacon.github.io/CLEED/start_here.html) and
 `cleed_nsym` calculates any surface. `cleed_sym` uses rotation axes and mirror planes and is
 faster for symmetric surfaces at normal incidence. The tests compare both programs.
 
+**Do you have results of an older version?** Corrections in December 2026 changed intensities and
+R factors. [This page](https://liam-deacon.github.io/CLEED/corrections.html) shows which input is
+concerned, how much, and what to calculate again.
+
 A set of sample input files for Er/Si(111) (no expt. IV curves), Benzene on Ru(0001) 
 and O and Cu/Ni(111) can be found in under SIER, RUBENZ, NIO and NICU in the 'examples/'
 directory of the CLEED installation.

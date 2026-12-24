@@ -65,6 +65,25 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
+The programs write the commit of the source into their result files (line `#rv`). CMake asks git for
+it. If you build a package from files without git, set it: `-DCLEED_REVISION="0.1.0 2026-12-24"`.
+Do not use the date of the build, because the same source must give the same programs.
+
+## Corrections which change results
+
+People use old results in their work, and they must be able to find out if a result is wrong. If your
+change can alter a result, or if a fault gave a wrong result without a message, add an entry to
+[doc/corrections.rst](doc/corrections.rst) in the same pull request. The entry says:
+
+1. which program and which input is concerned (keywords, options, values)
+2. what was wrong, and how large the effect is, with a number from a named example
+3. since when the fault exists (`git log -S`, `git blame`), and whether a release has it
+4. how to recognise it in the files, and what to calculate again
+
+Add a line to the table "Am I concerned?" and to the table of the commits if it is important. This
+also applies if you find a fault but do not correct it: add it to "Known faults which are not
+corrected". Crashes and refused input need only one line in the table of these faults.
+
 ## Pre-commit hooks (required before a pull request)
 
 This repository uses `pre-commit` for lightweight, fast checks on changed files.

@@ -200,6 +200,7 @@ ENDIF()
 ###############################################################################
 ADD_LIBRARY(mkivLib ${mkivLib_SRCS})
 ADD_LIBRARY(mkivLibStatic STATIC ${mkivLib_SRCS})
+CLEED_USE_REVISION(mkivLib mkivLibStatic)
 
 SET_TARGET_PROPERTIES(mkivLib PROPERTIES OUTPUT_NAME mkiv)
 IF (BUILD_SHARED_LIBS AND NOT WIN32 AND NOT EMSCRIPTEN) # otherwise both libraries are static, or have a file *.lib

@@ -94,7 +94,7 @@ foreach(path IN LISTS expected_files)
 endforeach()
 
 file(READ "${workdir}/${OUT_BASENAME}.log" log_contents)
-foreach(needle IN ITEMS "CSEARCH - version" "=> SIMPLEX SEARCH" "rf:")
+foreach(needle IN ITEMS "CSEARCH - version" "=> Revision: " "=> SIMPLEX SEARCH" "rf:")
   string(FIND "${log_contents}" "${needle}" pos)
   if(pos EQUAL -1)
     message(FATAL_ERROR "expected to find ${needle} in ${OUT_BASENAME}.log")

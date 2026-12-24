@@ -14,6 +14,7 @@ Changes:
 
 #include "rfac.h"
 #include "rfac_ver.h"
+#include "cleed_revision.h"
 
 /* print crfac help */
 void rf_help(FILE *output)
@@ -94,6 +95,7 @@ void rf_help(FILE *output)
 void rf_info()
 {
     printf("%s - version %s (%s)\n", PROG, PROG_VERSION, PROG_PLAT);
+    printf("Revision: %s\n", CLEED_REVISION);
     printf("%s\n", PROG_SHORTDESC);
     printf("%s\n", PROG_COPYRIGHT);
     printf("%s\n", PROG_LICENSE);
