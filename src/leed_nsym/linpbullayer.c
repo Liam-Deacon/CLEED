@@ -32,12 +32,109 @@ Changes:
 
 
 /**
+ * @brief Decide whether two atoms are in different layers.
+ *
+ * This is used for all distances: inside of the bulk unit cell, from one unit cell to the
+ * next one, and in the overlayer. A distance equal to the limit is large enough, and
+ * numbers which are rounded in the input files must not change this (GEO_TOLERANCE).
+ *
+ * @param[in] distance  Difference of the heights in Bohr (the sign has no meaning).
+ * @param[in] limit     Limit in Bohr.
+ *
+ * @return 1 if the atoms are in different layers, 0 if they are in the same layer.
+ *
+ * @ingroup leed_fn_input
+ */
+int leed_inp_is_split(real distance, real limit)
+{
+ return( R_fabs(distance) > limit - GEO_TOLERANCE );
+}
+
+/* Limit for a crystal where this is the largest distance */
+static real layer_limit(real largest)
+{
+ if( leed_inp_is_split(largest, LAYER_DIST) ) return(LAYER_DIST);
+ return( MAX(0.9 * largest, MIN_DIST) );
+}
+
+/**
+ * @brief Find the smallest distance at which the bulk is split into layers.
+ *
+ * This is LAYER_DIST if the bulk has a larger distance between its layers. Otherwise
+ * the bulk is split at its largest distances (up to 10 % less).
+ *
+ * @param[in] atom_list  Atoms of the bulk unit cell, ordered by z with the LARGEST z first.
+ * @param[in] n_atoms    Number of atoms.
+ * @param[in] a3_z       z component of the third basis vector (negative).
+ *
+ * @return Limit in Bohr, not less than MIN_DIST.
+ *
+ * @ingroup leed_fn_input
+ */
+real leed_inp_bul_layer_dist(const leed_atom_t *atom_list, int n_atoms, real a3_z)
+{
+int i;
+real largest;
+
+ /* from the deepest atom to the first one of the next unit cell */
+ largest = atom_list[n_atoms-1].pos[3] - atom_list[0].pos[3] - a3_z;
+ for(i = 1; i < n_atoms; i ++)
+   largest = MAX(largest, atom_list[i-1].pos[3] - atom_list[i].pos[3]);
+
+ return( layer_limit(largest) );
+}
+
+/**
+ * @brief Give a warning if the overlayer is too close to the bulk for layer doubling.
+ *
+ * The atoms of the overlayer and those of the bulk are always in different layers, also
+ * if their distance is small. The limit is the same as for the layers of the bulk. So there
+ * is no warning if the bulk layers are not farther apart: then another border between bulk
+ * and overlayer does not help.
+ *
+ * There is another warning if the largest distance in the bulk is less than NARROW_DIST.
+ *
+ * @param[in] bulk_par  Bulk parameters with all layers.
+ * @param[in] over_par  Overlayer parameters with at least one layer.
+ *
+ * @return Vertical distance between the lowest atom of the overlayer and the highest atom
+ *         of the bulk in Bohr (negative if the first one is lower).
+ *
+ * @ingroup leed_fn_input
+ */
+real leed_inp_check_border(const leed_cryst_t *bulk_par, const leed_cryst_t *over_par)
+{
+int i;
+real distance, bulk_dist;
+
+ distance = over_par->layers[0].vec_from_last[3] +
+            bulk_par->layers[bulk_par->nlayers-1].vec_to_next[3];
+
+ bulk_dist = R_fabs(bulk_par->layers[0].vec_from_last[3]);
+ for(i = 0; i < bulk_par->nlayers - 1; i ++)
+   bulk_dist = MAX(bulk_dist, R_fabs(bulk_par->layers[i].vec_to_next[3]));
+
+ if(distance < layer_limit(bulk_dist) - GEO_TOLERANCE)
+   fprintf(STDWAR, "* warning (leed_inp_check_border): the lowest overlayer atom is %s%.2f A %s the "
+           "highest bulk atom, the intensities can be wrong. Copy the upper bulk atoms to the overlayer "
+           "file (po:) and continue the bulk below them (add a3 to these atoms in the bulk file), so "
+           "that the distance is %.2f A or more\n", (distance < 0.) ? "" : "only ",
+           R_fabs(distance) * BOHR, (distance < 0.) ? "below" : "above", MIN(bulk_dist, LAYER_DIST) * BOHR);
+
+ if(bulk_dist < NARROW_DIST)
+   fprintf(STDWAR, "* warning (leed_inp_check_border): the largest distance between the bulk layers is "
+           "only %.2f A, the intensities can be wrong. This error is smaller with more layers of the crystal "
+           "in the overlayer file (po:)\n", bulk_dist * BOHR);
+ return(distance);
+}
+
+/**
  * @brief Decide which bulk atoms belong to which layer.
  *
  * The function
  * - puts atoms into a composite layer if the vertical distance to the previous atom of
- *   the list is too small for layer doubling (not greater than MIN_DIST = 1.5 Bohr,
- *   file leed_def.h), and
+ *   the list is too small for layer doubling (less than the value of
+ *   leed_inp_bul_layer_dist()), and
  * - determines the vectors between the layers.
  *
  * The layers are stored in par->layers, the deepest one first (index 0). All
@@ -52,7 +149,7 @@ Changes:
  * layer of the next unit cell below.
  *
  * If the distance between the deepest layer and the topmost layer of the next unit cell
- * below is less than MIN_DIST, the atoms of this topmost layer, moved by @p a3, are added
+ * below is less than this value, the atoms of this topmost layer, moved by @p a3, are added
  * to the deepest layer. The topmost layer of the crystal is then not part of the period
  * (@c periodic = 0).
  *
@@ -97,10 +194,12 @@ int *no_of_atoms;        /* intermediate storage for number of atoms in layer */
 
 real faux;
 real vaux[4];
+real min_dist;           /* atoms with a smaller distance are in one layer */
 
+ min_dist = leed_inp_bul_layer_dist(atom_list, par->natoms, a3[3]);
 #ifdef CONTROL
- fprintf(STDCTR,"(leed_inp_bul_layer): entering leed_inp_bul_layer MIN_DIST= %.3f\n", 
-         MIN_DIST*BOHR);
+ fprintf(STDCTR,"(leed_inp_bul_layer): entering leed_inp_bul_layer min_dist= %.3f\n", 
+         min_dist*BOHR);
 #endif
 /************************************************************************
   predefine some often used variables
@@ -158,8 +257,7 @@ real vaux[4];
    R_fabs(atom_list[i_atoms-1].pos[3]+vaux[3]-atom_list[i_atoms].pos[3])*BOHR);
 #endif
 
-   if( R_fabs(atom_list[i_atoms-1].pos[3]+vaux[3] - atom_list[i_atoms].pos[3]) 
-        > MIN_DIST )
+   if( leed_inp_is_split(atom_list[i_atoms-1].pos[3]+vaux[3] - atom_list[i_atoms].pos[3], min_dist) )
    {
 /*********************************************************************
    New layer:
@@ -231,7 +329,7 @@ real vaux[4];
  *(vec+3*i_layer + 3) = orig[3] + a3[3] 
                            - vaux[3] - atom_list[n_atoms-1].pos[3];;
 
- if( R_fabs( *(vec + 3*i_layer + 3) ) < MIN_DIST )
+ if( ! leed_inp_is_split(*(vec + 3*i_layer + 3), min_dist) )
  {
    if(i_layer == 0)
    {
@@ -308,7 +406,7 @@ real vaux[4];
      end_per = 1;
 
    } /* else (i_layer != 0) */
- } /* if < MIN_DIST */
+ } /* if < min_dist */
 
  else
  {
@@ -345,7 +443,7 @@ real vaux[4];
    /* update start of periodic stacking */
    end_per = 0;
 
- }  /* else (> MIN_DIST) */
+ }  /* else (> min_dist) */
 
 /* update several parameters */
  par->natoms = n_atoms;

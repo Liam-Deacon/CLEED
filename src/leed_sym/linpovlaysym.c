@@ -18,9 +18,6 @@ Creation:
 
 #define epsilon 0.001
 
-#ifndef MIN_DIST             /* should be defined in "leed_def.h" */
-#define MIN_DIST 2.0
-#endif
 
 int leed_inp_overlayer_sym(leed_cryst_t *par,leed_atom_t * atom_list) 
 
@@ -72,8 +69,8 @@ real vaux[2];
 
 
 #ifdef CONTROL
- fprintf(STDCTR,"(leed_inp_overlayer_sym): entering leed_inp_overlayer_sym MIN_DIST= %.3f n_atoms = %d\n", 
-         MIN_DIST*BOHR ,  par->natoms);
+ fprintf(STDCTR,"(leed_inp_overlayer_sym): entering leed_inp_overlayer_sym LAYER_DIST= %.3f n_atoms = %d\n", 
+         LAYER_DIST*BOHR ,  par->natoms);
 #endif
 /************************************************************************
   predefine some often used variables
@@ -128,8 +125,7 @@ real vaux[2];
 
  for(i_atoms=1; i_atoms<n_atoms; i_atoms++)
  {
-  if( R_fabs(atom_list[i_atoms-1].pos[3]+vaux[0] - atom_list[i_atoms].pos[3]) 
-        > MIN_DIST )
+  if( leed_inp_is_split(atom_list[i_atoms-1].pos[3]+vaux[0] - atom_list[i_atoms].pos[3], LAYER_DIST) )
   {
 /*********************************************************************
    New layer:
