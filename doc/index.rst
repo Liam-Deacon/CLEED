@@ -12,13 +12,14 @@ Contents:
 
 .. toctree::
    :maxdepth: 2
-   :numbered:
-   :glob:
    
    introduction
    start_here
    background
+   manual/index
    environment
+   algorithms/index
+   api/index
    file_formats
    LEED_programs
    aux_programs

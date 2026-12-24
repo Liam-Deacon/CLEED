@@ -91,7 +91,7 @@ real *ptr_r, *ptr_i;
 #endif
 
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #endif
  }
  
@@ -209,7 +209,7 @@ real *ptr_r, *ptr_i;
 #endif
 
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #endif
  }
 

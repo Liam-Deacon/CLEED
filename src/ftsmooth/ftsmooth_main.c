@@ -62,7 +62,7 @@ FILE *out_stream;
  Check command line and decode arguments
 */
 
- parse_args(argc, argv, in_stream, out_stream, 
+ parse_args(argc, argv, &in_stream, &out_stream,
 	  &stdin_flag, &stdout_flag,&cutoff, &tailoff, &mode,
 	  &offset_flag, &offset, &range_flag, &i_r,
 	  lbound, ubound, &del_flag);
@@ -88,12 +88,16 @@ FILE *out_stream;
  initialize x and fx
 */
 
- x =  (double *) malloc (1 * sizeof(double) );
- fx = (double *) malloc (1 * sizeof(double) );
+ x = fx = NULL;
 
 /* READ INPUT DATA */
- n_x = read_data(in_stream, out_stream, x, fx);
+ n_x = read_data(in_stream, out_stream, &x, &fx);
  fclose(in_stream); 
+ if (n_x < 1)
+ {
+   fprintf(stderr, "***error (ftsmooth): no data points in input\n");
+   exit(1);
+ }
 
  if(!stdout_flag)
  {

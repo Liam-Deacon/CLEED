@@ -226,7 +226,12 @@ basis_t *basis_rotate_parallel_to_x_axis_rhs(const basis_t *basis, double **R)
 
   rot_basis->a[2].x = R[0][0] * basis->a[2].x + R[0][1] * basis->a[2].y;
   rot_basis->a[2].y = R[1][0] * basis->a[2].x + R[1][1] * basis->a[2].y;
-  
+
+  /* the axis of rotation is z */
+  rot_basis->a[0].z = basis->a[0].z;
+  rot_basis->a[1].z = basis->a[1].z;
+  rot_basis->a[2].z = basis->a[2].z;
+
   return (rot_basis);
 }
 

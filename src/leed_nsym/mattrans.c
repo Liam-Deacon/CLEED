@@ -54,7 +54,7 @@ mat Maux;
   fprintf(STDOUT," *** error (mattrans): matrix does not exist \n");
 #endif
 #ifdef EXIT_ON_ERROR
-  exit(1);
+  leed_exit(1);
 #else
   return(NULL);
 #endif
