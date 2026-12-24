@@ -262,11 +262,24 @@ static int test_elements(void)
     return 0;
 }
 
+/* number of elements, not the size of a pointer */
+static int test_allocated_size(void)
+{
+    basis_t basis = {0};
+
+    CLEED_TEST_ASSERT(basis_get_allocated_size(&basis) == 1);
+    CLEED_TEST_ASSERT(coord_get_allocated_size(&basis.a[0]) == 1);
+    return 0;
+}
+
 int main(void)
 {
     inf_stream = stderr;
     ctr_stream = stderr;
 
+    if (test_allocated_size() != 0) {
+        return 1;
+    }
     if (test_lattice_setup_fcc_basic() != 0) {
         return 1;
     }

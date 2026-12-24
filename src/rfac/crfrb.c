@@ -2,7 +2,7 @@
 GH/07.09.95
 file contains function:
 
-   real cr_rb( real *eng, real *e_int, real *t_int)
+   real cr_rb( const real *eng, const real *e_int, const real *t_int)
 
 Calculate R2-factor
 
@@ -17,7 +17,7 @@ Changes:
 
 #define CNORM 0.666667     /* 0.67 normalisation to uncorrelated curves */
 
-real cr_rb( real *eng, real *e_int, real *t_int)
+real cr_rb( const real *eng, const real *e_int, const real *t_int)
 
 /********************************************************************
  Calculate Rb1-factor:
