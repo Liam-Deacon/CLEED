@@ -10,6 +10,10 @@ GH/20.07.95 - Change call of function c_luinv
 LD/24.12.26 - Use mat_inverse (file matlu.c) for real and complex matrices
 
 *********************************************************************/
+/**
+ * @file matinv.c
+ * @brief Matrix: inverse of a real or complex matrix.
+ */
 
 #include <math.h>
 #include <stdio.h>
@@ -18,20 +22,24 @@ LD/24.12.26 - Use mat_inverse (file matlu.c) for real and complex matrices
 
 /********************************************************************/
 
+/**
+ * @brief Invert a matrix by LU decomposition, see mat_inverse().
+ *
+ * @param[in,out] A_1  Matrix for the result, or NULL. It can be the same as @p A.
+ * @param[in] A        Square matrix, real or complex. It is not changed if @p A_1 is
+ *                     another matrix. Diagonal matrices (MAT_DIAG) are not
+ *                     implemented.
+ *
+ * @return Inverse matrix. It is not necessarily equal to the first argument: use the
+ *         returned value.
+ * @retval NULL after a message if the matrix has the wrong type or is not square; the
+ *              program does not end. For MAT_DIAG, @p A_1 is freed. If the matrix is
+ *              singular or if there is no memory, the program ends (or @p A_1 is
+ *              freed and NULL is returned if EXIT_ON_ERROR is not defined).
+ *
+ * @ingroup matrix_fn_arith
+ */
 mat matinv( mat A_1, mat A)
-
-/*********************************************************************
-  Invert a matrix by LU decomposition (real or complex, file matlu.c).
-
-  parameters:
-  A_1- input: pointer to the inverse matrix.
-  A  - input: pointer to the matrix to be inverted.
-
-  return value:
-     pointer to the inverse matrix.
- 
-*********************************************************************/
-
 {
 int n, ok;
 real *im;                 /* imaginary parts of a real matrix and its inverse */

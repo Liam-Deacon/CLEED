@@ -463,6 +463,7 @@ nitpick_ignore = [
     ("cpp:identifier", "basis_vector_t"),
     ("cpp:identifier", "matrix_2x2_t"),
     ("cpp:identifier", "patt_color_rgb_t"),
+    ("cpp:identifier", "leed_energies_state"),
     # Project macros (defined in headers)
     ("cpp:identifier", "STRSZ"),
     ("cpp:identifier", "STRSIZE"),

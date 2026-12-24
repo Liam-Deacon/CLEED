@@ -12,6 +12,10 @@ Changes:
 GH/01.02.95 - Creation
 
 *********************************************************************/
+/**
+ * @file lmstmatij.c
+ * @brief Multiple scattering: waves from one plane of atoms to another one.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -22,60 +26,33 @@ GH/01.02.95 - Creation
 
 /*======================================================================*/
 
+/**
+ * @brief Calculate the product of the scattering matrix of a plane of atoms and the
+ * Green's function for the waves from another plane.
+ *
+ * The result is a block of the large matrix of leed_ms_compl_nd():
+ *
+ * @f[ - T_{ii} G_{ij}, \qquad
+ *     G_{l_1 m_1, l_2 m_2} = \sum_{l_3} (-1)^{m_2} \,
+ *     C(l_3, m_1 - m_2; \, l_1 m_1; \, l_2, -m_2) \, L_{l_3, m_2 - m_1} @f]
+ *
+ * with the coefficients C of cg() and the lattice sum L of leed_ms_lsum_ij().
+ *
+ * @param[in,out] Gij  Matrix for the result, or NULL.
+ * @param[in] Llm      Lattice sum from leed_ms_lsum_ij() for l up to 2 * l_max. It
+ *                     must belong to the vector which ends at the plane i.
+ * @param[in] Tii      Scattering matrix of the plane i, see leed_ms_tmat_ii(),
+ *                     including the factor @f$ -1/(2k) @f$.
+ * @param[in] l_max    Largest quantum number l.
+ *
+ * @return Square matrix with (l_max+1)^2 rows in the natural order of (l,m). It is
+ *         not necessarily equal to the first argument: use the returned value.
+ * @retval NULL if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *              program ends).
+ *
+ * @ingroup leed_fn_scatter
+ */
 mat leed_ms_tmat_ij ( mat Gij, mat Llm, mat Tii, int l_max /* arguments */ )
-
-/************************************************************************
-
- DESCRIPTION
- 
-   Create the matrix product of a scattering matrix for a single Bravais
-   layer "i" Tii and propagator matrix to another lattice "j" Gij used in 
-   the combined space method to compute the matrix for scattering between 
-   two (or more) periodic planes of scatterers.
-
-
- INPUT:
-
-   mat Gij  - (output) multiple scattering matrix in (l,m)-space.
-   mat Llm  - (input) lattice sum: 
-
-              Llm =  (-1)^m * 4 PI * Ylm (cos(theta) = 0, phi = 0) * 
-                     * sum(R) [ H(1)l(k*|R|) * exp( i(-kin*R + m*phi(R)) ) ]
-
-              (in natural order: (l,m) = (0,0); (-1,1); (0,1); (1,1); ...)
-
-   mat Tii  - (input) Scattering matrix for the single periodic layer of type
-              "i" (not used at the moment)
-              
-              Tii is produced by leed_ms_tmat_ii
-
-   int l_max - max angular momentum quantum number.
-
- DESIGN:
-
-   * General *
-
-   First create -Gij:
-
- Gij(l1,m1; l2,m2) = -S[ L(l3,m3) * C(l3,m3,l1,m1,l2,m2)]
-
-    L(l3,m3) = lattice sum (created in leed_ms_lsum_ij)
-    C(l3,m3,l1,m1,l2,m2) = C.G. coefficients.
-
-   Multiply with Tii from l.h.s.
-
- FUNCTION CALLS:
-  
-  cg    - C.G. coefficients
-  mat*  - matrix library
-
- RETURN VALUE:
-
-Gij 
-
-NULL if failed (and EXIT_ON_ERROR is not defined)
-
-*************************************************************************/
 {
 int iaux;
 int l1,m1, l2,m2;

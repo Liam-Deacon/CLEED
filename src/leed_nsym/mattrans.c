@@ -7,6 +7,10 @@
   Changes:
   
 *********************************************************************/
+/**
+ * @file mattrans.c
+ * @brief Matrix: transposed matrix.
+ */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,20 +23,23 @@
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Transpose a matrix.
+ *
+ * @param[in,out] Mt  Matrix for the result, or NULL. It can be the same as @p M.
+ * @param[in] M       Matrix.
+ *
+ * @return Result. It is not necessarily equal to the first argument: use the
+ *         returned value.
+ * @retval NULL if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *              program ends).
+ *
+ * @warning Do not use the function for diagonal matrices (MAT_DIAG): it copies @p Mt
+ *          to @p M and not @p M to @p Mt.
+ *
+ * @ingroup matrix_fn_arith
+ */
 mat mattrans(mat Mt, mat M)
-/*********************************************************************
-
-  Transpose a matrix
-  
-  INPUT
-    mat Mt
-    mat M
-
-  RETURN VALUE: 
-    pointer to the matrix (mat) (if successful)
-    NULL else.
-
-*********************************************************************/
 {
 int i_r;
 register real *ptr_o, *ptr_t;

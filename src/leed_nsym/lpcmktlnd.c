@@ -13,6 +13,10 @@ GH/03.05.00 - read non-diagonal t-matrix
 GH/16.09.00 - calculate non-diagonal t-matrix.
 
 *********************************************************************/
+/**
+ * @file lpcmktlnd.c
+ * @brief Parameters: atomic scattering matrices for one energy.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -24,37 +28,38 @@ GH/16.09.00 - calculate non-diagonal t-matrix.
 #include "leed.h"
 
 
+/**
+ * @brief Calculate the atomic scattering matrices of all types of atoms for a new
+ * energy.
+ *
+ * For each set of phase shifts, the values @f$ \delta_l @f$ are interpolated
+ * between the energies of the file (above the last energy they are extrapolated with
+ * a warning), and
+ *
+ * @f[ t_l = \sin \delta_l \; e^{i \delta_l} @f]
+ *
+ * is calculated. Then the thermal vibrations are included:
+ *
+ * - @c t_type = T_DIAG: leed_par_temp_tl() gives a column with (l_max+1) elements.
+ *   The element for l has the index l + 1;
+ * - @c t_type = T_NOND: leed_par_cumulative_tl() gives a square matrix with
+ *   (l_max+1)^2 rows in the natural order of (l,m).
+ *
+ * @param[in,out] p_tl    Array of matrices, one for each set of phase shifts. If it
+ *                        is NULL, the array is allocated.
+ * @param[in] phs_shifts  List of phase shifts. It ends with
+ *                        @c lmax = I_END_OF_LIST.
+ * @param[in] l_max       Largest quantum number l of the result.
+ * @param[in] energy      Energy in the crystal, real part (Hartree).
+ *
+ * @return The array of the matrices.
+ * @retval NULL if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *              program ends). An energy below the first energy of the file is an
+ *              error.
+ *
+ * @ingroup leed_fn_param
+ */
 mat * leed_par_mktl_nd(mat *p_tl, leed_phs_t *phs_shifts, int l_max, real energy)
-
-/************************************************************************
-
- Update matrix tl containing the atomic scattering factors for all types
- of atoms used in the calculation.
-
- if phs_shifts->t_type is equal to T_DIAG, a diagonal t-matrix is produced,
- if phs_shifts->t_type is equal to T_NOND, a non-diagonal t-matrix is produced.
- 
- INPUT:
-
-  mat *p_tl - (input) Array of scattering factor matrices. The function 
-           returns its first argument. If tl is NULL, the structure will 
-           be created.
-  leed_phs_t *phs_shifts  -  phase shifts.
-  real energy - new energy (real part)
-
- RETURN VALUES:
-
-  mat *p_tl - new set of scattering factors
-  NULL  if any error occured (and EXIT_ON_ERROR is not defined)
-
- DESIGN:
-
- FUNCTION CALLS:
-
-  - leed_par_temp_tl
-  - inp_tmat_nd
-
-*************************************************************************/
 {
 
 int l, l_set_1;

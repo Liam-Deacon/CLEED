@@ -9,6 +9,10 @@ GH/07.08.95 - Creation (copy from matwrite)
 GH/09.08.95 - Allocate mat_str for NULL input
   
 *********************************************************************/
+/**
+ * @file matread.c
+ * @brief Matrix: read from a binary file.
+ */
 
 #include <stdio.h>
 #include <malloc.h>
@@ -18,21 +22,20 @@ GH/09.08.95 - Allocate mat_str for NULL input
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Read a matrix from a file which was written by matwrite().
+ *
+ * @param[in,out] M  Matrix for the result, or NULL.
+ * @param[in] file   File, open for reading in binary mode.
+ *
+ * @return The matrix. It is not necessarily equal to the first argument: use the
+ *         returned value.
+ * @retval NULL if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *              program ends).
+ *
+ * @ingroup matrix_fn_io
+ */
 mat matread(mat M, FILE *file)
-
-/*********************************************************************
-
-  Read matrix from a file.
-  
-  INPUT
-    mat M  - (input) pointer to matrix (can be NULL).
-    FILE * file - (input) pointer to input file.
-
-  RETURN VALUE: 
-    M if successful
-    NULL if not
-
-*********************************************************************/
 {
 unsigned int n_el, size;
 int check;

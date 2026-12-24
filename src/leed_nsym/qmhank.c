@@ -15,6 +15,10 @@
   (Tested for PI/2, PI, i and -i.)
 
 *********************************************************************/
+/**
+ * @file qmhank.c
+ * @brief Spherical Hankel functions of the first kind.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -27,47 +31,26 @@
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Calculate the spherical Hankel functions of the first kind of a real
+ * argument x for all l up to l_max.
+ *
+ * @f[ h_0(x) = - \frac{i}{x} e^{i x} = \frac{\sin x}{x} - i \frac{\cos x}{x}, \quad
+ *     h_1(x) = h_0(x) \left( \frac{1}{x} - i \right), \quad
+ *     h_l(x) = \frac{2l-1}{x} h_{l-1}(x) - h_{l-2}(x) @f]
+ *
+ * @param[in,out] Hl  Matrix for the result, or NULL.
+ * @param[in] x       Argument, must not be 0.
+ * @param[in] l_max   Largest l.
+ *
+ * @return Column with the functions; the index of h_l is l + 1. It is not
+ *         necessarily equal to the first argument: use the returned value.
+ * @retval NULL if the argument is 0 (only if EXIT_ON_ERROR is not defined;
+ *              otherwise the program ends).
+ *
+ * @ingroup leed_fn_qm
+ */
 mat r_hank1 ( mat Hl, real x, int l_max )
-
-/************************************************************************
-
- Calculate all orders of the Hankel function of the first kind H(1)l up to 
- l = l_max for a given real argument x.
- 
- Input: 
-
- mat Hl    - output: Hankel function of the first kind in natural order 
-             (l = 0,1, ..., see below)
- real x    - real argument.
- int l_max - max angular momentum for output.
-
- Design:
-
- The Hankel functions H(1)l are calculated from the recurrence
- relation:
-
-  H(1)l (x) = (2*l-1)/x H(1)l-1(x) - H(1)l-2(x)
-
- knowing the exact formula for H(1)0 and H(1)1:
-  
-  H(1)0(x) = - exp(ix)/x * (i) = sin(x)/x - i*cos(x)/x.
-  H(1)1(x) = - exp(ix)/x * (i/x + 1) = H(1)0(x) * (1/x - i).
-
- Variables used within the function:
- 
- Return value:
-
- NULL, if failed
-
- Hl (may be different from input parameter). The storage scheme for Hl
- is in the natural order:
-
- l      0  1  2  3  4  ...
- index  1  2  3  4  5  ...
-
- I.e. index(l,m) = l + 1. 
-
-*************************************************************************/
 {
 int l;                        /* quantum number l */
 
@@ -145,47 +128,27 @@ real *ptr_r, *ptr_i;
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Calculate the spherical Hankel functions of the first kind of a complex
+ * argument z for all l up to l_max.
+ *
+ * @f[ h_0(z) = - \frac{i}{z} e^{i z}, \quad
+ *     h_1(z) = h_0(z) \left( \frac{1}{z} - i \right), \quad
+ *     h_l(z) = \frac{2l-1}{z} h_{l-1}(z) - h_{l-2}(z) @f]
+ *
+ * @param[in,out] Hl  Matrix for the result, or NULL.
+ * @param[in] z_r     Real part of the argument.
+ * @param[in] z_i     Imaginary part of the argument. z must not be 0.
+ * @param[in] l_max   Largest l.
+ *
+ * @return Column with the functions; the index of h_l is l + 1. It is not
+ *         necessarily equal to the first argument: use the returned value.
+ * @retval NULL if the argument is 0 (only if EXIT_ON_ERROR is not defined;
+ *              otherwise the program ends).
+ *
+ * @ingroup leed_fn_qm
+ */
 mat c_hank1 ( mat Hl, real z_r, real z_i, int l_max )
-
-/************************************************************************
-
- Calculate all orders of the Hankel function of the first kind H(1)l up to 
- l = l_max for a given complex argument z.
- 
- input: 
-
- mat Hl    - output: Hankel function of the first kind in natural order 
-             (l = 0,1, ..., see below)
- real z_r, z_i - real and imaginary part of the argument.
- int l_max - max angular momentum for output.
-
- design:
-
- The Hankel functions H(1)l are calculated from the recurrence
- relation:
-
-  H(1)l (z) = (2*l-1)/z H(1)l-1(z) - H(1)l-2(z)
-
- knowing the exact formula for H(1)0 and H(1)1:
-  
-  H(1)0(z) = - exp(iz)/z * (i);
-  H(1)1(z) = - exp(iz)/z * (i/z + 1) = H(1)0(z) * (1/z - i).
-
- Variables used within the function:
- 
- output(return value):
-
- NULL, if failed
-
- Hl (may be different from input parameter). The storage scheme for Hl
- is in the natural order:
-
- l      0  1  2  3  4  ...
- index  1  2  3  4  5  ...
-
- I.e. index(l,m) = l + 1. 
-
-*************************************************************************/
 {
 int l;                        /* quantum number l */
 
