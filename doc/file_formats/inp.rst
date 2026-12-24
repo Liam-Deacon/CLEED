@@ -7,103 +7,180 @@
 Purpose
 =======
 
-``.inp`` files define the surface geometry and search constraints for
-:ref:`csearch`. They may also be read by lattice utilities (for example, the
-``latt`` program) when generating or inspecting surface cells.
+``.inp`` files contain the start geometry of the overlayer and the settings of the search for
+:ref:`csearch`. :ref:`cleed` can read the same file with the option ``-i``: it only uses the atoms
+(``po``) and ignores the other lines with the warning "could not interpret line". The program
+:ref:`latt` can write the positions of the atoms, but it needs all three lattice vectors ``a1``, ``a2`` and ``a3`` in the
+same file.
 
-Structure
-=========
+The rules for the lines are in :ref:`keyword_rules`. :ref:`csearch` first reads the lattice and the angles from the
+:file:`*.bul` file, then this file. Values in this file have priority for the search, but
+the LEED program takes the lattice from the :file:`*.bul` file. The angles ``it`` and ``ip`` of this file are also used
+for the LEED calculation.
 
-A typical ``.inp`` contains:
-
-- Lattice vectors (``a1``, ``a2``, optional ``a3``).
-- Optional superstructure matrix (``m1``, ``m2``) and overlayer cell vectors
-  (``b1``, ``b2``).
-- Variable atom positions (``po`` lines) with optional thermal displacement
-  data.
-- Search constraints and symmetry (``rm``, ``zr``, ``sz``, ``sr``, ``sm``).
-- Optional R-factor parameters (``rft``, ``rfr``) for the search workflow.
-
-Keyword reference (used in shipped examples)
-============================================
+Lattice and atoms
+=================
 
 .. list-table::
    :header-rows: 1
-   :widths: 12 48 20
+   :widths: 14 26 16 44
 
    * - Key
-     - Meaning
-     - Units / notes
-   * - ``a1`` / ``a2``
-     - In-plane lattice vectors (x y z). ``z`` may be omitted.
-     - Angstrom; input for surface cell.
-   * - ``a3``
-     - Out-of-plane lattice vector.
-     - Angstrom; optional in examples.
-   * - ``m1`` / ``m2``
-     - Superstructure matrix rows.
-     - Dimensionless; see :ref:`file_format_conventions`.
-   * - ``b1`` / ``b2``
-     - Overlayer unit-cell vectors.
-     - Angstrom; optional.
-   * - ``po``
-     - Variable atom line: ``po: <type> x y z [dr1|dr3|dmt] ...``
-     - Angstrom; displacement tokens described below.
-   * - ``rm``
-     - Minimum radius per atom type: ``rm: <type> r_min``
-     - Angstrom; used for geometry checks.
-   * - ``zr``
-     - Search bounds for z: ``zr: z_min z_max``
-     - Angstrom.
-   * - ``sz``
-     - Search mode: ``1`` for z-only, ``0`` for xyz.
-     - Integer flag.
-   * - ``sr``
-     - Rotation symmetry: ``sr: n x y``.
-     - ``n`` is order; ``x y`` axis in surface plane.
-   * - ``sm``
-     - Mirror symmetry: ``sm: x_d y_d x_p y_p``.
-     - Direction and point in the surface plane.
-   * - ``sa``
-     - Angle search on/off: ``sa: 1`` or ``sa: 0``.
-     - Integer flag.
-   * - ``spn``
-     - Number of parameters for manual reference lists.
-     - Integer; see ``spp``.
-   * - ``spp``
-     - Parameter reference list: ``spp: <atom> <x|y|z> <p1> <p2> ...``
-     - Used when ``spn`` is set.
-   * - ``rft``
-     - R-factor type for the search workflow.
-     - String token.
-   * - ``rfr``
-     - R-factor shift range.
-     - Float.
-   * - ``it`` / ``ip``
-     - Polar and azimuthal incidence angles.
-     - Degrees; optional.
-   * - ``il``
-     - Image length (``latt`` parser).
-     - Integer; used by ``latt`` inputs.
-   * - ``nl``
-     - Max layers (``latt`` parser).
-     - Integer; used by ``latt`` inputs.
-   * - ``uc``
-     - Max cells (``latt`` parser).
-     - Integer; used by ``latt`` inputs.
+     - Values
+     - Default
+     - Meaning, wrong values
+   * - ``a1:``, ``a2:``
+     - x y [z], in Å
+     - ``.bul`` file
+     - Lattice vectors of the (1×1) surface unit cell.
+   * - ``m1:``, ``m2:``
+     - two numbers each
+     - ``.bul`` file
+     - Superstructure matrix, see :ref:`file_format_conventions`. One of the two files must contain ``m1`` and ``m2`` (or
+       ``b1`` and ``b2``) if ``sr`` is used, also for (1×1). Otherwise the program stops: "number of atoms does not match
+       with symmetry".
+   * - ``b1:``, ``b2:``
+     - x y, in Å
+     - from ``m1``, ``m2``
+     - Lattice vectors of the superstructure.
+   * - ``po:``
+     - name x y z [displacement]
+     - mandatory, at least one
+     - Atom of the superstructure cell: name of the :ref:`phase shift file <phase_shift_file>`, start position
+       in Å, and optionally ``dr1``, ``dr3`` or ``dmt`` with their values, see
+       :ref:`displacements`. ``dr3`` and ``dmt`` are converted to ``dr1``. The search does not vary the
+       displacements. If the phase shift file does not exist, the LEED program stops, and so does the
+       search.
 
-Displacement tokens for ``po``
-==============================
+.. _inp_search:
 
-``po`` lines accept optional displacement specifiers after the coordinates:
+Settings of the search
+======================
 
-- ``dr1 <rms>``: isotropic root-mean-square displacement (radial, :math:`\sqrt{3}`
-  times that of each direction).
-- ``dr3 <dx> <dy> <dz>``: directional RMS displacements.
-- ``dmt <theta_D> <mass> [temperature]``: Debye temperature, atomic mass, and
-  optional temperature.
+.. list-table::
+   :header-rows: 1
+   :widths: 14 26 16 44
 
-Displacements which were fitted before 2027 need a correction, see :ref:`bulk_file`.
+   * - Key
+     - Values
+     - Default
+     - Meaning, wrong values
+   * - ``zr:``
+     - z_min z_max, in Å
+     - none
+     - Range of z for the atoms in ``po``. **Always give it.** Without this line the penalty for the
+       geometry is infinite and the search has no useful result. An atom out of the range increases the
+       R factor.
+   * - ``rm:``
+     - name r, in Å
+     - 0
+     - Minimum radius of all atoms with this name in ``po``. Distances to the atoms of the bulk file are not
+       checked. If the distance of two atoms is less than the sum of
+       their radii, a penalty is added to the R factor. If the line is missing for a name, the radius is 0,
+       with a warning. One line for each name.
+   * - ``sz:``
+     - 0 or 1
+     - 0
+     - 0: vary x, y and z. 1: vary z only. A line without a number means 1.
+   * - ``sr:``
+     - n x y
+     - ``1 0 0``
+     - Rotation axis: *n* is 2, 3 or 4, x and y are its position in Å. Atoms which are equivalent by
+       this axis are moved together. Atoms on the axis are only moved along z. All equivalent
+       atoms must be in the file, otherwise the program stops: "number of atoms does not match with symmetry".
+       ``n = 6`` stops with the same message if there are six equivalent atoms.
+   * - ``sm:``
+     - four numbers
+     - none
+     - Mirror plane. It is read but has **no effect** in the search.
+   * - ``sa:``
+     - 0 or 1
+     - 0
+     - 1: also vary the polar and the azimuthal angle of incidence. A line without a number means 1. The :file:`*.bul`
+       file must contain the lines ``it:`` and ``ip:``, because the new angles are written into these lines. Without
+       them the angles have no effect, without a message.
+   * - ``it:``, ``ip:``
+     - degrees
+     - ``.bul`` file, 0
+     - Angles of incidence for the LEED calculation. They replace those of the :file:`*.bul` file if it has lines
+       ``it:`` and ``ip:``, also without ``sa: 1``, and are rounded to 0.01. With ``sa: 1`` they are the start values.
+   * - ``spn:``
+     - integer
+     - none
+     - Number of parameters which are chosen by hand with ``spp:``. Then ``sr``, ``sm`` and ``sz`` are
+       ignored. It must be before the first ``spp:`` line.
+   * - ``spp:``
+     - atom x|y|z c1 c2 ...
+     - 0
+     - Coefficients of the parameters for one coordinate of one atom:
+       :math:`z = z_0 + c_1 p_1 + c_2 p_2 + \ldots`. The atoms are counted from 0 in the sequence of the
+       ``po:`` lines, and ``-`` means the last ``po:`` line before. Coordinates without a line are fixed. The
+       number of the atom is not checked.
+   * - ``rft:``, ``rfr:``
+     - text, number
+     - none
+     - Type and range for the R factor. They are read but have **no effect**. See
+       :ref:`csearch_rfactor` for the way which works.
+
+Other keys (for example ``a3``, ``c``, ``vr``) are ignored with a warning. The keys ``il``, ``nl`` and
+``uc`` are for :ref:`latt`.
+
+The step of the first simplex, the method and the number of evaluations are not in this file but in
+the :ref:`options <csearch_options>`.
+
+Examples
+========
+
+Small search
+------------
+
+Copy :file:`examples/models/nicu` to a new directory, save this as :file:`demo.inp`, and copy
+:file:`Ni111_Cu.bul` to :file:`demo.bul` and :file:`Ni111_Cu.ctr` to :file:`demo.ctr`. The search
+has two parameters, z of Cu and z of Ni, because each atom is on a threefold axis (the axis through the origin is
+repeated by the lattice):
+
+.. code-block:: none
+
+   # Cu layer on Ni(111), one variable layer of Ni
+   # lattice, the same as in demo.bul
+   a1:  1.2450 -2.1564  0.0000
+   a2:  1.2450  2.1564  0.0000
+   m1:  1. 0.
+   m2:  0. 1.
+   # start geometry
+   po: Cu_BVH  0.0000  0.0000  4.0660  dr3 0.025 0.025 0.025
+   po: Ni_BVH  1.2450  0.7188  2.0330  dr3 0.025 0.025 0.025
+   # minimum radii and range of z
+   rm: Cu_BVH  0.90
+   rm: Ni_BVH  0.90
+   zr: 1.50  5.00
+   # all coordinates, threefold axis
+   sz: 0
+   sr: 3  0.0  0.0
+
+Start it with (see :ref:`csearch_examples` for the environment)::
+
+    csearch -i demo.inp -d 0.03 --max-evals 50
+
+Parameters chosen by hand
+-------------------------
+
+The first parameter shifts both layers, the second one only the Cu atom:
+
+.. code-block:: none
+
+   # Cu layer on Ni(111), parameters chosen by hand
+   a1:  1.2450 -2.1564  0.0000
+   a2:  1.2450  2.1564  0.0000
+   po: Cu_BVH  0.0000  0.0000  4.0660  dr1 0.0433
+   po: Ni_BVH  1.2450  0.7188  2.0330  dr1 0.0433
+   rm: Cu_BVH  0.90
+   rm: Ni_BVH  0.90
+   zr: 1.50  5.00
+   # parameter 1: common shift of both layers, parameter 2: distance Cu-Ni
+   spn: 2
+   spp: 0 z  1. 1.
+   spp: 1 z  1. 0.
 
 Surface and overlayer overview (schematic)
 ==========================================
@@ -132,22 +209,6 @@ Example (from ``examples/models/nio/Ni111_2x2O.inp``)
 .. literalinclude:: ../../examples/models/nio/Ni111_2x2O.inp
    :language: none
    :linenos:
-
-Minimal template
-================
-
-.. code-block:: none
-
-   # surface input
-   a1: 1.000 0.000 0.000
-   a2: 0.000 1.000 0.000
-   m1: 1. 0.
-   m2: 0. 1.
-   po: X 0.000 0.000 0.000 dr1 0.050
-   rm: X 1.00
-   zr: 1.00 6.00
-   sz: 1
-   sr: 3 0.0 0.0
 
 .. _Nickel: https://en.wikipedia.org/wiki/Nickel
 .. _Oxygen: https://en.wikipedia.org/wiki/Oxygen

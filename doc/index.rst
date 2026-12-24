@@ -12,12 +12,13 @@ Contents:
 
 .. toctree::
    :maxdepth: 2
-   
+
    introduction
    start_here
    notebooks
    background
    manual/index
+   settings
    environment
    algorithms/index
    api/index
