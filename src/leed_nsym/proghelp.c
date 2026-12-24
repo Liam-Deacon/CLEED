@@ -11,9 +11,16 @@ LD/24.04.14
 Changes:
 
 *********************************************************************/
+/**
+ * @file proghelp.c
+ * @brief Older version of lhelp.c (not part of the programs).
+ */
 
 #include "proghelp.h"
 
+/*
+ * Print the options and files of the program (not part of the programs).
+ */
 void usage(FILE *output) {
     fprintf(output,"\tusage: \t%s -i <par_file> -o <res_file>", PROG);
     fprintf(output," [-b <bul_file> -e]\n"); 
@@ -34,6 +41,9 @@ void usage(FILE *output) {
             " used for the R factor program\n");
 }
 
+/**
+ * @brief Print the version to STDOUT (not part of the programs).
+ */
 void info()
 {
     printf("%s - version %s (%s)\n", PROG, PROG_VERSION, PROG_PLAT);

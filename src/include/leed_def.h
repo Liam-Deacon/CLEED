@@ -79,10 +79,10 @@ extern "C" {
 /* Threshold values */
 /*! \def MIN_DIST
  *
- * Minimum distance for Layer Doubling in BOHR (1.0 A) */
+ * Minimum distance for Layer Doubling in BOHR (0.8 A) */
 #define MIN_DIST 1.5
 
-/*! \def R_FOR_LMAX
+/*! \def VI_START
  * 
  * start value for variable imag. opt. potential (100. eV/HART) */
 #define VI_START 3.67493 
@@ -91,12 +91,12 @@ extern "C" {
 /*! \def E_TOLERANCE
  *  \brief tolerance for energies in HARTREE (0.027eV) */
 #define E_TOLERANCE    1.e-3   
-#define GEO_TOLERANCE  1.e-3   /* tolerance for geometrical parameters in BOHR */
-#define ANGLE_TOLERANCE 1.e-3  /* tolerance for a right angle (radian) */
-#define INT_TOLERANCE  1.e-10  /* min. intensity > 0. */
-#define K_TOLERANCE    1.e-4   /* tolerance for k_par in (BOHR)^-1 */
-#define LD_TOLERANCE   1.e-4   /* convergence criterion for layer doubling */
-#define WAVE_TOLERANCE 1.e-4   /* tolerance for wave amplitudes */
+#define GEO_TOLERANCE  1.e-3   /**< tolerance for geometrical parameters in BOHR */
+#define ANGLE_TOLERANCE 1.e-3  /**< tolerance for a right angle (radian) */
+#define INT_TOLERANCE  1.e-10  /**< minimum intensity > 0. */
+#define K_TOLERANCE    1.e-4   /**< tolerance for k_par in (BOHR)^-1 */
+#define LD_TOLERANCE   1.e-4   /**< convergence criterion for layer doubling */
+#define WAVE_TOLERANCE 1.e-4   /**< tolerance for wave amplitudes */
 
 /** @} */ /* end of leed_tolerances group */
 
@@ -146,8 +146,9 @@ typedef struct atom_str
  int  layer;      /*!< number of layer where the atom belongs to */
  int  type;       /*!< type of atom (i. e. set of phase shifts to be used) */
  int  t_type;     /*!< type of t matrix (T_DIAG or T_NOND) */
- real pos[4];     /*!< relative position inside the unit cell */
- real dwf;        /*!< Debye-Waller factor */ 
+ real pos[4];     /*!< relative position inside the unit cell in BOHR: x = 1,
+                   *   y = 2, z = 3 */
+ real dwf;        /*!< Debye-Waller factor (not used: see dr in leed_phs_t) */
 } leed_atom_t;
 
 /*********************************************************************
@@ -190,16 +191,16 @@ typedef struct cryst_str
 {
 
 /* general parameters */
- real vr;         /*!< real part of the optical potential */
- real vi;         /*!< imaginary part optical potential */
- real temp;       /*!< crystal temperature */
+ real vr;         /*!< real part of the optical potential (Hartree, negative) */
+ real vi;         /*!< imaginary part optical potential (Hartree, positive) */
+ real temp;       /*!< crystal temperature (K) */
 
 /* symmetries */
  int n_rot;       /*!< degree of rotational symmetry */
  real rot_axis[4];/*!< axis of rotational symmetry */
  int n_mir;       /*!< number of mirror plane */
  real *m_plane;   /*!< points define mirror plane */
- real *alpha;     /*!< angle in degree */
+ real *alpha;     /*!< angle of the mirror plane (radian) */
 
 /* 1x1 unit cell */
  real a[5];       /*!< basis vectors of the real 2-dim unit cell stored as
@@ -213,7 +214,7 @@ typedef struct cryst_str
                    *     a*1x = a_1[1], a*1y = a_1[2]
                    *     a*2x = a_1[3], a*2y = a_1[4] 
                    */
- real area;       /*! Area of the real 2-dim (1x1) unit cell */
+ real area;       /*!< Area of the real 2-dim (1x1) unit cell */
                               
  real m_trans[5]; /*!< 2x2 transformation matrix: unit cell used in the programs
                    *   with respect to the input: a_inp = m_trans * a_prg 
@@ -223,10 +224,10 @@ typedef struct cryst_str
  real m_super[5]; /*!< 2x2 superstructure matrix: b = m_super * a */
  real m_recip[5]; /*!< reciprocal 2x2 superstructure matrix: Mt^-1 */
 
- real b[5];       /*! basis vectors of the real 2-dim superstructure unit cell stored as
+ real b[5];       /*!< basis vectors of the real 2-dim superstructure unit cell stored as
                    *  standard matrix (b1,b2): 
-                   *    b1x = b[1], a2x = b[2]
-                   *    b1y = b[3], a2y = b[4] 
+                   *    b1x = b[1], b2x = b[2]
+                   *    b1y = b[3], b2y = b[4]
                    */
  real b_1[5];     /*!< inverse of b (= 2PI * (b^-1))
                    *   => the rows are the basis vectors of the reciprocal 2-dim super
@@ -242,7 +243,7 @@ typedef struct cryst_str
  int  nlayers;    /*!< number of layers in array layers */
  leed_layer_t *layers;
                   /*!< information concerning the atomic layers */
- real dmin;       /*!< minimum interlayer distance */
+ real dmin;       /*!< minimum interlayer distance (BOHR) */
 
  int  natoms;     /*!< total number of atoms */
  int  ntypes;     /*!< total number atom types */
@@ -263,19 +264,25 @@ typedef struct cryst_str
   struct phs_str contains all parameters concerning the phase shifts
 *********************************************************************/
 /**
- * @brief Contains all crystal specific program parameters.
+ * @brief Contains the phase shifts and the thermal vibrations of one type of atoms.
  */
 typedef struct phs_str
 {
  int  lmax;           /*!< maximum angular momentum quantum number */
  int  neng;           /*!< number of energies in phase shift file */
  int  t_type;         /*!< type of scattering matrix: T_DIAG or T_NOND */
- real eng_max;        /*!< maximum energy */
- real eng_min;        /*!< minimum energy */
- real *energy;        /*!< array of energy values */
- real *pshift;        /*!< array of phase shift values */
+ real eng_max;        /*!< maximum energy (Hartree, inside the crystal) */
+ real eng_min;        /*!< minimum energy (Hartree, inside the crystal) */
+ real *energy;        /*!< array of energy values (Hartree) */
+ real *pshift;        /*!< array of phase shift values (radian): the value for the
+                       *   quantum number l and the energy No. i (from 0) has the
+                       *   index i * (lmax + 1) + l */
  
- real dr[4];
+ real dr[4];          /*!< thermal vibrations: dr[0] = mean square displacement
+                       *   <x^2> + <y^2> + <z^2> (BOHR^2), used for T_DIAG;
+                       *   dr[1], dr[2], dr[3] = root mean square displacements
+                       *   in x, y, z (BOHR), used for T_NOND and to find a set
+                       *   which is already in the list */
  char *input_file;    /*!< name of input file */
 } leed_phs_t;
 
@@ -300,9 +307,11 @@ typedef struct beam_str
  real ind_2;     /*!< k beam index in (1x1) basis A (real) */
  int  b_ind_1;   /*!< h beam index in super-structure basis B (integer) */
  int  b_ind_2;   /*!< k beam index in super-structure basis B (integer) */
- real k_par;     /*!< k_vector length of the parallel components */
- real k_r[4];    /*!< k_r[0] = |k_r|, k_r[i] = kx,ky,kz */
- real k_i[4];    /*!< imagary part of k vector */
+ real k_par;     /*!< k_vector length of the parallel components (in the list of
+                  *   leed_beam_gen(): square of the length without k_in) */
+ real k_r[4];    /*!< real part of the k vector (1/BOHR): k_r[0] = |k|,
+                  *   k_r[i] = kx,ky,kz */
+ real k_i[4];    /*!< imaginary part of k vector */
  real cth_r;     /*!< real part of cos (theta(k)) */
  real cth_i;     /*!< imaginary part of cos (theta(k)) */
  real phi;       /*!< phi(k) */
@@ -346,22 +355,23 @@ typedef struct beam_str
  */
 typedef struct var_str 
 {
- real eng_r;    /*!< current energy in crystal (real  part) */
- real eng_i;    /*!< current energy in crystal (imag. part) */
- real eng_v;    /*!< current vacuum energy */
- real vr;       /*!< real part of the optical potential */
- real vi_pre;   /*!< prefactor: imag. part of the optical potential */
+ real eng_r;    /*!< current energy in crystal (real  part, Hartree) */
+ real eng_i;    /*!< current energy in crystal (imag. part, Hartree) */
+ real eng_v;    /*!< current vacuum energy (Hartree) */
+ real vr;       /*!< real part of the optical potential (Hartree) */
+ real vi_pre;   /*!< prefactor: imag. part of the optical potential (Hartree) */
  real vi_exp;   /*!< exponent: imag. part of the optical potential */
 
- real theta;    /*!< polar angle of incidence */
- real phi;      /*!< azimuth angle of incidence */
- real k_in[4];  /*!< incident beam:
-                 *   k[0] = |k_par| k[1/2] = k_par_x/y k[3] = k_z */
+ real theta;    /*!< polar angle of incidence (radian) */
+ real phi;      /*!< azimuth angle of incidence (radian) */
+ real k_in[4];  /*!< incident beam (1/BOHR):
+                 *   k[0] = |k_par| k[1/2] = k_par_x/y */
 
- real epsilon;  /*!< decimal tolerance when comparing floating point */
+ real epsilon;  /*!< smallest amplitude of the waves which is considered */
  int  l_max;    /*!< max. l quantum number used in the calculation */
- mat  *p_tl;    /*!< array of diagonal atomic scattering matrices 
-                 *   (1st dim = lmax, 2nd dim = 1) */
+ mat  *p_tl;    /*!< array of atomic scattering matrices, one for each type of
+                 *   atoms: T_DIAG: (l_max + 1) x 1,
+                 *   T_NOND: (l_max + 1)^2 x (l_max + 1)^2 */
 } leed_var_t;
 
 /*********************************************************************
@@ -370,12 +380,11 @@ typedef struct var_str
 /**
  * @brief Contains the parameters that control the energy loop.
  */
-typedef struct eng_str  /**< contains all parameters that change during the 
-                         *   energy loop and the parameters controlling them */
+typedef struct eng_str
 {
- real ini;      /*!< initial energy */
- real fin;      /*!< final energy */
- real stp;      /*!< energy step */
+ real ini;      /*!< initial energy (Hartree) */
+ real fin;      /*!< final energy (Hartree) */
+ real stp;      /*!< energy step (Hartree) */
 } leed_eng_t;
 
 /* Backwards-compatible alias used by several headers/sources. */

@@ -81,15 +81,6 @@ foreach(program caoi_leed caoi_rfac)
     endif()
 endforeach()
 
-# the scripts find the installed programs and phase shifts
-if(NOT WIN32)
-    set(ENV{PATH} "/usr/bin:/bin")
-    unset(ENV{CLEED_PHASE})
-    unset(ENV{CLEED_HOME})
-    get_filename_component(real "${prefix}" REALPATH)
-    run("CLEED_PHASE='${real}/phase'.*CSEARCH_LEED='${real}/bin/cleed_nsym'" set_env.sh --check)
-endif()
-
 # compile the example of the library with the installed files
 foreach(file include/cleed_core.h include/cleed_core.hpp)
     if(NOT EXISTS "${prefix}/${file}")
@@ -121,4 +112,13 @@ if(CC)
         endif()
         run("^Rp = 0[.]" compare_${language} nicu_11.smo2 nicu_11.fsm)
     endforeach()
+endif()
+
+# the scripts find the installed programs and phase shifts
+if(NOT WIN32)
+    set(ENV{PATH} "/usr/bin:/bin")
+    unset(ENV{CLEED_PHASE})
+    unset(ENV{CLEED_HOME})
+    get_filename_component(real "${prefix}" REALPATH)
+    run("CLEED_PHASE='${real}/phase'.*CSEARCH_LEED='${real}/bin/cleed_nsym'" set_env.sh --check)
 endif()

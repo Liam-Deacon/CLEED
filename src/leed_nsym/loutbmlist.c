@@ -16,6 +16,10 @@
                is a list of nonevanescent beams at eng->fin.
 
 *********************************************************************/
+/**
+ * @file loutbmlist.c
+ * @brief Output: energies and list of beams.
+ */
 
 #include <malloc.h>
 #include <limits.h>
@@ -27,18 +31,21 @@
 #include "leed.h"
 
 
+/**
+ * @brief Number of energies in the energy loop.
+ *
+ * These are eng->ini, eng->ini + eng->stp, ... up to eng->fin + E_TOLERANCE. If the range
+ * is not a multiple of the step, the last energy is lower than eng->fin.
+ *
+ * @param[in] eng  Parameters of the energy loop (Hartree).
+ *
+ * @return Number of energies. It is 0 if eng->fin is lower than eng->ini by more than
+ *         E_TOLERANCE. If eng->stp is not greater than 0, it is 1 if both energies are
+ *         the same (within E_TOLERANCE), otherwise 0.
+ *
+ * @ingroup leed_fn_output
+ */
 int leed_energy_count(const leed_energy_t *eng)
-
-/************************************************************************
-
- Number of energies eng->ini, eng->ini + eng->stp, ... up to and including
- eng->fin (within E_TOLERANCE).
-
- RETURN VALUE:
-
-  number of energies; 0 if eng->fin cannot be reached from eng->ini.
-
-*************************************************************************/
 {
 real range;
 
@@ -53,16 +60,18 @@ real range;
 
 /*======================================================================*/
 
+/**
+ * @brief Highest energy for which the list of beams must be sufficient.
+ *
+ * @param[in] eng  Parameters of the energy loop (Hartree).
+ *
+ * @return The last energy which is calculated or eng->fin, whichever is higher. The
+ *         last energy can be above eng->fin by up to E_TOLERANCE, or below it, see
+ *         leed_energy_count().
+ *
+ * @ingroup leed_fn_output
+ */
 real leed_energy_last(const leed_energy_t *eng)
-
-/************************************************************************
-
- RETURN VALUE:
-
-  the last energy or eng->fin, whichever is higher (the last energy can be
-  above eng->fin by E_TOLERANCE).
-
-*************************************************************************/
 {
 int i, n_eng;
 real last;
@@ -76,75 +85,52 @@ real last;
 
 /*======================================================================*/
 
+/**
+ * @brief Select the beams for the output and write their list to the results file.
+ *
+ * <b>Selection of the beams:</b> All beams with
+ * @f$ |\mathbf{k}_{in} + \mathbf{g}|^2 \le 2 E @f$ are included, where g is the
+ * reciprocal lattice vector, E = leed_energy_last(eng), and
+ * @f$ \mathbf{k}_{in} @f$ the parallel component of the incoming wave vector at E.
+ * If a beam is not evanescent at any lower energy, this is also true at E.
+ *
+ * Beams with @f$ |\mathbf{g}|^2 \le 2 E @f$ are included as well, for which this is
+ * only true at normal incidence. Their intensities are 0. A search for the angle
+ * of incidence needs them, because the beams must not disappear while the angle
+ * changes.
+ *
+ * <b>Lines of the output:</b>
+ *
+ * | Line    | Contents                                                          |
+ * |---------|-------------------------------------------------------------------|
+ * | @c \#en | number of energies, eng->ini, eng->fin, energy step (eV)          |
+ * | @c \#bn | number of beams                                                   |
+ * | @c \#bi | number of the beam (from 0), first index, second index, beam set  |
+ *
+ * @param[in,out] p_beams_out  Address of the pointer to the list of the beams for the
+ *                          output. If the pointer is NULL, a new list is allocated.
+ *                          Otherwise the memory of the old list is used again. The
+ *                          caller frees the list with free(). The list ends with an
+ *                          element with @c k_par = F_END_OF_LIST. The beams are copied
+ *                          with all their elements.
+ * @param[in] beams_all     List of all beams as created by leed_beam_gen(): the
+ *                          elements @c k_r[1] and @c k_r[2] contain the reciprocal
+ *                          lattice vector and @c k_par the square of its length.
+ * @param[in] eng           Parameters of the energy loop (Hartree).
+ * @param[in] v_par         Angles of incidence @c theta and @c phi (radian).
+ * @param[in] outfile       Results file.
+ *
+ * @return Number of beams in the output list.
+ * @retval -1 if there is no memory (only if EXIT_ON_ERROR is not defined;
+ *            otherwise the program ends).
+ *
+ * @ingroup leed_fn_output
+ */
 int leed_output_beam_list(leed_beam_t ** p_beams_out, 
                leed_beam_t *beams_all, 
                leed_energy_t *eng, 
                leed_var_t *v_par,
                FILE * outfile)
-
-/************************************************************************
-
- write header information to output file.
- 
- INPUT:
-
-  leed_beam_t ** p_beams_out  - (input) Pointer to output list (can 
-            be NULL to indicate that list should be allocated).
-            The list will be terminated by "F_END_OF_LIST" in the 
-            structure element "k_par".
-
-  leed_beam_t *beams_all  - (input) 
-            List of all beams used throughout the energy
-            loop. The list must be terminated by "F_END_OF_LIST" in the 
-            structure element "k_par".
-            
-            NOTE:
-
-            All structure elements of this list will be copied if they
-            are non-evanescent at the last energy.
-            It is assumed, that the elements beams_all->k_r[1/2] contain the
-            reciprocal lattice vector and k_par the square of its length, as
-            created in function leed_beam_gen.
-
-  sruct eng_str *eng - (input) control parameters for energy loop:
-            eng->ini = first energy,
-            eng->fin = last energy,
-            eng->stp = energy step.
-
-  leed_var_t *v_par - (input) angles of incidence v_par->theta and v_par->phi.
-        
-  FILE * outfile - (input) pointer to the output file were the intensities 
-            are written to.
-
- DESIGN:
-
- *Create list beams_out*
-
-  All beams with |k_in + g|^2 < 2 * E are included in list beams_out, where g is
-  the reciprocal lattice vector, E = leed_energy_last(eng), and k_in the parallel
-  component of the incoming wave vector at E. If a beam is not evanescent at any
-  lower energy, this is also true at E.
-
-  Beams with |g|^2 < 2 * E are included as well, for which this is only true at
-  normal incidence. Their intensities are 0. A search for the angle of incidence
-  needs them, because the beams must not disappear while the angle changes.
-
-  n_beams is then set to number of output beams.
-
- *Output to file*
- 
-  "#en" energies: 
-        initial energy, final energy, energy step
-  "#bn" number of beams
-  "#bi" beam indices: 
-        number (starting from zero), 1st index, 2nd index, beam set.
-
- RETURN VALUES:
-
-  int n_beams  number of output beams.
-  -1           if failed (not implemented).
-
-*************************************************************************/
 {
 
 int n_beams, n_eng;
