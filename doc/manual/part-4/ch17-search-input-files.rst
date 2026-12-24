@@ -30,7 +30,8 @@ point number, c: character):
 
 ``po: <phasestring> f f f c c c f {f f}``
   Atom parameters in overlayer (superstructure unit cell): same syntax as for the LEED program, see
-  :doc:`../part-2/ch08-input-files`. ``nd3`` is not possible in a search.
+  :doc:`../part-2/ch08-input-files`. ``nd3`` is not possible in a search. Two atoms with the same name at the same
+  place are an error.
 
 ``rm: <phasestring> f``
   Minimum radius of atoms specified by ``<phasestring>`` (the same name as in the ``po:`` lines) in Å. If the
@@ -42,17 +43,20 @@ point number, c: character):
 ``zr: f f``
   Z-range in Å: lowest and highest z coordinate of the atoms in the ``po:`` lines. If an atom
   exceeds this range, an additional number is added to the actual R factor in order to
-  repel the search from this un-physical geometry. This line must always be there.
+  repel the search from this un-physical geometry. This line is mandatory: without it the program stops.
 
 ``sz: n``
   Variation of vertical parameters (1) or vertical and lateral parameters (0, default) in agreement
   with the specified symmetry.
 
 ``sr: n f f``
-  Rotational symmetry: degree (n-fold axis, n = 2, 3, 4 or 6), position of axis (x, y in Å). All equivalent atoms
-  must be in the file. ``cleed_sym`` reads the symmetry from the bulk file, so give it there as well.
+  Rotational symmetry: degree (n-fold axis, n = 2, 3, 4 or 6, or 1 for no axis), position of axis (x, y in Å). All
+  equivalent atoms must be in the file, otherwise the program stops and prints the position of the missing atom. Two
+  decimals are usually enough for the positions, see :ref:`inp_accuracy`. ``cleed_sym`` reads the symmetry from the
+  bulk file, so give it there as well.
 
-:ref:`inp_search` describes more specifiers, for example for the angles of incidence (``sa:``) and for parameters
+:ref:`inp_search` describes more specifiers, for example for the type of the R factor (``rft:``), the range of the
+energy shifts (``rfr:``), the angles of incidence (``sa:``) and for parameters
 which are chosen by hand (``spn:``, ``spp:``).
 
 .. code-block:: text

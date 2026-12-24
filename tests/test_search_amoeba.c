@@ -127,6 +127,60 @@ static int run_amoeba_regression(void)
     return result;
 }
 
+/* A function with several minima, so that the simplex makes all kinds of steps. It keeps its points. */
+#define MAX_POINTS 400
+static real points[MAX_POINTS][3];       /* x, y, value */
+static int n_points;
+
+static real wavy_2d(const real *x)
+{
+    const real value = quadratic_2d(x) + 3. * fabs(sin(4. * x[1])) + 2. * fabs(cos(3. * x[2]));
+    if (n_points < MAX_POINTS) {
+        points[n_points][0] = x[1];
+        points[n_points][1] = x[2];
+        points[n_points][2] = value;
+    }
+    n_points++;
+    return value;
+}
+
+/* With a limit: the same points as without one, never more than the limit, and the best one is not lost. */
+static int test_limits(void)
+{
+    static real all[MAX_POINTS][3];
+    int n_all = 0;
+    real **p = cleed_test_alloc_matrix_1based(3, 2);
+    real *y = cleed_test_alloc_vector_1based(3);
+    CLEED_TEST_ASSERT(p != NULL && y != NULL);
+
+    for (int limit = MAX_POINTS; limit > 0; limit = (limit == MAX_POINTS) ? n_all : limit - 1) {
+        real best;
+        int nfunk = 0;
+        configure_simplex(p, y);
+        for (int i = 1; i <= 3; i++) y[i] = wavy_2d(p[i]);
+        best = y[find_min_index(y, 3)];
+        n_points = 0;
+        sr_amoeba_eval_limit = limit;
+        const int rc = sr_amoeba(p, y, 2, 1e-6, wavy_2d, &nfunk);
+        if (n_all == 0) {
+            CLEED_TEST_ASSERT(rc == 0 && nfunk == n_points && n_points > 30 && n_points < MAX_POINTS);
+            n_all = n_points;
+            memcpy(all, points, sizeof(all));
+        }
+        CLEED_TEST_ASSERT(rc == ((limit < n_all) ? SR_AMOEBA_MAX_EVALS : 0));
+        CLEED_TEST_ASSERT(nfunk == n_points && n_points == ((limit < n_all) ? limit : n_all));
+        CLEED_TEST_ASSERT(memcmp(points, all, (size_t)n_points * sizeof(points[0])) == 0);
+        for (int i = 0; i < n_points; i++)
+            if (points[i][2] < best) best = points[i][2];
+        CLEED_TEST_ASSERT(fabs(y[find_min_index(y, 3)] - best) < 1.e-12);
+        for (int i = 1; i <= 3; i++) CLEED_TEST_ASSERT(fabs(y[i] - wavy_2d(p[i])) < 1.e-12);
+    }
+    sr_amoeba_eval_limit = MAX_ITER_AMOEBA;
+    cleed_test_free_matrix_1based(p);
+    cleed_test_free_vector_1based(y);
+    return 0;
+}
+
 static int verify_vertex_files_written(void)
 {
     FILE *vbk = fopen("amoeba_test.vbk", "r");
@@ -190,6 +244,11 @@ int main(void)
     (void)cleed_test_remove_file("amoeba_test.ver");
     if (cleed_test_write_text_file("amoeba_test.ver", "seed\n") != 0) {
         fprintf(stderr, "failed to create amoeba_test.ver\n");
+        teardown_sr_project();
+        return 1;
+    }
+
+    if (test_limits() != 0) {
         teardown_sr_project();
         return 1;
     }

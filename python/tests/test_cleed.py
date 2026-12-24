@@ -289,6 +289,35 @@ def test_search(bulk, tmp_path):
     assert value == pytest.approx(result.r_factors.min(), abs=1e-3)
 
 
+def test_search_with_another_r_factor(bulk, tmp_path):
+    """The lines rft and rfr of the input file: type of the R factor and largest shift."""
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    with open(tmp_path / "Ni111_Cu.inp", "a", encoding="utf-8") as file:
+        file.write("rft: r2\nrfr: 2.5\n")
+    result = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "2"])
+    value = cleed.r_factor(
+        tmp_path / "Ni111_Cu.ctr", result.curves, kind="r2", options=["-s", "-2.5,2.5,0.25"]
+    )
+    assert value.value == pytest.approx(result.r_factors.min(), abs=1e-3)
+    assert abs(value.shift) <= 2.5
+
+
+def test_search_far_from_the_range_of_z(bulk, tmp_path):
+    """Only the first two structures are calculated: this is an error, not a result."""
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    text = (tmp_path / "Ni111_Cu.inp").read_text("latin-1")
+    (tmp_path / "Ni111_Cu.inp").write_text(re.sub("(?m)^zr:.*$", "zr: 50. 60.", text), "latin-1")
+    with pytest.raises(cleed.CleedError, match="no geometry inside the limits"):
+        cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "2"])
+    (tmp_path / "Ni111_Cu.inp").write_text(re.sub("(?m)^zr:.*$", "", text), "latin-1")
+    with pytest.raises(cleed.CleedError, match='"zr: <z_min> <z_max>".*missing'):
+        cleed.search(tmp_path / "Ni111_Cu.inp")
+
+
 def test_examples_of_the_manual(tmp_path, monkeypatch, capsys):
     """Run the Python code of doc/python_package.rst, except plots and the long search."""
     page = (ROOT / "doc" / "python_package.rst").read_text("utf-8")

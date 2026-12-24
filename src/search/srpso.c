@@ -296,6 +296,8 @@ void sr_pso(int ndim, real dpos, const char *bak_file, const char *log_file)
 
   FILE *log_stream = fopen(log_file, "a");
   if (log_stream) {
+    if (best_val > R_TOLERANCE)
+      sr_optimizer_log_limit(log_stream, evals, (cfg.max_evals > 0) ? cfg.max_evals : MAX_EVAL_PSO);
     sr_optimizer_log_results(log_stream, "sr_pso", ndim, evals, best, best_val);
     fclose(log_stream);
   } else {

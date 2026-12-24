@@ -24,10 +24,11 @@ Lines which start with ``#`` are the header, all other lines are data.
      - Meaning
    * - ``#pn``
      - text
-     - Only in files of ``cleed_sym``, which writes ``CLEED_NSYM`` here.
+     - Name of the program. Only ``cleed_sym`` writes this line, with ``CLEED_SYM``. In versions until December 2026
+       the name was ``CLEED_NSYM``.
    * - ``#vn``
      - text
-     - Version.
+     - Program and version.
    * - ``#rv``
      - text
      - Commit of the source from which the program was built, and the date of this commit. ``+changes`` means that the
@@ -57,9 +58,10 @@ With symmetry (``cleed_sym``) only one beam of each group of equivalent beams is
 Example
 =======
 
-The start of a file (the data lines are shortened)::
+The start of a file of ``cleed_sym`` (the data lines are shortened)::
 
-    #vn cleed_nsym (0.1.0 - )
+    #pn CLEED_SYM
+    #vn cleed_sym - version 1.1 (0.1.0 - )
     #rv 0123456789ab 2026-12-27
     #ts Sun Dec 27 08:49:15 2026
     #
