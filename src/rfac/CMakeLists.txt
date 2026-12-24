@@ -62,6 +62,7 @@ SET (crfac_SRCS crfac.c)
 ###############################################################################
 ADD_LIBRARY(rfac ${rfaclib_SRCS})
 ADD_LIBRARY(rfacStatic STATIC ${rfaclib_SRCS})
+CLEED_USE_REVISION(rfac rfacStatic)
 
 IF (BUILD_SHARED_LIBS AND NOT WIN32 AND NOT EMSCRIPTEN) # otherwise both libraries are static, or have a file *.lib
     SET_TARGET_PROPERTIES(rfacStatic PROPERTIES OUTPUT_NAME rfac)
