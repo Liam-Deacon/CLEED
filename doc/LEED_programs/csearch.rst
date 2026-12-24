@@ -176,8 +176,8 @@ Options
      - none
      - Vertex file (:file:`*.ver`) of a former search: continue this search. Only for
        simplex and simulated annealing. The file must have the same number of
-       parameters. Particle swarm and differential evolution ignore it. Do not use
-       it with Powell's method: no parameter is varied then.
+       parameters. The vertices are calculated again first. With other methods the
+       option is an error.
    * - ``--max-evals``
      - integer > 0
      - 2000

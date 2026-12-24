@@ -35,10 +35,10 @@ Each line is a set of ``key=value`` segments separated by ``:``, in any order::
      - beams
      - mandatory
      - Indices of the calculated beam, for example ``(1.00,0.00)``. Several beams are added with ``+`` or
-       subtracted with ``-``: ``(1,0)+(0,1)``. A weight is **behind** the beam: ``(1,0)*0.2+(0,1)*0.8``. The
-       indices must agree to 0.02 with a beam of the :ref:`result file <result_file>`. A beam which does not
-       exist is **left out** with the message "Could not find". Only if none of the beams exists, the program
-       stops with an error.
+       subtracted with ``-``: ``(1,0)+(0,1)``. A weight can be behind the beam or in front of it:
+       ``(1,0)*0.2 + 0.8*(0,1)``. The indices must agree to 0.02 with a beam of the
+       :ref:`result file <result_file>`. A beam which does not exist is **left out** with the message "Could not
+       find". Only if none of the beams exists, the program stops with an error.
    * - ``wt``
      - number
      - 1
@@ -59,10 +59,15 @@ Each line is a set of ``key=value`` segments separated by ``:``, in any order::
 
 Rules:
 
-- Write no blanks around ``=``, ``:`` and in the list of beams. Text behind a blank is ignored without a
-  message: ``ti=(1,0) + (0,1)`` only uses the first beam.
-- A weight in front of a beam, ``0.2*(1,0)``, is ignored without a message.
-- ``#`` for a comment must be in the first column. Empty lines are allowed.
+- Write no blanks around ``=`` and behind the name of the experimental file: they would belong to the name. In the list
+  of beams blanks are allowed.
+- A list of beams or a number which cannot be read completely is an error, for example ``wt=0,5`` or ``wt=5.d-1``. This
+  is also checked in the experimental file and in the result file.
+- Versions until December 2026 did not check this. Without a message, they ignored everything behind the first
+  blank in the list of beams, a weight in front of a beam, and a ``-`` in front of the first beam. If a beam was in the
+  list twice, only the last weight counted. If you have control files with ``ti=(1,0) + (0,1)``, ``ti=0.2*(1,0)`` or
+  ``ti=-(1,0)``, calculate the R factors again.
+- ``#`` begins a comment, except in the name of the experimental file. Empty lines are allowed.
 - An experimental file with less than two points is an error. A curve with less than two energies in the common
   range is left out with a warning. The common range depends on the shift.
 

@@ -594,6 +594,13 @@ foreach(program cleed_sym cleed_nsym)
             -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_missing_value.cmake
     )
 endforeach()
+foreach(program cleed_sym cleed_nsym)
+    add_test(
+        NAME leed.atom_lines_${program}
+        COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:${program}> -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_atom_lines.cmake
+    )
+endforeach()
 add_test(
     NAME args.crfac-missing-file
     COMMAND ${CMAKE_COMMAND}
