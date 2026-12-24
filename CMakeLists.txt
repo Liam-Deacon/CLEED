@@ -76,6 +76,18 @@ IF("${CMAKE_BUILD_TYPE}" STREQUAL "" AND NOT CLEED_MULTI_CONFIG)
 ENDIF()
 SET(CMAKE_C_STANDARD 99)
 SET(CMAKE_C_STANDARD_REQUIRED ON)
+
+# WebAssembly: emcmake cmake -S . -B build
+IF (EMSCRIPTEN)
+    # Without a suffix the programs start directly in a shell where Node is installed.
+    SET(CMAKE_EXECUTABLE_SUFFIX "")
+    SET(CLEED_WASM_FLAGS "-sNODERAWFS=1;-sSINGLE_FILE=1" CACHE STRING
+        "Flags of the linker for WebAssembly. With NODERAWFS, Node uses the files of the computer")
+    # no libraries which are loaded later, and no threads
+    SET_PROPERTY(GLOBAL PROPERTY TARGET_SUPPORTS_SHARED_LIBS FALSE)
+    SET(USE_OPENMP OFF CACHE BOOL "Set to OFF to have single threaded executables")
+    ADD_LINK_OPTIONS(-sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=8MB -sEXIT_RUNTIME=1 ${CLEED_WASM_FLAGS})
+ENDIF ()
 INCLUDE(CTest)
 SET(CPACK_PACKAGE_NAME "CLEED")
 SET(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Automated Surface Structure determination from LEED-IV curves")
@@ -112,6 +124,11 @@ OPTION(INSTALL_DOC "Set to OFF to skip build/install Documentation" ON)
 OPTION(PACK_SOURCE "Set to ON to install and pack the source code too" OFF)
 OPTION(WITH_GSL "Set to ON to use the GNU Scientific Library in csearch (not complete, does not compile yet)" OFF)
 OPTION(WITH_BLAS "Set to ON to use a BLAS library (Accelerate, OpenBLAS) for products of large matrices" OFF)
+IF (EMSCRIPTEN)
+    OPTION(BUILD_MKIV "Build mkiv (needs libtiff)" OFF)
+ELSE ()
+    OPTION(BUILD_MKIV "Build mkiv (needs libtiff)" ON)
+ENDIF ()
 OPTION(BUILD_PATT "Build patt (pattern visualisation) - experimental" OFF)
 OPTION(BUILD_SET_ENV "Build set_env embedded-Python executable (legacy)" OFF)
 
@@ -506,20 +523,27 @@ IF (WITH_BLAS)
     # library has integers of 4 bytes.
     INCLUDE(CheckCSourceRuns)
     SET(CMAKE_REQUIRED_LIBRARIES ${BLAS_LIBRARIES})
+    IF (EMSCRIPTEN)
+        SET(CMAKE_REQUIRED_LINK_OPTIONS -sALLOW_MEMORY_GROWTH=1)   # OpenBLAS needs it
+    ENDIF ()
     UNSET(CLEED_CAN_USE_BLAS CACHE)                # the library may have changed
     CHECK_C_SOURCE_RUNS("
         double ddot_(const int *, const double *, const int *, const double *, const int *);
+        void cblas_dgemm(int, int, int, int, int, int, double, const double *, int,
+                         const double *, int, double, double *, int);
         int main(void) {
             const int n[2] = {2, -1}, step[2] = {1, 0};
             const double a[2] = {1., 2.}, b[2] = {3., 4.};
-            double sum = ddot_(n, a, step, b, step);
-            return !(sum > 10.9 && sum < 11.1);
+            double sum = ddot_(n, a, step, b, step), c[1] = {0.};
+            cblas_dgemm(101, 111, 111, 1, 1, 2, 1., a, 2, b, 1, 0., c, 1);
+            return !(sum > 10.9 && sum < 11.1 && c[0] > 10.9 && c[0] < 11.1);
         }" CLEED_CAN_USE_BLAS)
     UNSET(CMAKE_REQUIRED_LIBRARIES)
+    UNSET(CMAKE_REQUIRED_LINK_OPTIONS)
     # (CMake leaves a text here if it could not run the program.)
     IF (NOT "${CLEED_CAN_USE_BLAS}" STREQUAL "1")
         MESSAGE(FATAL_ERROR "WITH_BLAS: CLEED cannot use ${BLAS_LIBRARIES}. "
-            "It needs a library with integers of 4 bytes.")
+            "It needs a library with integers of 4 bytes and the C interface (cblas_dgemm).")
     ENDIF ()
 ENDIF ()
 
