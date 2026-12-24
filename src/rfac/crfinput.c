@@ -18,6 +18,8 @@ Changes:
  
 *********************************************************************/
 
+#include <errno.h>
+#include <limits.h>
 #include <math.h>
 #include <strings.h>
 #include <stdio.h>
@@ -227,8 +229,10 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
          i+=3;
          long id;
          char *end;
+         errno = 0;                          /* the range of int, without the end mark of the list */
          id = strtol(line_buffer+i, &end, 10);
-         if ((end == line_buffer+i) || (strchr(" \t:#", *end) == NULL) || (labs(id) > 999999) || (id == I_END_OF_LIST))
+         if ((end == line_buffer+i) || (strchr(" \t:#", *end) == NULL) || (errno == ERANGE) ||
+             (id < INT_MIN) || (id > INT_MAX) || (id == I_END_OF_LIST))
          {
 #ifdef ERROR
            fprintf(STDERR, "*** error (cr_input): an integer number is expected behind \"id=\": %s\n", line_buffer);
