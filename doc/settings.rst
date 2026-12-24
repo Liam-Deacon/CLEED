@@ -242,12 +242,10 @@ not use them.
      - Only changes the printed value if there is a bulk file (``-b``). ``vr:`` belongs to the bulk file.
    * - ``e0=`` in the control file
      - Read, not used.
-   * - ``cleed_sym -e``
-     - Ignored, the calculation is made.
    * - :envvar:`CLEED_HOME`
      - Not read by the compiled programs.
    * - ``mkiv -P <file>``
      - The positions are always read from :file:`mkiv.pos`.
 
-Many programs also ignore unknown options without a message, for example
-``cleed_nsym -z``. Check the spelling if an option seems to have no effect.
+:ref:`latt` and :ref:`ftsmooth` also ignore unknown options without a message. Check the spelling if an option seems to
+have no effect.

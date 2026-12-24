@@ -116,6 +116,7 @@ FILE *res_stream;
     -i <par_file> - (mandatory input file) overlayer parameters of all 
                     parameters (if bul_file does not exist).
     -o <res_file> - (output file) IV output.
+    -e            - only read the input files, no calculation.
 *********************************************************************/
 
   for (i_arg = 1; i_arg < argc; i_arg++)
@@ -149,19 +150,19 @@ FILE *res_stream;
       }
       
 /* Read parameter input file */
-      if(strncmp(argv[i_arg], "-b", 2) == 0)
+      if(strcmp(argv[i_arg], "-b") == 0)
       {
         leed_arg_value(bul_file, STRSZ, argc, argv, &i_arg, "CLEED_NSYM");
       } /* -b */
 
 /* Read parameter input file */
-      if(strncmp(argv[i_arg], "-i", 2) == 0)
+      else if(strcmp(argv[i_arg], "-i") == 0)
       {
         leed_arg_value(par_file, STRSZ, argc, argv, &i_arg, "CLEED_NSYM");
       } /* -i */
 
 /* Read and open results file */
-      if(strncmp(argv[i_arg], "-o", 2) == 0)
+      else if(strcmp(argv[i_arg], "-o") == 0)
       {
         leed_arg_value(res_file, STRSZ, argc, argv, &i_arg, "CLEED_NSYM");
         if ((res_stream = fopen(res_file,"w")) == NULL)
@@ -175,12 +176,21 @@ FILE *res_stream;
         }
       }  /* -o */
 
-/* Read parameter input file */
-      if(strncmp(argv[i_arg], "-e", 2) == 0)
+/* Only read the input files */
+      else if(strcmp(argv[i_arg], "-e") == 0)
       {
         ctr_flag = CTR_EARLY_RETURN;
       } /* -e */
 
+      else
+      {
+#ifdef ERROR
+        fprintf(STDERR,
+        "*** error (CLEED_NSYM): unknown option \"%s\", see cleed_nsym -h\n",
+        argv[i_arg]);
+#endif
+        exit(1);
+      }
 
     }  /* else */
   }  /* for i_arg */
