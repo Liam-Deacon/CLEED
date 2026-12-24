@@ -524,6 +524,11 @@ if (NOT MSVC)
     target_compile_options(test_leed_matrix PRIVATE -fno-fast-math)
 endif()
 add_test(NAME leed.matrix COMMAND test_leed_matrix)
+# the programs do not use this function
+add_executable(test_leed_potstep test_leed_potstep.c ${CLEED_SOURCE_DIR}/src/leed_nsym/lldpotstep.c)
+target_include_directories(test_leed_potstep PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+target_link_libraries(test_leed_potstep PRIVATE leedStatic m)
+add_test(NAME leed.potential_step COMMAND test_leed_potstep)
 if (NOT MSVC)
     # complex numbers of C99
     add_executable(test_leed_single_scattering test_leed_single_scattering.c)
