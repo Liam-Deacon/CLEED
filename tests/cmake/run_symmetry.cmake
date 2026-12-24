@@ -1,7 +1,7 @@
 # cleed_sym calculates one beam of several equivalent ones. The intensities must be the
 # same as with cleed_nsym, which does not use the symmetry.
 #
-# Variables: SYM, NSYM, COMPARE (programs), PHASE (directory)
+# Variables: SYM, NSYM, AUTO (program cleed), COMPARE (programs), PHASE (directory)
 cmake_minimum_required(VERSION 3.16)
 
 set(dir "${CMAKE_CURRENT_BINARY_DIR}/symmetry")
@@ -189,3 +189,25 @@ expect_error(directions_overlayer "overlayer.: nd3 is only possible with cleed_n
 string(REPLACE "dr1 0.05" "nd3 0.05 0.05 0.05" directions "${square_bulk}")
 write(directions_bulk "${square}" "${1x1}" "${axis}" "${one}" "${directions}")
 expect_error(directions_bulk "bul.: nd3 is only possible with cleed_nsym")
+
+# cleed selects the program itself. "Symmetry" in the first lines of the results differs.
+function(check_selection name expected)
+    run(AUTO ${name})
+    if(NOT code EQUAL 0)
+        message(SEND_ERROR "cleed ${name}: ${code} ${err}")
+    endif()
+    run(${expected} ${name})
+    foreach(program AUTO ${expected})
+        file(STRINGS "${dir}/${name}.${program}" ${program} REGEX "^(#b| *[0-9])")
+    endforeach()
+    if(AUTO STREQUAL "" OR NOT AUTO STREQUAL ${expected})
+        message(SEND_ERROR "cleed ${name}: ${AUTO}\ninstead of the result of ${expected}: ${${expected}}")
+    endif()
+endfunction()
+check_selection(rotation_4 SYM)
+check_selection(plane_330 SYM)
+write(oblique_rotation "${square}" "${1x1}" "sr: 4 0. 0.\n" "${one}" "${square_bulk}")
+file(APPEND "${dir}/oblique_rotation.bul" "it: 5.\n")
+check_selection(oblique_rotation NSYM)
+check_selection(directions_overlayer NSYM)
+check_selection(directions_bulk NSYM)
