@@ -27,10 +27,11 @@
  * The bulk does not couple beams of different sets. Therefore its reflection matrix
  * is calculated for each set separately.
  *
- * @param[in,out] p_beams_out  List of the beams of the set. NULL is allowed;
- *                          otherwise the memory of the old list is used again. The
- *                          list ends with an element with
- *                          @c k_par = F_END_OF_LIST.
+ * @param[in,out] p_beams_out  Address of the pointer to the list of the beams of the
+ *                          set. If the pointer is NULL, a new list is allocated.
+ *                          Otherwise the memory of the old list is used again. The
+ *                          caller frees the list with free(). The list ends with an
+ *                          element with @c k_par = F_END_OF_LIST.
  * @param[in] beams_in      List of beams with the same end mark, for example from
  *                          leed_beam_get_selection().
  * @param[in] set           Number of the beam set.

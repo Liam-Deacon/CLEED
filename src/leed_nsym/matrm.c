@@ -20,7 +20,8 @@
  *                  factors.
  * @param[in]  a1   First factor.
  * @param[in]  a2   Second factor.
- * @param[in]  n    Number of rows and columns.
+ * @param[in]  n    Number of rows and columns, at least 2. For n = 1, nothing is
+ *                  calculated.
  *
  * @return @p res
  *

@@ -59,8 +59,6 @@ GH/19.09.00 - change definition of dr2: mean square displacement.
  *
  * @return Scattering factors as a column with (l_max_t+1) elements. The matrix is
  *         not necessarily equal to the first argument: use the returned value.
- * @retval NULL if failed (only if EXIT_ON_ERROR is not defined; otherwise the
- *              program ends).
  *
  * @ingroup leed_fn_param
  */

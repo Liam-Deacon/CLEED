@@ -34,7 +34,8 @@ GH/03.05.00 - read non-diagonal t-matrix
  *
  * As leed_par_mktl_nd() in lpcmktlnd.c, but for @c t_type = T_NOND the matrix is
  * calculated by an external program: the function writes the input file
- * cumulants.inp, starts the program and reads its matrix with leed_inp_mat_lm().
+ * cumulants.inp, starts the program and reads its matrix with leed_inp_mat_lm(). If this
+ * is not possible, the program ends.
  * For @c t_type = T_DIAG the matrix is diagonal and calculated from the phase
  * shifts.
  *
@@ -46,8 +47,8 @@ GH/03.05.00 - read non-diagonal t-matrix
  * @param[in] energy      Energy in the crystal, real part (Hartree).
  *
  * @return The array of the matrices.
- * @retval NULL if failed (only if EXIT_ON_ERROR is not defined; otherwise the
- *              program ends).
+ * @retval NULL if the energy is too low or @c t_type is wrong (only if EXIT_ON_ERROR is
+ *              not defined; otherwise the program ends).
  */
 mat * leed_par_mktl_nd(mat *p_tl, leed_phs_t *phs_shifts, int l_max, real energy)
 {

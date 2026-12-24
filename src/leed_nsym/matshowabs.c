@@ -29,6 +29,10 @@
 /**
  * @brief Print the moduli of the elements of a matrix to STDOUT (for tests).
  *
+ * Not more than 50 columns are printed. Moduli which are not greater than 1.e-6 are
+ * shown as "---". For a matrix with only one element, only the line with the dimensions
+ * is printed.
+ *
  * @param[in] M  Matrix.
  *
  * @return 1 if o.k., 0 if failed.

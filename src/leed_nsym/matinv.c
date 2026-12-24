@@ -26,13 +26,16 @@ LD/24.12.26 - Use mat_inverse (file matlu.c) for real and complex matrices
  * @brief Invert a matrix by LU decomposition, see mat_inverse().
  *
  * @param[in,out] A_1  Matrix for the result, or NULL. It can be the same as @p A.
- * @param[in] A        Square matrix, real or complex. It is not changed. Diagonal
- *                     matrices (MAT_DIAG) are not implemented.
+ * @param[in] A        Square matrix, real or complex. It is not changed if @p A_1 is
+ *                     another matrix. Diagonal matrices (MAT_DIAG) are not
+ *                     implemented.
  *
  * @return Inverse matrix. It is not necessarily equal to the first argument: use the
  *         returned value.
- * @retval NULL if the matrix has the wrong type or is not square. For a singular
- *              matrix, the program ends (NULL if EXIT_ON_ERROR is not defined).
+ * @retval NULL after a message if the matrix has the wrong type or is not square; the
+ *              program does not end. For MAT_DIAG, @p A_1 is freed. If the matrix is
+ *              singular or if there is no memory, the program ends (or @p A_1 is
+ *              freed and NULL is returned if EXIT_ON_ERROR is not defined).
  *
  * @ingroup matrix_fn_arith
  */

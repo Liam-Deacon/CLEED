@@ -38,7 +38,7 @@
 /**
  * @brief Print the elements of a matrix to STDOUT (for tests).
  *
- * There is no output for a matrix with only one element.
+ * For a matrix with only one element, only the line with the dimensions is printed.
  *
  * @param[in] M  Matrix.
  *

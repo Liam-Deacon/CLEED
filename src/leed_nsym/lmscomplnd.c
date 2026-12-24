@@ -70,7 +70,7 @@
  *
  * @f[ M_{\mathbf{k}'\mathbf{k}} = F \left[ - \frac{16 \pi^2 i}{A k'_z}
  *     \sum_{j lm, i l'm'} Y_{lm}(\bar{\mathbf{k}}') e^{-i \mathbf{k}' \mathbf{r}_j} \,
- *     \left[ (1 - \tau G)^{-1} \right]_{j lm, i l'm'} \, \tau_i \,
+ *     \left[ (1 - \tau G)^{-1} \, \tau \right]_{j lm, i l'm'} \,
  *     Y^*_{l'm'}(\bar{\mathbf{k}}) e^{+i \mathbf{k} \mathbf{r}_i} +
  *     \delta_{\mathbf{k}'\mathbf{k}} \right]
  *     \;\; (\delta \mbox{ only for transmission}) @f]
@@ -78,8 +78,9 @@
  * - @f$ \bar{\mathbf{k}} @f$ is k with the opposite sign of the z component. The
  *   direction of z is opposite to that of Van Hove and Tong, and so the lattice sums
  *   between the layers are those of the mirrored layer.
- * - @f$ \tau_i @f$ is the scattering matrix of the Bravais layer i from
- *   leed_ms_tmat_ii() or leed_ms_tmat_nd_ii() times @f$ -1/(2k) @f$ with
+ * - @f$ \tau @f$ consists of one block @f$ \tau_i @f$ on the diagonal for each Bravais
+ *   layer i. This is @f$ -1/(2k) @f$ times the TRANSPOSED matrix of leed_ms_tmat_ii()
+ *   (T_DIAG) or times the matrix of leed_ms_tmat_nd_ii() (T_NOND), with
  *   @f$ k = \sqrt{2 (E_r + i E_i)} @f$. It is calculated once for each type of atom.
  * - @f$ - \tau_i G_{ij} @f$ is calculated with leed_ms_tmat_ij() from the lattice
  *   sums of leed_ms_lsum_ij().
@@ -87,10 +88,12 @@
  *   ms_partinv(). This is faster if many atoms are in the same plane. Therefore the
  *   atoms of the plane with the most atoms are the first ones.
  * - l_max is reduced to the largest l for which an element of the scattering factors
- *   is at least epsilon. This is not done for non-diagonal matrices.
+ *   is at least epsilon, but not below 1. This is not done for non-diagonal matrices.
  * - F moves the origin of the waves: @f$ \mathbf{r}_1 = (0, 0, z_{min}) @f$ below the
- *   layer and @f$ \mathbf{r}_N = (0, 0, z_{max}) @f$ above it. z_min and z_max are the
- *   positions of the lowest and of the highest atom.
+ *   layer and @f$ \mathbf{r}_N = (0, 0, z_{max}) @f$ above it. z_min is the smallest and
+ *   z_max the largest value of the z coordinates of all atoms AND of 0. Therefore z = 0
+ *   must lie within the layer. leed_inp_bul_layer() and leed_inp_overlayer() provide
+ *   this: the first atom of their list has z = 0.
  *
  * | Matrix | Incoming beam | Outgoing beam | F                                |
  * |--------|---------------|---------------|----------------------------------|

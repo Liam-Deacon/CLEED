@@ -44,10 +44,11 @@ GH/04.09.97 - use memcpy for copying beams.
  * - @c phi: angle of the parallel component;
  * - @c Akz_r, @c Akz_i: @f$ 1 / (A k_z) @f$ with the area A of the unit cell.
  *
- * @param[in,out] p_beams_out  List of the beams for this energy. NULL is allowed;
- *                          otherwise the memory of the old list is used again. The
- *                          list ends with an element with
- *                          @c k_par = F_END_OF_LIST.
+ * @param[in,out] p_beams_out  Address of the pointer to the list of the beams for this
+ *                          energy. If the pointer is NULL, a new list is allocated.
+ *                          Otherwise the memory of the old list is used again. The
+ *                          caller frees the list with free(). The list ends with an
+ *                          element with @c k_par = F_END_OF_LIST.
  * @param[in] beams_in      List of all beams from leed_beam_gen(), with the same
  *                          end mark.
  * @param[in] v_par         Parameters which change during the energy loop. Used:

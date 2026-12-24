@@ -54,9 +54,12 @@ GH/29.09.00 - calculate dr2 for dmt input in function leed_inp_debye_temp
  *   format as @c pb in leed_inp_read_bul_nd();
  * - @c vr: real part of the optical potential in eV.
  *
- * The letters e to l are reserved for leed_inp_leed_read_par().
+ * Lines which start with a, b, m, e, f, i or l belong to the other input functions and are
+ * ignored here, as well as @c pb, @c vi, empty lines and lines which start with "#".
  *
- * The overlayer gets the unit cells and the other general parameters of the bulk.
+ * The overlayer gets the unit cells and the other general parameters of the bulk. Only
+ * its temperature @c temp is always DEF_TEMP (300 K). The temperature of a line with
+ * @c dmt is stored in the bulk parameters.
  * The atoms are moved into one unit cell of the superstructure, put in the order of
  * increasing z and distributed to layers with leed_inp_overlayer(). A file without
  * overlayer atoms is allowed here; the number of layers is then 0.
@@ -73,7 +76,8 @@ GH/29.09.00 - calculate dr2 for dmt input in function leed_inp_debye_temp
  *
  * @retval 1  if o.k.
  * @retval -1 if failed (only if EXIT_ON_ERROR is not defined; otherwise the
- *            program ends).
+ *            program ends). The program always ends if a number in the file is missing
+ *            or not complete.
  *
  * @ingroup leed_fn_input
  */

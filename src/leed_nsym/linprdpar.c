@@ -59,8 +59,12 @@ CHANGES:
  *
  * @f[ l_{max} = R \sqrt{2 E_{fin}} @f]
  *
- * with R = R_FOR_LMAX = 2 Bohr, rounded to the next integer, but at least 1. The
- * value of @c ep must be greater than 0 and less than 1.
+ * with R = R_FOR_LMAX = 2 Bohr, rounded to the nearest integer, but at least 1.
+ *
+ * If @c ef is less than @c ei, only the first energy is calculated. If @c es is not
+ * greater than 0, the step is the difference between @c ef and @c ei; then only these two
+ * energies are calculated. The value of @c ep must be greater than 0 and less than 1,
+ * otherwise the program ends.
  *
  * The other elements of the structure get these values: @c vr and @c vi_pre from
  * the bulk parameters; @c eng_r, @c eng_i, @c eng_v and @c k_in are 0; @c p_tl is

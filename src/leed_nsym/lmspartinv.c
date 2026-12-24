@@ -32,13 +32,14 @@
  * @f[ Q = - U_L^{-1} U_R S, \quad
  *     P = U_L^{-1} + U_L^{-1} U_R S L_L U_L^{-1} @f]
  *
- * If the first atoms are in the same plane parallel to the surface, @f$ U_L @f$ with
- * first_atoms * (l_max+1)^2 rows consists of two blocks which are not coupled:
+ * The first atoms must be in the same plane parallel to the surface. Then @f$ U_L @f$
+ * with first_atoms * (l_max+1)^2 rows consists of two blocks which are not coupled:
  * - even l + m, with first_atoms * (l_max+1) * (l_max+2) / 2 rows;
  * - odd l + m, with first_atoms * (l_max+1) * l_max / 2 rows.
  *
- * Each block is inverted separately, which needs less time. There are no savings in
- * the other parts of the formulas. Therefore the method saves more time the more
+ * Each block is inverted separately, which needs less time. The function does not
+ * check that the elements between the blocks are 0: it ignores them. There are no
+ * savings in the other parts of the formulas. Therefore the method saves more time the more
  * atoms are in the same plane. If all atoms are in this plane,
  * @f$ U_L^{-1} @f$ is already the result.
  *
@@ -46,8 +47,8 @@
  *                         @p Mbg.
  * @param[in] Mbg          Square complex matrix with N * (l_max+1)^2 rows for N atoms.
  *                         For each atom, (l,m) is in the natural order.
- * @param[in] first_atoms  Number of atoms at the start of the matrix which are in the
- *                         same plane.
+ * @param[in] first_atoms  Number of atoms at the start of the matrix. They must be in
+ *                         the same plane; 1 is always possible.
  * @param[in] l_max        Largest quantum number l.
  *
  * @return Inverse matrix. It is not necessarily equal to the first argument: use the

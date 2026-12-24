@@ -34,12 +34,14 @@
 /**
  * @brief Number of energies in the energy loop.
  *
- * These are eng->ini, eng->ini + eng->stp, ... up to and including eng->fin
- * (within E_TOLERANCE).
+ * These are eng->ini, eng->ini + eng->stp, ... up to eng->fin + E_TOLERANCE. If the range
+ * is not a multiple of the step, the last energy is lower than eng->fin.
  *
  * @param[in] eng  Parameters of the energy loop (Hartree).
  *
- * @return Number of energies; 0 if eng->fin cannot be reached from eng->ini.
+ * @return Number of energies. It is 0 if eng->fin is lower than eng->ini by more than
+ *         E_TOLERANCE. If eng->stp is not greater than 0, it is 1 if both energies are
+ *         the same (within E_TOLERANCE), otherwise 0.
  *
  * @ingroup leed_fn_output
  */
@@ -59,12 +61,13 @@ real range;
 /*======================================================================*/
 
 /**
- * @brief Last energy of the energy loop.
+ * @brief Highest energy for which the list of beams must be sufficient.
  *
  * @param[in] eng  Parameters of the energy loop (Hartree).
  *
- * @return The last energy or eng->fin, whichever is higher (the last energy can be
- *         above eng->fin by E_TOLERANCE).
+ * @return The last energy which is calculated or eng->fin, whichever is higher. The
+ *         last energy can be above eng->fin by up to E_TOLERANCE, or below it, see
+ *         leed_energy_count().
  *
  * @ingroup leed_fn_output
  */
@@ -100,15 +103,16 @@ real last;
  *
  * | Line    | Contents                                                          |
  * |---------|-------------------------------------------------------------------|
- * | @c \#en | number of energies, first energy, last energy, energy step (eV)   |
+ * | @c \#en | number of energies, eng->ini, eng->fin, energy step (eV)          |
  * | @c \#bn | number of beams                                                   |
  * | @c \#bi | number of the beam (from 0), first index, second index, beam set  |
  *
- * @param[in,out] p_beams_out  List of the beams for the output. NULL is allowed;
- *                          otherwise the memory of the old list is used again. The
- *                          list ends with an element with
- *                          @c k_par = F_END_OF_LIST. The beams are copied with all
- *                          their elements.
+ * @param[in,out] p_beams_out  Address of the pointer to the list of the beams for the
+ *                          output. If the pointer is NULL, a new list is allocated.
+ *                          Otherwise the memory of the old list is used again. The
+ *                          caller frees the list with free(). The list ends with an
+ *                          element with @c k_par = F_END_OF_LIST. The beams are copied
+ *                          with all their elements.
  * @param[in] beams_all     List of all beams as created by leed_beam_gen(): the
  *                          elements @c k_r[1] and @c k_r[2] contain the reciprocal
  *                          lattice vector and @c k_par the square of its length.

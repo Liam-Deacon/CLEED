@@ -32,7 +32,8 @@ Changes:
  *
  * @warning Not used by the programs. The result is wrong if a real matrix is
  *          multiplied with a complex number: the imaginary part is calculated from
- *          the new real part.
+ *          the new real part, and the function writes one element behind the end of
+ *          the imaginary part.
  *
  * @ingroup matrix_fn_arith
  */

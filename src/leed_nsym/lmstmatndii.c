@@ -49,13 +49,16 @@ GH/16.07.02 - fix bug cg/gaunt in summation over l3 (Gii)
  * @param[in,out] Tii  Matrix for the result, or NULL.
  * @param[in] Llm      Lattice sum from leed_ms_lsum_ii() for l up to 2 * l_max.
  * @param[in] Tlm_in   Scattering matrix of the atom from leed_par_cumulative_tl():
- *                     square, complex, in the natural order of (l,m). If its size
- *                     does not belong to @p l_max, it is cut or filled with zeros.
+ *                     square (MAT_SQUARE), complex, in the natural order of (l,m).
+ *                     If its size does not belong to @p l_max, it is cut or filled
+ *                     with zeros.
  * @param[in] l_max    Largest quantum number l of the result.
  *
  * @return Square matrix with (l_max+1)^2 rows in the natural order of (l,m). It is
- *         not necessarily equal to the first argument: use the returned value. The
- *         program ends if @p Tlm_in has the wrong type.
+ *         not necessarily equal to the first argument: use the returned value.
+ *
+ * @warning If @p Tlm_in has the wrong type, the function only prints an error message.
+ *          It continues, and all elements of the result are 0.
  *
  * @ingroup leed_fn_scatter
  */

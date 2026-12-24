@@ -64,6 +64,11 @@ Changes:
  * @return Amplitudes of the n beams (n x 1). The matrix is not necessarily equal
  *         to the first argument: use the returned value.
  *
+ * @warning Do not use this function before its code is corrected. The code calculates
+ *          @f$ \left( I + R_b^{-+} P^+ R_a^{+-} P^- \right)^{-1} @f$ at present: the sign
+ *          of the multiple reflection between the crystal and the step is wrong. The
+ *          formula above is the correct one. The programs do not call this function.
+ *
  * @note The programs use leed_ld_potstep0(), which has no reflection at the
  *       step. Its factor for the direction of the beams is not included here.
  *

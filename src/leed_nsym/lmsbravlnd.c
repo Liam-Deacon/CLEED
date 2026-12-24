@@ -44,9 +44,10 @@ GH/05.07.03
  *     Y^*_{l'm'}(\mathbf{k}) \; + \; \delta_{\mathbf{k}'\mathbf{k}}
  *     \;\; (\delta \mbox{ only for transmission}) @f]
  *
- * where @f$ \tau @f$ is the matrix for the scattering within the layer
- * (leed_ms_tmat_ii() or leed_ms_tmat_nd_ii()), A the area of the unit cell and
- * @f$ k = \sqrt{2 (E_r + i E_i)} @f$. The origin is the centre of the atom.
+ * where @f$ \tau @f$ is the matrix for the scattering within the layer, A the area of
+ * the unit cell and @f$ k = \sqrt{2 (E_r + i E_i)} @f$. For T_DIAG, @f$ \tau @f$ is the
+ * TRANSPOSED matrix of leed_ms_tmat_ii(); for T_NOND it is the matrix of
+ * leed_ms_tmat_nd_ii(). The origin is the centre of the atom.
  *
  * | Matrix | Incoming beam | Outgoing beam |              |
  * |--------|---------------|---------------|--------------|
@@ -59,8 +60,13 @@ GH/05.07.03
  * direction of -z (into the crystal).
  *
  * The lattice sum, @f$ \tau @f$ and the spherical harmonics are kept until the next
- * call (separately for each thread). They are used again if the energy, the beam set,
- * the number of beams and l_max are the same.
+ * call (separately for each thread). They are used again if @c eng_v, @c eng_r,
+ * @c eng_i, the beam set, the number of beams and l_max are exactly the same as in the
+ * last call. If then the type of the atom is another one, only @f$ \tau @f$ is
+ * calculated again.
+ *
+ * @note Other changes are not noticed as long as these values are the same: @c a_lat,
+ *       @c rel_area, @c epsilon, the direction of the beams and the values in @c p_tl.
  *
  * @param[in,out] p_Tpp  Matrix Tpp (n x n for n beams). Each of the four pointers can
  *                       point to NULL for a new matrix, or to an old matrix. The

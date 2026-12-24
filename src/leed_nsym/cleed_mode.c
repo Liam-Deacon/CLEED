@@ -242,11 +242,11 @@ static int cleed_line_has_nd3(const unsigned char *p)
 /**
  * @brief Check if an input file needs a calculation without symmetry.
  *
- * This is the case for oblique incidence (line "it:" with an angle which is not 0) and
- * for anisotropic vibrations (keyword "nd3" for an atom).
+ * This is the case for oblique incidence (the last line "it:" has an angle of more than
+ * 1.e-6 degrees) and for anisotropic vibrations (keyword "nd3" for an atom).
  *
  * @param[in]  path       Name of the file.
- * @param[out] nsym_only  1 if symmetry cannot be used, otherwise 0. NULL is allowed.
+ * @param[out] nsym_only  1 if symmetry cannot be used, otherwise 0. It must not be NULL.
  *
  * @retval 0  if o.k.
  * @retval -1 if the file cannot be read.

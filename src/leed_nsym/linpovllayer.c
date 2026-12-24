@@ -30,8 +30,9 @@ Changes:
  * @brief Decide which overlayer atoms belong to which layer.
  *
  * The function
- * - puts atoms into a composite layer if their vertical distance is too small for
- *   layer doubling (not greater than MIN_DIST = 1.5 Bohr, file leed_def.h), and
+ * - puts atoms into a composite layer if the vertical distance to the previous atom of
+ *   the list is too small for layer doubling (not greater than MIN_DIST = 1.5 Bohr,
+ *   file leed_def.h), and
  * - determines the vectors between the layers.
  *
  * The layers are stored in par->layers, the lowest one first (index 0). They have
@@ -40,10 +41,15 @@ Changes:
  * relative to the origin of the coordinates; for the topmost layer,
  * @c vec_to_next is 0.
  *
- * @param[in,out] par    Overlayer parameters. Used: the unit cell @c b and
- *                       @c rel_area_sup. The elements @c natoms, @c nlayers and
- *                       @c layers are set; the layers and their lists of atoms are
- *                       allocated here.
+ * In a layer with one atom, the position of the atom is 0. In a composite layer, the
+ * atoms keep x and y, and z is relative to the first (lowest) atom. A lattice vector
+ * with the coefficients -1, 0 or 1 is added to each vector between the layers if this
+ * makes it shorter.
+ *
+ * @param[in,out] par    Overlayer parameters. Used: the number of atoms @c natoms in
+ *                       the list (at least 1), the unit cell @c b and
+ *                       @c rel_area_sup. Set: @c nlayers and @c layers. The layers
+ *                       and their lists of atoms are allocated here.
  * @param[in,out] atom_list  Atoms to be grouped, ordered by z with the SMALLEST z
  *                       first (positions in Bohr). The list must have space for
  *                       one more element. It is modified.
