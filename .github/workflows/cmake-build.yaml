@@ -133,6 +133,22 @@ jobs:
         TSAN_OPTIONS="exitcode=66 report_thread_leaks=0" \
           ctest --test-dir build-tsan -R "^leed\.(threads|energies|layer_cache)" --output-on-failure
 
+    - name: Memory errors and leaks in the library (Linux)
+      if: runner.os == 'Linux'
+      run: |
+        cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_SHARED_LIBS=OFF \
+          -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all" \
+          -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all" \
+          -DWITH_QT=OFF -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
+        cmake --build build-asan --parallel 4 --target test_cleed_core test_cleed_core_cpp test_cleed_core_memory \
+          library_example_c library_example_cpp
+        ctest --test-dir build-asan -R "^core\.memory|^doc\.library" --output-on-failure
+        for test in test_cleed_core test_cleed_core_cpp; do
+          cmake -DTEST="$PWD/build-asan/tests/$test" -DNSYM="$PWD/build/src/leed_nsym/cleed_nsym" \
+            -DCRFAC="$PWD/build/src/rfac/crfac" -DEXAMPLE="$PWD/examples/models/nicu" -DPHASE="$PWD/data/phase" \
+            -DDIR="$PWD/build-asan/$test.dir" -P tests/cmake/run_core.cmake
+        done
+
     - name: BLAS library (OpenBLAS on Linux, Accelerate on macOS)
       if: runner.os != 'Windows'
       run: |

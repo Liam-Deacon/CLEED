@@ -12,6 +12,10 @@ Changes:
 
 GH/27.09.00 - bug fix in Debye Waller-Temp input
 *********************************************************************/
+/**
+ * @file linpdebtemp.c
+ * @brief Input: thermal vibrations from the Debye temperature.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -31,37 +35,36 @@ GH/27.09.00 - bug fix in Debye Waller-Temp input
 
 #define N_STEPS 1000              /* for the integral: relative error below 1e-6 */
 
+/**
+ * @brief Calculate the mean square displacement of an atom from the Debye
+ * temperature, the mass and the temperature.
+ *
+ * Debye model:
+ *
+ * @f[ \langle r^2 \rangle = \frac{9 \hbar^2}{m k_B T_D} \left[ \frac{1}{4} +
+ *     \left( \frac{T}{T_D} \right)^2 \int_0^{T_D/T} \frac{x}{e^x - 1} dx
+ *     \right] @f]
+ *
+ * Equations 27 and 28 on page 30 of Van Hove and Tong,
+ * "Surface Crystallography by LEED", are the limits of this formula for low and high temperatures.
+ *
+ * @f$ \langle r^2 \rangle = \langle x^2 \rangle + \langle y^2 \rangle +
+ * \langle z^2 \rangle @f$ is the total mean square displacement. There is no other
+ * factor (see tests/test_debye.c).
+ *
+ * @param[in] deb_temp  Debye temperature in K.
+ * @param[in] mass      Mass of the atom in atomic mass units.
+ * @param[in] temp      Temperature in K.
+ *
+ * @return Mean square displacement in Bohr^2.
+ * @retval -1. if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *             program ends).
+ *
+ * @note Also used by the search program.
+ *
+ * @ingroup leed_fn_input
+ */
 real leed_inp_debye_temp(real deb_temp, real mass, real temp)
-
-/*********************************************************************
-
-  Calculate mean square displacement <dr^2> from Debye temperature,
-  mass and temperature.
-
-  INPUT
-
-  real deb_temp  - Debye temperature in K
-  real mass      - mass in amu
-  real temp      - temperature in K
-
-DESIGN
-
-  Debye model (VHT p.30, equations 27/28 are its limits for small and large T):
-
-    <r^2> = 9/(m*k_B*T_D) * ( 1/4 + (T/T_D)^2 * Integral x/(exp(x)-1) dx )
-                                                  from x = 0 to T_D/T
-    (PREF_DEBWAL m= 9/(m*k_B) )
-    <r^2> = <x^2> + <y^2> + <z^2> is the mean square displacement; there is no
-    other factor (tests/test_debye.c).
-
-  FUNCTION CALLS
-
-  RETURN VALUES
-
-  <dr^2>
-   -1. if failed (and EXIT_ON_ERROR is not defined)
-
-*********************************************************************/
 {
 
 real dr2;

@@ -20,6 +20,11 @@
                ms_partinv instead of matinv).
 
 *********************************************************************/
+/**
+ * @file lmscompl.c
+ * @brief Multiple scattering: diffraction matrices of a composite layer, only diagonal
+ * atomic scattering matrices (not part of the programs).
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -48,6 +53,25 @@
 /*======================================================================*/
 
 
+/**
+ * @brief Calculate the diffraction matrices of a layer with several atoms per unit
+ * cell (isotropic vibrations only).
+ *
+ * The programs use the file of the same name in leed_sym instead of this one. For
+ * the description see leed_ms_compl_nd().
+ *
+ * @param[in,out] p_Tpp  Matrix Tpp.
+ * @param[in,out] p_Tmm  Matrix Tmm.
+ * @param[in,out] p_Rpm  Matrix Rpm.
+ * @param[in,out] p_Rmp  Matrix Rmp.
+ * @param[in] v_par      Parameters which change during the energy loop.
+ * @param[in] layer      Layer.
+ * @param[in] beams      Beams of the current beam set.
+ *
+ * @retval 1  if o.k.
+ * @retval -1 if failed (only if EXIT_ON_ERROR is not defined; otherwise the program
+ *            ends).
+ */
 int leed_ms_compl ( mat *p_Tpp, mat *p_Tmm, mat *p_Rpm, mat *p_Rmp,
                leed_var_t *v_par, 
                leed_layer_t * layer,

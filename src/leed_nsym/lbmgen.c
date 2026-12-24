@@ -14,6 +14,10 @@ GH/02.09.97 - return value = number of beam sets
 WB/27.02.98 - change eng_max to eng_max - vr when calculating k_max
 
 *********************************************************************/
+/**
+ * @file lbmgen.c
+ * @brief Beams: list of all beams for the energy loop.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -28,28 +32,41 @@ WB/27.02.98 - change eng_max to eng_max - vr when calculating k_max
 #define K_TOLERANCE 0.0001                        /* tolerance of k_par */
 #endif
 
+/**
+ * @brief Range of the indices in which each beam set of a superstructure is found.
+ *
+ * The indices n1, n2 belong to the superstructure beam
+ *
+ * @f[ (k_1, k_2) = (n_1 m^*_{11} + n_2 m^*_{21}, \; n_1 m^*_{12} + n_2 m^*_{22}) @f]
+ *
+ * in units of the reciprocal lattice vectors of the (1x1) cell. The function gives a
+ * range which contains all those for which @f$ k_1 @f$ and @f$ k_2 @f$ are between 0 and
+ * 1. In this square, each beam set has exactly one beam. With the superstructure matrix
+ * m,
+ *
+ * @f[ n_1 = k_1 m_{11} + k_2 m_{12}, \quad n_2 = k_1 m_{21} + k_2 m_{22}. @f]
+ *
+ * For a given n1, the first equation is a line through the square. n2 has its
+ * smallest and largest value where the line crosses the sides of the square.
+ * Therefore the number of combinations is small even if the vectors of the
+ * superstructure are much longer than necessary.
+ *
+ * The range of n2 is wider by 1 on each side, and N is larger by 1 (rounding errors). So
+ * the range also contains beams outside of the square: the caller must check
+ * @f$ k_1 @f$ and @f$ k_2 @f$ of each combination.
+ *
+ * @param[in]  c_par   Crystal parameters. Used: the superstructure matrix
+ *                     @c m_super.
+ * @param[in]  n1      First index.
+ * @param[out] n2_min  Lower limit of n2 for this n1 (greater than *n2_max if there is
+ *                     no n2). If it is NULL, no range of n2 is calculated.
+ * @param[out] n2_max  Upper limit of n2 for this n1. Not used if @p n2_min is NULL.
+ *
+ * @return Limit N for n1: it is between -N and +N.
+ *
+ * @ingroup leed_fn_beams
+ */
 int leed_beam_set_range(const leed_cryst_t *c_par, int n1, int *n2_min, int *n2_max)
-
-/************************************************************************
-
- Indices n1, n2 of the superstructure beams
-   (k_1, k_2) = (n1*m*_11 + n2*m*_21, n1*m*_12 + n2*m*_22),
- for which k_1 and k_2 can be between 0 and 1. In this square, each beam set has
- exactly one beam.
-
-   n1 = k_1 * m_11 + k_2 * m_12     and     n2 = k_1 * m_21 + k_2 * m_22
-
- For a given n1, the first equation is a line through the square. n2 has its
- smallest and largest value where the line crosses the sides of the square.
- Therefore the number of combinations is small even if the vectors of the
- superstructure are much longer than necessary.
-
- INPUT:  n1
- OUTPUT: *n2_min, *n2_max - range of n2 for this n1 (n2_min > n2_max if there is
-                            none); not used if n2_min is NULL.
- RETURN VALUE: n1 is between - (return value) and + (return value)
-
-*************************************************************************/
 {
 const real *m = c_par->m_super;
 const real tolerance = 1.e-6;
@@ -84,51 +101,57 @@ const real tolerance = 1.e-6;
 
 /*======================================================================*/
 
+/**
+ * @brief Set up the list of all beams which are used within the energy loop.
+ *
+ * At the energy E (in vacuum), leed_beam_get_selection() uses the beams with
+ *
+ * @f[ | \mathbf{k}_{in}(E) + \mathbf{g} |^2 \le
+ *     \left( \frac{\ln \epsilon}{d_{min}} \right)^2 + 2 (E - V_r) @f]
+ *
+ * At oblique incidence, @f$ \mathbf{k}_{in} @f$ also increases with E. Therefore a
+ * beam can be used at a low and not at the last energy. The right side minus the
+ * left side is a convex function of @f$ \sqrt{E} @f$: it is largest at one of the two
+ * ends of the range. So each beam which is used at any energy is also used at the last
+ * one or would be used at E = 0, where
+ * @f$ |\mathbf{g}|^2 \le (\ln \epsilon / d_{min})^2 - 2 V_r @f$. The list contains
+ * the beams for which one of these two conditions is true. It also contains the
+ * beams with @f$ |\mathbf{g}|^2 \le 2 E @f$ (see leed_output_beam_list()).
+ *
+ * In a superstructure, the beams form several sets which are not coupled by the
+ * bulk. The list contains one set after the other. Within each set the order is:
+ * - increasing length of g (smallest first);
+ * - increasing first index for the same length;
+ * - increasing second index for the same length and first index.
+ *
+ * Two lengths are the same if their squares differ by less than K_TOLERANCE.
+ *
+ * These elements of each beam are set: @c ind_1 and @c ind_2 (indices in the (1x1)
+ * basis), @c set (number of the beam set), @c k_r[1] and @c k_r[2] (reciprocal
+ * lattice vector g, without the incoming beam), @c k_i[1] and @c k_i[2] (0), @c k_par
+ * (here the SQUARE of the length of g) and @c Akz_r (1/area of the unit cell). All
+ * values are in atomic units.
+ *
+ * @param[in,out] p_beams  Address of the pointer to the list. If the pointer is NULL, a
+ *                         new list is allocated. Otherwise the memory of the old list is
+ *                         used again. The caller frees the list with free(). The list
+ *                         ends with an element with @c k_par = F_END_OF_LIST.
+ * @param[in] c_par        Crystal parameters. Used: the reciprocal unit cell, the
+ *                         superstructure and @c dmin, the smallest distance
+ *                         between two layers.
+ * @param[in] v_par        Parameters of the energy loop. Used: @c vr (real part of
+ *                         the optical potential), @c theta and @c phi (angles of
+ *                         incidence), and @c epsilon (smallest amplitude which can
+ *                         propagate between two layers; it determines the largest
+ *                         parallel component).
+ * @param[in] eng          Energies of the energy loop (Hartree).
+ *
+ * @return Number of beam sets in the list. The program ends after an error.
+ *
+ * @ingroup leed_fn_beams
+ */
 int leed_beam_gen(leed_beam_t ** p_beams, leed_cryst_t *c_par, 
            leed_var_t *v_par, const leed_energy_t *eng)
-
-/************************************************************************
-
- Set up a list of all beams used within the energy loop.
- 
- INPUT:
-
-  leed_beam_t ** p_beams - (output) pointer to the list of beams to be 
-                included at the current energy.
-  leed_cryst_t *c_par - all necessary structural parameters (for details
-                see "leed_def.h").
-  leed_var_t *v_par - all necessary parameters that change during the 
-                energy loop (for details see "leed_def.h").
-                used: 
-                real vr - real part of optical potential
-                real theta, phi - incident k-vector.
-                real epsilon - parameter determining the cutoff radius for 
-                k_par. (maximum amplitude which can propagate between two 
-                layers).
-  leed_energy_t *eng - energies of the energy loop (in Hartree).
-
- DESIGN:
- 
-  At the energy E, leed_beam_get_selection uses the beams with 
-    |k_in(E) + g|^2 <= (log(epsilon)/dmin)^2 + 2*(E - vr) 
-  At oblique incidence, k_in(E) also increases. Therefore a beam can be used at a
-  low and not at the last energy. The difference of both sides is a concave function
-  of sqrt(E). So each beam used at any energy is also used at the last one or would
-  be used at E = 0, where |g|^2 <= (log(epsilon)/dmin)^2 - 2*vr.
-  The list also contains the beams with |g|^2 <= 2*E (see leed_output_beam_list).
-
-  The order of the output list is: 
-    - increasing modulus of momentum transfer k_par (lowest k_par first)
-    - increasing 1st index (lowest 1st index first for the same k_par)
-    - increasing 2nd index (lowest 2nd index first for the same 1st index 
-      and k_par)
-
- RETURN VALUE:
-
-  int n_set - number of beam sets in the list pointed to by p_beams.
-  -1          if failed
-
-*************************************************************************/
 {
 int iaux;
 int n1,n2;

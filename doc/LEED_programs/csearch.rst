@@ -165,12 +165,10 @@ Options
    * - ``-d``
      - number in Å
      - 0.10
-     - Size of the first step from the start geometry, for all parameters. Not used by Powell's method.
+     - Size of the first step from the start geometry, for all parameters.
        Particle swarm and differential evolution start with values from -d to +d.
        The steps of the angles are 5 degrees (``it``) and 50 degrees (``ip``) for
-       ``-d 1``, so 0.5 and 5 degrees with the default. The program does not check
-       the value: with a text or with 0 the simplex varies nothing, and particle swarm and differential evolution
-       use 1 Å.
+       ``-d 1``, so 0.5 and 5 degrees with the default. The value must be larger than 0.
    * - ``-v``
      - file
      - none
@@ -180,11 +178,13 @@ Options
        option is an error.
    * - ``--max-evals``
      - integer > 0
-     - 2000
-     - Largest number of R factor evaluations. For simplex, particle swarm and
-       differential evolution. The first simplex (number of parameters + 1), the first swarm and the
-       first population are always calculated completely. The simplex checks the limit
-       after each step, so there can be some more evaluations.
+     - 2000, or no limit
+     - Largest number of R factor evaluations. The default is 2000 for simplex, particle swarm and
+       differential evolution. Powell's method and simulated annealing have no limit without this option. The
+       first simplex (number of parameters + 1, also for annealing), the first swarm and the
+       first population are always calculated completely. The simplex method does not count them, and checks the limit
+       after each step, so there can be some more evaluations. Structures which only get a penalty, because they are
+       outside of a range, count as well.
    * - ``--max-iters``
      - integer > 0
      - 100 or 200
@@ -260,11 +260,11 @@ The names of the methods (capital letters are allowed):
      - The values of all vertices agree to 5e-4, or ``--max-evals``.
    * - ``po``, ``powell``
      - Powell
-     - The value changes less than about 2.5e-4 in one iteration, or
-       ``--max-iters``.
+     - The value changes less than about 2.5e-4 in one iteration, ``--max-evals`` or
+       ``--max-iters``. There is a line in the log file if a limit has ended the search.
    * - ``sa``, ``anneal``, ``annealing``, ``simulated``, ``simulated-annealing``
      - Simulated annealing
-     - The temperature has fallen from 3.5 to 5e-4 (factor 0.75 for each step).
+     - The temperature has fallen from 3.5 to 5e-4 (factor 0.75 for each step), or ``--max-evals``.
    * - ``ps``, ``pso``, ``swarm``
      - :ref:`Particle swarm <csearch_pso>`
      - The best R factor is less than 5e-4, ``--max-evals`` or ``--max-iters``.

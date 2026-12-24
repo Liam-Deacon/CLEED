@@ -8,6 +8,10 @@
   GH/16.08.94 - Check if M1 = M2;
 
 *********************************************************************/
+/**
+ * @file matcop.c
+ * @brief Matrix: copy.
+ */
 
 #include <math.h>   
 #include <string.h>
@@ -16,22 +20,21 @@
 
 #include "mat.h"
 
+/**
+ * @brief Copy matrix M2 to matrix M1.
+ *
+ * @param[in,out] M1  Destination, or NULL for a new matrix. The memory of its old
+ *                    elements is freed and allocated again.
+ * @param[in] M2      Source. If it is the same as @p M1, nothing is done.
+ *
+ * @return The copy. It is not necessarily equal to the first argument: use the
+ *         returned value.
+ * @retval NULL if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *              program ends).
+ *
+ * @ingroup matrix_fn_basic
+ */
 mat matcop( mat M1, mat M2 )
-
-/*********************************************************************
-  Copy matrix M2 to matrix M1.
-
-  parameters:
-  M1 - pointer to the destination matrix. If this is NULL, the memory will
-       be allocated. In any case, the memory where the old matrix elements
-       of M1 are stroed will be freed and reallocated.
-
-  M2 - pointers to the source matrix.
-
-  return value: M1
-
-*********************************************************************/
-
 {
 
 long int size;

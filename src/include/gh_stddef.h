@@ -58,7 +58,7 @@ extern "C" {
 #define EXIT_ON_ERROR
 #endif
 
-#ifdef DEBUG
+#if defined(DEBUG) && !defined(CLEED_QUIET)   /* CLEED_QUIET: the library cleed_core prints nothing */
 #define CONTROL_ALL
 #endif
 

@@ -10,6 +10,10 @@ Changes:
  GH/27.01.95 - Creation
 
 *********************************************************************/
+/**
+ * @file lldpotstep.c
+ * @brief Layer doubling: crystal and potential step at the surface, with reflection.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -21,50 +25,57 @@ Changes:
 
 /*======================================================================*/
 
+/**
+ * @brief Calculate the amplitudes of the beams outside the crystal, with
+ * refraction and reflection at a potential step.
+ *
+ * The result is the first column of the reflection matrix (+-), which contains
+ * the amplitudes of the backscattered beams for the incoming (00) beam. The stack
+ * consists of one (super) layer "a", which can be the complete crystal, and a
+ * square potential step "b" above it, z(a) < z(b). Therefore @p vec_ab[3]
+ * must be greater than 0, otherwise there is no convergence.
+ *
+ * @f[ R_{ab}^{+-} = R_b^{+-} + T_b^{++} P^+ R_a^{+-} P^-
+ *     \left( I - R_b^{-+} P^+ R_a^{+-} P^- \right)^{-1} T_b^{--} @f]
+ *
+ * The matrices of the potential step are diagonal. For each beam
+ *
+ * @f[ R_b^{-+} = \frac{k_c - k_v}{k_c + k_v}, \quad
+ *     R_b^{+-} = - R_b^{-+}, \quad
+ *     T_b^{++} = \frac{2 k_c}{k_c + k_v}, \quad
+ *     T_b^{--} = \frac{2 k_v}{k_c + k_v} @f]
+ *
+ * where @f$ k_c = \sqrt{2 E_i - k_\parallel^2} @f$ is the z component of k inside
+ * the crystal (@c k_r[3], @c k_i[3] of the beam) and
+ * @f$ k_v = \sqrt{2 E_v - k_\parallel^2} @f$ the one in vacuum. For the
+ * propagators @f$ P^\pm @f$ see leed_ld_2lay().
+ *
+ * @param[out] Rpm1_ab  First column of the reflection matrix (+-). It can be
+ *                      NULL.
+ * @param[in]  Rpm_a    Reflection matrix (+-) of the lower layer "a" (n x n for n
+ *                      beams).
+ * @param[in]  beams    Beams of the matrix, in the same order. The first one must
+ *                      be the (00) beam. Used: @c k_r, @c k_i and @c k_par
+ *                      (in 1/Bohr).
+ * @param[in]  eng_vac  Energy in vacuum (Hartree).
+ * @param[in]  vec_ab   Vector from the origin of layer "a" to the potential step
+ *                      in Bohr; x = 1, y = 2, z = 3.
+ *
+ * @return Amplitudes of the n beams (n x 1). The matrix is not necessarily equal
+ *         to the first argument: use the returned value.
+ *
+ * @warning Do not use this function before its code is corrected. The code calculates
+ *          @f$ \left( I + R_b^{-+} P^+ R_a^{+-} P^- \right)^{-1} @f$ at present: the sign
+ *          of the multiple reflection between the crystal and the step is wrong. The
+ *          formula above is the correct one. The programs do not call this function.
+ *
+ * @note The programs use leed_ld_potstep0(), which has no reflection at the
+ *       step. Its factor for the direction of the beams is not included here.
+ *
+ * @ingroup leed_fn_doubling
+ */
 mat leed_ld_potstep ( mat Rpm1_ab, mat Rpm_a,
                 leed_beam_t *beams, real eng_vac, real *vec_ab )
-
-/************************************************************************
-
-   Calculate only the first column of the reflection matrix R+- (i.e. the
-   amplitudes of the backscattered beams) for a stack of one (super) layer 
-   "a" (can be the complete bulk) and a square potential step  
-   (z(a) < z(pot. step)) by layer doubling:
-
- INPUT:
-
-   mat Rpm1 - (output) fist column of the reflection matrix (+-)
-
-   mat Rpm_a - (input) reflection matrix (+-) of the "lower" layer "a".
-
-   beam_str *beams - (input) information about beams.
-                  used: k_r, k_i, k_par.
-   real eng_vac - vacuum energy.
-   real *vec_ab - (input) vector pointing from the origin of layer a to
-                  the origin of layer b. The usual convention for vectors is 
-                  used (x = 1, y = 2, z = 3).
-
- DESIGN:
-
-   z(a) < z(b) => vec_ab[3] > 0 (otherwise no convergence!)
-
-   Rab+- = Rb+- + (Tb++ P+ Ra+- P-) * (I - Rb-+ P+ Ra+- P-)^(-1) * Tb--
-
-   whereby Tb and Rb are diagonal with:
-   
-   R  = (kc - kv) / (kc + kv)
-   T+ = 2*kc / (kc + kv)
-   T- = 2*kv / (kc + kv)
-
-   kc = modulus of kz inside the crystal = sqrt(2*Ei - k_par^2)
-   kv = modulus of kz outside the crystal sqrt(2*Ev - k_par^2)
-
- RETURN VALUES:
-
-   mat Rpm1 - fist column of the reflection matrix (+-) (not necessarily 
-                equal to the first argument).
-
-*************************************************************************/
 {
 int k;
 int n_beams, nn_beams;             /* total number of beams */

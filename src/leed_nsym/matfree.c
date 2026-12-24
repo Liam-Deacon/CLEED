@@ -8,20 +8,25 @@
   
  GH/26.08.94 - Remove MAT_ERROR
 *********************************************************************/
+/**
+ * @file matfree.c
+ * @brief Matrix: free the memory.
+ */
 #include <malloc.h>
 #include "mat.h"
 
+/**
+ * @brief Free the memory of a matrix (elements and header).
+ *
+ * The pointer has no valid value afterwards.
+ *
+ * @param[in] M  Matrix.
+ *
+ * @return 1 if o.k., 0 if @p M is NULL or not a matrix.
+ *
+ * @ingroup matrix_fn_basic
+ */
 int matfree( mat M )
-
-/*********************************************************************
-  Free the memory allocated for a matrix
-
-  parameters:
-  M - pointer to the matrix.
-
-  return value: 1 if successful, 0 if failed.
-
-*********************************************************************/
 {
 /* 
   check input matrix

@@ -1,6 +1,11 @@
 /*********************************************************************
   Helpers for selecting CLEED symmetry mode.
 *********************************************************************/
+/**
+ * @file cleed_mode.c
+ * @brief Program cleed: functions for the selection of the calculation with or without
+ * symmetry.
+ */
 
 // cppcheck-suppress missingIncludeSystem
 #include <ctype.h>
@@ -47,6 +52,18 @@ static int cleed_value_in_list(const char *value,
   return 0;
 }
 
+/**
+ * @brief Read the value of the environment variable CLEED_SYM.
+ *
+ * @param[in] value  Text; capital and small letters are the same. NULL is allowed.
+ *
+ * @retval CLEED_MODE_AUTO     for "auto".
+ * @retval CLEED_MODE_SYM      for "yes", "true" or "1".
+ * @retval CLEED_MODE_NSYM     for "no", "false" or "0".
+ * @retval CLEED_MODE_INVALID  for everything else.
+ *
+ * @ingroup leed_fn_program
+ */
 cleed_mode_t cleed_parse_mode_value(const char *value)
 {
   static const char *const yes_values[] = {"yes", "true", "1"};
@@ -159,6 +176,17 @@ static int cleed_scan_symmetry_stream(FILE *stream)
   return 0;
 }
 
+/**
+ * @brief Check if an input file contains symmetry elements (lines "sr" or "sm").
+ *
+ * @param[in]  path          Name of the file.
+ * @param[out] has_symmetry  1 if there is such a line, otherwise 0. NULL is allowed.
+ *
+ * @retval 0  if o.k.
+ * @retval -1 if the file cannot be read.
+ *
+ * @ingroup leed_fn_program
+ */
 int cleed_detect_symmetry_file(const char *path, int *has_symmetry)
 {
   FILE *stream = NULL;
@@ -211,6 +239,20 @@ static int cleed_line_has_nd3(const unsigned char *p)
   return 0;
 }
 
+/**
+ * @brief Check if an input file needs a calculation without symmetry.
+ *
+ * This is the case for oblique incidence (the last line "it:" has an angle of more than
+ * 1.e-6 degrees) and for anisotropic vibrations (keyword "nd3" for an atom).
+ *
+ * @param[in]  path       Name of the file.
+ * @param[out] nsym_only  1 if symmetry cannot be used, otherwise 0. It must not be NULL.
+ *
+ * @retval 0  if o.k.
+ * @retval -1 if the file cannot be read.
+ *
+ * @ingroup leed_fn_program
+ */
 int cleed_detect_nsym_only_file(const char *path, int *nsym_only)
 {
   char line[CLEED_SYM_LINE_MAX];

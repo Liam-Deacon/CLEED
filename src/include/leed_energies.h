@@ -18,19 +18,23 @@
 #define LEED_THREAD_LOCAL __thread
 #endif
 
+/**
+ * @brief Data of the energy loop which are shared by all threads.
+ * @ingroup leed_fn_program
+ */
 typedef struct leed_energies_str
 {
 /* input: not changed in the energy loop */
- leed_cryst_t *bulk, *over;
- leed_phs_t *phs_shifts;
- leed_beam_t *beams_all, *beams_out;
- const leed_var_t *v_par;
- int n_set;
- int ctr_flag;            /* cleed_sym: read or write bulk matrices */
- FILE *pro_stream;
+ leed_cryst_t *bulk, *over;    /**< bulk and overlayer */
+ leed_phs_t *phs_shifts;       /**< phase shifts */
+ leed_beam_t *beams_all, *beams_out;  /**< all beams, beams for the output */
+ const leed_var_t *v_par;      /**< start values: each thread needs its own copy */
+ int n_set;                    /**< number of beam sets */
+ int ctr_flag;            /**< cleed_sym: read or write bulk matrices */
+ FILE *pro_stream;        /**< cleed_sym: file with the bulk matrices */
 
 /* used by the functions below */
- struct leed_energies_state *state;
+ struct leed_energies_state *state;   /**< progress of the energy loop */
 } leed_energies_t;
 
 /* Call loop(run) in n_threads threads; the results are written to
