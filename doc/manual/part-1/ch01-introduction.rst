@@ -2,8 +2,8 @@ Chapter 1: Introduction
 =======================
 
 .. note::
-   OCR transcription from `doc/CLEED_Manual.pdf` (pages 2-5). Figure references
-   are placeholders pending review.
+   Text of the printed manual (``doc/CLEED_Manual.pdf``, pages 2-5). The figures are
+   placeholders.
 
 1.1 History
 -----------
