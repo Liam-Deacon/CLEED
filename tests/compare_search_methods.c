@@ -221,8 +221,8 @@ int main(int argc, char *argv[])
         fprintf(stderr, "usage: compare_search_methods [searches [row]], rows 1 to %d\n", N_ROWS);
         return 1;
     }
-    printf("%-16s %10s %6s %5s %5s %11s %11s %11s %8s\n", "function", "parameters", "values", "-d", "start", "annealing",
-           "simplex", "simplexes", "(values)");
+    printf("%-16s %10s %6s %5s %5s %11s %11s %11s %8s\n", "function", "parameters", "values", "-d", "start",
+           "annealing", "simplex", "simplexes", "(values)");
     for (int k = 0; k < N_ROWS; k++) {
         if ((only == 0 || only == k + 1) && compare(&rows[k], searches) != 0) {
             fprintf(stderr, "search failed\n");
