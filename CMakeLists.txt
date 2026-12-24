@@ -77,12 +77,18 @@ ENDIF()
 SET(CMAKE_C_STANDARD 99)
 SET(CMAKE_C_STANDARD_REQUIRED ON)
 
-# WebAssembly: emcmake cmake -S . -B build
+# WebAssembly: emcmake cmake -S . -B build, see doc/webassembly.rst
 IF (EMSCRIPTEN)
-    # Without a suffix the programs start directly in a shell where Node is installed.
-    SET(CMAKE_EXECUTABLE_SUFFIX "")
-    SET(CLEED_WASM_FLAGS "-sNODERAWFS=1;-sSINGLE_FILE=1" CACHE STRING
-        "Flags of the linker for WebAssembly. With NODERAWFS, Node uses the files of the computer")
+    OPTION(WASM_FOR_WEB "Set to ON for programs in web pages, OFF for programs which run in Node" OFF)
+    IF (WASM_FOR_WEB)
+        SET(CMAKE_EXECUTABLE_SUFFIX ".js")
+        SET(CLEED_WASM_FLAGS -sMODULARIZE=1 -sEXPORT_NAME=createProgram -sINVOKE_RUN=0
+            -sFORCE_FILESYSTEM=1 -sEXPORTED_RUNTIME_METHODS=FS,ENV,callMain)
+    ELSE ()
+        # Node uses the files of the computer. Without a suffix the programs start directly in a shell.
+        SET(CMAKE_EXECUTABLE_SUFFIX "")
+        SET(CLEED_WASM_FLAGS -sNODERAWFS=1 -sSINGLE_FILE=1)
+    ENDIF ()
     # no libraries which are loaded later, and no threads
     SET_PROPERTY(GLOBAL PROPERTY TARGET_SUPPORTS_SHARED_LIBS FALSE)
     SET(USE_OPENMP OFF CACHE BOOL "Set to OFF to have single threaded executables")

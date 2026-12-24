@@ -51,6 +51,9 @@ In the PowerShell of Windows:
     $env:CSEARCH_LEED = "$HOME\cleed\bin\cleed_nsym.exe"
     $env:CSEARCH_RFAC = "$HOME\cleed\bin\crfac.exe"
 
+CLEED also runs in web pages and in Node, see
+[WebAssembly](https://liam-deacon.github.io/CLEED/webassembly.html).
+
 
 Getting Started
 ---------------
