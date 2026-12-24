@@ -92,6 +92,7 @@ extern "C" {
  *  \brief tolerance for energies in HARTREE (0.027eV) */
 #define E_TOLERANCE    1.e-3   
 #define GEO_TOLERANCE  1.e-3   /* tolerance for geometrical parameters in BOHR */
+#define ANGLE_TOLERANCE 1.e-3  /* tolerance for a right angle (radian) */
 #define INT_TOLERANCE  1.e-10  /* min. intensity > 0. */
 #define K_TOLERANCE    1.e-4   /* tolerance for k_par in (BOHR)^-1 */
 #define LD_TOLERANCE   1.e-4   /* convergence criterion for layer doubling */
