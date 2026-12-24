@@ -411,7 +411,7 @@ fprintf(STDCTR,
 "* warning (leed_inp_leed_read_par): l_max = %d <= 0\n", var_par->l_max);
 #endif
    faux = R_sqrt(2. * eng_par->fin) * R_FOR_LMAX;
-   var_par->l_max = (int)R_nint(faux);
+   var_par->l_max = MAX(1, (int)R_nint(faux));   /* needed by composite layers */
 #ifdef WARNING
    fprintf(STDWAR,
 "*         calculate value %d from Efin = %.1f eV and assumed Rmax = %.1f A.\n",

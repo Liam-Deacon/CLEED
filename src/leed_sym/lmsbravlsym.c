@@ -111,7 +111,7 @@ mat Yin_p, Yin_m, Yout;
    fprintf(STDERR,
    " *** error (leed_ms_sym): unidentified bulk_over type = %d\n", l_type);
 #endif
-   exit(1);
+   leed_exit(1);
  }
 
 #ifdef CONTROL_MAT

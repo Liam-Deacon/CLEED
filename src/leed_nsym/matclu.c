@@ -20,12 +20,15 @@ GH/22.09.00 - include malloc.h at the top of file
 #include <malloc.h>
 
 #include "mat.h"
+#include "matrows.h"
 
 /********************************************************************/
 
 #define TINY 1.0e-20;
 
 #define CAB2RI(a,b)  (a)*(a) + (b)*(b)
+
+static int smaller(int a, int b) { return (a < b) ? a : b; }
 
 int c_ludcmp( real *ar, real *ai, int * indx, int n )
 
@@ -56,137 +59,98 @@ int c_ludcmp( real *ar, real *ai, int * indx, int n )
 */
 
 {
-int d;
-
-int i_r, i_c;
+int d = 1;
+int i, j, c, first, last;       /* row, column, pivot, columns of a block */
 int i_max;
 
-real big, dum, sumr, sumi;
-real *vv;                  /* vv stores the implicit scaling of each row */    
-real *ptrr1, *ptrr2;       /* used as counters in the innermost loops */
-real *ptri1, *ptri2;       /* used as counters in the innermost loops */
-real *ptr_end;             /* used as counters in the innermost loops */
+real big, dum, inv_r, inv_i;
+real *vv;                       /* implicit scaling of each row */
 
- vv = (real *)malloc( (n+1) * sizeof(real) );
- d = i_max = 1;            /* initialise */
+/* element (row, column), starting with 0 */
+#define AR(row, col) ar[1 + (size_t)(row)*n + (col)]
+#define AI(row, col) ai[1 + (size_t)(row)*n + (col)]
+
+ vv = (real *)malloc( n * sizeof(real) );
+ if(vv == NULL) return(0);
 
 /* get implicit scaling information */
- for (i_r = 1; i_r <= n; i_r ++ )  /* loop over rows */
+ for(i = 0; i < n; i ++)
  {
    big = 0.0;
-   /* loop over cols */
-   for ( ptrr1 = ar + (i_r - 1)*n + 1, ptri1 = ai + (i_r - 1)*n + 1,
-         ptr_end = ar + (i_r -1)*n + n; 
-         ptrr1 <= ptr_end; ptrr1 ++, ptri1 ++) 
-     if ((dum = R_cabs(*ptrr1, *ptri1)) > big) big = dum;
+   for(j = 0; j < n; j ++)
+     if((dum = R_cabs(AR(i,j), AI(i,j))) > big) big = dum;
    if (IS_EQUAL_REAL(big, 0.0)) 
    {
 #ifdef ERROR
      fprintf(STDERR," *** error (ludcmp): Singular matrix \n");
 #endif
+     free(vv);
      return(0);
    }
-   vv[i_r]=1.0/big;
+   vv[i] = 1.0/big;
  }
- for (i_c = 1; i_c <= n; i_c++)  /* loop over columns in Crout's method */
- {                               /* NR eq 2.3.12 except for i_r == i_c */
-   for (i_r = 1; i_r < i_c; i_r ++) 
+
+/* Blocks of columns: first decompose the block, then subtract its
+   contribution from the columns on the right */
+ for(first = 0; first < n; first = last)
+ {
+   last = smaller(first + MAT_BLOCK, n);
+
+   for(c = first; c < last; c ++)
    {
-     sumr = *(ar + (i_r - 1)*n + i_c);
-     sumi = *(ai + (i_r - 1)*n + i_c);
-   
-     for (ptrr1 = ar + (i_r - 1)*n + 1, ptri1 = ai + (i_r - 1)*n + 1, 
-          ptrr2 = ar + i_c, ptri2 = ai + i_c,
-          ptr_end  = ar + (i_r - 1)*n + i_r ;
-          ptrr1 < ptr_end; ptrr1 ++, ptrr2 += n, ptri1 ++, ptri2 += n)
+/* search for the largest pivot element */
+     big = 0.0;
+     i_max = c;
+     for(i = c; i < n; i ++)
+       if( (dum = vv[i] * R_cabs(AR(i,c), AI(i,c))) >= big )
+       {
+         big = dum;
+         i_max = i;
+       }
+
+     if(i_max != c)         /* interchange rows */
      {
-       sumr -= (*ptrr1 * *ptrr2) - (*ptri1 * *ptri2);
-       sumi -= (*ptrr1 * *ptri2) + (*ptri1 * *ptrr2);
+       for(j = 0; j < n; j ++)
+       {
+         dum = AR(i_max,j); AR(i_max,j) = AR(c,j); AR(c,j) = dum;
+         dum = AI(i_max,j); AI(i_max,j) = AI(c,j); AI(c,j) = dum;
+       }
+       d = -d;
+       vv[i_max] = vv[c];
      }
-           
-     *(ar + (i_r - 1)*n + i_c) = sumr;
-     *(ai + (i_r - 1)*n + i_c) = sumi;
-   } /* for i_r */
+     indx[c + 1] = i_max + 1;
 
-/*
-  Initialize for the search for largest pivot element
-  This is i_r = i_c for NR eq 2.3.12 and 
-          i_r = i_c +1, ..., n for NR eq 2.3.13
-*/
-
-   big = 0.0;
-   for (i_r = i_c; i_r <= n; i_r ++) 
-   {
-     sumr = *(ar + (i_r - 1)*n + i_c);
-     sumi = *(ai + (i_r - 1)*n + i_c);
- 
-     for (ptrr1 = ar + (i_r - 1)*n + 1, ptri1 = ai + (i_r - 1)*n + 1,
-          ptrr2 = ar + i_c, ptri2 = ai + i_c,
-          ptr_end  = ar + (i_r - 1)*n + i_c;
-          ptrr1 < ptr_end; ptrr1 ++, ptrr2 += n, ptri1 ++, ptri2 += n)
-     {
-       sumr -= (*ptrr1 * *ptrr2) - (*ptri1 * *ptri2);
-       sumi -= (*ptrr1 * *ptri2) + (*ptri1 * *ptrr2);
-     }
-
-     *(ar + (i_r - 1)*n + i_c) = sumr;
-     *(ai + (i_r - 1)*n + i_c) = sumi;
-
-/* 
-  Figure of the merit for the pivot - is it better than the best so far? 
-*/
-     if ( ( dum = vv[i_r] * R_cabs(sumr,sumi) )  >= big) 
-     {
-       big = dum;
-       i_max = i_r;
-     }
-   }  /* for i_r */
-
-   if (i_c != i_max)      /* Do we need to interchange rows? */
-   {
-     for (ptrr1 = ar + (i_max - 1)*n + 1, ptri1 = ai + (i_max - 1)*n + 1,
-          ptrr2 = ar + (i_c  - 1)*n + 1,  ptri2 = ai + (i_c  - 1)*n + 1,
-          ptr_end  = ar +  i_max*n;
-          ptrr1 <= ptr_end; ptrr1 ++, ptrr2 ++, ptri1 ++, ptri2 ++)
-     {
-       dum = *ptrr1; *ptrr1 = *ptrr2; *ptrr2 = dum;
-       dum = *ptri1; *ptri1 = *ptri2; *ptri2 = dum;
-     }
-
-     d = -d;             /* change the parity of d */
-     vv[i_max]=vv[i_c];  /* Also interchange scale factor */
-   }  /* if i_c != i_max */
-   indx[i_c]=i_max;
 /* 
   If the pivot element is zero the matrix is singular (at least to the 
   precision of the algorithm). For some applications on singular matrices 
   it is desirable to substitute TINY to zero.
 */
-   if( IS_EQUAL_REAL(*(ar + (i_c - 1)*n + i_c), 0.0) && 
-       IS_EQUAL_REAL(*(ai + (i_c - 1)*n + i_c), 0.0))
-     *(ar + (i_c - 1)*n + i_c) = TINY;     /* set only a small real part */
+     if( IS_EQUAL_REAL(AR(c,c), 0.0) && IS_EQUAL_REAL(AI(c,c), 0.0) )
+       AR(c,c) = TINY;     /* set only a small real part */
 
-/*
-  Now, finally, divide by the pivot element.
-*/
-   if (i_c != n)
-   {
-     /* sum = 1/a(i_c,i_c) */
-     dum = CAB2RI( *(ar + (i_c - 1)*n + i_c), *(ai + (i_c - 1)*n + i_c) );
-     sumr =   (*(ar + (i_c - 1)*n + i_c)) / dum;
-     sumi = - (*(ai + (i_c - 1)*n + i_c)) / dum;
-
-     for (ptrr1 = ar + i_c*n + i_c, ptri1 = ai + i_c*n + i_c,
-          ptr_end = ar + n*n + i_c;
-          ptrr1 < ptr_end; ptrr1 += n, ptri1 += n)
+/* divide by the pivot element and subtract row c within the block */
+     dum = CAB2RI(AR(c,c), AI(c,c));
+     inv_r =   AR(c,c) / dum;
+     inv_i = - AI(c,c) / dum;
+     for(i = c + 1; i < n; i ++)
      {
-       dum    = (*ptrr1 * sumr) - (*ptri1 * sumi);
-       *ptri1 = (*ptrr1 * sumi) + (*ptri1 * sumr);
-       *ptrr1 = dum;
+       dum     = (AR(i,c) * inv_r) - (AI(i,c) * inv_i);
+       AI(i,c) = (AR(i,c) * inv_i) + (AI(i,c) * inv_r);
+       AR(i,c) = dum;
+       mat_subtract_rows(&AR(i,c+1), &AI(i,c+1), &AR(i,c), &AI(i,c),
+                         &AR(c,c+1), &AI(c,c+1), 1, n, last - c - 1);
      }
-   } /* if i_c != n */
- }   /* for i_c */
+   }
 
+/* columns on the right of the block */
+   if(last < n)
+     for(i = first + 1; i < n; i ++)
+       mat_subtract_rows(&AR(i,last), &AI(i,last), &AR(i,first), &AI(i,first),
+                         &AR(first,last), &AI(first,last), smaller(i, last) - first, n, n - last);
+ }
+
+#undef AR
+#undef AI
  free(vv);
  return(d);
 }    /* end of function c_ludcmp */
@@ -225,96 +189,72 @@ int c_luinv(real * inv_r, real * inv_i,
 */
 
 {
-int i_c, i_i, i_r;
+int i, j, k, last;
+int *col;                       /* columns of the unit matrix */
+real norm, sumr, sumi;
+real *x_r, *x_i;
 
-real sumr, sumi, dum;
+/* element (row, column), starting with 0 */
+#define X(x, row, col) x[(size_t)(row)*n + (col)]
+#define LU(lu, row, col) lu[1 + (size_t)(row)*n + (col)]
 
-real *ptrr1, *ptrr2, *ptr_end;  /* pointers used in innermost loops */
-real *ptri1, *ptri2;            /* pointers used in innermost loops */
-
-/*
-  First, create nxn identity matrix (will be output). 
-*/
-
- for (ptrr1 = inv_r + 1, ptrr2 = inv_i + 1, ptr_end = inv_r + n*n;
-      ptrr1 <= ptr_end; ptrr1 ++, ptrr2 ++)
-   *ptrr1 = *ptrr2 = 0.;
- 
- for (ptrr1 = inv_r + 1, ptr_end = inv_r + n*n; 
-      ptrr1 <= ptr_end; ptrr1 += n+1)
-   *ptrr1 = 1.0;
-
-/*
-  Back-substitution starts here.
-*/
- for (i_c = 1; i_c <= n; i_c ++)     /* loop over columns of Minv */
+ x_r = (real *)calloc( (size_t)n*n + 1, sizeof(real) );
+ x_i = (real *)calloc( (size_t)n*n + 1, sizeof(real) );
+ col = (int *)malloc( n * sizeof(int) );
+ if( (x_r == NULL) || (x_i == NULL) || (col == NULL) )
  {
-   i_i = 0;
-   /* 
-     When i_i is set to a positive value, it will become the index of the first
-     non-vanishing element of b. We now do the forward substitution (eq. 2.3.6
-     in NR). The only new wrinkle is to unscramble the permutation as we go.
-   */
+   free(x_r); free(x_i); free(col);
+   return(0);
+ }
 
-   for (i_r = 1; i_r <= n; i_r ++)   
-   /* loop through columns of Minv (i.e. over rows) */
+/* Column i of X is column col[i] of the inverse matrix. In this order, the
+   elements on the right of the diagonal are 0 in the first step. */
+ for(i = 0; i < n; i ++)
+ {
+   col[i] = i;
+   X(x_r,i,i) = 1.;
+ }
+ for(i = 0; i < n; i ++)
+ {
+   j = indx[i + 1] - 1;
+   k = col[i]; col[i] = col[j]; col[j] = k;
+ }
+
+/* forward substitution (eq. 2.3.6 in NR) */
+ for(k = 0; k < n; k = last)
+ {
+   last = smaller(k + MAT_BLOCK, n);
+   for(i = k + 1; i < n; i ++)
+     mat_subtract_rows(&X(x_r,i,0), &X(x_i,i,0), &LU(lu_r,i,k), &LU(lu_i,i,k),
+                       &X(x_r,k,0), &X(x_i,k,0), smaller(i, last) - k, n, smaller(i, last));
+ }
+
+/* back-substitution (eq. 2.3.7 in NR) */
+ for(i = n - 1; i >= 0; i --)
+ {
+   if(i < n - 1)
+     mat_subtract_rows(&X(x_r,i,0), &X(x_i,i,0), &LU(lu_r,i,i+1), &LU(lu_i,i,i+1),
+                       &X(x_r,i+1,0), &X(x_i,i+1,0), n - i - 1, n, n);
+   norm = CAB2RI(LU(lu_r,i,i), LU(lu_i,i,i));
+   for(j = 0; j < n; j ++)
    {
-     sumr = *(inv_r + (indx[i_r] - 1)*n + i_c);
-     sumi = *(inv_i + (indx[i_r] - 1)*n + i_c);
+     sumr = X(x_r,i,j);
+     sumi = X(x_i,i,j);
+     X(x_r,i,j) = (sumr*LU(lu_r,i,i) + sumi*LU(lu_i,i,i)) / norm;
+     X(x_i,i,j) = (sumi*LU(lu_r,i,i) - sumr*LU(lu_i,i,i)) / norm;
+   }
+ }
 
-     *(inv_r + (indx[i_r] - 1)*n + i_c) = *(inv_r + (i_r - 1)*n + i_c);
-     *(inv_i + (indx[i_r] - 1)*n + i_c) = *(inv_i + (i_r - 1)*n + i_c);
-
-     if (i_i)
-     {
-       for (ptrr1 = lu_r + (i_r - 1)*n + i_i, ptri1 = lu_i + (i_r - 1)*n + i_i,
-            ptrr2 = inv_r+ (i_i - 1)*n + i_c, ptri2 = inv_i+ (i_i - 1)*n + i_c,
-            ptr_end = lu_r + (i_r - 1)*n + i_r;
-            ptrr1 < ptr_end; ptrr1 ++, ptrr2 += n, ptri1 ++, ptri2 += n)
-       {
-         sumr -= (*ptrr1 * *ptrr2) - (*ptri1 * *ptri2);
-         sumi -= (*ptrr1 * *ptri2) + (*ptri1 * *ptrr2);
-       }
-     }
-     else if( ! IS_EQUAL_REAL(sumr, 0.0) || 
-              ! IS_EQUAL_REAL(sumi, 0.0) ) i_i = i_r;
-     /* 
-       A non-zero element was encountered, from now on we will have to do the
-       sums in the loop above.
-     */
-
-     *(inv_r + (i_r - 1)*n + i_c) = sumr;
-     *(inv_i + (i_r - 1)*n + i_c) = sumi;
+ for(i = 0; i < n; i ++)
+   for(j = 0; j < n; j ++)
+   {
+     LU(inv_r,i,col[j]) = X(x_r,i,j);
+     LU(inv_i,i,col[j]) = X(x_i,i,j);
    }
 
-   /* back-substitution (eq. 2.3.7 in NR) */
-
-   for (i_r = n; i_r >= 1; i_r --) 
-   {
-     sumr = *(inv_r + (i_r - 1)*n + i_c);
-     sumi = *(inv_i + (i_r - 1)*n + i_c);
-
-     for (ptrr1 = lu_r  + (i_r - 1)*n + i_r + 1, 
-          ptri1 = lu_i  + (i_r - 1)*n + i_r + 1,
-          ptrr2 = inv_r + i_r*n + i_c, ptri2 = inv_i + i_r*n + i_c,
-          ptr_end = lu_r + (i_r - 1)*n + n;
-          ptrr1 <= ptr_end; ptrr1 ++, ptrr2 += n, ptri1 ++, ptri2 += n )
-     {
-       sumr -= (*ptrr1 * *ptrr2) - (*ptri1 * *ptri2);
-       sumi -= (*ptrr1 * *ptri2) + (*ptri1 * *ptrr2);
-     }
-
-
-     /* 
-       Store a component of the solution vector x: b = sum/a(i,i)
-     */
-     dum = CAB2RI(*(lu_r + (i_r - 1)*n + i_r), *(lu_i + (i_r - 1)*n + i_r));
-     *(inv_r + (i_r - 1)*n + i_c) =   
-      (sumr* *(lu_r + (i_r-1)*n + i_r) + sumi* *(lu_i + (i_r-1)*n + i_r))/dum;
-     *(inv_i + (i_r - 1)*n + i_c) = 
-      (sumi* *(lu_r + (i_r-1)*n + i_r) - sumr* *(lu_i + (i_r-1)*n + i_r))/dum;
-   }
- }   /* for i_c */
+#undef X
+#undef LU
+ free(x_r); free(x_i); free(col);
  return(1);
 }    /* end of function c_luinv */
 

@@ -217,7 +217,7 @@ fprintf(STDERR," *** error (leed_ms_compl_nd): invalid input matrix (4th argumen
  if(iaux != 0)
  {
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #else
    return(-1);
 #endif
@@ -404,7 +404,7 @@ fprintf(STDERR," *** error (leed_ms_compl_nd): invalid input matrix (4th argumen
    fprintf(STDERR,"*** error (leed_ms_compl_nd): Allocation error for p_Tii\n");
 #endif
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #else
    return(-1);
 #endif
@@ -471,7 +471,7 @@ fprintf(STDERR," *** error (leed_ms_compl_nd): invalid input matrix (4th argumen
          i_atoms);
 #endif
 #ifdef EXIT_ON_ERROR
-       exit(1);
+       leed_exit(1);
 #else
        return(-1);
 #endif

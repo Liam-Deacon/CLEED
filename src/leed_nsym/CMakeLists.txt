@@ -55,6 +55,7 @@ SET (MATOBJ
     ${cleed_nsym_SOURCE_DIR}/matfree.c
     ${cleed_nsym_SOURCE_DIR}/matins.c
     ${cleed_nsym_SOURCE_DIR}/matinv.c
+    ${cleed_nsym_SOURCE_DIR}/matrows.c
     ${cleed_nsym_SOURCE_DIR}/matmul.c
     ${cleed_nsym_SOURCE_DIR}/matnattovht.c
     ${cleed_nsym_SOURCE_DIR}/matread.c
@@ -93,8 +94,7 @@ SET (INPOBJSYM
     ${cleed_sym_SOURCE_DIR}/linprdbulsym.c  
     ${cleed_sym_SOURCE_DIR}/linprdovlsym.c  
     ${cleed_sym_SOURCE_DIR}/linpphase.c     
-    ${cleed_sym_SOURCE_DIR}/lwritepar.c     
-    ${cleed_sym_SOURCE_DIR}/lreadpar.c
+    ${cleed_sym_SOURCE_DIR}/lbulkmat.c
     ${cleed_sym_SOURCE_DIR}/lsymcheck.c
 )
 
@@ -173,6 +173,7 @@ SET (CPLOBJ ${cleed_nsym_SOURCE_DIR}/cribasfun.c)
 
 SET (PRGOBJ 
     ${cleed_nsym_SOURCE_DIR}/prgcheck.c 
+    ${cleed_nsym_SOURCE_DIR}/lenergies.c
     ${cleed_nsym_SOURCE_DIR}/lhelp.c
     ${cleed_nsym_SOURCE_DIR}/cleed_mode.c
 )
@@ -216,18 +217,10 @@ SET (SYMOBJ
 )
 
 # Specify list of sources for each target
-IF (WITH_OPENCL STREQUAL "ON")
-    SET (OPENCL_SRCS 
-        ${cleed_nsym_SOURCE_DIR}/err_code.c
-    )
-ELSE()
-    SET (OPENCL_SRCS "")
-ENDIF (WITH_OPENCL STREQUAL "ON")
 
 SET (leedlib_SRCS
     ${LEEDOBJ}
     ${SYMOBJ}
-    ${OPENCL_SRCS}
 )
 
 SET (cleed_nsym_SRCS cleed_nsym.c)
@@ -242,6 +235,16 @@ SET (cleed_SRCS
 ###############################################################################
 ADD_LIBRARY(leed SHARED ${leedlib_SRCS})
 ADD_LIBRARY(leedStatic STATIC ${leedlib_SRCS})
+FIND_PACKAGE(Threads REQUIRED)
+TARGET_LINK_LIBRARIES(leed Threads::Threads)
+TARGET_LINK_LIBRARIES(leedStatic Threads::Threads)
+IF (WITH_BLAS)
+    FOREACH (target leed leedStatic)
+        TARGET_SOURCES(${target} PRIVATE ${cleed_nsym_SOURCE_DIR}/matblas.c)
+        TARGET_COMPILE_DEFINITIONS(${target} PRIVATE USE_BLAS)
+        TARGET_LINK_LIBRARIES(${target} ${BLAS_LIBRARIES} ${CMAKE_DL_LIBS})
+    ENDFOREACH ()
+ENDIF ()
 
 IF (NOT WIN32)
     SET_TARGET_PROPERTIES(leedStatic PROPERTIES OUTPUT_NAME leed)
@@ -300,12 +303,6 @@ ELSE()
     TARGET_LINK_LIBRARIES (cleed_nsym leed m)
     TARGET_LINK_LIBRARIES (cleed leed m)
 ENDIF()
-IF (WITH_OPENCL STREQUAL "ON")
-    TARGET_LINK_LIBRARIES(leed ${OPENCL_LIBRARIES})
-    TARGET_LINK_LIBRARIES(leedStatic ${OPENCL_LIBRARIES})
-    TARGET_LINK_LIBRARIES (cleed_nsym ${OPENCL_LIBRARIES})
-    TARGET_LINK_LIBRARIES (cleed ${OPENCL_LIBRARIES})
-ENDIF (WITH_OPENCL STREQUAL "ON")    
 
 
 IF (WIN32)

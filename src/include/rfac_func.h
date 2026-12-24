@@ -21,6 +21,7 @@ struct rfargs rf_rdargs (int, char * *);   /* read argument list */
 int   rf_lines( char *);                   /* count lines */
 int   rf_clines( char *);                  /* count comment lines */
 int   rf_nclines( char *);                 /* count data lines */
+int   rf_blank( const char *);              /* check for blank lines */
 
 /*
  read data from files

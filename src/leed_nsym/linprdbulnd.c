@@ -27,6 +27,7 @@ GH/29.09.00 - calculate dr2 for dmt input in function leed_inp_debye_temp
 #include "leed.h"
 #include "leed_def.h"
 #include "leed_func.h"
+#include "leed_comments.h"
 
 
 #ifndef GEO_TOLERANCE          /* should be defined in "leed_def.h" */
@@ -138,6 +139,7 @@ leed_atom_t * atoms_rd;   /* this vector of structure atom_str is
 
  for(i_c = 0; i_c < 4; i_c ++) a1[i_c] = a2[i_c] = a3[i_c] = 0.;
  for(i_c = 0; i_c < 5; i_c ++) bulk_par->b[i_c] = 0.;
+ bulk_par->vr = bulk_par->vi = 0.;
 
  bulk_par->temp = DEF_TEMP;
 
@@ -308,16 +310,21 @@ leed_atom_t * atoms_rd;   /* this vector of structure atom_str is
      input of comments to be stored
    ***********************************/
      {
-       bulk_par->comments = ( char * * ) realloc( 
-                           bulk_par->comments, (i_com+2) * sizeof(char *) ); 
-
-       *(bulk_par->comments + i_com) = (char *)calloc(
-            strlen(filename) + strlen(linebuffer) + 2 - i_str, 
-            sizeof(char));
-       *(bulk_par->comments + i_com+1) = NULL;
-
-       sprintf(*(bulk_par->comments + i_com), "(%s): %s",
-               filename, linebuffer+i_str+2);
+       if( leed_comment_add(&(bulk_par->comments), i_com,
+                            filename, linebuffer+i_str) != 0)
+       {
+#ifdef ERROR
+         fprintf(STDERR,
+           "*** error (leed_inp_read_bul): could not allocate memory for comment\n");
+#endif
+#ifdef EXIT_ON_ERROR
+         exit(1);
+#else
+         fclose(inp_stream);
+         free(atoms_rd);
+         return(-1);
+#endif
+       }
        
        i_com ++;
        break;
@@ -630,8 +637,9 @@ leed_atom_t * atoms_rd;   /* this vector of structure atom_str is
 #endif
  }
 
-/* check the direction of a3 */
- if( a3[3] > 0.0 ) a3[3] = - a3[3]; 
+/* check the direction of a3 (-a3 is also a lattice vector) */
+ if( a3[3] > 0.0 )
+   for(i_c = 1; i_c <= 3; i_c ++) a3[i_c] = - a3[i_c];
 
 /* 
    Check the angle between a1 and a2 (1: must be >= pi/2, i.e. a1*a2 < 0).
@@ -670,6 +678,30 @@ leed_atom_t * atoms_rd;   /* this vector of structure atom_str is
 
  faux = a1[1]*a2[2] - a1[2]*a2[1];
  bulk_par->area = R_fabs(faux);
+ if( !(bulk_par->area > GEO_TOLERANCE) )    /* also true for nan */
+ {
+#ifdef ERROR
+   fprintf(STDERR, "*** error (leed_inp_read_bul): a1 and a2 do not span a unit cell\n");
+#endif
+#ifdef EXIT_ON_ERROR
+   exit(1);
+#else
+   return(-1);
+#endif
+ }
+
+/* the lattice sums do not converge without damping */
+ if( !(bulk_par->vi > 1.e-3/HART) )
+ {
+#ifdef ERROR
+   fprintf(STDERR, "*** error (leed_inp_read_bul): the optical potential vi must be > 0.001 eV\n");
+#endif
+#ifdef EXIT_ON_ERROR
+   exit(1);
+#else
+   return(-1);
+#endif
+ }
 
  faux = 2.* PI/faux;
  bulk_par->a_1[1] =  faux*a2[2]; bulk_par->a_1[2] = -faux*a2[1];
@@ -790,6 +822,17 @@ leed_atom_t * atoms_rd;   /* this vector of structure atom_str is
  faux = bulk_par->m_super[1] * bulk_par->m_super[4] -
         bulk_par->m_super[2] * bulk_par->m_super[3] ;
  bulk_par->rel_area_sup = R_fabs(faux);
+ if( !(bulk_par->rel_area_sup > GEO_TOLERANCE) )    /* also true for nan */
+ {
+#ifdef ERROR
+   fprintf(STDERR, "*** error (leed_inp_read_bul): invalid superstructure matrix\n");
+#endif
+#ifdef EXIT_ON_ERROR
+   exit(1);
+#else
+   return(-1);
+#endif
+ }
 
 /* m_recip = m* = (m_super)t^-1 */
  faux = 1./faux;
