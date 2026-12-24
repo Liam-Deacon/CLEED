@@ -177,6 +177,89 @@ static int inverse_of_special_matrices(void)
     return failed;
 }
 
+/* Elements for a result, with one more behind the end which must not change */
+static mat result_with_guard(int rows, int cols, int num_type)
+{
+    const size_t n = (size_t)rows * cols + 1;
+    mat m = matalloc(NULL, rows, cols, num_type);
+    m->rel = (real *)realloc(m->rel, (n + 1) * sizeof(real));
+    m->rel[n] = 4711.;
+    if (num_type == NUM_COMPLEX) {
+        m->iel = (real *)realloc(m->iel, (n + 1) * sizeof(real));
+        m->iel[n] = 4711.;
+    }
+    return m;
+}
+
+/* Rows and columns of real, complex and diagonal matrices */
+static int rows_and_columns(void)
+{
+    const int kinds[][3] = {{3, 5, 0}, {4, 4, 0}, {1, 4, 0}, {4, 1, 0}, {1, 1, 0}, {4, 4, MAT_DIAG}};
+    int failed = 0;
+    for (int kind = 0; kind < 6; kind++)
+        for (int complex = 0; complex < 2; complex++) {
+            const int rows = kinds[kind][0], cols = kinds[kind][1], diagonal = kinds[kind][2] != 0;
+            const int type = complex ? NUM_COMPLEX : NUM_REAL;
+            const int n = diagonal ? cols : rows * cols;
+            mat m = matalloc(NULL, rows, cols, kinds[kind][2] | type);
+            for (int i = 1; i <= n; i++) {
+                m->rel[i] = next();
+                if (complex) m->iel[i] = next();
+            }
+            for (int is_row = 0; is_row < 2; is_row++) {
+                const int number = is_row ? rows : cols, length = is_row ? cols : rows;
+                mat r = is_row ? result_with_guard(1, cols, type) : result_with_guard(rows, 1, type);
+                double wrong = 0.;
+                for (int k = 1; k <= number; k++) {
+                    r = is_row ? matrow(r, m, k) : matcol(r, m, k);
+                    for (int i = 1; i <= length; i++) {
+                        const int at = diagonal ? i : is_row ? (k - 1)*cols + i : (i - 1)*cols + k;
+                        const int zero = diagonal && i != k;
+                        wrong += fabs(r->rel[i] - (zero ? 0. : m->rel[at]));
+                        if (complex) wrong += fabs(r->iel[i] - (zero ? 0. : m->iel[at]));
+                    }
+                    wrong += (r->rel[length + 1] != 4711.) + (complex && r->iel[length + 1] != 4711.);
+                }
+                failed += check(is_row ? "row" : "column", rows, cols, complex + 2*diagonal, wrong, 0.);
+                matfree(r);
+            }
+            matfree(m);
+        }
+    return failed;
+}
+
+/* Product with a number: real or complex, in place or not */
+static int product_with_number(void)
+{
+    int failed = 0;
+    for (int variant = 0; variant < 24; variant++) {
+        const int complex = variant & 1, diagonal = variant & 2, in_place = variant & 4;
+        const int small = variant >= 16;      /* a small imaginary part must not be left out */
+        const double re = small ? 0. : -1.5, im = small ? 1.e-20 : (variant & 8) ? 0.75 : 0.;
+        const int n = diagonal ? 4 : 12;
+        mat m = matalloc(NULL, diagonal ? 4 : 3, 4, (diagonal ? MAT_DIAG : 0) | (complex ? NUM_COMPLEX : NUM_REAL));
+        mat copy, r;
+        double wrong = 0.;
+        for (int i = 1; i <= n; i++) {
+            m->rel[i] = next();
+            if (complex) m->iel[i] = next();
+        }
+        copy = matcop(NULL, m);
+        r = matscal(in_place ? m : NULL, m, re, im);
+        for (int i = 1; i <= n; i++) {
+            const double x = copy->rel[i], y = complex ? copy->iel[i] : 0.;
+            wrong += fabs(r->rel[i] - (x * re - y * im));
+            if (complex || im != 0.) wrong += fabs(r->iel[i] - (x * im + y * re));
+        }
+        wrong += (r->num_type != ((complex || im != 0.) ? NUM_COMPLEX : NUM_REAL));
+        failed += check("product with a number", variant, n, 4, wrong, small ? 1.e-33 : 1.e-13);
+        if (!in_place) matfree(r);
+        matfree(m);
+        matfree(copy);
+    }
+    return failed;
+}
+
 int main(void)
 {
     static const int size[] = {1, 2, 3, 4, 5, 31, 47, 48, 49, 50, 95, 96, 97, 130, 200};
@@ -233,5 +316,7 @@ int main(void)
     failed += inverse_of_rows_with_different_size();
     failed += inverse_of_special_matrices();
     failed += inverse_with_modulus();
+    failed += rows_and_columns();
+    failed += product_with_number();
     return failed ? 1 : 0;
 }
