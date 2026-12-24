@@ -30,7 +30,6 @@ CONFIGURE_FILE( "${PROJECT_SOURCE_DIR}/src/mkiv/mkiv_ver.h.in"
 SET (mkiv_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE STRING "" FORCE)
 
 SET (mkivLib_SRCS
-    bsmooth.c
     calca.c
     calcbase.c
     calcoi.c
@@ -49,12 +48,12 @@ SET (mkivLib_SRCS
     mkmask.c
     outtif.c
     plotind.c
-    quicksort.c
     readinp.c
     readvar.c
     refinp.c
     setcontrol.c
     sign.c
+    sortspots.c
     readtif.c
     writetif.c
     

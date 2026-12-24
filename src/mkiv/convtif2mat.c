@@ -44,13 +44,6 @@ int conv_tif2mat(tifvalues *tifval, ImageMatrix *mat_image)
     mat_image->rows = tifval->imagewidth;
     mat_image->cols = tifval->imagelength;
 
-/**********************************************
-    tifval->ENERGY/CURRENT are not defined.
-
-        image->ispare1 = tifval->ENERGY;
-        image->ispare2 = tifval->CURRENT;
-**********************************************/
-
 
 /************************************************************************ 
   Allocate memory for image data (unsigned short)
@@ -60,6 +53,7 @@ int conv_tif2mat(tifvalues *tifval, ImageMatrix *mat_image)
 
     n_size = mat_image->rows * mat_image->cols;
     data_ptr = (unsigned short *)malloc(n_size * sizeof(unsigned short));
+    if (data_ptr == NULL) mkiv_error("no memory for the image");
 
 /************************************************************************ 
    Conversion of TIFF pixel (1 byte or 2 byte) values to 2-byte 
@@ -97,10 +91,13 @@ int conv_tif2mat(tifvalues *tifval, ImageMatrix *mat_image)
         exit(1);
     }
 
-    if(mat_image->imagedata != NULL) {
-        fprintf(stderr,"*** error (conv_tif2mat): free ImageMatrix buffer\n");
-        free(mat_image->imagedata);
+    /* 0 is white: exchange black and white, a spot has a large value */
+    if (tifval->photometricinterpretation == PHOTOMETRIC_MINISWHITE) {
+        pix_shor = (tifval->bitspersample == 8) ? 0xFF : 0xFFFF;
+        for (i=0; i < n_size; i++) data_ptr[i] = pix_shor - data_ptr[i];
     }
+
+    free(mat_image->imagedata);
     mat_image->imagedata = (uint32 *)data_ptr;
     return 0;
 }

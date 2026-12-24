@@ -10,12 +10,13 @@
 #include <strings.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "mkiv.h"
 #include "inputs.h"
 /**************************************************************************/
 
 int readinp(int verb, char *inp_path, char *param_path, char *ref_name, 
-            char *mask_name, int *nstart, int *nstop, float *e_step, 
+            char *mask_name, int *nstart, int *nstop, int *n_step, 
             struct coord *cen, float *router, float *rinner, int *bg, 
             int *smooth, float *kpl_10, int *ndom, struct domain superlat[], 
             int *ndesi, struct lindex desi[], int *nref, struct lindex ref[], 
@@ -26,15 +27,21 @@ int readinp(int verb, char *inp_path, char *param_path, char *ref_name,
 
  Purpose:
   readinp reads some necessary data statements from the file mkiv.inp
-  if variables don't occur in the input file, defaults are taken instead
+  if variables don't occur in the input file, defaults are taken instead.
+  Wrong input: an error message, and the program stops.
+
+  mask_name: name of the mask from the command line, or an empty string. In
+  this case the name in the file is taken, if there is one.
+
+ Return value: 1 if H_CENTER, V_CENTER and ROUTER are in the file, otherwise 0
 
 ****************************************************************************/
 
 {
-    int i, nndom = 0;
+    int i, nndom = 0, screen = 0;
     float fac, interim;
-    char buf[STRSZ], var[STRSZ];
-    FILE *fopen(), *fp;
+    char buf[STRSZ], var[STRSZ], mask[STRSZ] = "", *ending;
+    FILE *fp;
 
 /***************************************************************************/
 
@@ -42,7 +49,7 @@ int readinp(int verb, char *inp_path, char *param_path, char *ref_name,
 
     *nstart	= 40;
     *nstop = 400;
-    *e_step	= 1;
+    *n_step	= 1;
     cen->xx	= 250;
     cen->yy	= 250;
     *router	= 230;
@@ -66,54 +73,91 @@ int readinp(int verb, char *inp_path, char *param_path, char *ref_name,
     /* Read data */
 
     while ( fgets(buf,STRSZ,fp)!=NULL && *buf!='.' ) {
-        if ( ispunct(*buf) ) continue;
-        sscanf(buf,"%s", var);
+        if ( ispunct((unsigned char)buf[strspn(buf, " \t")]) ) continue;
+        if ( sscanf(buf,"%s", var) != 1 ) continue;      /* empty line */
+        buf[strcspn(buf, "\r\n")] = '\0';
 
         for ( i=0; i<INP_MAX; i++)
             if ( ! strncasecmp( var, INP[i], INP_LEN ) ) break;
 
         switch (i+1) 
         {
-            case  1 :  sscanf( buf, "%s %s", var, ref_name); break;
-            case  2 :  sscanf( buf, "%s %s", var, mask_name); break;
-            case  3 :  sscanf( buf, "%s %d", var, nstart); break;
-            case  4 :  sscanf( buf, "%s %d", var, nstop); break;
-            case  5 :  sscanf( buf, "%s %f", var, e_step); break;
-            case  6 :  sscanf( buf, "%s %d", var, &(cen->xx)); break;
-            case  7 :  sscanf( buf, "%s %d", var, &(cen->yy)); break;
-            case  8 :  sscanf( buf, "%s %f", var, router); break;
-            case  9 :  sscanf( buf, "%s %f", var, rinner); break;
-            case 10 :  sscanf( buf, "%s %d", var, bg); break;
-            case 11 :  sscanf( buf, "%s %d", var, smooth); break;
-            case 12 :  sscanf( buf, "%s %f", var, kpl_10); break;
-            case 13 :  sscanf( buf, "%s %d", var, ndom); break;
-            case 14 :  getdomain( buf, &superlat[nndom++]);	break;
-            case 15 :  getindices( fp, buf, ndesi, desi, nref, 
+            case  1 :
+            case  2 :  if (sscanf( buf, "%*s %s", (i == 0) ? ref_name : mask) != 1)
+                           mkiv_error("%s: name of a file expected in line '%s'", inp_path, buf);
+                       break;
+            case  3 :  *nstart = line_integer(inp_path, buf); break;
+            case  4 :  *nstop = line_integer(inp_path, buf); break;
+            case  5 :  *n_step = line_integer(inp_path, buf); break;
+            case  6 :  cen->xx = (int)floor(line_value(inp_path, buf) + .5); screen |= 1; break;
+            case  7 :  cen->yy = (int)floor(line_value(inp_path, buf) + .5); screen |= 2; break;
+            case  8 :  *router = line_value(inp_path, buf); screen |= 4; break;
+            case  9 :  *rinner = line_value(inp_path, buf); break;
+            case 10 :  *bg = line_integer(inp_path, buf); break;
+            case 11 :  *smooth = line_integer(inp_path, buf); break;
+            case 12 :  *kpl_10 = line_value(inp_path, buf); break;
+            case 13 :  *ndom = line_integer(inp_path, buf); break;
+            case 14 :  if (nndom >= D_MAX)
+                           mkiv_error("%s: more than %d domains", inp_path, D_MAX);
+                       getdomain( inp_path, buf, &superlat[nndom++]); break;
+            case 15 :  *ndesi = line_integer(inp_path, buf);
+                       getindices( fp, inp_path, *ndesi, desi, nref, 
                                    ref, nexcl, excl); break;
-            default :  buf[strlen(buf)-1] = '\0';
-                       fprintf(stderr, "***error (readinp):"
-                            " wrong arguments in line '%s' \n", buf); 
+            default :  mkiv_error("%s: wrong arguments in line '%s'%s", inp_path, buf,
+                                  (isdigit((unsigned char)*var) || var[1] == '\0') ?
+                                  " (more spots than NDESIRE?)" : "");
         }
     }
     fclose(fp);
 
+    /* Check the data */
+    ending = strrchr(ref_name, '.');
+    if (*ref_name == '\0') mkiv_error("%s: REF_NAME is missing", inp_path);
+    if (ending == NULL || strpbrk(ending, "/\\") != NULL)
+        mkiv_error("%s: REF_NAME '%s' has no ending for the number of the image", inp_path, ref_name);
+    if (*nstart < 1 || *nstop < 1)
+        mkiv_error("%s: NSTART and NSTOP are energies and must be greater than 0", inp_path);
+    if (*n_step == 0 || (*nstart < *nstop && *n_step < 0) || (*nstart > *nstop && *n_step > 0))
+        mkiv_error("%s: NSTEP %d does not lead from NSTART %d to NSTOP %d", inp_path, 
+                   *n_step, *nstart, *nstop);
+    if (*bg < 2)
+        mkiv_error("%s: BACKGROUND must be 2 (subtract it) or 3 (do not subtract it)", inp_path);
+    if (*kpl_10 <= 0.) mkiv_error("%s: KP_LEN_10 must be greater than 0", inp_path);
+    if (nndom < *ndom || *ndom < 0)
+        mkiv_error("%s: NDOM is %d, but there are %d lines with DOMAIN", inp_path, *ndom, nndom);
+    if (nndom > *ndom)
+        fprintf(stderr, "***warning: NDOM is %d in '%s', but there are %d lines with DOMAIN: "
+                "the last ones are ignored\n", *ndom, inp_path, nndom);
+    for (i=0; i<*ndom; i++)
+        if (fabs(superlat[i].lind11 * superlat[i].lind22 -
+                 superlat[i].lind12 * superlat[i].lind21) < TOLERANCE)
+            mkiv_error("%s: the determinant of a DOMAIN is 0", inp_path);
+    if (*mask_name == '\0') strcpy(mask_name, mask);
+
+    /* The program stops at the first image which is missing */
+    use_file(ref_name, "reference image", 0);
+    if (*mask_name != '\0') use_file(mask_name, "mask", 0);
+    for (i = *nstart; (*n_step > 0) ? (i <= *nstop) : (i >= *nstop); i += *n_step) {
+        if (!file_exists(filename(buf, STRSZ, ref_name, i))) break;
+        use_file(buf, "image", 0);
+    }
+
+    file_backup(param_path);
     fp = fopen(param_path, "w");
     if (fp == NULL) 
-        fprintf(stderr, "***error (readvar): "
-                "unable to write to '%s'\n", param_path);
+        mkiv_error("cannot write '%s'", param_path);
     else {
         VPRINT("writing parameter input-values to '%s'\n\n", param_path);
         fprintf(fp,"ref_name = %s \n", ref_name);
         fprintf(fp,"mask_name = %s \n", mask_name);
         fprintf(fp,"nstart = %d \n", *nstart);
         fprintf(fp,"nstop = %d \n", *nstop);
-        fprintf(fp,"n_step = %f \n", *e_step);
+        fprintf(fp,"n_step = %d \n", *n_step);
         fprintf(fp,"center = (%d,%d) \n", cen->xx, cen->yy);
         fprintf(fp,"router = %.0f \n",*router);
         fprintf(fp,"rinner = %.0f \n", *rinner);
-        fprintf(fp,"bg = %s \n", ((*var&&(*bg==2))?"YES":"NO"));
-        fprintf(fp,"smoothcurrent = %s \n", 
-                    ((*var&&(*smooth==-1))?"YES":"NO"));
+        fprintf(fp,"bg = %s \n", (*bg==2)?"YES":"NO");
+        fprintf(fp,"smooth = %d \n", *smooth);
         fprintf(fp,"kp_len_10 = %f \n", *kpl_10);
         fprintf(fp,"ndom = %d \n", *ndom);
         for ( i=0; i<*ndom; i++)  
@@ -124,13 +168,13 @@ int readinp(int verb, char *inp_path, char *param_path, char *ref_name,
         for ( i=0; i<*ndesi && i<9; i++)
             fprintf(fp,"%f %f \n", desi[i].lind1, desi[i].lind2);
         if ( i<*ndesi ) fprintf(fp,"\t.\n\t.\n\t.\n\n");
-        fclose(fp);
+        if (fclose(fp) != 0) mkiv_error("cannot write '%s'", param_path);
     }
 
     printf("Total of %d spots.\n",*ndesi);
     if (*nref > 2)  printf("%d spots used for recalibration;\n", *nref);
     else            printf("Recalibration with most intense spots;\n");
-    printf(" No maximum search for %d spots.\n", *nexcl);
+    printf(" %d spots are left out.\n", *nexcl);
 
     /* inversion of superlattice matrices */
 
@@ -145,45 +189,79 @@ int readinp(int verb, char *inp_path, char *param_path, char *ref_name,
         superlat[i].lind21 = -interim / fac;
     }
     
-    return 0;
+    return (screen == 7);
 }
 
 
 /***************************************************************************/
-int getdomain (char *buffer, struct domain *superlat)
+double line_value(const char *path, const char *line)
+/***************************************************************************/
+/* Number behind the name in a line of an input file. Text behind it is ignored; a blank must be
+   between them, except before '>' or '#'. */
+{
+    char text[STRSZ], *end;
+    double value = 0.;
+
+    if ( sscanf( line, "%*s %2047s", text) != 1 ) *text = '\0';
+    value = strtod( text, &end );
+    if ( end == text || (*end != '\0' && *end != '>' && *end != '#') || !(fabs(value) < 1e9) )
+        mkiv_error("%s: number expected in line '%s'", path, line);
+    return value;
+}
+
+/***************************************************************************/
+int line_integer(const char *path, const char *line)
 /***************************************************************************/
 {
-    char var[STRSZ];
+    double value = line_value( path, line );
 
-    sscanf( buffer, "%s %f %f %f %f", var,
+    if ( value != floor(value) )
+        mkiv_error("%s: integer expected in line '%s'", path, line);
+    return (int)value;
+}
+
+/***************************************************************************/
+int getdomain (const char *path, const char *buffer, struct domain *superlat)
+/***************************************************************************/
+{
+    if ( sscanf( buffer, "%*s %f %f %f %f",
           &superlat->lind11,
           &superlat->lind12,
           &superlat->lind21,
-          &superlat->lind22 );
+          &superlat->lind22 ) != 4 )
+        mkiv_error("%s: four numbers expected in line '%s'", path, buffer);
           
    return 0;
 }
 
 /***************************************************************************/
-int getindices(FILE *fp, char *buffer, int *ndesi, struct lindex desi[], 
+int getindices(FILE *fp, const char *path, int ndesi, struct lindex desi[], 
                int *nref, struct lindex ref[], int *nexcl, 
                struct lindex excl[])
 /***************************************************************************/
+/* read the lines with the spots behind NDESIRE; empty lines and lines with '#' 
+   between them are comments */
 {
-    char var[STRSZ];
+    char buffer[STRSZ], *text, mark;
     int j;
 
-    sscanf( buffer, "%s %d", var, ndesi);
-    for ( j=0; fgets(buffer,STRSZ,fp)!=NULL && j<*ndesi; j++) {
-        if ( buffer[0] == 'r' ) {
-            sscanf( ++buffer, "%f %f", &ref[*nref].lind1, &ref[*nref].lind2);
-            ++*nref;
-        }
-        if ( buffer[0] == 'i' ) {
-            sscanf( ++buffer, "%f %f", &excl[*nexcl].lind1, &excl[*nexcl].lind2);
-            ++*nexcl;
-        }
-        sscanf( buffer, "%f %f", &desi[j].lind1, &desi[j].lind2);
+    if ( ndesi < 0 || ndesi > I_MAX )
+        mkiv_error("%s: NDESIRE must be a number from 0 to %d", path, I_MAX);
+    *nref = *nexcl = 0;
+    for ( j=0; j<ndesi; j++) {
+        do {
+            if ( fgets(buffer, STRSZ, fp) == NULL )
+                mkiv_error("%s: NDESIRE is %d, but only %d spots follow", path, ndesi, j);
+            buffer[strcspn(buffer, "\r\n")] = '\0';
+            text = buffer + strspn(buffer, " \t");
+        } while ( *text == '\0' || *text == '#' );
+
+        mark = tolower((unsigned char)*text);
+        if ( mark == 'r' || mark == 'i' || mark == 'e' ) text++;
+        if ( sscanf( text, "%f %f", &desi[j].lind1, &desi[j].lind2) != 2 )
+            mkiv_error("%s: indices of a spot expected in line '%s'", path, buffer);
+        if ( mark == 'r' ) ref[(*nref)++] = desi[j];
+        if ( mark == 'i' || mark == 'e' ) excl[(*nexcl)++] = desi[j];
     }
     
     return 0;

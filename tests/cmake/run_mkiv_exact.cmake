@@ -1,0 +1,22 @@
+# Spots with known shapes between the pixels: compare the results of mkiv with exact sums.
+# Variables: PROGRAM, EXACT (mkiv and mkiv_exact)
+cmake_minimum_required(VERSION 3.16)
+foreach(case slope ellipse negative even)
+    set(dir "${CMAKE_CURRENT_BINARY_DIR}/mkiv exact/${case}")
+    file(REMOVE_RECURSE "${dir}")
+    file(MAKE_DIRECTORY "${dir}")
+    execute_process(COMMAND "${EXACT}" ${case} WORKING_DIRECTORY "${dir}" RESULT_VARIABLE code)
+    if(NOT code EQUAL 0)
+        message(FATAL_ERROR "${case}: cannot write the files: ${code}")
+    endif()
+    execute_process(COMMAND "${PROGRAM}" -b 7 WORKING_DIRECTORY "${dir}" INPUT_FILE "${dir}/stdin.txt" TIMEOUT 60
+        RESULT_VARIABLE code OUTPUT_FILE "${dir}/log.txt" ERROR_VARIABLE err)
+    if(NOT code EQUAL 0)
+        message(FATAL_ERROR "${case}: ${code} ${err}")
+    endif()
+    execute_process(COMMAND "${EXACT}" ${case} mkiv.ivdat log.txt WORKING_DIRECTORY "${dir}"
+        RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
+    if(NOT code EQUAL 0)
+        message(SEND_ERROR "${case}: ${code}\n${err}\n${out}")
+    endif()
+endforeach()
