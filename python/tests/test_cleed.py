@@ -305,12 +305,13 @@ def test_examples_of_the_manual(tmp_path, monkeypatch, capsys):
         if "matplotlib" not in block and "cleed.search(" not in block:
             exec(textwrap.dedent(block), names)
             done += 1
-    assert (len(blocks), done) == (7, 5)
+    assert (len(blocks), done) == (8, 6)
     output = capsys.readouterr().out.splitlines()
     assert output[0] == re.search(r"# (Atom\(.*\))", page)[1]
     values = [float(word) for word in next(line for line in output if re.match(r"\[.*,.*\]$", line)).strip("[]").split(",")]
     assert any(line.startswith("pb: Ni_BVH") for line in output)  # from_slab
     assert len(values) == 6 and min(values) == values[3]
+    assert sum(line.startswith("RFactor(value=0.") for line in output) == 2  # of the files and of the arrays
 
 
 def test_search_of_the_angles(bulk, tmp_path):
