@@ -212,6 +212,19 @@ set_tests_properties(latt.minimal_fixture PROPERTIES
     PASS_REGULAR_EXPRESSION "Ca"
 )
 
+# The input file must stay, and an incomplete output is an error.
+add_test(NAME latt.same_file COMMAND ${CMAKE_COMMAND} "-DLATT=$<TARGET_FILE:latt>"
+    "-DINPUT=${PROJECT_SOURCE_DIR}/examples/models/nicu/Ni111_Cu.bul" "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/latt same file"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_latt_same_file.cmake")
+if(UNIX AND NOT EMSCRIPTEN)
+    add_test(NAME latt.full_disk COMMAND sh -c
+        "trap '' XFSZ; ulimit -f 1; '$<TARGET_FILE:latt>' -h 1 -k 1 -l 1 -a 3.52 -t fcc -n Ni -o full.xyz; echo status $?")
+    add_test(NAME latt.full_disk_stdout COMMAND sh -c
+        "trap '' XFSZ; ulimit -f 1; '$<TARGET_FILE:latt>' -h 1 -k 1 -l 1 -a 3.52 -t fcc -n Ni 2>&1 > full.txt; echo status $?")
+    set_tests_properties(latt.full_disk latt.full_disk_stdout PROPERTIES
+        PASS_REGULAR_EXPRESSION "could not write the output.*status 1")
+endif()
+
 add_executable(latt_neighbours latt_neighbours.c)
 if(NOT MSVC)
     target_link_libraries(latt_neighbours PRIVATE m)
@@ -603,3 +616,184 @@ add_test(
         -DCONFIG=$<CONFIG>
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_install.cmake
 )
+
+# The graphical programs, without a screen
+if (WITH_QT AND TARGET Qt6::Widgets AND NOT WIN32)
+    add_library(gui_window_test SHARED gui/window_test.cpp)
+    target_link_libraries(gui_window_test PRIVATE Qt6::Widgets)
+    set_target_properties(gui_window_test PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
+    if (APPLE)
+        set(preload DYLD_INSERT_LIBRARIES)
+    else()
+        set(preload LD_PRELOAD)
+    endif()
+
+    # name, program, expected output, [variables]
+    function(add_gui_test name program expected)
+        add_test(NAME gui.${name} COMMAND ${program})
+        set_tests_properties(gui.${name} PROPERTIES
+            PASS_REGULAR_EXPRESSION "${expected}" FAIL_REGULAR_EXPRESSION "test failed" TIMEOUT 60
+            ENVIRONMENT "${preload}=$<TARGET_FILE:gui_window_test>;QT_QPA_PLATFORM=offscreen;${ARGN}")
+    endfunction()
+
+    # the pattern: fractional spots of the superstructures
+    set(open "GUI_TEST_CALL=loadFile ${PROJECT_SOURCE_DIR}/examples/patt")
+    set(own "GUI_TEST_CALL=loadFile ${CMAKE_CURRENT_SOURCE_DIR}/gui")
+    set(build "GUI_TEST_CALL=loadFile ${CMAKE_CURRENT_BINARY_DIR}")
+    set(pictures "${CMAKE_CURRENT_BINARY_DIR}/gui pictures")
+    file(MAKE_DIRECTORY "${pictures}")
+    add_gui_test(patt patt-gui "window 'pattern - LEED simulator', 0 items" "GUI_TEST_CALL=click actionRedraw")
+    # name, file, spot, number of these spots and their place
+    function(add_spot_test name file spot number)
+        # (less than a million items)
+        add_gui_test(patt_${name} patt-gui "', [1-9][0-9]?[0-9]?[0-9]?[0-9]?[0-9]? items, ${number}.*, status 'Loaded" "${file}" "GUI_TEST_LABEL=${spot}")
+    endfunction()
+    add_spot_test(2x1 "${open}/fcc100.2x1.patt" "-1/2, 0" "1 labels '-1/2, 0' at left")
+    add_spot_test(r3 "${open}/fcc111.r3.patt" "-1/3, 2/3" "1 labels '-1/3, 2/3' at right top")
+    add_spot_test(r3_no_half "${open}/fcc111.r3.patt" "1/2, 1/2" "0 labels")
+    # the first reciprocal lattice vector points to the right and down, the second one up
+    add_spot_test(first_vector "${open}/fcc111.r3.patt" "1,0" "1 labels '1,0' at right bottom")
+    add_spot_test(second_vector "${open}/fcc111.r3.patt" "0,1" "1 labels '0,1' at right top")
+    # three domains, each rotated by 120 degrees from the one before
+    foreach(spot "1/2, 0" "0, 1/2" "1/2, 1/2")
+        string(MAKE_C_IDENTIFIER "domains_${spot}" name)
+        add_spot_test(${name} "${open}/hcp001.2x1.patt" "${spot}" "1 labels")
+    endforeach()
+    add_spot_test(rotated_twice "${own}/domains.patt" "1/2, 0" "2 labels")
+    add_spot_test(rotated_once "${own}/domains.patt" "0, 1/2" "1 labels")
+    add_spot_test(second_matrix "${own}/domains.patt" "1/3, 0" "1 labels")
+    add_spot_test(more_than_the_number "${own}/domains.patt" "1/5, 0" "0 labels")
+    add_spot_test(incommensurate "${open}/fcc111.CrO_6.patt" "1,0" "1 labels")
+    # files which do not describe a pattern: a picture, only comments, a missing domain
+    add_gui_test(patt_wrong_file patt-gui "no lattice vectors.* 0 items" "${open}/haitham.patt")
+    # not a number, a cell which would need millions of spots, no angle, and numbers of the spots above 100
+    set(pattern "1 0\n0 1\n1.1\n2\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/nan.patt" "nan 0\n0 1\n1.1\n1\n2 0\n0 1\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/inf.patt" "${pattern}inf 0\n0 1\nR90\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/narrow.patt" "100000 0\n0 1\n1.1\n1\n1 0\n0 1\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/angle.patt" "${pattern}2 0\n0 1\nR+.-\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/large.patt" "${pattern}120 0\n0 1\nR90\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/half.patt" "${pattern}2 0\n0 0.5\nR180\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/scattering.patt" "${pattern}100.2 0\n0 100.2\nR30\n")
+    add_gui_test(patt_nan patt-gui "no lattice vectors.* 0 items" "${build}/nan.patt")
+    add_gui_test(patt_inf patt-gui "no valid domain number 1 of 2.* 0 items" "${build}/inf.patt")
+    add_gui_test(patt_narrow patt-gui "too narrow.* 0 items" "${build}/narrow.patt")
+    add_gui_test(patt_angle patt-gui "no valid angle in the line R.* 0 items" "${build}/angle.patt")
+    add_spot_test(index_above_100 "${build}/large.patt" "5/6, 0" "1 labels")
+    add_spot_test(half_unit_cell "${build}/half.patt" "0.50,0.00" "[12] labels")
+    # a sum of a spot of the substrate and one of the superstructure: 200/1.1 * (1 + 1/3.3)
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/sums.patt" "1 0\n0 1\n1.1\n1\n3.3 0\n0 3.3\n")
+    add_gui_test(patt_multiple_scattering patt-gui " 1 circles" "${build}/sums.patt" "GUI_TEST_SPOT=236.9,0")
+    # at most 10000 spots of the superstructure, and as many of multiple scattering
+    add_gui_test(patt_large_incommensurate patt-gui "', [23][0-9][0-9][0-9][0-9] items, 1 labels.*'Loaded"
+        "${build}/scattering.patt" "GUI_TEST_LABEL=1,0")
+    # a mirrored domain: 3/7 a1* - 2/7 a2* = (67.5, -39.0) - (45.0, 26.0) = (22.5, -65.0)
+    add_spot_test(mirrored "${open}/hcp001.wu7.patt" "3/7, -2/7" "1 labels '3/7, -2/7' at right bottom")
+    # the same with left-handed lattice vectors: here a1* points up
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/left.patt" "0 1\n1 0\n1.1\n1\n2 0\n0 1\n")
+    add_spot_test(left_handed "${build}/left.patt" "1/2, 0" "1 labels '1/2, 0' at left top")
+    # a rotation by +30 degrees
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/turned.patt" "${pattern}2 0\n0 1\nR30\n")
+    add_spot_test(turned "${build}/turned.patt" "0.43,0.25" "1 labels")
+    add_spot_test(turned_back "${build}/turned.patt" "0.43,-0.25" "0 labels")
+    # long vectors which describe a small cell, no domain at all, a determinant near 0, a small unit of length
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/long.patt" "1 0\n0 1\n1.1\n1\n1 50\n0 2\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/clean.patt" "1 0\n0 1\n1.1\n0\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/flat.patt" "1 0\n0 1\n1.1\n1\n1 1\n1 1.04\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/small.patt" "2.5e-4 0\n0 2.5e-4\n1.1\n1\n2 0\n0 1\n")
+    add_spot_test(long_vectors "${build}/long.patt" "0, 1/2" "1 labels")
+    add_spot_test(no_domain "${build}/clean.patt" "1,0" "1 labels")
+    add_gui_test(patt_flat_matrix patt-gui "Commensurate:  false.* 1 labels" "${build}/flat.patt" "GUI_TEST_LABEL=1,0")
+    add_spot_test(small_unit "${build}/small.patt" "1/2, 0" "1 labels")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/parallel.patt" "1 2\n2 4\n1.1\n1\n2 0\n0 1\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/far.patt" "1e200 0\n0 1e200\n1.1\n1\n2 0\n0 1\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/singular.patt" "1 0\n0 1\n1.1\n1\n1 2\n2 4\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/huge.patt" "1 0\n0 1\n1.1\n1\n2000 0\n0 2000\n")
+    string(REPEAT "# a long file\n" 80000 comments)
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/comments.patt" "${pattern}2 0\n0 1\nR90\n${comments}")
+    add_gui_test(patt_parallel patt-gui "vectors are parallel.* 0 items" "${build}/parallel.patt")
+    add_gui_test(patt_far patt-gui "vectors are parallel, or not usable.* 0 items" "${build}/far.patt")
+    add_gui_test(patt_singular patt-gui "no valid domain number 1 of 1.* 0 items" "${build}/singular.patt")
+    add_gui_test(patt_huge patt-gui "superstructure is too large.* 0 items" "${build}/huge.patt")
+    add_gui_test(patt_long_file patt-gui "the file is too large.* 0 items" "${build}/comments.patt")
+    add_gui_test(patt_empty_file patt-gui "no lattice vectors.* 0 items" "${own}/empty.patt")
+    add_gui_test(patt_incomplete_file patt-gui "no valid domain number 2 of 2.* 0 items" "${own}/incomplete.patt")
+
+    foreach(ending bmp png jpg svg pdf)
+        set(picture "${pictures}/r3.${ending}")
+        add_gui_test(patt_save_${ending} patt-gui "r3.${ending}: (complete|[0-9]+ x [0-9]+) with a drawing.*Saved \"r3.${ending}\""
+            "${open}/fcc111.r3.patt|click actionSave|picture ${picture}" "GUI_TEST_FILE=${picture}")
+    endforeach()
+    add_gui_test(patt_save_again patt-gui "already exists.*again.png: [0-9]+ x [0-9]+ with a drawing"
+        "${open}/fcc111.r3.patt|click actionSave|click actionSave|picture ${pictures}/again.png"
+        "GUI_TEST_FILE=${pictures}/again.png")
+    add_gui_test(patt_save_name_only patt-gui "name only.png: [0-9]+ x [0-9]+ with a drawing"
+        "${open}/fcc111.r3.patt|click actionSave|picture ${pictures}/name only.png" "GUI_TEST_FILE=${pictures}/name only")
+    add_gui_test(patt_copy patt-gui "clipboard: [0-9]+ x [0-9]+ with a drawing"
+        "${open}/fcc111.r3.patt|click actionCopy|clipboard")
+    # a full disk
+    foreach(ending png svg pdf)
+        add_test(NAME gui.patt_full_disk_${ending} COMMAND sh -c
+            "echo old picture > \"$PICTURE\"; trap '' XFSZ; ulimit -f 8; ${preload}='$<TARGET_FILE:gui_window_test>' '$<TARGET_FILE:patt-gui>'; cat \"$PICTURE\"")
+        set_tests_properties(gui.patt_full_disk_${ending} PROPERTIES
+            PASS_REGULAR_EXPRESSION "message 'Cannot write.*old picture" FAIL_REGULAR_EXPRESSION "test failed;Saved" TIMEOUT 60
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PICTURE=${pictures}/full.${ending};${open}/fcc111.r3.patt|savePicture ${pictures}/full.${ending}")
+    endforeach()
+    add_gui_test(patt_save_nowhere patt-gui "message 'Cannot write"
+        "${open}/fcc111.r3.patt|savePicture ${pictures}/no/folder/r3.svg")
+    add_gui_test(patt_save_unknown patt-gui "message 'Cannot write"
+        "${open}/fcc111.r3.patt|savePicture ${pictures}/unknown.xyz")
+
+    # the lattice: the same atoms as from the program latt
+    add_gui_test(latt latt-gui "window 'Lattice GUI'")
+    function(add_gui_latt_test name fields arguments message)
+        add_test(NAME gui.latt_${name} COMMAND ${CMAKE_COMMAND}
+            -DGUI=$<TARGET_FILE:latt-gui> -DLATT=$<TARGET_FILE:latt> -DTEST_LIBRARY=$<TARGET_FILE:gui_window_test>
+            -DPRELOAD=${preload} -DNAME=${name} "-DFIELDS=${fields}" "-DLATT_ARGUMENTS=${arguments}" "-DMESSAGE=${message}"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_gui_latt.cmake)
+        set_tests_properties(gui.latt_${name} PROPERTIES TIMEOUT 60)
+    endfunction()
+    set(bulk ${PROJECT_SOURCE_DIR}/examples/models/nicu/Ni111_Cu.bul)
+    add_gui_latt_test(cubic
+        "lineModel=Fe|dblspin_h=2|dblspin_k=-1|dblspin_l=1|doubleSpinBox_a=2.87|comboPacking=bcc"
+        "-h|2|-k|-1|-l|1|-a|2.87|-t|bcc|-n|Fe" "")
+    set(high_index "lineModel=Ni|dblspin_h=7|dblspin_k=7|dblspin_l=2|doubleSpinBox_a=3.52")
+    add_gui_latt_test(high_index "${high_index}|checkBox_d=on|doubleSpinBox_d=40"
+        "-h|7|-k|7|-l|2|-a|3.52|-t|fcc|-n|Ni|-d|40" "")
+    add_gui_latt_test(high_index_no_limit "${high_index}" "" "latt could not calculate this lattice.*larger displacement")
+    # "#" is no script, and must not add a line
+    add_gui_latt_test(hexagonal
+        "lineModel=Co|dblspin_h=0|dblspin_k=0|dblspin_l=1|doubleSpinBox_a=2.51|doubleSpinBox_c=4.07|comboPacking=hcp|checkBox_Advanced=on"
+        "-h|0|-k|0|-l|1|-a|2.51|-c|4.07|-t|hcp|-n|Co" "")
+    add_gui_latt_test(input "checkBox_UseInputFile=on|lineInput=${bulk}" "-i|${bulk}" "")
+    add_gui_latt_test(zero "dblspin_l=0" "" "latt could not calculate this lattice.*Miller indices are zero")
+    add_gui_latt_test(same_file "checkBox_UseInputFile=on|lineInput=@DIR@/gui.xyz" "" "The output would replace the input file")
+    add_gui_latt_test(same_inf_file "checkBox_UseInputFile=on|lineInput=@DIR@/gui.xyz.inf" "" "The output would replace the input file")
+    add_gui_latt_test(inf_is_a_folder "lineModel=Fe|dblspin_h=2|dblspin_k=-1|dblspin_l=1|doubleSpinBox_a=2.87|comboPacking=bcc" "" "The atoms could not be written")
+    # a program latt which crashes after it has written files, and one which does not end
+    foreach(kind crashes waits)
+        set(program "${CMAKE_CURRENT_BINARY_DIR}/latt ${kind}/latt")
+        file(WRITE "${program}" "#!/bin/sh\nfor output; do :; done\necho atoms | tee \"$output\" > \"$output.inf\"\n")
+        file(CHMOD "${program}" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
+    endforeach()
+    file(APPEND "${CMAKE_CURRENT_BINARY_DIR}/latt crashes/latt" "kill -9 $$\n")
+    file(APPEND "${CMAKE_CURRENT_BINARY_DIR}/latt waits/latt" "echo $$ >> \"\${0%/*}/started\"\nexec sleep 50\n")
+    add_gui_test(latt_crashes latt-gui "message 'latt could not calculate this lattice"
+        "PATH=${CMAKE_CURRENT_BINARY_DIR}/latt crashes:/usr/bin:/bin" "GUI_TEST_CALL=click btn_Generate"
+        "GUI_TEST_SET=lineOutput=${pictures}/crash.xyz")
+    # a second click has no effect, and latt ends with the window
+    add_test(NAME gui.latt_waits COMMAND sh -c
+        "rm -f started; ${preload}='$<TARGET_FILE:gui_window_test>' '$<TARGET_FILE:latt-gui>'; echo starts: $(wc -l < started); kill -0 $(cat started) || echo latt has ended")
+    set_tests_properties(gui.latt_waits PROPERTIES TIMEOUT 40 WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/latt waits"
+        PASS_REGULAR_EXPRESSION "starts: 1.*latt has ended" FAIL_REGULAR_EXPRESSION "test failed"
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PATH=${CMAKE_CURRENT_BINARY_DIR}/latt waits:/usr/bin:/bin;GUI_TEST_SET=lineOutput=${pictures}/wait.xyz;GUI_TEST_CALL=impatient btn_Generate|click btn_Generate")
+    add_gui_test(latt_no_output latt-gui "message 'Please choose an output file" "GUI_TEST_CALL=click btn_Generate")
+
+    # The program latt is not found, and chosen in a dialog. This one does nothing at all.
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/latt does nothing" "#!/bin/sh\nexit 0\n")
+    file(CHMOD "${CMAKE_CURRENT_BINARY_DIR}/latt does nothing" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
+    add_gui_test(latt_choose latt-gui
+        "message 'The atoms could not be written.*setting EXTERNAL_PATHS/lattExePath '${CMAKE_CURRENT_BINARY_DIR}/latt does nothing'"
+        "PATH=/nowhere" "GUI_TEST_FILE=${CMAKE_CURRENT_BINARY_DIR}/latt does nothing"
+        "GUI_TEST_SET=lineOutput=${pictures}/none.xyz" "GUI_TEST_CALL=click btn_Generate|setting EXTERNAL_PATHS/lattExePath")
+endif()

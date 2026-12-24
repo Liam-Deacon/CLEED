@@ -1,0 +1,23 @@
+# latt must not write over its input file, whatever the name of the output is
+# LATT: program, INPUT: file which is copied, DIR: folder for the test
+file(REMOVE_RECURSE "${DIR}")
+file(MAKE_DIRECTORY "${DIR}")
+file(READ "${INPUT}" text)
+file(WRITE "${DIR}/in.bul" "${text}")
+file(WRITE "${DIR}/in.xyz.inf" "${text}")
+set(cases "in.bul|in.bul" "in.bul|./in.bul" "in.bul|${DIR}/in.bul" "in.xyz.inf|in.xyz")
+if(UNIX)
+    execute_process(COMMAND ln in.bul link.bul WORKING_DIRECTORY "${DIR}")
+    list(APPEND cases "in.bul|link.bul")
+endif()
+foreach(case IN LISTS cases)
+    string(REPLACE "|" ";" files "${case}")
+    list(GET files 0 in)
+    list(GET files 1 out)
+    execute_process(COMMAND "${LATT}" -i "${in}" -o "${out}" WORKING_DIRECTORY "${DIR}"
+        RESULT_VARIABLE status OUTPUT_QUIET ERROR_VARIABLE message)
+    file(READ "${DIR}/${in}" after)
+    if(status EQUAL 0 OR NOT message MATCHES "cannot be input and output" OR NOT after STREQUAL text)
+        message(FATAL_ERROR "latt -i ${in} -o ${out}: exit status ${status}, ${message}")
+    endif()
+endforeach()
