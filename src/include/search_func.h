@@ -104,11 +104,14 @@ int sr_amebsa(real **p, real *y, int ndim, real *pb, real *yb,
 /**
  * @brief Powell direction-set minimiser.
  *
+ * It stops after `sr_eval_limit` calls of the function if this is not 0.
+ *
  * @param p In/out point vector (`1..n`).
  * @param xi In/out direction matrix (`[1..n][1..n]`), columns are directions.
  * @param n Dimensionality of the parameter vector.
- * @param ftol Termination tolerance.
- * @param iter In/out iteration budget (legacy API).
+ * @param ftol Termination tolerance of the function. The accuracy along a line is sqrt(ftol) of the
+ *             length of the direction.
+ * @param iter Output number of iterations.
  * @param fret Output best function value.
  * @param func Objective function.
  * @return 0 on success, non-zero on failure.
@@ -269,12 +272,13 @@ void sr_sx(int ndim, real dpos, const char *bak_file, const char *log_file);
 /**
  * @brief Powell's direction-set search driver.
  * @param ndim Number of search dimensions.
+ * @param dpos First step along each parameter.
  * @param bak_file Backup file path for checkpointing.
  * @param log_file Log file path for progress output.
  * @see sr_powell
  * @note Based on Powell (1964).
  */
-void sr_po(int ndim, const char *bak_file, const char *log_file);
+void sr_po(int ndim, real dpos, const char *bak_file, const char *log_file);
 
 /**
  * @brief Particle swarm optimization search driver.

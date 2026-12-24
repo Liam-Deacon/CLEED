@@ -2,7 +2,7 @@
 GH/19.09.95
  File contains:
 
-  sr_po(int ndim, char *bak_file, char *log_file)
+  sr_po(int ndim, real dpos, const char *bak_file, const char *log_file)
  Perform a search according to POWELL'S METHOD
 
  Driver for the function sr_powell (file sr_powell.c)
@@ -29,12 +29,12 @@ static FILE *sr_po_open_log_append(const char *log_file)
   return log_stream;
 }
 
-static void sr_po_init_direction_set(int ndim, real *p, real **xi)
+static void sr_po_init_direction_set(int ndim, real dpos, real *p, real **xi)
 {
   for (int i = 1; i <= ndim; i++) {
     p[i] = 0.0;
     for (int j = 1; j <= ndim; j++) {
-      xi[i][j] = (i == j) ? 1.0 : 0.0;
+      xi[i][j] = (i == j) ? dpos : 0.0;
     }
   }
 }
@@ -70,12 +70,12 @@ static void sr_po_free_buffers(sr_po_buffers *b)
   sr_free_vector(b->p);
 }
 
-static void sr_po_initialise(FILE *log_stream, int ndim, const char *bak_file, sr_po_buffers *b)
+static void sr_po_initialise(FILE *log_stream, int ndim, real dpos, const char *bak_file, sr_po_buffers *b)
 {
   if (strncmp(bak_file, "---", 3) == 0)
   {
     fprintf(log_stream, "=> Set up initial direction set:\n");
-    sr_po_init_direction_set(ndim, b->p, b->xi);
+    sr_po_init_direction_set(ndim, dpos, b->p, b->xi);
   }
   else
   {
@@ -83,7 +83,7 @@ static void sr_po_initialise(FILE *log_stream, int ndim, const char *bak_file, s
   }
 }
 
-void sr_po(int ndim, const char *bak_file, const char *log_file)
+void sr_po(int ndim, real dpos, const char *bak_file, const char *log_file)
 {
   int nfunc = 0;
   real rmin = 0.0;
@@ -108,7 +108,7 @@ void sr_po(int ndim, const char *bak_file, const char *log_file)
 /***********************************************************************
   Set up initial direction set
 ***********************************************************************/
-  sr_po_initialise(log_stream, ndim, bak_file, &b);
+  sr_po_initialise(log_stream, ndim, dpos, bak_file, &b);
 
 /***********************************************************************
   Enter search function sr_powell

@@ -29,7 +29,7 @@ void search_usage(FILE *output) {
 	fprintf(output, "  -i <inp_file>         : surface parameter input file\n");
     fprintf(output, "  -s <search_type>      : can be \n");
     sr_optimizer_print_help(output);
-    fprintf(output, "  --max-evals <n>       : limit objective evaluations (simplex/PSO/DE).\n");
+    fprintf(output, "  --max-evals <n>       : limit objective evaluations.\n");
     fprintf(output, "  --max-iters <n>       : limit iterations (Powell/annealing/PSO/DE).\n");
     fprintf(output, "  --seed <n>            : seed stochastic optimizers (annealing/PSO/DE, 0=default).\n");
     fprintf(output, "  --pso-swarm <n>       : set PSO swarm size.\n");
