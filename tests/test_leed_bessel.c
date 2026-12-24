@@ -39,7 +39,7 @@ int main(void)
         for (l = 0; l <= l_max[n]; l++) {
             const double complex expected = series(l, z);
             double error = cabs(bessel->rel[l + 1] + I * bessel->iel[l + 1] - expected);
-            if (cabs(expected) > 1.e-290) error /= cabs(expected);
+            if (cabs(expected) > 1.e-306) error /= cabs(expected);
             if (!isfinite(error)) error = HUGE_VAL;
             if (error > worst) worst = error;
         }
