@@ -7,6 +7,7 @@ import signal
 import subprocess
 import sys
 import textwrap
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -53,7 +54,7 @@ def test_atoms():
     after = str(surface).splitlines()
     assert surface.atoms[1] == cleed.Atom("Ni_BVH", 1.245, -0.7188, -4.1)
     assert [i for i, (a, b) in enumerate(zip(before, after)) if a != b] == [5]
-    assert after[5].split() == "po: Ni_BVH 1.2450 -0.7188 -4.100000 dr3 0.025 0.025 0.025".split()
+    assert after[5].split() == "po: Ni_BVH 1.2450 -0.7188 -4.1 dr3 0.025 0.025 0.025".split()
     with pytest.raises(IndexError):
         surface.move(3, z=1)
     with pytest.raises(ValueError):
@@ -61,8 +62,42 @@ def test_atoms():
 
 
 def test_comments_are_no_atoms():
-    surface = cleed.InputFile("# po: Ni 0 0 1\npo: Ni 0 0 .5\npo: Ni_a 0. 1e-1 2 dr1 0.1\npo: X 1 2\n")
+    surface = cleed.InputFile("# po: Ni 0 0 1\npo: Ni 0 0 .5\npo: Ni_a 0. 1e-1 2 dr1 0.1\nc: po: X\n")
     assert surface.atoms == [cleed.Atom("Ni", 0, 0, 0.5), cleed.Atom("Ni_a", 0, 0.1, 2)]
+
+
+@pytest.mark.parametrize("line", [
+    "PO: Cu_BVH  0.0000 -0.0000  6.0900 dr3  0.032  0.032  0.032",
+    "  po:Cu_BVH 0.0-0.0+6.0900 dr3  0.032  0.032  0.032",
+    "po: Cu_BVH\t0 -0 609e-2dr3  0.032  0.032  0.032",
+])
+def test_atoms_are_read_like_the_programs_do(line, bulk):
+    normal = cleed.InputFile.read(NICU / "Ni111_Cu.inp")
+    other = normal.copy()
+    number = next(i for i, text in enumerate(other.lines) if text.startswith("po: Cu"))
+    other.lines[number] = line
+    assert other.atoms == normal.atoms
+    for position in (None, 6.15):
+        if position:
+            normal.move(0, z=position)
+            other.move(0, x=0, z=position)
+        np.testing.assert_array_equal(
+            cleed.calculate(other, bulk).intensity, cleed.calculate(normal, bulk).intensity
+        )
+
+
+def test_incomplete_atom():
+    with pytest.raises(ValueError, match="po: X 1 23"):
+        cleed.InputFile("po: X 1 23\n").atoms
+
+
+def test_parameters_are_read_like_the_programs_do(bulk):
+    bulk.lines += ["Ef: 158 # comment", "\tef: 111"]
+    assert bulk["ef"] == "158"
+    assert cleed.calculate(NICU / "Ni111_Cu.inp", bulk).energy[-1] == 158
+    search = cleed.InputFile("spn: 1\n")
+    search["spn"] = 2
+    assert search.lines == ["spn: 2"]
 
 
 def test_parameters():
@@ -96,11 +131,22 @@ def test_curves_can_be_written(curves, tmp_path):
     np.testing.assert_array_equal(copy.intensity, curves.intensity)
 
 
-@pytest.mark.parametrize("text", ["", "#bi 0 0. 0. 0\n", "#bi 0 0. 0. 0\n70. 1. 2.\n"])
+@pytest.mark.parametrize("text", [
+    "", "#bi 0 0. 0. 0\n", "#bi 0 0. 0. 0\n70. 1. 2.\n", "#bi 1 0. 0. 0\n70. 1.\n",
+    "#en 2 70. 74. 4.\n#bi 0 0. 0. 0\n70. 1.\n",
+])
 def test_incomplete_result_file(text, tmp_path):
     (tmp_path / "x.res").write_text(text)
     with pytest.raises(ValueError):
         cleed.Curves.read(tmp_path / "x.res")
+
+
+def test_beams_have_the_number_of_their_line(tmp_path):
+    (tmp_path / "x.res").write_text("#bi 1 1. 0. 0\n#bi 0 0. 0. 0\n#bi 2 .333333 0. 0\n70.004 1e-3 2e-3 3e-3\n")
+    curves = cleed.Curves.read(tmp_path / "x.res")
+    assert (curves[0, 0], curves[1, 0], curves[1 / 3, 0], curves[0.33, 0]) == (1e-3, 2e-3, 3e-3, 3e-3)
+    curves.write(tmp_path / "y.res")
+    assert cleed.Curves.read(tmp_path / "y.res").energy[0] == 70.004
 
 
 def test_symmetric_program_gives_the_same(bulk):
@@ -146,11 +192,29 @@ def test_moving_the_atom_changes_the_r_factor(curves):
 
 def test_compare(curves):
     result = cleed.compare(NICU / "Ni111_Cu.ctr", curves)
-    assert len(result) == 5
+    assert [item.beams for item in result] == [
+        "(1.00,1.00)+(2.00,-1.00)", "(1.00,0.00)", "(0.00,1.00)", "(0.00,2.00)", "(2.00,0.00)"]
+    assert result[1].file == "nicu_10.fsm"
+    with pytest.raises(ValueError):
+        cleed.compare(NICU / "Ni111_Cu.ctr", curves, options=["-w", "x"])
     for item in result:
         assert item.energy.shape == item.experiment.shape == item.theory.shape
         assert np.all(np.diff(item.energy) > 0)
         assert np.corrcoef(item.experiment, item.theory)[0, 1] > 0.3
+
+
+def test_compare_without_common_energies(curves, tmp_path):
+    (tmp_path / "far.iv").write_text("".join(f"{e} {1 + 0.5 * np.sin(e)}\n" for e in range(600, 651)))
+    shutil.copy(NICU / "nicu_10.fsm", tmp_path)
+    control = tmp_path / "x.ctr"
+    control.write_text("# comment\nef=far.iv:ti=(0,1):id=1\n\nef= nicu_10.fsm:ti=(1,0):id=1:wt=1\n")
+    assert [(item.file, item.beams) for item in cleed.compare(control, curves)] == [("nicu_10.fsm", "(1,0)")]
+
+
+def test_relative_folder_of_phase_shifts(bulk, monkeypatch):
+    monkeypatch.chdir(ROOT)
+    monkeypatch.setenv("CLEED_PHASE", os.path.join("data", "phase"))
+    assert len(cleed.calculate(NICU / "Ni111_Cu.inp", bulk).energy) > 1
 
 
 def test_errors(bulk, tmp_path, monkeypatch):
@@ -207,6 +271,49 @@ def test_examples_of_the_manual(tmp_path, monkeypatch, capsys):
     assert output[0] == re.search(r"# (Atom\(.*\))", page)[1]
     values = [float(word) for word in output[-1].strip("[]").split(",")]
     assert len(values) == 6 and min(values) == values[3]
+
+
+def test_search_of_the_angles(bulk, tmp_path):
+    """The best curves need the best angles too."""
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    surface = cleed.InputFile.read(NICU / "Ni111_Cu.inp")
+    surface.lines += ["sa: 1", "it: 12", "ip: 33"]
+    surface.write(tmp_path / "Ni111_Cu.inp")
+    result = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "8"])
+    assert float(result.bulk["it"]) > 1
+    curves = cleed.calculate(result.surface, result.bulk)
+    np.testing.assert_allclose(curves[1, 0], result.curves[1, 0], rtol=1e-2, atol=1e-6)
+
+
+def test_failed_search_keeps_the_earlier_result(bulk, tmp_path):
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "2"])
+    before = {path.name: path.read_bytes() for path in tmp_path.glob("*.?min")}
+    assert len(before) == 3
+    with pytest.raises(cleed.CleedError):
+        cleed.search(tmp_path / "Ni111_Cu.inp", method="unknown")
+    assert before == {path.name: path.read_bytes() for path in tmp_path.glob("*.?min")}
+
+
+def test_two_searches_in_one_folder(bulk, tmp_path):
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+
+    def run(_):
+        try:
+            return cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "2"])
+        except cleed.CleedError as error:
+            return str(error)
+
+    with ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(run, range(2)))
+    assert sum("already a search" in item for item in results if isinstance(item, str)) == 1
+    assert isinstance(run(0), cleed.SearchResult)
 
 
 def test_command_line(capsys):
