@@ -10,12 +10,12 @@ BEGIN
     BLOCK "080904E4"
     BEGIN
       VALUE "FileDescription", "Generate LEED patterns"
-      VALUE "FileVersion", "@PATT_VERSION_MAJOR@.@PATT_VERSION_MINOR"
+      VALUE "FileVersion", "@PATT_VERSION_MAJOR@.@PATT_VERSION_MINOR@"
       VALUE "InternalName", "pattern"
       VALUE "LegalCopyright", "Georg Held & Liam Deacon"
       VALUE "OriginalFilename", "patt.exe"
       VALUE "ProductName", "patt"
-      VALUE "ProductVersion", "@PATT_VERSION_MAJOR@.@PATT_VERSION_MINOR"
+      VALUE "ProductVersion", "@PATT_VERSION_MAJOR@.@PATT_VERSION_MINOR@"
     END
   END
 

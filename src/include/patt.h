@@ -1,42 +1,30 @@
-/****************************************************************************
-                        PATTERN (Georg Held 22.03.93)
-NAME
-	pattern -- LEED pattern visualisation program  
+/*********************************************************************
+ *                       PATT.H
+ *
+ *  Copyright 1993-2014 Georg Held
+ *  Copyright 2013-2014 Liam Deacon
+ *
+ *  Licensed under GNU General Public License 3.0 or later.
+ *  Some rights reserved. See COPYING, AUTHORS.
+ *
+ * @license GPL-3.0+ <http://spdx.org/licenses/GPL-3.0+>
+ *********************************************************************/
 
-DESCRIPTION
-	Pattern simulates Low Energy Electron Diffraction (LEED) patterns
-to help in analysis of complex surface structures. Diffraction peaks 
-(spots), indices, reciprocal lattice vectors & different domains can 
-all be visualised using vector graphics (PostScript). 
+/*!
+ * \file
+ * \brief Program patt: LEED patterns of surfaces with one or several superstructure domains.
+ */
 
-******************************************************************************/
+#ifndef PATT_H
+#define PATT_H
 
-#ifdef __cplusplus /* If this is a C++ compiler, use C linkage */
-extern "C" {
-#endif
+#include "patt_def.h"
+#include "patt_func.h"
 
-#ifndef _PATT_H
-#define _PATT_H
+/*! Version of the program */
+#define PATT_VERSION "0.1.0"
 
-#include <stdio.h>
+/*! Name of the program in the figures */
+#define PATT_CREATOR "PATTERN (patt) - CLEED version " PATT_VERSION
 
-#define VERSION "PATTERN - version 1.4 (2014.07.04 - )"
-#define NOTES "Pattern is part of the CLEED package by Georg Held"
-
-#ifdef USE_MAGICK
-#include <MagickCore>
-#include <MagickWand>
-#endif
-
-#include <patt_ver.h>
-#include <patt_def.h>
-#include <patt_func.h>
-
-#endif /* _PATT_H */
-
-#ifdef __cplusplus /* If this is a C++ compiler, use C linkage */
-}
-/* add C++ features here */
-
-
-#endif
+#endif /* PATT_H */
