@@ -45,7 +45,7 @@ LDFLAGS = -lm
 
 OBJ = caoi_rfac_main.o \
       caoi_rfac_help.o \
-      caoi_rfac_ctr.o
+      ../aoi_leed/aoi_tools.o
       
 
 #customise the following to best suite your system

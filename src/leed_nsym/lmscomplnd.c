@@ -217,7 +217,7 @@ fprintf(STDERR," *** error (leed_ms_compl_nd): invalid input matrix (4th argumen
  if(iaux != 0)
  {
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #else
    return(-1);
 #endif
@@ -365,6 +365,10 @@ fprintf(STDERR," *** error (leed_ms_compl_nd): invalid input matrix (4th argumen
        iaux = (atoms+i_atoms)->type;
        (atoms+i_atoms)->type = (atoms+j_atoms)->type;
        (atoms+j_atoms)->type = iaux;
+
+       iaux = (atoms+i_atoms)->t_type;
+       (atoms+i_atoms)->t_type = (atoms+j_atoms)->t_type;
+       (atoms+j_atoms)->t_type = iaux;
   
        for(iaux = 1; iaux <= 3; iaux ++)
        {
@@ -404,7 +408,7 @@ fprintf(STDERR," *** error (leed_ms_compl_nd): invalid input matrix (4th argumen
    fprintf(STDERR,"*** error (leed_ms_compl_nd): Allocation error for p_Tii\n");
 #endif
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #else
    return(-1);
 #endif
@@ -421,9 +425,10 @@ fprintf(STDERR," *** error (leed_ms_compl_nd): invalid input matrix (4th argumen
    fprintf(STDCTR,"(leed_ms_compl_nd):  Calculate Bravais lattice sum\n");
 #endif
 
-/* Calculate Bravais lattice sum (only once) */
+/* Calculate Bravais lattice sum (only once). The wave vector is that of the
+   current beam set, which is not k_in for the fractional order beams in the bulk. */
  Llm_ij = leed_ms_lsum_ii(Llm_ij, beams->k_r[0], beams->k_i[0],
-                     v_par->k_in, layer->a_lat, 2 * l_max, v_par->epsilon );
+                     beams->k_r, layer->a_lat, 2 * l_max, v_par->epsilon );
  
 #ifdef CONTROL_X
    fprintf(STDCTR,"(leed_ms_compl_nd):  Calculate scattering matrices\n");
@@ -471,7 +476,7 @@ fprintf(STDERR," *** error (leed_ms_compl_nd): invalid input matrix (4th argumen
          i_atoms);
 #endif
 #ifdef EXIT_ON_ERROR
-       exit(1);
+       leed_exit(1);
 #else
        return(-1);
 #endif
@@ -520,7 +525,7 @@ fprintf(STDERR," *** error (leed_ms_compl_nd): invalid input matrix (4th argumen
 #endif
 
      leed_ms_lsum_ij ( &Llm_ij, &Llm_ji, beams->k_r[0], beams->k_i[0],
-                  v_par->k_in, layer->a_lat, d_ij, 2 * l_max, v_par->epsilon );
+                  beams->k_r, layer->a_lat, d_ij, 2 * l_max, v_par->epsilon );
 #ifdef CONTROL_LSUM
      fprintf(STDCTR,"(leed_ms_compl_nd): Lij\n");
      Maux = mattrans(Maux, Llm_ij);

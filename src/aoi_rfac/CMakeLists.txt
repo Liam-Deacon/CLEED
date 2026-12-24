@@ -28,7 +28,7 @@ CONFIGURE_FILE( "${PROJECT_SOURCE_DIR}/src/include/caoi_rfac.h.in"
 # Sources
 ###############################################################################
 SET (caoi_rfac_SRCS
-    caoi_rfac_ctr.c
+    ../aoi_leed/aoi_tools.c
     caoi_rfac_help.c
     caoi_rfac_main.c
 )
@@ -55,8 +55,7 @@ ELSE (WIN32)
     
         IF(APPLE)
         
-            ADD_EXECUTABLE(caoi_rfac MACOSX_BUNDLE ${caoi_rfac_SRCS})
-            INSTALL(TARGETS caoi_rfac BUNDLE DESTINATION ../Applications)
+            ADD_EXECUTABLE(caoi_rfac ${caoi_rfac_SRCS})
             
         ELSE(APPLE)
         
@@ -71,7 +70,6 @@ ENDIF (WIN32)
 TARGET_LINK_LIBRARIES (caoi_rfac m)
 
 INSTALL (TARGETS caoi_rfac
-    BUNDLE DESTINATION ../Applications
     RUNTIME DESTINATION bin
     COMPONENT runtime
 )

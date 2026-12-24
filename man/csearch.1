@@ -27,6 +27,25 @@ csearch is a computer program written in C which performs structure optimisation
 .I crfac
 , in order to calculate an R factor value for the current parameter set.
 
+.SH DIFFERENTIAL EVOLUTION
+
+The DE/rand/1/bin variant uses mutation, binomial crossover, and selection. For
+each target vector x_i, mutation builds:
+.PP
+v_i = x_r1 + F (x_r2 - x_r3)
+.PP
+Binomial crossover forms the trial vector:
+.PP
+u_{i,j} = v_{i,j} if r_j < CR or j = j_rand, otherwise x_{i,j}
+.PP
+Selection replaces x_i if f(u_i) <= f(x_i).
+.PP
+References: Storn, R., Price, K. (1997). Differential Evolution - A Simple and
+Efficient Heuristic for Global Optimization over Continuous Spaces. Journal of
+Global Optimization 11, 341-359. DOI: 10.1023/A:1008202821328. Storn, R., Price,
+K. (1995). Differential Evolution - A Simple and Efficient Adaptive Scheme for
+Global Optimization over Continuous Spaces. ICSI Technical Report TR-95-012.
+
 .SH OPTIONS
 
 .IP -i
@@ -37,7 +56,7 @@ specifies the parameter input file and is the only mandatory option. The file co
 .IP -d
 .I <initial_dispacement> 
 .RS
-specifies the initial displacements from the start geometry for all parameters.
+specifies the initial displacements from the start geometry for all parameters (default 0.1 Angstrom). It must be larger than 0.
 .RE
 .IP -s
 .I <search_type>
@@ -60,7 +79,7 @@ specifies the search algorithm to be used for the structure optimisation. Possib
 .IP --max-evals
 .I <n>
 .RS
-limits objective evaluations (simplex/PSO/DE). This overrides the default iteration budget.
+limits the number of evaluations of the R factor, for all methods. The first simplex, swarm or population is always calculated completely, and the simplex can need some more.
 .RE
 .IP --max-iters
 .I <n>
@@ -97,6 +116,26 @@ sets the PSO social coefficient.
 .RS
 sets the PSO velocity clamp.
 .RE
+.IP --de-pop
+.I <n>
+.RS
+sets the DE population size.
+.RE
+.IP --de-weight
+.I <n>
+.RS
+sets the DE weight factor.
+.RE
+.IP --de-cr
+.I <n>
+.RS
+sets the DE crossover rate.
+.RE
+.IP --de-span
+.I <n>
+.RS
+sets the DE initial span.
+.RE
 .IP -v
 .I <vertex_file> 
 .RS
@@ -116,7 +155,7 @@ CSEARCH_RFAC: path of the
 .I crfac
  program used for the R factor evaluation. This may simply be 'crfac' if the parent directory of this program is in the system PATH variable.
 .PP
-CSEARCH_MAX_EVALS: optional evaluation budget for simplex/PSO/DE searches (same as --max-evals).
+CSEARCH_MAX_EVALS: optional largest number of calculated structures (same as --max-evals).
 .PP
 CSEARCH_MAX_ITERS: optional iteration budget for Powell/annealing/PSO/DE searches (same as --max-iters).
 .PP
@@ -131,6 +170,14 @@ CSEARCH_PSO_C1: optional PSO cognitive coefficient (same as --pso-c1).
 CSEARCH_PSO_C2: optional PSO social coefficient (same as --pso-c2).
 .PP
 CSEARCH_PSO_VMAX: optional PSO velocity clamp (same as --pso-vmax).
+.PP
+CSEARCH_DE_POP: optional DE population size (same as --de-pop).
+.PP
+CSEARCH_DE_WEIGHT: optional DE weight factor (same as --de-weight).
+.PP
+CSEARCH_DE_CR: optional DE crossover rate (same as --de-cr).
+.PP
+CSEARCH_DE_SPAN: optional DE initial span (same as --de-span).
 .PP
 CLEED_PHASE: directory path of the phase shift files used in the surface and bulk models. Please refer to 
 .I phsh(1) 

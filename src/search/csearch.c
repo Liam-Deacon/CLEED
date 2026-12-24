@@ -16,11 +16,97 @@ version 0.1
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+// cppcheck-suppress missingIncludeSystem
+#include <limits.h>
+// cppcheck-suppress missingIncludeSystem
+#include <errno.h>
 #include <math.h>
 #include "search.h"
 #include "search_optimizer.h"
 
 /**********************************************************************/
+
+static const char *sr_consume_arg(int argc, char *argv[], int *i_arg,
+                                  const char *missing_msg)
+{
+  (*i_arg)++;
+  if (*i_arg < argc) {
+    return argv[*i_arg];
+  }
+#ifdef ERROR
+  fprintf(STDERR,"%s", missing_msg);
+#endif
+  exit(1);
+}
+
+static int sr_parse_positive_int(const char *value, const char *invalid_msg)
+{
+  char *end = NULL;
+  long parsed;
+
+  errno = 0;
+  parsed = strtol(value, &end, 10);
+  if (end == value || *end != '\0' || errno == ERANGE || parsed <= 0 || parsed > INT_MAX) {
+#ifdef ERROR
+    fprintf(STDERR,"%s", invalid_msg);
+#endif
+    exit(1);
+  }
+  return (int)parsed;
+}
+
+static uint64_t sr_parse_seed(const char *value, const char *invalid_msg)
+{
+  char *end = NULL;
+  unsigned long long parsed;
+
+  errno = 0;
+  parsed = strtoull(value, &end, 10);
+  if (end == value || *end != '\0' || errno == ERANGE) {
+#ifdef ERROR
+    fprintf(STDERR,"%s", invalid_msg);
+#endif
+    exit(1);
+  }
+  return (uint64_t)parsed;
+}
+
+static real sr_parse_positive_real(const char *value, const char *invalid_msg)
+{
+  char *end = NULL;
+  double parsed = strtod(value, &end);
+  if (end == value || *end != '\0' || !(parsed > 0.0 && parsed < 1.e30)) {
+#ifdef ERROR
+    fprintf(STDERR,"%s", invalid_msg);
+#endif
+    exit(1);
+  }
+  return (real)parsed;
+}
+
+static int sr_parse_required_positive_int(int argc, char *argv[], int *i_arg,
+                                          const char *missing_msg,
+                                          const char *invalid_msg)
+{
+  const char *value = sr_consume_arg(argc, argv, i_arg, missing_msg);
+  return sr_parse_positive_int(value, invalid_msg);
+}
+
+static uint64_t sr_parse_required_seed(int argc, char *argv[], int *i_arg,
+                                       const char *missing_msg,
+                                       const char *invalid_msg)
+{
+  const char *value = sr_consume_arg(argc, argv, i_arg, missing_msg);
+  return sr_parse_seed(value, invalid_msg);
+}
+
+static real sr_parse_required_positive_real(int argc, char *argv[], int *i_arg,
+                                            const char *missing_msg,
+                                            const char *invalid_msg)
+{
+  const char *value = sr_consume_arg(argc, argv, i_arg, missing_msg);
+  return sr_parse_positive_real(value, invalid_msg);
+}
 
 int main(int argc, char *argv[])
 {
@@ -44,7 +130,7 @@ int main(int argc, char *argv[])
   Preset program parameters and
   Decode arguments:
 
-    -d <delta> - (optional) initial displacement for simplex search. Will
+    -d <delta> - (optional) first step of the search, for all methods. Will
                 be ignored with -v option.
     -i <inp_file> - (mandatory input file) overlayer parameters of all 
                     parameters.
@@ -72,7 +158,7 @@ int main(int argc, char *argv[])
   
   for (i_arg = 1; i_arg < argc; i_arg++)
   {
-    if(*argv[i_arg] != '-')
+    if (argv[i_arg][0] != '-')
     {
       #ifdef ERROR
       fprintf(STDERR,"*** error (SEARCH):\tsyntax error:\n");
@@ -80,257 +166,176 @@ int main(int argc, char *argv[])
       #endif
       exit(1);
     }
-    else
-    {
 
-      /* Read initial displacement */
-      if(strncmp(argv[i_arg], "-d", 2) == 0)
-      {
-        i_arg++;
-        if (i_arg < argc)
-          delta = (real)atof(argv[i_arg]);
-        else 
-        {
-          #ifdef ERROR
-          fprintf(STDERR,"*** error (SEARCH): initial displacement value not given\n");
-          #endif
-          exit(1);
-        }
+    /* Read initial displacement */
+    if (strncmp(argv[i_arg], "-d", 2) == 0) {
+      const char *value = argv[i_arg] + 2;
+      if (*value == '\0') {
+        value = sr_consume_arg(argc, argv, &i_arg,
+            "*** error (SEARCH): initial displacement value not given\n");
       }
+      delta = sr_parse_positive_real(value,
+          "*** error (SEARCH): the initial displacement (option -d) must be a number above 0\n");
+      continue;
+    }
 
-      /* Read parameter input file */
-      if(strncmp(argv[i_arg], "-i", 2) == 0)
-      {
-        i_arg++;
-        if (i_arg < argc)
-            (void)snprintf(inp_file, sizeof(inp_file), "%s", argv[i_arg]);
-        else 
-        {
-          #ifdef ERROR
-          fprintf(STDERR,"*** error (SEARCH): no input file specified\n");
-          #endif
-          exit(1);
-        }
+    /* Read parameter input file */
+    if (strncmp(argv[i_arg], "-i", 2) == 0) {
+      const char *value = argv[i_arg] + 2;
+      if (*value == '\0') {
+        value = sr_consume_arg(argc, argv, &i_arg,
+            "*** error (SEARCH): no input file specified\n");
       }
+      (void)snprintf(inp_file, sizeof(inp_file), "%s", value);
+      continue;
+    }
 
-      /* Read vertex file */
-      if(strncmp(argv[i_arg], "-v", 2) == 0)
-      {
-        i_arg++;
-        if (i_arg < argc)
-            (void)snprintf(bak_file, sizeof(bak_file), "%s", argv[i_arg]);
-        else
-        {
-          #ifdef ERROR
-          fprintf(STDERR,"*** error (SEARCH): no vertex file specified\n");
-          #endif
-          exit(1);
-        }
+    /* Read vertex file */
+    if (strncmp(argv[i_arg], "-v", 2) == 0) {
+      const char *value = argv[i_arg] + 2;
+      if (*value == '\0') {
+        value = sr_consume_arg(argc, argv, &i_arg,
+            "*** error (SEARCH): no vertex file specified\n");
       }
+      (void)snprintf(bak_file, sizeof(bak_file), "%s", value);
+      continue;
+    }
 
-      /* Read search type */
-      if(strncmp(argv[i_arg], "-s", 2) == 0)
-      {
-        i_arg++;
-        if (i_arg >= argc) 
-        {
-          #ifdef ERROR
-          fprintf(STDERR,"*** error (SEARCH): no search algorithm specified\n");
-          #endif
-          exit(1);
-        }
-        optimizer = sr_optimizer_by_name(argv[i_arg]);
-        if (!optimizer)
-        {
-          #ifdef ERROR
-          fprintf(STDERR,
-             "*** error (SEARCH): unknown search type \"%s\" (option -s)\n",
-             argv[i_arg]);
-          #endif
-          exit(1);
-        }
-        
-      } /* search type */
+    /* Read search type */
+    if (strncmp(argv[i_arg], "-s", 2) == 0) {
+      const char *value = argv[i_arg] + 2;
+      if (*value == '\0') {
+        value = sr_consume_arg(argc, argv, &i_arg,
+            "*** error (SEARCH): no search algorithm specified\n");
+      }
+      optimizer = sr_optimizer_by_name(value);
+      if (!optimizer) {
+        #ifdef ERROR
+        fprintf(STDERR,
+           "*** error (SEARCH): unknown search type \"%s\" (option -s)\n",
+           value);
+        #endif
+        exit(1);
+      }
+      continue;
+    }
 
-      if (strcmp(argv[i_arg], "--max-evals") == 0)
-      {
-        i_arg++;
-        if (i_arg < argc) {
-          opt_cfg.max_evals = atoi(argv[i_arg]);
-        } else {
-          #ifdef ERROR
-          fprintf(STDERR,"*** error (SEARCH): max evals value not given\n");
-          #endif
-          exit(1);
-        }
-      }
+    if (strcmp(argv[i_arg], "--max-evals") == 0) {
+      opt_cfg.max_evals = sr_parse_required_positive_int(
+          argc, argv, &i_arg,
+          "*** error (SEARCH): max evals value not given\n",
+          "*** error (SEARCH): invalid max evals value\n");
+      continue;
+    }
 
-      if (strcmp(argv[i_arg], "--max-iters") == 0)
-      {
-        i_arg++;
-        if (i_arg < argc) {
-          opt_cfg.max_iters = atoi(argv[i_arg]);
-        } else {
-          #ifdef ERROR
-          fprintf(STDERR,"*** error (SEARCH): max iters value not given\n");
-          #endif
-          exit(1);
-        }
-      }
+    if (strcmp(argv[i_arg], "--max-iters") == 0) {
+      opt_cfg.max_iters = sr_parse_required_positive_int(
+          argc, argv, &i_arg,
+          "*** error (SEARCH): max iters value not given\n",
+          "*** error (SEARCH): invalid max iters value\n");
+      continue;
+    }
 
-      if (strcmp(argv[i_arg], "--seed") == 0)
-      {
-        char *end = NULL;
-        i_arg++;
-        if (i_arg < argc) {
-          opt_cfg.seed = strtoull(argv[i_arg], &end, 10);
-          if (end == argv[i_arg]) {
-            #ifdef ERROR
-            fprintf(STDERR,"*** error (SEARCH): invalid seed value\n");
-            #endif
-            exit(1);
-          }
-        } else {
-          #ifdef ERROR
-          fprintf(STDERR,"*** error (SEARCH): seed value not given\n");
-          #endif
-          exit(1);
-        }
-      }
+    if (strcmp(argv[i_arg], "--seed") == 0) {
+      opt_cfg.seed = sr_parse_required_seed(
+          argc, argv, &i_arg,
+          "*** error (SEARCH): seed value not given\n",
+          "*** error (SEARCH): invalid seed value\n");
+      continue;
+    }
 
-      if (strcmp(argv[i_arg], "--pso-swarm") == 0)
-      {
-        char *end = NULL;
-        long parsed = 0;
-        i_arg++;
-        if (i_arg < argc) {
-          parsed = strtol(argv[i_arg], &end, 10);
-          if (end == argv[i_arg] || parsed <= 0) {
-            #ifdef ERROR
-            fprintf(STDERR,"*** error (SEARCH): invalid PSO swarm size\n");
-            #endif
-            exit(1);
-          }
-          opt_cfg.pso_swarm_size = (int)parsed;
-        } else {
-          #ifdef ERROR
-          fprintf(STDERR,"*** error (SEARCH): PSO swarm size not given\n");
-          #endif
-          exit(1);
-        }
-      }
+    if (strcmp(argv[i_arg], "--pso-swarm") == 0) {
+      opt_cfg.pso_swarm_size = sr_parse_required_positive_int(
+          argc, argv, &i_arg,
+          "*** error (SEARCH): PSO swarm size not given\n",
+          "*** error (SEARCH): invalid PSO swarm size\n");
+      continue;
+    }
 
-      if (strcmp(argv[i_arg], "--pso-inertia") == 0)
-      {
-        char *end = NULL;
-        double parsed = 0.0;
-        i_arg++;
-        if (i_arg < argc) {
-          parsed = strtod(argv[i_arg], &end);
-          if (end == argv[i_arg] || parsed <= 0.0) {
-            #ifdef ERROR
-            fprintf(STDERR,"*** error (SEARCH): invalid PSO inertia\n");
-            #endif
-            exit(1);
-          }
-          opt_cfg.pso_inertia = (real)parsed;
-        } else {
-          #ifdef ERROR
-          fprintf(STDERR,"*** error (SEARCH): PSO inertia not given\n");
-          #endif
-          exit(1);
-        }
-      }
+    if (strcmp(argv[i_arg], "--pso-inertia") == 0) {
+      opt_cfg.pso_inertia = sr_parse_required_positive_real(
+          argc, argv, &i_arg,
+          "*** error (SEARCH): PSO inertia not given\n",
+          "*** error (SEARCH): invalid PSO inertia\n");
+      continue;
+    }
 
-      if (strcmp(argv[i_arg], "--pso-c1") == 0)
-      {
-        char *end = NULL;
-        double parsed = 0.0;
-        i_arg++;
-        if (i_arg < argc) {
-          parsed = strtod(argv[i_arg], &end);
-          if (end == argv[i_arg] || parsed <= 0.0) {
-            #ifdef ERROR
-            fprintf(STDERR,"*** error (SEARCH): invalid PSO c1\n");
-            #endif
-            exit(1);
-          }
-          opt_cfg.pso_c1 = (real)parsed;
-        } else {
-          #ifdef ERROR
-          fprintf(STDERR,"*** error (SEARCH): PSO c1 not given\n");
-          #endif
-          exit(1);
-        }
-      }
+    if (strcmp(argv[i_arg], "--pso-c1") == 0) {
+      opt_cfg.pso_c1 = sr_parse_required_positive_real(
+          argc, argv, &i_arg,
+          "*** error (SEARCH): PSO c1 not given\n",
+          "*** error (SEARCH): invalid PSO c1\n");
+      continue;
+    }
 
-      if (strcmp(argv[i_arg], "--pso-c2") == 0)
-      {
-        char *end = NULL;
-        double parsed = 0.0;
-        i_arg++;
-        if (i_arg < argc) {
-          parsed = strtod(argv[i_arg], &end);
-          if (end == argv[i_arg] || parsed <= 0.0) {
-            #ifdef ERROR
-            fprintf(STDERR,"*** error (SEARCH): invalid PSO c2\n");
-            #endif
-            exit(1);
-          }
-          opt_cfg.pso_c2 = (real)parsed;
-        } else {
-          #ifdef ERROR
-          fprintf(STDERR,"*** error (SEARCH): PSO c2 not given\n");
-          #endif
-          exit(1);
-        }
-      }
+    if (strcmp(argv[i_arg], "--pso-c2") == 0) {
+      opt_cfg.pso_c2 = sr_parse_required_positive_real(
+          argc, argv, &i_arg,
+          "*** error (SEARCH): PSO c2 not given\n",
+          "*** error (SEARCH): invalid PSO c2\n");
+      continue;
+    }
 
-      if (strcmp(argv[i_arg], "--pso-vmax") == 0)
-      {
-        char *end = NULL;
-        double parsed = 0.0;
-        i_arg++;
-        if (i_arg < argc) {
-          parsed = strtod(argv[i_arg], &end);
-          if (end == argv[i_arg] || parsed <= 0.0) {
-            #ifdef ERROR
-            fprintf(STDERR,"*** error (SEARCH): invalid PSO vmax\n");
-            #endif
-            exit(1);
-          }
-          opt_cfg.pso_vmax = (real)parsed;
-        } else {
-          #ifdef ERROR
-          fprintf(STDERR,"*** error (SEARCH): PSO vmax not given\n");
-          #endif
-          exit(1);
-        }
-      }
-      
-      /* help */
-      if ((strcmp(argv[i_arg], "-h") == 0) || 
-          (strcmp(argv[i_arg], "--help") == 0))
-      {
-        search_usage(STDOUT);
-        exit(0);
-      }
-      
-      /* version information */
-      if ((strcmp(argv[i_arg], "-V") == 0) ||
-           (strcmp(argv[i_arg], "--version") == 0))
-      {
-        search_info();
-        exit(0);
-      }
+    if (strcmp(argv[i_arg], "--pso-vmax") == 0) {
+      opt_cfg.pso_vmax = sr_parse_required_positive_real(
+          argc, argv, &i_arg,
+          "*** error (SEARCH): PSO vmax not given\n",
+          "*** error (SEARCH): invalid PSO vmax\n");
+      continue;
+    }
 
-    } /* else */
+    if (strcmp(argv[i_arg], "--de-pop") == 0) {
+      opt_cfg.de_population = sr_parse_required_positive_int(
+          argc, argv, &i_arg,
+          "*** error (SEARCH): DE population not given\n",
+          "*** error (SEARCH): invalid DE population\n");
+      continue;
+    }
+
+    if (strcmp(argv[i_arg], "--de-weight") == 0) {
+      opt_cfg.de_weight = sr_parse_required_positive_real(
+          argc, argv, &i_arg,
+          "*** error (SEARCH): DE weight not given\n",
+          "*** error (SEARCH): invalid DE weight\n");
+      continue;
+    }
+
+    if (strcmp(argv[i_arg], "--de-cr") == 0) {
+      opt_cfg.de_crossover = sr_parse_required_positive_real(
+          argc, argv, &i_arg,
+          "*** error (SEARCH): DE crossover not given\n",
+          "*** error (SEARCH): invalid DE crossover rate\n");
+      continue;
+    }
+
+    if (strcmp(argv[i_arg], "--de-span") == 0) {
+      opt_cfg.de_init_span = sr_parse_required_positive_real(
+          argc, argv, &i_arg,
+          "*** error (SEARCH): DE span not given\n",
+          "*** error (SEARCH): invalid DE span\n");
+      continue;
+    }
+
+    /* help */
+    if ((strcmp(argv[i_arg], "-h") == 0) ||
+        (strcmp(argv[i_arg], "--help") == 0)) {
+      search_usage(STDOUT);
+      exit(0);
+    }
+
+    /* version information */
+    if ((strcmp(argv[i_arg], "-V") == 0) ||
+        (strcmp(argv[i_arg], "--version") == 0)) {
+      search_info();
+      exit(0);
+    }
   
   }  /* for i_arg */
 
 /*********************************************************************
   Check arguments:
   - check existence of inp_file.
+  - only the methods with a simplex can continue from a vertex file.
 *********************************************************************/
 
   if(strncmp(inp_file, "---", 3) == 0)
@@ -338,6 +343,17 @@ int main(int argc, char *argv[])
     #ifdef ERROR
     fprintf(STDERR,
       "*** error (SEARCH): no parameter input file (option -i) specified\n");
+    #endif
+    exit(1);
+  }
+
+  if (strcmp(bak_file, "---") != 0 && optimizer != NULL &&
+      optimizer->type != SR_SIMPLEX && optimizer->type != SR_SIM_ANNEALING)
+  {
+    #ifdef ERROR
+    fprintf(STDERR,
+      "*** error (SEARCH): \"%s\" cannot continue from a vertex file (option -v)\n",
+      optimizer->name);
     #endif
     exit(1);
   }
@@ -425,7 +441,7 @@ int main(int argc, char *argv[])
   if (!optimizer) {
     optimizer = sr_optimizer_by_type(SR_SIMPLEX);
   }
-  if (!optimizer || sr_optimizer_run(optimizer, &opt_cfg, ndim, delta, bak_file, log_file) != 0)
+  if (sr_optimizer_run(optimizer, &opt_cfg, ndim, delta, bak_file, log_file) != 0)
   {
     #ifdef ERROR
     fprintf(STDERR,

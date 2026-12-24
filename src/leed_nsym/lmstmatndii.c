@@ -109,7 +109,7 @@ Check matrix dimensions of Tlm_in and compatibilities with l_max.
 
  if (matcheck (Tlm_in) == 1)
  {
-   if ((Tlm_in->num_type) == (MAT_SQUARE | NUM_COMPLEX))
+   if ((Tlm_in->rows == Tlm_in->cols) && (Tlm_in->num_type == NUM_COMPLEX))
    {
      if (Tlm_in->rows < Tlm->rows)
      /* 
@@ -267,6 +267,10 @@ Check matrix dimensions of Tlm_in and compatibilities with l_max.
      }  /* l2 */
    }  /* m1 */
  }  /* l1 */
+
+/* The rows of Gii belong to the incoming waves, those of Tlm to the outgoing. For
+   diagonal matrices leed_ms_tmat_ii and mattrans give the same result. */
+ Gii = mattrans(Gii, Gii);
 
 #ifdef CONTROL
  fprintf(STDCTR,"\n(leed_ms_tmat_nd_ii): -Gii: \n");

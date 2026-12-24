@@ -26,6 +26,8 @@ GH/29.12.95 - insert dpos in parameter list: initial displacement
 #include <stdlib.h>
 // cppcheck-suppress missingIncludeSystem
 #include <string.h>
+// cppcheck-suppress missingIncludeSystem
+#include <stdint.h>
 
 #include "search.h"
 #include "sr_simplex.h"
@@ -40,7 +42,7 @@ GH/29.12.95 - insert dpos in parameter list: initial displacement
 
 /**********************************************************************/
 
-long sa_idum = -1;                /* seed for random number generator */
+uint64_t sa_idum = 0;             /* seed for random number generator */
 
 static FILE *sr_sa_open_log_append(const char *log_file)
 {
@@ -73,7 +75,7 @@ static void sr_sa_init_simplex_or_exit(sr_simplex_buffers *b,
   fprintf(log_stream, "=> Read vertex from \"%s\":\n", bak_file);
   fclose(log_stream);
 
-  if (sr_simplex_read_vertex(b, bak_file) != 0) {
+  if (sr_simplex_read_vertex(b, bak_file, sr_evalrf) != 0) {
     fprintf(STDERR, "*** error (sr_sa): failed to read vertex file\n");
     exit(1);
   }
@@ -82,7 +84,7 @@ static void sr_sa_init_simplex_or_exit(sr_simplex_buffers *b,
 static int sr_sa_run_temperature_loop(sr_simplex_buffers *b, int ndim, real *out_rmin)
 {
   real rmin = 100.;
-  int nfunc = 0;
+  int nfunc = ndim + 1;                  /* the first simplex */
 
   for (real temp = START_TEMP; temp > R_TOLERANCE; temp *= (1. - EPSILON) )
   {
@@ -90,6 +92,10 @@ static int sr_sa_run_temperature_loop(sr_simplex_buffers *b, int ndim, real *out
     fprintf(STDCTR, "(sr_sa): temperature = %.4f\n", temp);
 #endif
     int budget = sr_sa_iter_limit > 0 ? sr_sa_iter_limit : MAX_ITER_SA;
+    if (sr_eval_limit > 0) {
+      const int left = sr_eval_limit > nfunc ? sr_eval_limit - nfunc : 0;
+      if (budget > left) budget = left;
+    }
     sr_amebsa_cfg cfg;
     cfg.ftol = temp;
     cfg.funk = sr_evalrf;

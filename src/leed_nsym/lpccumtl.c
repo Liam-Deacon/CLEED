@@ -25,17 +25,18 @@ GH/11.07.03 - bug fix in output of T_mat for T=0: multiply with (-kappa)
 #include <stdlib.h>
 
 #include "leed.h"
+#include "leed_energies.h"
 
 
 #define NITER 1000
 /* #define CONV_TEST 0.00000390625 */  /* to be multiplied by (l_max+1)^2 */
 #define CONV_TEST 0.000001        /* to be multiplied by (l_max+1)^2 */
 
-static int n_call = 0;
-static int last_l = -1;
+static LEED_THREAD_LOCAL int n_call = 0;
+static LEED_THREAD_LOCAL int last_l = -1;
 
-static mat Mx = NULL,   My = NULL,   Mz = NULL;
-static mat MxMx = NULL, MyMy = NULL, MzMz = NULL;
+static LEED_THREAD_LOCAL mat Mx = NULL,   My = NULL,   Mz = NULL;
+static LEED_THREAD_LOCAL mat MxMx = NULL, MyMy = NULL, MzMz = NULL;
 
 mat leed_par_cumulative_tl(mat Tmat, mat tl_0, real ux, real uy, real uz, 
              real energy, int l_max_t, int l_max_0)
@@ -305,7 +306,7 @@ mat MzMzTn, MzTnMz, TnMzMz;
 
 /* from here on replace T(n) by T(n+1) */
 
-      pref = - kappa * kappa / i_iter;
+      pref = - kappa * kappa / (2. * i_iter);
       iaux = T_n->cols * T_n->rows;
 
       for(i_el = 1; i_el <= iaux; i_el ++)
@@ -362,7 +363,7 @@ mat MzMzTn, MzTnMz, TnMzMz;
    "*** error (leed_par_cumulative_tl): No convergence after %d iterations\n", i_iter);
 #endif
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #else
    return(NULL);
 #endif

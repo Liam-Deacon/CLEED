@@ -98,6 +98,10 @@ int main(int argc, char **argv)
     const double rr = 0.25;
     const double shift = 0.0;
 
+    if (getenv("FAKE_CSEARCH_NAN") != NULL) {
+        printf("nan nan %.6f\n", shift);
+        return 0;
+    }
     printf("%.6f %.6f %.6f\n", rfac, rr, shift);
     return 0;
 }

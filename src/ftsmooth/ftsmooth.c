@@ -38,6 +38,12 @@ int ftsmooth(FILE *out_stream, double *x, double *fx, int n_x,
   double x_step, x_max, x_now;
   double faux;
   
+  if (n_x < 3)
+  {
+    fprintf(stderr," *** error: at least 3 data points are needed (%d)\n", n_x);
+    exit(1);
+  }
+
 /* parameters for x */
 
   faux   = x[n_x-1] - x[0];
@@ -94,9 +100,6 @@ int ftsmooth(FILE *out_stream, double *x, double *fx, int n_x,
   fk_c = (double *) malloc (N * sizeof(double) );
 
 /* Fourier Transformation */
-  #ifdef _USE_OPENMP
-  #pragma omp parallel for
-  #endif
   for( i_k = 0; i_k < n_k; i_k ++)
   {
 
@@ -185,7 +188,6 @@ int ftsmooth(FILE *out_stream, double *x, double *fx, int n_x,
   if(!stdout_flag) printf("#> 5 point smooth\n");
 
   /* 1st data point no smooth */
-  fprintf(out_stream,"%e %e\n", x[0], fx[0] );
 
   /* 2nd data point 3 point smooth */
   faux = 0.25 * (fx[0] + fx[2]) + 0.5 * fx[1];

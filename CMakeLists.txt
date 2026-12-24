@@ -27,11 +27,6 @@ SET(CMAKE_VERBOSE_MAKEFILE OFF)
 # Find includes in corresponding build directories
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-# set default cmake build type to RelWithDebInfo (None Debug Release RelWithDebInfo MinSizeRel)
-IF(CMAKE_BUILD_TYPE STREQUAL "")
-    SET(CMAKE_BUILD_TYPE "RelWithDebInfo")
-ENDIF()
-
 # set default install prefix to project root directory
 IF(CMAKE_INSTALL_PREFIX STREQUAL "/usr/local")
     SET(CMAKE_INSTALL_PREFIX "${CMAKE_SOURCE_DIR}")
@@ -42,7 +37,73 @@ ENDIF()
 #                           Project section                                  #
 ##############################################################################
 
-PROJECT(CLEED)
+# Read version from VERSION file (single source of truth for semantic versioning)
+IF(EXISTS "${CMAKE_SOURCE_DIR}/VERSION")
+    FILE(READ "${CMAKE_SOURCE_DIR}/VERSION" CLEED_VERSION_STRING)
+    STRING(STRIP "${CLEED_VERSION_STRING}" CLEED_VERSION_STRING)
+    # Parse semantic version: MAJOR.MINOR.PATCH[-PRERELEASE]
+    STRING(REGEX MATCH "^([0-9]+)\\.([0-9]+)\\.([0-9]+)(-[a-zA-Z0-9.]+)?" CLEED_VERSION_MATCH "${CLEED_VERSION_STRING}")
+    IF(CLEED_VERSION_MATCH)
+        SET(CLEED_VERSION_MAJOR "${CMAKE_MATCH_1}")
+        SET(CLEED_VERSION_MINOR "${CMAKE_MATCH_2}")
+        SET(CLEED_VERSION_PATCH "${CMAKE_MATCH_3}")
+        SET(CLEED_VERSION_PRERELEASE "${CMAKE_MATCH_4}")
+    ELSE()
+        MESSAGE(WARNING "VERSION file format invalid, using defaults")
+        SET(CLEED_VERSION_MAJOR "0")
+        SET(CLEED_VERSION_MINOR "1")
+        SET(CLEED_VERSION_PATCH "0")
+        SET(CLEED_VERSION_PRERELEASE "")
+    ENDIF()
+ELSE()
+    MESSAGE(STATUS "VERSION file not found, using defaults")
+    SET(CLEED_VERSION_MAJOR "0")
+    SET(CLEED_VERSION_MINOR "1")
+    SET(CLEED_VERSION_PATCH "0")
+    SET(CLEED_VERSION_PRERELEASE "")
+ENDIF()
+
+SET(CLEED_VERSION "${CLEED_VERSION_MAJOR}.${CLEED_VERSION_MINOR}.${CLEED_VERSION_PATCH}${CLEED_VERSION_PRERELEASE}")
+MESSAGE(STATUS "CLEED version: ${CLEED_VERSION}")
+
+PROJECT(CLEED VERSION ${CLEED_VERSION_MAJOR}.${CLEED_VERSION_MINOR}.${CLEED_VERSION_PATCH} LANGUAGES C CXX)
+
+# Default build type (Debug Release RelWithDebInfo MinSizeRel). With Debug and
+# RelWithDebInfo some programs print additional output.
+GET_PROPERTY(CLEED_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+IF("${CMAKE_BUILD_TYPE}" STREQUAL "" AND NOT CLEED_MULTI_CONFIG)
+    SET(CMAKE_BUILD_TYPE "Release")
+ENDIF()
+SET(CMAKE_C_STANDARD 99)
+SET(CMAKE_C_STANDARD_REQUIRED ON)
+
+# WebAssembly: emcmake cmake -S . -B build, see doc/webassembly.rst
+IF (EMSCRIPTEN)
+    OPTION(WASM_FOR_WEB "Set to ON for programs in web pages, OFF for programs which run in Node" OFF)
+    IF (WASM_FOR_WEB)
+        SET(CMAKE_EXECUTABLE_SUFFIX ".js")
+        SET(CLEED_WASM_FLAGS -sMODULARIZE=1 -sEXPORT_NAME=createProgram -sINVOKE_RUN=0
+            -sFORCE_FILESYSTEM=1 -sEXPORTED_RUNTIME_METHODS=FS,ENV,callMain)
+        # these programs do not start by themselves
+        SET(BUILD_TESTING OFF CACHE BOOL "Build the testing tree." FORCE)
+    ELSE ()
+        # Node uses the files of the computer. Without a suffix the programs start directly in a shell.
+        SET(CMAKE_EXECUTABLE_SUFFIX "")
+        SET(CLEED_WASM_FLAGS -sNODERAWFS=1 -sSINGLE_FILE=1)
+    ENDIF ()
+    # Emscripten installs into its own files by default, and would lose its headers
+    IF (CMAKE_INSTALL_PREFIX STREQUAL "${EMSCRIPTEN_SYSROOT}")
+        SET(CMAKE_INSTALL_PREFIX "${CMAKE_BINARY_DIR}/install" CACHE PATH "Folder of the installation" FORCE)
+    ENDIF ()
+    # no libraries which are loaded later, and no threads
+    SET_PROPERTY(GLOBAL PROPERTY TARGET_SUPPORTS_SHARED_LIBS FALSE)
+    SET(USE_OPENMP OFF CACHE BOOL "Set to OFF to have single threaded executables" FORCE)
+    # instructions for two numbers at a time (all browsers since 2023), 1.5 times faster
+    ADD_COMPILE_OPTIONS(-msimd128)
+    SET(CC_HAS_TUNE_NATIVE_FLAG FALSE CACHE INTERNAL "")       # has no meaning there
+    SET(CXX_HAS_TUNE_NATIVE_FLAG FALSE CACHE INTERNAL "")
+    ADD_LINK_OPTIONS(-sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=4GB -sSTACK_SIZE=8MB -sEXIT_RUNTIME=1 ${CLEED_WASM_FLAGS})
+ENDIF ()
 INCLUDE(CTest)
 SET(CPACK_PACKAGE_NAME "CLEED")
 SET(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Automated Surface Structure determination from LEED-IV curves")
@@ -54,9 +115,9 @@ IF (EXISTS "${CMAKE_SOURCE_DIR}/RELEASE_NOTES.txt")
     SET(CPACK_RESOURCE_FILE_NOTES "${CMAKE_SOURCE_DIR}/RELEASE_NOTES.txt")
 ENDIF()
 SET(CPACK_RESOURCE_FILE_CHANGELOG "${CMAKE_SOURCE_DIR}/ChangeLog.txt")
-SET(CPACK_PACKAGE_VERSION_MAJOR "2014")
-SET(CPACK_PACKAGE_VERSION_MINOR "07")
-SET(CPACK_PACKAGE_VERSION_PATCH "04")
+SET(CPACK_PACKAGE_VERSION_MAJOR "${CLEED_VERSION_MAJOR}")
+SET(CPACK_PACKAGE_VERSION_MINOR "${CLEED_VERSION_MINOR}")
+SET(CPACK_PACKAGE_VERSION_PATCH "${CLEED_VERSION_PATCH}")
 SET(CPACK_PACKAGE_INSTALL_DIRECTORY "CLEED")
 SET(CPACK_PACKAGE_INSTALL_REGISTRY_KEY 
 "CLEED ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}")
@@ -75,10 +136,15 @@ OPTION(WITH_PHASESHIFTS "Set to ON to download and integrate PhaseShifts Python 
 OPTION(BUILD_SHARED_LIBS "Set to OFF to build static libraries" ON)
 OPTION(USE_OPENMP "Set to OFF to have single threaded executables" ON)
 OPTION(WITH_QT "Set to ON to build Qt app frontends" OFF)
-OPTION(WITH_OPENCL "Set to ON to enable OpenCL GPGPU support" ON)
 OPTION(INSTALL_DOC "Set to OFF to skip build/install Documentation" ON)
-OPTION(PACK_SOURCE "Set to OFF to pack without source code" ON)
-OPTION(WITH_GSL "Set to OFF to build without GNU Scientific Library integration" ON)
+OPTION(PACK_SOURCE "Set to ON to install and pack the source code too" OFF)
+OPTION(WITH_GSL "Set to ON to use the GNU Scientific Library in csearch (not complete, does not compile yet)" OFF)
+OPTION(WITH_BLAS "Set to ON to use a BLAS library (Accelerate, OpenBLAS) for products of large matrices" OFF)
+IF (EMSCRIPTEN)
+    OPTION(BUILD_MKIV "Build mkiv (needs libtiff)" OFF)
+ELSE ()
+    OPTION(BUILD_MKIV "Build mkiv (needs libtiff)" ON)
+ENDIF ()
 OPTION(BUILD_PATT "Build patt (pattern visualisation) - experimental" OFF)
 OPTION(BUILD_SET_ENV "Build set_env embedded-Python executable (legacy)" OFF)
 
@@ -155,29 +221,6 @@ IF (WITH_QT STREQUAL "ON")
         LIST (APPEND EXTRA_COMPONENTS gui)
     ENDIF()
 ENDIF ()
-
-# This is only required for the script to work in the version control
-IF (WITH_OPENCL STREQUAL "ON")
-    SET (CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMakeModules")
-    FIND_PACKAGE(OpenCL)
-    INCLUDE_DIRECTORIES( ${OpenCL_INCLUDE_DIRS} ${OPENCL_INCLUDE_DIR} )
-    IF (OpenCL_FOUND OR OPENCL_FOUND)
-        SET (WITH_OPENCL ON)
-        ADD_DEFINITIONS(-D_USE_OPENCL)
-        GET_FILENAME_COMPONENT(OPENCL_LINK_DIR "${OPENCL_LIBRARY}" PATH)
-        FOREACH(OPENCL_LIBRARY_DIR in ${OPENCL_LIB_SEARCH_PATH})
-            LINK_DIRECTORIES("${OPENCL_LIBRARY_DIR}")
-        ENDFOREACH(OPENCL_LIBRARY_DIR in ${OPENCL_LIBRARY_SEARCH_PATH})
-        # SET (CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${OPENCL_LIBRARY}")
-        # SET (CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} ${OPENCL_LIBRARIES}")
-        # SET (CMAKE_MODULE_LINKER_FLAGS "${CMAKE_MODULE_LINKER_FLAGS} ${OPENCL_LIBRARIES}")
-        IF (WIN32)
-            INSTALL (FILES "${OPENCL_LIBRARY}" DESTINATION bin COMPONENT runtime)
-        ENDIF (WIN32)
-    ELSE (OpenCL_FOUND OR OPENCL_FOUND)
-        SET (WITH_OPENCL OFF)
-    ENDIF (OpenCL_FOUND OR OPENCL_FOUND)    
-ENDIF()
 
 # Check whether to build open source version of CLEED
 IF (WITH_GSL STREQUAL "ON")
@@ -268,11 +311,25 @@ ELSEIF("${CMAKE_C_COMPILER_ID}" STREQUAL "MSVC")
     )
 ENDIF()
 
-# check compiler flags
-SET(CMAKE_CXX_FLAGS ${WARNINGS}
-    CACHE STRING "Flags used by the compiler during all build types." FORCE)
-SET(CMAKE_C_FLAGS ${WARNINGS}
-    CACHE STRING "Flags used by the compiler during all build types." FORCE)
+# Flags of the user or of a toolchain file follow those from here. As usual, CMake adds
+# the flags of the build type (CMAKE_C_FLAGS_RELEASE) after them.
+SET(CLEED_USER_C_FLAGS "${CMAKE_C_FLAGS}")
+SET(CLEED_USER_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+IF (MSVC)
+    # without the definitions which CMake adds by default: mkiv/tiffio.h uses other
+    # types with _WINDOWS
+    FOREACH (_flags CLEED_USER_C_FLAGS CLEED_USER_CXX_FLAGS)
+        STRING(REGEX REPLACE "(^| )/DWIN32 /D_WINDOWS( |$)" "\\1\\2" ${_flags} "${${_flags}}")
+    ENDFOREACH ()
+ENDIF ()
+SET(CMAKE_C_FLAGS "${WARNINGS}")
+SET(CMAKE_CXX_FLAGS "${WARNINGS}")
+IF (CMAKE_C_COMPILER_ID STREQUAL "GNU")
+    # Otherwise GCC combines products and sums of different statements where the
+    # processor can do this, and results depend on the optimisation.
+    SET(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -ffp-contract=off")
+    SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -ffp-contract=off")
+ENDIF ()
 
 IF (CMAKE_C_COMPILER_ID STREQUAL "GNU" OR
     CMAKE_C_COMPILER_ID STREQUAL "Clang")
@@ -290,16 +347,8 @@ IF (CMAKE_C_COMPILER_ID STREQUAL "GNU" OR
     CHECK_C_COMPILER_FLAG(-funroll-loops CC_HAS_UNROLL_LOOPS_FLAG)
     CHECK_C_COMPILER_FLAG(-march=native CC_HAS_ARCH_NATIVE_FLAG)
     CHECK_C_COMPILER_FLAG(-mtune=native CC_HAS_TUNE_NATIVE_FLAG)
-    CHECK_C_COMPILER_FLAG(-std=c99 CC_HAS_STD_C99_FLAG)
-    CHECK_C_COMPILER_FLAG(-std=gnu99 CC_HAS_STD_GNU99_FLAG)
     CHECK_C_COMPILER_FLAG(-fdiagnostics-color=auto CC_HAS_DIAGNOSTICS_COLOR_FLAG)
         
-    IF (CC_HAS_STD_GNU99_FLAG)
-        SET (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -std=gnu99")
-    ELSEIF (CC_HAS_C99_FLAG)
-        SET (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -std=c99")
-    ENDIF(CC_HAS_STD_GNU99_FLAG)
-    
     IF (CC_HAS_DIAGNOSTICS_COLOR_FLAG)
         SET (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fdiagnostics-color=auto")
     ENDIF (CC_HAS_DIAGNOSTICS_COLOR_FLAG)
@@ -343,6 +392,9 @@ IF (CMAKE_C_COMPILER_ID STREQUAL "GNU" OR
         # optimise for fast & lean code
         IF (CC_HAS_O3_FLAG)
             SET (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O3")
+            IF (CMAKE_C_FLAGS_MINSIZEREL STREQUAL "-Os -DNDEBUG") # default of CMake
+                SET (CMAKE_C_FLAGS_MINSIZEREL "-DNDEBUG")
+            ENDIF ()
         ENDIF (CC_HAS_O3_FLAG)
         
         IF (CC_HAS_FAST_MATH_FLAG)
@@ -430,6 +482,9 @@ IF (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR
         # optimise for fast & lean code
         IF (CXX_HAS_O3_FLAG)
             SET (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3")
+            IF (CMAKE_CXX_FLAGS_MINSIZEREL STREQUAL "-Os -DNDEBUG") # default of CMake
+                SET (CMAKE_CXX_FLAGS_MINSIZEREL "-DNDEBUG")
+            ENDIF ()
         ENDIF (CXX_HAS_O3_FLAG)
         
         IF (CXX_HAS_FAST_MATH_FLAG)
@@ -451,6 +506,9 @@ IF (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR
     
 ENDIF()
 
+SET(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${CLEED_USER_C_FLAGS}")
+SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${CLEED_USER_CXX_FLAGS}")
+
 # FFLAGS depend on the compiler
 if (Fortran_COMPILER_NAME MATCHES "gfortran*")  # gfortran
   set (CMAKE_Fortran_FLAGS_RELEASE "-funroll-all-loops -fno-f2c -O2")
@@ -468,6 +526,55 @@ else (Fortran_COMPILER_NAME MATCHES "gfortran*")
   set (CMAKE_Fortran_FLAGS_RELEASE "-O2")
   set (CMAKE_Fortran_FLAGS_DEBUG   "-O0 -g")
 endif (Fortran_COMPILER_NAME MATCHES "gfortran*")
+
+# BLAS library for products of large matrices
+IF (WITH_BLAS)
+    IF (DEFINED BLA_SIZEOF_INTEGER AND NOT BLA_SIZEOF_INTEGER EQUAL 4)
+        MESSAGE(FATAL_ERROR "WITH_BLAS: CLEED needs a BLAS library with integers of 4 bytes")
+    ENDIF ()
+    SET(BLA_SIZEOF_INTEGER 4)
+    FIND_PACKAGE(BLAS REQUIRED)
+    # A library with integers of 8 bytes would read a negative number instead of 2,
+    # and return 0. When cross compiling, set CLEED_CAN_USE_BLAS_EXITCODE=0 if the
+    # library has integers of 4 bytes.
+    INCLUDE(CheckCSourceRuns)
+    IF (EMSCRIPTEN)
+        SET(CMAKE_REQUIRED_LINK_OPTIONS -sALLOW_MEMORY_GROWTH=1)   # OpenBLAS needs it
+    ENDIF ()
+    SET(CLEED_BLAS_TEST "
+        double ddot_(const int *, const double *, const int *, const double *, const int *);
+        void cblas_dgemm(int, int, int, int, int, int, double, const double *, int,
+                         const double *, int, double, double *, int);
+        int main(void) {
+            const int n[2] = {2, -1}, step[2] = {1, 0};
+            const double a[2] = {1., 2.}, b[2] = {3., 4.};
+            double sum = ddot_(n, a, step, b, step), c[1] = {0.};
+            cblas_dgemm(101, 111, 111, 1, 1, 2, 1., a, 2, b, 1, 0., c, 1);
+            return !(sum > 10.9 && sum < 11.1 && c[0] > 10.9 && c[0] < 11.1);
+        }")
+    SET(CMAKE_REQUIRED_LIBRARIES ${BLAS_LIBRARIES})
+    UNSET(CLEED_CAN_USE_BLAS CACHE)                # the library may have changed
+    CHECK_C_SOURCE_RUNS("${CLEED_BLAS_TEST}" CLEED_CAN_USE_BLAS)
+    IF (NOT "${CLEED_CAN_USE_BLAS}" STREQUAL "1")
+        # some systems have the C interface in a library of its own
+        FIND_LIBRARY(CBLAS_LIBRARY cblas)
+        IF (CBLAS_LIBRARY)
+            SET(BLAS_LIBRARIES ${CBLAS_LIBRARY} ${BLAS_LIBRARIES})
+            SET(CMAKE_REQUIRED_LIBRARIES ${BLAS_LIBRARIES})
+            UNSET(CLEED_CAN_USE_BLAS CACHE)
+            CHECK_C_SOURCE_RUNS("${CLEED_BLAS_TEST}" CLEED_CAN_USE_BLAS)
+        ENDIF ()
+    ENDIF ()
+    UNSET(CMAKE_REQUIRED_LIBRARIES)
+    UNSET(CMAKE_REQUIRED_LINK_OPTIONS)
+    # (CMake leaves a text here if it could not run the program.)
+    IF (NOT "${CLEED_CAN_USE_BLAS}" STREQUAL "1")
+        MESSAGE(FATAL_ERROR "WITH_BLAS: CLEED cannot use ${BLAS_LIBRARIES}. "
+            "It needs a library with integers of 4 bytes and the C interface (cblas_dgemm). "
+            "If that is a library of its own, use -DBLAS_LIBRARIES=\"<path of libcblas>;<path of libblas>\". "
+            "The reason is in ${CMAKE_BINARY_DIR}/CMakeFiles (CMakeConfigureLog.yaml or CMakeError.log).")
+    ENDIF ()
+ENDIF ()
 
 # check for OpenMP usability
 IF (USE_OPENMP STREQUAL "ON")
@@ -552,12 +659,8 @@ MESSAGE( STATUS "CMAKE_AR =  ${CMAKE_AR}" )
 MESSAGE( STATUS "CMAKE_RANLIB =  ${CMAKE_RANLIB}" )
 MESSAGE( STATUS "CMAKE_C_FLAGS = ${CMAKE_C_FLAGS}" )
 MESSAGE( STATUS "CMAKE_CXX_FLAGS = ${CMAKE_CXX_FLAGS}" )
-IF ( NOT CMAKE_BUILD_TYPE STREQUAL "None" AND NOT CMAKE_BUILD_TYPE STREQUAL "")
+IF (CMAKE_BUILD_TYPE)
     STRING(TOUPPER ${CMAKE_BUILD_TYPE} _cmake_build_type_ )
-    SET (CMAKE_C_FLAGS_${_cmake_build_type_} "${CMAKE_C_FLAGS}")
-    SET (CMAKE_CXX_FLAGS_${_cmake_build_type_} "${CMAKE_CXX_FLAGS}")
-    SET (CMAKE_SHARED_LINKER_FLAGS_${_cmake_build_type_} "${CMAKE_SHARED_LINKER_FLAGS}")
-    SET (CMAKE_MODULE_LINKER_FLAGS_${_cmake_build_type_} "${CMAKE_MODULE_LINKER_FLAGS}")
     MESSAGE (STATUS "CMAKE_C_FLAGS_${_cmake_build_type_} = ${CMAKE_C_FLAGS_${_cmake_build_type_}}")
     MESSAGE (STATUS "CMAKE_CXX_FLAGS_${_cmake_build_type_} = ${CMAKE_CXX_FLAGS_${_cmake_build_type_}}")
 ENDIF ()
@@ -568,9 +671,9 @@ MESSAGE( STATUS "CMAKE_C_COMPILER_VERSION = ${CMAKE_C_COMPILER_VERSION}" )
 MESSAGE( STATUS "CMAKE_CXX_COMPILER_VERSION = ${CMAKE_CXX_COMPILER_VERSION}" )
 MESSAGE( STATUS "COMPILE_DEFINITIONS = ${DEFINES}" )
 MESSAGE( STATUS "INSTALL_DOC = ${INSTALL_DOC}" )
-MESSAGE( STATUS "WITH_OPENCL = ${WITH_OPENCL}" )
 MESSAGE( STATUS "WITH_PHASESHIFTS = ${WITH_PHASESHIFTS}" )
 MESSAGE( STATUS "WITH_QT = ${WITH_QT}")
+MESSAGE( STATUS "WITH_BLAS = ${WITH_BLAS}" )
 MESSAGE( STATUS "USE_OPENMP = ${USE_OPENMP}" )
 IF (PYTHONLIBS_FOUND)
     MESSAGE( STATUS "PYTHON_INCLUDE_DIRS = ${PYTHON_INCLUDE_DIRS}")
@@ -605,11 +708,6 @@ ENDIF (WITH_QT STREQUAL "ON")
 IF (USE_OPENMP STREQUAL ON)
     MESSAGE (STATUS "OPENMP_LINKER_FLAGS = ${OpenMP_CXX_FLAGS}" )
 ENDIF (USE_OPENMP STREQUAL ON)
-IF (WITH_OPENCL STREQUAL ON)
-    MESSAGE (STATUS "OPENCL_LIB_SEARCH_PATH = ${OPENCL_LIB_SEARCH_PATH}" )
-    MESSAGE (STATUS "OPENCL_INCLUDE_DIR = ${OPENCL_INCLUDE_DIR}" )
-    MESSAGE (STATUS "OPENCL_LIBRARY = ${OPENCL_LIBRARY}" )
-ENDIF (WITH_OPENCL STREQUAL ON)
 IF (WITH_GSL STREQUAL ON)
     MESSAGE(STATUS "GSL_LIBRARY = ${GSL_LIBRARY}")
     IF (GSL_CBLAS_LIBRARY)
@@ -628,7 +726,20 @@ MESSAGE( STATUS )
 ##############################################################################
 #                         Packaging section                                  #
 ##############################################################################
+# installed programs find the libraries in ../lib, wherever the folder is moved to
+IF (APPLE)
+    LIST(PREPEND CMAKE_INSTALL_RPATH "@loader_path/../lib")
+ELSEIF (UNIX)
+    LIST(PREPEND CMAKE_INSTALL_RPATH "$ORIGIN/../lib")
+ENDIF ()
+
 ADD_SUBDIRECTORY(src)
+IF (EMSCRIPTEN AND WASM_FOR_WEB)
+    # each program has two files, CMake only installs the .js file
+    FOREACH(program cleed cleed_nsym cleed_sym crfac csearch latt ftsmooth debye caoi_leed caoi_rfac)
+        INSTALL(FILES $<TARGET_FILE_DIR:${program}>/${program}.wasm DESTINATION bin COMPONENT runtime)
+    ENDFOREACH()
+ENDIF ()
 
 IF (BUILD_TESTING)
     ADD_SUBDIRECTORY(tests)
@@ -702,20 +813,6 @@ ELSE (WIN32)
 
     IF (UNIX)
         IF (APPLE)
-            # This is bundle metadata to create "bundles" and "Universal Binaries" on Mac OS X
-            # http://www.cmake.org/Wiki/CMake_FAQ#How_do_I_build_universal_binaries_on_Mac_OS_X.3F
-            # By the way, there is a bug in the cross-compilation SDKs for Tiger in Leopard,
-            # so you need to follow these instructions:
-            # http://groups.google.com/group/vim_mac/browse_thread/thread/064da55ec412e768
-            # which means typing the following command in Terminal.app:
-            # $ sudo ln -s /Developer/SDKs/MacOSX10.4u.sdk/usr/lib/crt1.o /Developer/SDKs/MacOSX10.4u.sdk/usr/lib/crt1.10.5.o
-            # Do not force SDK/architectures here; let the active toolchain decide.
-            SET(MACOSX_BUNDLE_ICON_FILE icon.icns)
-            SET(MACOSX_BUNDLE_BUNDLE_NAME cleed)
-            SET(MACOSX_BUNDLE_BUNDLE_VERSION ${VERSION})
-            SET(MACOSX_BUNDLE_SHORT_VERSION_STRING ${VERSION})
-            SET(MACOSX_BUNDLE_LONG_VERSION_STRING "Version ${VERSION}")
-
             # ============ BUILD SETTINGS FOR MAC ============
             # ============ USING MAKEFILE ============
             # This information is needed to compile the GUI application as a "bundle".
@@ -733,13 +830,9 @@ ELSE (WIN32)
             ENABLE_TESTING()
             #ADD_TEST(cleed ${CMAKE_CURRENT_BINARY_DIR}/cleedtest)
             
-            # The support for Mac OS X bundle installation is available for version 2.6 of CMake:
-            # http://www.cmake.org/pipermail/cmake/2007-October/016893.html
-
-            
             SET(CPACK_PACKAGE_INSTALL_DIRECTORY "cleed ${CMake_VERSION_MAJOR}.${CMake_VERSION_MINOR}")
             SET(CPACK_PACKAGE_EXECUTABLES "cleed;cleed")
-            SET(CPACK_GENERATOR "PackageMaker")
+            SET(CPACK_GENERATOR "TGZ")
             
             # `install_files()` was removed from CMake; keep runtime library installs
             # in the relevant per-platform targets instead.
@@ -769,28 +862,6 @@ ELSE (WIN32)
             SET (CPACK_GENERATOR "TGZ;STGZ")  
         
             IF (CMAKE_SYSTEM_NAME MATCHES "Linux")
-                SET (DDM_DESKTOP_DIR "/usr/share/applications/")
-                SET (DDM_PIXMAPS_DIR "/usr/share/icons/")
-                
-                # copy the icon/pixmap files
-                INSTALL (FILES 
-                    share/*.desktop 
-                    share/*.xml 
-                    DESTINATION ${DDM_DESKTOP_DIR}
-                )
-                INSTALL (FILES share/*.png DESTINATION ${DDM_PIXMAPS_DIR})
-                
-                # try to set up the menu system
-                find_program(XDG-MIME_EXECUTABLE xdg-mime)
-                find_program(XDG-DESKTOP-MENU_EXECUTABLE xdg-desktop-menu)
-                
-                INSTALL(CODE "
-                    execute_process(COMMAND ${XDG-MIME_EXECUTABLE} install --novendor ${DDM_DESKTOP_DIR}/ddm.xml)
-                    execute_process(COMMAND ${XDG-DESKTOP-MENU_EXECUTABLE} install --novendor ${DDM_DESKTOP_DIR}/ddm.desktop)
-                    execute_process(COMMAND ${XDG-MIME_EXECUTABLE} default ${DDM_DESKTOP_DIR}/ddm.desktop application/x-ddm-item)
-                    "
-                )
-                
                 # Debian packaging (optional; module may not exist in-tree yet)
                 IF (EXISTS "${CMAKE_MODULE_PATH}/DpkgBuild.cmake")
                     INCLUDE ("${CMAKE_MODULE_PATH}/DpkgBuild.cmake")
@@ -882,7 +953,7 @@ INSTALL (DIRECTORY "${PROJECT_SOURCE_DIR}/data/phase" DESTINATION . COMPONENT ph
 
 # include source code in package if desired
 IF (PACK_SOURCE STREQUAL ON)
-    INSTALL (DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/src" DESTINATION . COMPONENT source)
+    INSTALL (DIRECTORY "${PROJECT_SOURCE_DIR}/src" DESTINATION . COMPONENT source)
     SET (CPACK_COMPONENT_SOURCE_DISPLAY_NAME "Source Code")
     LIST (APPEND EXTRA_COMPONENTS "source")
 ENDIF (PACK_SOURCE STREQUAL ON)

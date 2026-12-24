@@ -1,0 +1,261 @@
+.. _settings:
+
+************************
+All settings at a glance
+************************
+
+This page says where each setting of CLEED is made. If you are new to CLEED, read
+:ref:`start_here` first. The settings are of three kinds:
+
+- **Options** on the command line. They choose files, the R factor, the search
+  method and its limits.
+- **Keywords** in the input files. They describe the surface, the energies, the
+  angles and the accuracy of the LEED calculation.
+- **Environment variables**. They choose directories, the number of threads, and
+  the programs which are called by other programs.
+
+If an option and an environment variable exist for the same setting, the option
+has priority. See :ref:`environment` for the details.
+
+Where do I set ...?
+===================
+
+"Bulk file" is the file which is given with ``-b`` (:file:`*.bul`). Without
+``-b`` it is the file which is given with ``-i``.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 5 27 44 24
+
+   * - No.
+     - Question
+     - Answer
+     - Details
+   * - 1
+     - Energies of the calculation
+     - ``ei:``, ``ef:``, ``es:`` in the bulk file: first energy, last energy and
+       step in eV.
+     - :ref:`bul_energies`
+   * - 2
+     - Temperature, vibrations of the atoms
+     - Behind the position of each atom, in ``pb:`` and ``po:`` lines:
+       ``dmt <Debye temperature K> <mass amu> <temperature K>``, or a displacement
+       in Å with ``dr1``, ``dr3`` or ``nd3``. There is no global temperature.
+     - :ref:`displacements`
+   * - 3
+     - Number of threads
+     - :envvar:`CLEED_THREADS`, 1 to 256, default 1.
+     - :ref:`environment`
+   * - 4
+     - Directory of the phase shifts
+     - :envvar:`CLEED_PHASE`. An atom name which starts with ``/`` is the full
+       path of a file.
+     - :ref:`phase_shift_file`
+   * - 5
+     - Angle of incidence
+     - ``it:`` (polar) and ``ip:`` (azimuth) in the bulk file, in degrees.
+       ``cleed_sym`` only calculates ``it: 0``.
+     - :ref:`bul_energies`
+   * - 6
+     - Several angles of incidence in one fit
+     - ``sa:`` and ``ipt:`` in the bulk file, ``ia:`` in the control file, and the
+       programs :ref:`caoi_leed` and :ref:`caoi_rfac`.
+     - :ref:`caoi_leed`
+   * - 7
+     - Symmetry of the LEED calculation
+     - ``sr:`` or ``sm:`` in the bulk file, and ``cleed --sym``, ``--nsym`` or
+       ``--auto``. :envvar:`CLEED_SYM` changes the default.
+     - :ref:`bul_symmetry`, :ref:`cleed_mode`
+   * - 8
+     - Symmetry of the search
+     - ``sr:`` in the :file:`*.inp` file.
+     - :ref:`inp_search`
+   * - 9
+     - Type of the R factor
+     - ``crfac -r r1|r2|rb|rp|rs``, default ``rp``. :ref:`csearch` always asks for
+       ``rp``. A small script changes this.
+     - :ref:`crfac_options`, :ref:`csearch_rfactor`
+   * - 10
+     - Energy shift between experiment and theory
+     - ``crfac -s <first>,<last>,<step>`` in eV, default ``-10,10,0.5``.
+       :ref:`csearch` always uses ``-10,10,0.25``.
+     - :ref:`crfac_options`
+   * - 11
+     - Optical potential
+     - For LEED: ``vr:`` (negative) and ``vi:`` (positive) in the bulk file, in eV.
+       For the R factor: ``crfac -v``, in eV, default 4.0. The two values are
+       independent.
+     - :ref:`bul_potential`, :ref:`crfac_options`
+   * - 12
+     - Accuracy
+     - ``ep:`` (a smaller value gives more beams) and ``lm:`` (largest angular
+       momentum) in the bulk file.
+     - :ref:`bul_accuracy`
+   * - 13
+     - Search method
+     - ``csearch -s simplex|powell|annealing|pso|de``, default ``simplex``.
+     - :ref:`csearch_options`
+   * - 14
+     - First step and length of a search
+     - ``csearch -d <step in Å>``, default 0.1; ``--max-evals`` and
+       ``--max-iters``.
+     - :ref:`csearch_options`
+   * - 15
+     - Which coordinates are varied, and within which limits
+     - ``sz:``, ``sr:``, ``sa:``, ``spn:`` and ``spp:``, ``zr:``, ``rm:`` in the
+       :file:`*.inp` file.
+     - :ref:`inp_search`
+   * - 16
+     - Which beams belong to which experimental curve, weights
+     - ``ti=`` and ``wt=`` in the :file:`*.ctr` file.
+     - :ref:`control_file`
+   * - 17
+     - Which programs a search calls
+     - :envvar:`CSEARCH_LEED` and :envvar:`CSEARCH_RFAC`.
+     - :ref:`environment`
+   * - 18
+     - Names of the output files
+     - ``cleed -o``. The files of :ref:`csearch` have the name of the input file
+       with another ending.
+     - :ref:`search_files`
+
+All tables
+==========
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 40 40
+
+   * - Program
+     - Options
+     - Input files
+   * - ``cleed``, ``cleed_sym``, ``cleed_nsym``
+     - :ref:`cleed_options`
+     - :ref:`bulk_file`, :ref:`input_file`, :ref:`phase_shift_file`
+   * - ``crfac``
+     - :ref:`crfac_options`
+     - :ref:`control_file`, :ref:`result_file`
+   * - ``csearch``
+     - :ref:`csearch_options`
+     - :ref:`input_file`, :ref:`bulk_file`, :ref:`control_file`,
+       :ref:`search_files`
+   * - ``caoi_leed``
+     - :ref:`caoi_leed_options`
+     - :ref:`bulk_file` with ``sa:`` and ``ipt:``
+   * - ``caoi_rfac``
+     - :ref:`caoi_rfac_options`
+     - :ref:`control_file` with ``ia:``
+   * - ``latt``
+     - :ref:`latt_options`
+     - :ref:`latt_input`
+   * - ``patt``
+     - :ref:`patt_options`
+     - :ref:`patt_input`
+   * - ``mkiv``
+     - :ref:`mkiv_options`
+     - :ref:`mkiv_input_file`, :ref:`mkiv_variable_file`,
+       :ref:`mkiv_position_file`
+   * - ``ftsmooth``
+     - :ref:`ftsmooth_options`
+     - two columns: energy, intensity
+   * - ``debye``
+     - :ref:`debye_options`
+     - none
+   * - ``set_env.py``
+     - :ref:`set_env_options`
+     - :file:`cleed.ini`
+
+Settings of the build
+=====================
+
+These options belong to the command ``cmake -S . -B build``, for example ``-DWITH_BLAS=ON``.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 14 56
+
+   * - Option
+     - Default
+     - Meaning
+   * - ``CMAKE_BUILD_TYPE``
+     - ``Release``
+     - ``Debug`` and ``RelWithDebInfo`` keep the symbols for a debugger. With them, some programs print more. Visual Studio and Xcode choose the type with ``--config`` instead.
+   * - ``USE_OPENMP``
+     - ``ON``
+     - Compile with the flags for OpenMP, if the compiler has it. The threads of :envvar:`CLEED_THREADS` do not need it.
+   * - ``WITH_BLAS``
+     - ``OFF``
+     - Use a BLAS library (for example Accelerate or OpenBLAS) for the products of large matrices. ``BLA_VENDOR`` or ``BLAS_LIBRARIES`` choose the library.
+   * - ``WASM_FOR_WEB``
+     - ``OFF``
+     - Only for :ref:`WebAssembly <webassembly>`: ``ON`` makes programs for a web page, ``OFF`` programs which run in Node.
+   * - ``BUILD_MKIV``
+     - ``ON``
+     - Build ``mkiv``, which needs libtiff. ``OFF`` is the default for WebAssembly.
+   * - ``WITH_GSL``
+     - ``OFF``
+     - Use the GNU Scientific Library in ``csearch``. This is not complete and does not compile.
+   * - ``BUILD_TESTING``
+     - ``ON``
+     - Build the tests for ``ctest``.
+   * - ``INSTALL_DOC``
+     - ``ON``
+     - Build and install this documentation.
+   * - ``WITH_PHASESHIFTS``
+     - ``ON``
+     - Download and install the Python package :ref:`phaseshifts <phsh>`. Needs Python, Cython and F2PY.
+   * - ``WITH_QT``
+     - ``OFF``
+     - Build the :ref:`graphical programs <graphical_programs>`. Needs Qt.
+   * - ``BUILD_PATT``
+     - ``OFF``
+     - Build :ref:`patt`. It does not compile at present.
+   * - ``BUILD_SET_ENV``
+     - ``OFF``
+     - Build the old program ``set_env``.
+   * - ``PACK_SOURCE``
+     - ``OFF``
+     - Put the source code into the package of ``cpack``.
+   * - ``BUILD_SHARED_LIBS``
+     - ``ON``
+     - Has no effect: shared and static libraries are always built.
+
+Write ``ON`` or ``OFF`` in capital letters. The commands for an installation are in :ref:`Installation`.
+
+.. _settings_no_effect:
+
+Settings without effect
+=======================
+
+These settings are read or are shown in a help text, but the present programs do
+not use them.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Setting
+     - What happens
+   * - ``rft:`` and ``rfr:`` in the :file:`*.inp` file
+     - :ref:`csearch` always uses the R factor ``rp`` and shifts from -10 to 10 eV.
+       See :ref:`csearch_rfactor`.
+   * - ``sm:`` in the :file:`*.inp` file
+     - Read by :ref:`csearch`, but mirror planes do not reduce the number of
+       parameters.
+   * - ``vr:`` in the :file:`*.inp` file
+     - Only changes the printed value if there is a bulk file (``-b``). ``vr:`` belongs to the bulk file.
+   * - ``crfac -a all``
+     - The output is the same as with ``average``.
+   * - ``crfac -o <file>``
+     - The output always goes to the standard output.
+   * - ``id=`` and ``e0=`` in the control file
+     - Read, not used.
+   * - ``cleed_sym -e``
+     - Ignored, the calculation is made.
+   * - :envvar:`CLEED_HOME`
+     - Not read by the compiled programs.
+   * - ``mkiv -P <file>``
+     - The positions are always read from :file:`mkiv.pos`.
+
+Many programs also ignore unknown options without a message, for example
+``cleed_nsym -z``. Check the spelling if an option seems to have no effect.

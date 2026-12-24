@@ -21,13 +21,10 @@ autom4te.cache/
 config.log
 config.status
 
-# Sphinx docs build output
+# Sphinx docs build output, and its copy of examples/notebooks
+doc/generated_notebooks/
 doc/_build/
 docs/_build/
-
-# Benchmark output
-benchmarks/out/
-benchmarks/plots/
 
 # Compiled artifacts
 *.o
@@ -37,6 +34,11 @@ benchmarks/plots/
 *.dylib
 *.dll
 *.exe
+
+# Python
+__pycache__/
+*.egg-info/
+.pytest_cache/
 
 # IDE / user files
 .project
@@ -48,3 +50,4 @@ benchmarks/plots/
 *~
 *.bak
 .DS_Store
+.ipynb_checkpoints/

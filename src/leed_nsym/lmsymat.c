@@ -14,11 +14,12 @@
 #include <string.h>
 
 #include "leed.h"
+#include "leed_energies.h"
 
 /*======================================================================*/
 /*======================================================================*/
 
-static mat Ylm = NULL;
+static LEED_THREAD_LOCAL mat Ylm = NULL;
 
 mat leed_ms_ymat ( mat Ymat, int l_max, leed_beam_t *beams, int n_beams)
 

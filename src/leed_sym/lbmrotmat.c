@@ -53,7 +53,11 @@ real ** R_n;
 #ifdef ERROR
    fprintf(STDERR,"*** error (leed_beam_get_rotation_matrices): wrong argument n_rot = %d.\n", n_rot);
 #endif
+#ifdef EXIT_ON_ERROR
+   exit(1);           /* the callers use the result without a check */
+#else
    return(NULL);
+#endif
  }
  else
  {
@@ -135,7 +139,7 @@ real ** R_n;
        R_n[5][3] = - R_n[1][3];
 
    /* 2*phi */
-       faux = PI / n_rot;
+       faux = 4.*PI / n_rot;
        R_n[2][1] = R_n[2][4] = R_cos(faux);
        R_n[2][2] = - ( R_n[2][3] = R_sin(faux) );
 

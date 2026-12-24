@@ -3,21 +3,133 @@
 csearch
 =======
 
-csearch performs the LEED model structure optimisation. It uses standard 
-optimisation  algorithms such as the downhill simplex method, Powell's method, 
-simulated annealing and the genetic algorithm, which can be selected by the 
-use in order to perform the search for the best fit geometry in N-dimensional 
-parameter space (coordinates, angles, but not vibrational amplitudes). 
-While the first two algorithms are strictly downhill-orientated, i.e. will 
-find only the nearest R factor minimum, the latter two algorithms should in 
-principle provide a means of locating the global R factor minimum within
-the  given constrains, at the expense of many more search steps. Within
-each search step a set of geometrical parameters is chosen by the algorithm 
-depending on the R factor values achieved previously and in accordance with 
-user-specified symmetry constraints. The parameters are written to a file 
-serving as input for the LEED program whose output is then fed into the R factor 
-program, :ref:`crfac`, in order to calculate an R factor value for the current 
-parameter set.
+csearch performs the LEED model structure optimisation. It uses standard
+optimisation algorithms, which can be selected by the user in order to perform the
+search for the best fit geometry in N-dimensional parameter space (coordinates and
+angles of incidence, but not vibrational amplitudes):
+
+- the downhill simplex method and Powell's method are strictly downhill-orientated,
+  i.e. they will find only the nearest R factor minimum,
+- simulated annealing, particle swarm optimisation and differential evolution
+  should in principle provide a means of locating the global R factor minimum within
+  the given constraints, at the expense of many more search steps.
+
+Within each search step a set of geometrical parameters is chosen by the algorithm
+depending on the R factor values achieved previously and in accordance with
+user-specified symmetry constraints. The parameters are written to a file
+serving as input for the LEED program (:envvar:`CSEARCH_LEED`) whose output is then
+fed into the R factor program (:envvar:`CSEARCH_RFAC`), usually :ref:`crfac`, in
+order to calculate an R factor value for the current parameter set.
+
+.. _csearch_pso:
+
+Particle Swarm Optimisation (PSO)
+---------------------------------
+
+The PSO algorithm is a population-based stochastic optimizer inspired by
+social behaviour of bird flocking. Each particle in the swarm represents a
+candidate solution that moves through parameter space according to its own
+experience and the swarm's collective knowledge.
+
+**Algorithm (Kennedy & Eberhart, 1995)**
+
+For each particle *i* with position :math:`\mathbf{x}_i` and velocity
+:math:`\mathbf{v}_i`:
+
+1. **Velocity update:**
+
+   .. math::
+
+      \mathbf{v}_i(t+1) = \omega \mathbf{v}_i(t)
+                        + c_1 r_1 (\mathbf{p}_i - \mathbf{x}_i(t))
+                        + c_2 r_2 (\mathbf{g} - \mathbf{x}_i(t))
+
+   where :math:`\omega` is the inertia weight, :math:`c_1` and :math:`c_2`
+   are cognitive and social coefficients, :math:`r_1` and :math:`r_2` are
+   uniform random values in [0,1], :math:`\mathbf{p}_i` is the particle's
+   personal best, and :math:`\mathbf{g}` is the global best.
+
+2. **Position update:**
+
+   .. math::
+
+      \mathbf{x}_i(t+1) = \mathbf{x}_i(t) + \mathbf{v}_i(t+1)
+
+3. **Velocity clamping:** :math:`|\mathbf{v}_i| \le v_{\max}` to prevent
+   divergence.
+
+The implementation uses the constriction coefficient variant with defaults
+tuned for LEED optimisation: :math:`\omega = 0.729`, :math:`c_1 = c_2 = 1.494`.
+
+**References:**
+
+- Kennedy, J., & Eberhart, R. (1995). Particle swarm optimization.
+  *Proceedings of ICNN'95*, 4, 1942–1948.
+  `doi:10.1109/ICNN.1995.488968 <https://doi.org/10.1109/ICNN.1995.488968>`_
+
+- Shi, Y., & Eberhart, R. (1998). A modified particle swarm optimizer.
+  *Proceedings of IEEE CEC 1998*, 69–73.
+  `doi:10.1109/ICEC.1998.699146 <https://doi.org/10.1109/ICEC.1998.699146>`_
+
+.. _csearch_de:
+
+Differential Evolution (DE)
+---------------------------
+
+Differential Evolution is a population-based stochastic optimizer that
+evolves candidate solutions using vector differences. The implementation
+uses the classic DE/rand/1/bin variant.
+
+**Algorithm (Storn & Price, 1997)**
+
+For each target vector :math:`\mathbf{x}_i` in the population:
+
+1. **Mutation:** Generate a mutant vector by combining three randomly
+   selected distinct individuals :math:`a`, :math:`b`, :math:`c`:
+
+   .. math::
+
+      \mathbf{v}_i = \mathbf{x}_a + F (\mathbf{x}_b - \mathbf{x}_c)
+
+   where :math:`F \in (0, 2]` is the differential weight (scaling factor).
+
+2. **Crossover:** Create a trial vector :math:`\mathbf{u}_i` using binomial
+   crossover:
+
+   .. math::
+
+      u_{i,j} = \begin{cases}
+        v_{i,j} & \text{if } r_j < CR \text{ or } j = j_{\text{rand}} \\
+        x_{i,j} & \text{otherwise}
+      \end{cases}
+
+   where :math:`CR \in [0, 1]` is the crossover probability and
+   :math:`j_{\text{rand}}` ensures at least one component comes from the
+   mutant.
+
+3. **Selection:** Replace the target if the trial is at least as good:
+
+   .. math::
+
+      \mathbf{x}_i^{(t+1)} = \begin{cases}
+        \mathbf{u}_i & \text{if } f(\mathbf{u}_i) \le f(\mathbf{x}_i^{(t)}) \\
+        \mathbf{x}_i^{(t)} & \text{otherwise}
+      \end{cases}
+
+The implementation uses defaults tuned for LEED optimisation:
+:math:`F = 0.8`, :math:`CR = 0.9`, population size = 10×ndim (minimum 20).
+
+**References:**
+
+- Storn, R., & Price, K. (1997). Differential Evolution – A Simple and
+  Efficient Heuristic for Global Optimization over Continuous Spaces.
+  *Journal of Global Optimization*, 11, 341–359.
+  `doi:10.1023/A:1008202821328 <https://doi.org/10.1023/A:1008202821328>`_
+
+- Storn, R., & Price, K. (1995). Differential Evolution—A Simple and
+  Efficient Adaptive Scheme for Global Optimization over Continuous
+  Spaces. International Computer Science Institute, Berkeley, CA,
+  Technical Report TR-95-012.
 
 .. _csearch_syntax:
 
@@ -25,170 +137,276 @@ Syntax
 ------
 ::
 
-    csearch -i <input_file> [ OPTIONS...  ]
+    csearch -i <input_file> [ OPTIONS... ]
 
 .. _csearch_options:
-    
+
 Options
 ^^^^^^^
-:code:`-i <input_file>`
 
-  Specifies the parameter input file and is the only mandatory
-  option. The file contains all the  geometric  and  non-geometric
-  parameters need for the surface structure. The :code:`<input_file>`
-  filename without the extension is used as the "project name" by
-  the program in order to create names for output files.
+.. list-table::
+   :header-rows: 1
+   :widths: 22 22 18 38
 
-:code:`-d <initial_dispacement>`
+   * - Option
+     - Value
+     - Default
+     - Meaning
+   * - ``-i``
+     - file
+     - mandatory
+     - :ref:`Input file <input_file>` (:file:`*.inp`) with the start geometry and the
+       constraints. Its name up to the first dot, without the directory, is the
+       name of the project.
+   * - ``-s``
+     - method, see below
+     - ``simplex``
+     - Search algorithm. An unknown name is an error.
+   * - ``-d``
+     - number in Å
+     - 0.10
+     - Size of the first step from the start geometry, for all parameters.
+       Particle swarm and differential evolution start with values from -d to +d.
+       The steps of the angles are 5 degrees (``it``) and 50 degrees (``ip``) for
+       ``-d 1``, so 0.5 and 5 degrees with the default. The value must be larger than 0.
+   * - ``-v``
+     - file
+     - none
+     - Vertex file (:file:`*.ver`) of a former search: continue this search. Only for
+       simplex and simulated annealing. The file must have the same number of
+       parameters. The vertices are calculated again first. With other methods the
+       option is an error.
+   * - ``--max-evals``
+     - integer > 0
+     - 2000, or no limit
+     - Largest number of R factor evaluations. The default is 2000 for simplex, particle swarm and
+       differential evolution. Powell's method and simulated annealing have no limit without this option. The
+       first simplex (number of parameters + 1, also for annealing), the first swarm and the
+       first population are always calculated completely. The simplex method does not count them, and checks the limit
+       after each step, so there can be some more evaluations. Structures which only get a penalty, because they are
+       outside of a range, count as well.
+   * - ``--max-iters``
+     - integer > 0
+     - 100 or 200
+     - Largest number of iterations. For Powell's method (100), simulated annealing
+       (200 at each temperature), particle swarm (200) and differential evolution
+       (200).
+   * - ``--seed``
+     - unsigned 64-bit integer
+     - 0
+     - Start value of the random numbers for simulated annealing, particle swarm and
+       differential evolution. The same seed gives the same search. 0 stands for the
+       built-in value.
+   * - ``--pso-swarm``
+     - integer > 0
+     - 10 × parameters
+     - Particle swarm: number of particles. Recommended: 10 to 100.
+   * - ``--pso-inertia``
+     - number > 0
+     - 0.729
+     - Particle swarm: inertia weight. Recommended: 0.4 to 0.9.
+   * - ``--pso-c1``
+     - number > 0
+     - 1.49445
+     - Particle swarm: cognitive coefficient. Recommended: 1.0 to 2.5.
+   * - ``--pso-c2``
+     - number > 0
+     - 1.49445
+     - Particle swarm: social coefficient. Recommended: 1.0 to 2.5.
+   * - ``--pso-vmax``
+     - number > 0, in Å
+     - value of ``-d``
+     - Particle swarm: largest change of a parameter in one iteration. The first positions are also not further
+       from the start geometry than this value.
+   * - ``--de-pop``
+     - integer ≥ 4
+     - 10 × parameters, at least 20
+     - Differential evolution: size of the population. Recommended: 20 to 200. Less
+       than 4 is an error.
+   * - ``--de-weight``
+     - number > 0
+     - 0.8
+     - Differential evolution: weight *F*. Recommended: 0.4 to 1.0. Values above 2
+       are set to 2.
+   * - ``--de-cr``
+     - number > 0
+     - 0.9
+     - Differential evolution: crossover probability *CR*. Recommended: 0.5 to 1.0.
+       Values above 1 are set to 1.
+   * - ``--de-span``
+     - number > 0, in Å
+     - value of ``-d``
+     - Differential evolution: the first population has values from -span to +span.
+   * - ``-h``, ``--help``
+     - none
+     -
+     - Print a help text and stop.
+   * - ``-V``, ``--version``
+     - none
+     -
+     - Print the version and stop.
 
-  Specifies  the initial displacements from the start geometry for
-  all parameters.
+The names of the methods (capital letters are allowed):
 
-:code:`-s <search_type>`
-  Specifies the search algorithm to be used for the structure
-  optimisation. Possible arguments are:
+.. list-table::
+   :header-rows: 1
+   :widths: 45 25 30
 
-  - :code:`si` / :code:`sx`: simplex (default).
-  - :code:`po`: Powell.
-  - :code:`sa`: simulated annealing.
-  - :code:`ps`: particle swarm optimisation.
-  - :code:`de`: differential evolution.
-  - :code:`ga`: genetic algorithm (not implemented).
+   * - ``-s``
+     - Method
+     - Stops if
+   * - ``si``, ``sx``, ``simplex``
+     - Downhill simplex
+     - The values of all vertices agree to 5e-4, or ``--max-evals``.
+   * - ``po``, ``powell``
+     - Powell
+     - The value changes less than about 2.5e-4 in one iteration, ``--max-evals`` or
+       ``--max-iters``. There is a line in the log file if a limit has ended the search.
+   * - ``sa``, ``anneal``, ``annealing``, ``simulated``, ``simulated-annealing``
+     - Simulated annealing
+     - The temperature has fallen from 3.5 to 5e-4 (factor 0.75 for each step), or ``--max-evals``.
+   * - ``ps``, ``pso``, ``swarm``
+     - :ref:`Particle swarm <csearch_pso>`
+     - The best R factor is less than 5e-4, ``--max-evals`` or ``--max-iters``.
+   * - ``de``, ``differential``, ``differential-evolution``
+     - :ref:`Differential evolution <csearch_de>`
+     - The best R factor is less than 5e-4, ``--max-evals`` or ``--max-iters``.
+   * - ``ga``, ``genetic``, ``genetic-algorithm``
+     - Genetic algorithm
+     - Not implemented, the program stops with an error.
 
-:code:`--max-evals <n>`
+All methods minimise the R factor plus the penalty ``rg`` (see below). Particle swarm and differential evolution
+practically always run until one of the
+limits is reached, because the R factor of real data is never less than 5e-4.
 
-  Limits objective evaluations (simplex/PSO/DE). Overrides the default iteration budget.
+Other rules:
 
-:code:`--max-iters <n>`
+- An argument which does not start with ``-`` is an error. The options ``-b`` and
+  ``-c`` in the help text do not exist: the bulk file and the control file are
+  found by their names.
+- Unknown options are ignored without a message.
+- If ``--max-evals`` ends a simplex search, the message is "simplex minimiser
+  failed", but the exit status is 0 and the files are complete. The search can be
+  continued with ``-v``.
 
-  Limits iterations (Powell/annealing/PSO/DE). Overrides the default iteration budget.
+.. _csearch_rfactor:
 
-:code:`--seed <n>`
+LEED program and R factor
+^^^^^^^^^^^^^^^^^^^^^^^^^
 
-  Sets a deterministic seed for stochastic optimizers (simulated annealing/PSO/DE).
+For each geometry the program starts these two commands::
 
-:code:`--pso-swarm <n>`
+    "$CSEARCH_LEED" -b "p.bsr" -i "p.par" -o "p.res" > "p.out"
+    "$CSEARCH_RFAC" -t "p.res" -c "p.ctr" -r "rp" -s -10.00,10.00,0.25 > "p.dum"
 
-  Sets the PSO swarm size.
+``p`` is the name of the project. The type of the R factor and the range of the
+shifts are fixed. The keywords ``rft:`` and ``rfr:`` in the input file are read, but
+have no effect. The optical potential of the R factor is always the default of
+:ref:`crfac`, 4 eV.
 
-:code:`--pso-inertia <n>`
+For other settings write a small script which adds options at the end, because
+``crfac`` uses the last value of an option. The file :file:`myrfac`::
 
-  Sets the PSO inertia weight.
+    #!/bin/sh
+    exec crfac "$@" -r r2 -v 5.0
 
-:code:`--pso-c1 <n>`
+Then::
 
-  Sets the PSO cognitive coefficient.
+    chmod +x myrfac
+    export CSEARCH_RFAC=$PWD/myrfac
 
-:code:`--pso-c2 <n>`
-
-  Sets the PSO social coefficient.
-
-:code:`--pso-vmax <n>`
-
-  Sets the PSO velocity clamp.
-
-:code:`-v <vertex_file>`
-                     
-  Allows the search to be restarted with the current simplex, provided 
-  the simplex algorithm is used. The argument :code:`<vertex_file>`
-  is the :file:`*.ver` file produced by the program.
+Geometries which violate ``zr:`` or ``rm:`` get an additional value ``rg`` which is
+added to the R factor. If it is greater than 1, there is no LEED calculation for this
+geometry, except for the first two.
 
 .. _csearch_environment:
 
 Environment
 -----------
 
-:envvar:`CLEED_HOME`
-  Parent directory of CLEED distribution.
+- :envvar:`CSEARCH_LEED` and :envvar:`CSEARCH_RFAC` are mandatory.
+- :envvar:`CLEED_PHASE` and :envvar:`CLEED_THREADS` are used by the LEED program.
+- :envvar:`CSEARCH_MAX_EVALS`, :envvar:`CSEARCH_MAX_ITERS`, :envvar:`CSEARCH_SEED`,
+  :envvar:`CSEARCH_PSO_SWARM`, :envvar:`CSEARCH_PSO_INERTIA`,
+  :envvar:`CSEARCH_PSO_C1`, :envvar:`CSEARCH_PSO_C2`, :envvar:`CSEARCH_PSO_VMAX`,
+  :envvar:`CSEARCH_DE_POP`, :envvar:`CSEARCH_DE_WEIGHT`, :envvar:`CSEARCH_DE_CR` and
+  :envvar:`CSEARCH_DE_SPAN` are the defaults of the options with the same name.
 
-:envvar:`CSEARCH_LEED`
-  Path of the program used for the LEED calculations. This
-  may simply be 'csearch' if the parent directory of this program is in
-  the system :envvar:`PATH` variable.
-
-:envvar:`CSEARCH_RFAC`
-  Path of the crfac program  used  for the R factor evaluation. This may simply be 'crfac'
-  if the parent directory of this program is in the system :envvar:`PATH` variable.
-
-:envvar:`CSEARCH_MAX_EVALS`
-  Optional evaluation budget for simplex/PSO/DE searches (same as :code:`--max-evals`).
-
-:envvar:`CSEARCH_MAX_ITERS`
-  Optional iteration budget for Powell/annealing/PSO/DE searches (same as :code:`--max-iters`).
-
-:envvar:`CSEARCH_SEED`
-  Optional deterministic seed for simulated annealing/PSO/DE (same as :code:`--seed`).
-
-:envvar:`CSEARCH_PSO_SWARM`
-  Optional PSO swarm size (same as :code:`--pso-swarm`).
-
-:envvar:`CSEARCH_PSO_INERTIA`
-  Optional PSO inertia weight (same as :code:`--pso-inertia`).
-
-:envvar:`CSEARCH_PSO_C1`
-  Optional PSO cognitive coefficient (same as :code:`--pso-c1`).
-
-:envvar:`CSEARCH_PSO_C2`
-  Optional PSO social coefficient (same as :code:`--pso-c2`).
-
-:envvar:`CSEARCH_PSO_VMAX`
-  Optional PSO velocity clamp (same as :code:`--pso-vmax`).
-
-:envvar:`CLEED_PHASE`
-  Directory path of the phase shift files used in  the  surface and bulk models. 
-  Please refer to :ref:`phsh` for more information on generating phase shift files.
-
-These  variables  can  be  set automatically by executing the 'set_env' script.
+.. _csearch_examples:
 
 Examples
 --------
 
+The files are in :file:`examples/models/nicu`. The search writes to the current
+directory, so work in a copy::
 
+    export CLEED_PHASE=$PWD/data/phase
+    export CSEARCH_LEED=cleed_nsym
+    export CSEARCH_RFAC=crfac
+    cp -R examples/models/nicu test
+    cd test
+
+Simplex with a first step of 0.05 Å which stops early, after about 10 evaluations::
+
+    csearch -i Ni111_Cu.inp -d 0.05 --max-evals 10
+
+Continue this search from its last simplex::
+
+    cp Ni111_Cu.ver start.ver
+    csearch -i Ni111_Cu.inp -v start.ver
+
+Differential evolution with 12 members and 20 generations. The first coordinates are up to
+0.2 Å from the start geometry, later ones can be further away. This takes some minutes::
+
+    csearch -i Ni111_Cu.inp -s de --de-pop 12 --max-iters 20 -d 0.2 --seed 7
+
+Follow the search in another window::
+
+    tail -f Ni111_Cu.log
 
 Files
 -----
-       
+
+.. _csearch_files:
+
 Input files
 ^^^^^^^^^^^
 
-:file:`*.inp`
-  The parameter input for the surface model. See :ref:`input_file` section 
+:file:`<project>.inp`
+  The parameter input for the surface model. See :ref:`input_file` section
   for more information.
 
-:file:`*.bul`
+:file:`<project>.bul`
   The bulk parameter file. See :ref:`bulk_file` for more information.
 
-:file:`*.ctr`
-  The  control  parameter  file for R factor evaluation. See 
+:file:`<project>.ctr`
+  The control parameter file for R factor evaluation. See
   :ref:`control_file` for more information.
-  
+
+The bulk file and the control file must be in the current directory, also if the
+input file is in another one.
+
 Output files
 ^^^^^^^^^^^^
 
-:file:`*.bmin`
-
-:file:`*.dum`
-
-:file:`*.ver`
-
-:file:`*.par`
-
-:file:`*.pmin`
+The search writes :file:`.log`, :file:`.par`, :file:`.bsr`, :file:`.res`,
+:file:`.out`, :file:`.dum`, :file:`.pmin`, :file:`.bmin` and :file:`.rmin`, and for
+simplex :file:`.ver` and :file:`.vbk`. See :ref:`search_files`.
 
 Notes
 -----
-The .inp, .bul and .ctr files all need the same filename prefix before
-the file extension. This prefix is also used in the output filenames.
-
-Typically, 50 to 100 eV of data is needed per geometry search parameter, 
+Typically, 50 to 100 eV of data is needed per geometry search parameter,
 e.g. for 1 atom with 3 parameters would require 150-300eV of data.
-This  is  because  the precision (error bar) :math:`RR` depends on the energy
+This is because the precision (error bar) :math:`RR` depends on the energy
 range with a larger range leading to greater precision. For complex
 adsorbate structures or overlayer superstructures, more data is needed
 because there are more parameters to fit. One solution would be to go
-to higher experimental energies, however this leads to a loss of sensitivity, 
-difficulties in resolving the LEED pattern (i.e. the spots are too close together), 
+to higher experimental energies, however this leads to a loss of sensitivity,
+difficulties in resolving the LEED pattern (i.e. the spots are too close together),
 vastly increased CLEED calculation times due to more scattering, as
 well as beam damage to the sample. As such an alternative route would
 be to use different angles of incidence. For more information see
-``caoi_leed`` (the angle-of-incidence wrapper program).
+:ref:`caoi_leed` (the angle-of-incidence wrapper program).
+
+:ref:`csearch` does not calculate error bars of the coordinates. They follow from the
+R factors of geometries near the minimum and from :math:`RR`, see :ref:`crfac`.
