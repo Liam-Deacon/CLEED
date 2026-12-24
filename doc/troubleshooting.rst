@@ -1,8 +1,8 @@
 .. _troubleshooting:
 
-****************
+***************
 Troubleshooting
-****************
+***************
 
 Common issues and quick checks when running CLEED.
 
