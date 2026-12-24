@@ -24,7 +24,7 @@ Lines which start with ``#`` are the header, all other lines are data.
      - Meaning
    * - ``#pn``
      - text
-     - Name of the program. ``cleed_sym`` also writes ``CLEED_NSYM``.
+     - Only in files of ``cleed_sym``, which writes ``CLEED_NSYM`` here.
    * - ``#vn``
      - text
      - Version.
@@ -59,10 +59,9 @@ Example
 
 The start of a file (the data lines are shortened)::
 
-    #pn CLEED_NSYM
     #vn cleed_nsym (0.1.0 - )
-    #rv 5852308d64fe 2026-12-24
-    #ts Thu Dec 24 08:49:15 2026
+    #rv 0123456789ab 2026-12-27
+    #ts Sun Dec 27 08:49:15 2026
     #
     #en 21 70.000000 150.000000 4.000000
     #bn 19
