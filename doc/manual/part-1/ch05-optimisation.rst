@@ -180,10 +180,10 @@ searches but more computationally demanding.
 References
 ----------
 
-.. [48] W. H. Press et al., "Numerical Recipes in C", Cambridge University Press, 1988.
-.. [49] J. A. Nelder and R. Mead, Computer Journal 7 (1965) 308.
-.. [50] R. P. Brent, "Algorithms for Minimization without Derivatives", Prentice-Hall, 1973.
-.. [51] J. H. Holland, "Adaptation in Natural and Artificial Systems", U. Michigan Press, 1975.
-.. [52] D. E. Goldberg, "Genetic Algorithms in Search, Optimization and Machine Learning", Addison-Wesley, 1989.
-.. [55] P. J. Rous and J. B. Pendry, Surf. Sci. 219 (1989) 355.
-.. [56] P. J. Rous, M. A. Van Hove, and G. A. Somorjai, Surf. Sci. 226 (1990) 15.
+.. [48] \W. H. Press et al., "Numerical Recipes in C", Cambridge University Press, 1988.
+.. [49] \J. A. Nelder and R. Mead, Computer Journal 7 (1965) 308.
+.. [50] \R. P. Brent, "Algorithms for Minimization without Derivatives", Prentice-Hall, 1973.
+.. [51] \J. H. Holland, "Adaptation in Natural and Artificial Systems", U. Michigan Press, 1975.
+.. [52] \D. E. Goldberg, "Genetic Algorithms in Search, Optimization and Machine Learning", Addison-Wesley, 1989.
+.. [55] \P. J. Rous and J. B. Pendry, Surf. Sci. 219 (1989) 355.
+.. [56] \P. J. Rous, M. A. Van Hove, and G. A. Somorjai, Surf. Sci. 226 (1990) 15.

@@ -168,4 +168,4 @@ Typical uncertainties for well-optimized structures are:
 References
 ----------
 
-.. [23] J. B. Pendry, J. Phys. C 13 (1980) 937.
+.. [23] \J. B. Pendry, J. Phys. C 13 (1980) 937.
