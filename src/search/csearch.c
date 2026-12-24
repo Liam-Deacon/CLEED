@@ -130,7 +130,7 @@ int main(int argc, char *argv[])
   Preset program parameters and
   Decode arguments:
 
-    -d <delta> - (optional) initial displacement for simplex search. Will
+    -d <delta> - (optional) first step of the search, for all methods. Will
                 be ignored with -v option.
     -i <inp_file> - (mandatory input file) overlayer parameters of all 
                     parameters.

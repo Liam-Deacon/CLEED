@@ -99,6 +99,12 @@ static real valley(const real *x)
     return record(x, 0.1 + 40. * a * a + 0.5 * b * b);
 }
 
+static real valley_3(const real *x)
+{
+    const real a = x[2] - x[3], b = x[2] + x[3] - 0.8, c = x[1] - 0.05;
+    return record(x, 0.1 + 40. * a * a + 0.5 * b * b + 2. * c * c);
+}
+
 /* The second parameter has no effect. */
 static real one_parameter(const real *x)
 {
@@ -194,7 +200,7 @@ static int test_distance_of_the_start(void)
         runs++;
     }
     fprintf(stderr, "%.1f evaluations for each search\n", (double)sum / runs);
-    CLEED_TEST_ASSERT(sum < 48 * runs);
+    CLEED_TEST_ASSERT(sum < 45 * runs);
     return 0;
 }
 
@@ -209,6 +215,15 @@ static int test_new_direction(void)
     CLEED_TEST_ASSERT(result < 0.1002);
     CLEED_TEST_ASSERT_NEAR(best_p[1], 0.4, 0.02);
     CLEED_TEST_ASSERT_NEAR(best_p[2], 0.4, 0.02);
+    CLEED_TEST_ASSERT(iter <= 4);
+
+    /* the valley is between the second and the third parameter, so these directions must be replaced */
+    CLEED_TEST_ASSERT(powell(valley_3, 3, 0, &result, &iter) == 0);
+    fprintf(stderr, "valley: %.6f after %d iterations, %d evaluations\n", (double)result, iter, calls);
+    CLEED_TEST_ASSERT(result < 0.1002);
+    CLEED_TEST_ASSERT_NEAR(best_p[1], 0.05, 0.01);
+    CLEED_TEST_ASSERT_NEAR(best_p[2], 0.4, 0.02);
+    CLEED_TEST_ASSERT_NEAR(best_p[3], 0.4, 0.02);
     CLEED_TEST_ASSERT(iter <= 4);
     return 0;
 }
@@ -244,7 +259,8 @@ static int test_unusual_functions(void)
 
     /* no minimum: an error, but not if the search was stopped by the limit */
     CLEED_TEST_ASSERT(powell(falling, 1, 0, &result, &iter) < 0);
-    for (int limit = calls - 3; limit <= calls; limit++) {
+    const int needed = calls;
+    for (int limit = needed - 3; limit <= needed; limit++) {
         CLEED_TEST_ASSERT(powell(falling, 1, limit, &result, &iter) == SR_POWELL_MAX_EVALS);
     }
     return 0;

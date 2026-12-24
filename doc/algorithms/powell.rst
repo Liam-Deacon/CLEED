@@ -148,11 +148,17 @@ In CLEED
      - Largest number of iterations. One iteration needs about 5 or 6 calculated structures for each parameter.
    * - ``--max-evals``
      - no limit
-     - Largest number of calculated structures.
+     - Largest number of evaluations of the R factor. The log file says if the search has reached it.
 
 There are no hard limits for the parameters. The ranges in the input file (``zr:``) and too short distances (``rm:``)
-add a penalty to the R factor, like for the other methods. The directions are never reset, and there is no restart from
-other places: start the program again with another structure to find out whether there are several minima.
+add a penalty to the R factor, like for the other methods. The search ends when the R factor does not change any more, not
+when the structure does not change (step 21 above). The directions are never reset, the only check of a new direction is
+that the R factor falls along it, and there is no restart from other places.
+
+.. important::
+   The search can end too early in a narrow valley. With one start structure of the Ni(111)-Cu example it stops at an
+   R factor of 0.040, 0.09 Å beside the minimum with 0.031. Check a result with another ``-d``, with another start
+   structure, or with ``-s simplex``.
 
 References
 ==========

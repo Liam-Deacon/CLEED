@@ -362,6 +362,25 @@ def test_result_in_the_log_file(bulk, tmp_path):
     assert float(re.search(r"Optimum parameter set:\n([-0-9.]+) ", log)[1]) == pytest.approx(trials[best], abs=1e-3)
 
 
+@pytest.mark.parametrize("options, text", [([], None), (["--max-iters", "1"], "iterations (--max-iters)")])
+def test_end_of_powell(options, text, bulk, tmp_path):
+    """A complete search: all parameters are changed, and the log file only names a limit which was reached."""
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk["ef"], bulk["es"], bulk["lm"] = 170, 5, 6  # quick
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    result = cleed.search(tmp_path / "Ni111_Cu.inp", method="powell", options=options)
+    log = (tmp_path / "Ni111_Cu.log").read_text("latin-1")
+    trials = np.array([line.split("par:")[1].split()[:3] for line in log.splitlines() if " par:" in line], dtype=float)
+    assert len(trials) == len(result.r_factors) and 10 < len(trials) < 200
+    assert (np.abs(trials).max(axis=0) >= 0.0999).all()  # the first step of each parameter
+    final = [float(word) for word in re.search(r"Optimum parameter set:\n(.*)", log)[1].split()]
+    best = trials[result.r_factors == result.r_factors.min()]  # 4 digits, so more than one is possible
+    assert np.abs(best - final).max(axis=1).min() < 1e-3
+    assert float(re.search(r"rmin = ([0-9.]+)", log)[1]) == pytest.approx(result.r_factors.min(), abs=1e-4)
+    assert (f"largest number of {text}" in log) if text else ("has stopped" not in log)
+
+
 @pytest.mark.parametrize("step", ["0", "-0.1", "0,1", "text", "nan"])
 def test_wrong_first_step(step, bulk, tmp_path):
     for path in NICU.iterdir():
