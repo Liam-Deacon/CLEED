@@ -106,7 +106,7 @@ separately the atoms which differ from the bulk (:file:`*.inp`).
 
    A slab (left) and the same surface for CLEED (right). Layers which only repeat the bulk are not needed any more.
 
-:func:`cleed.from_slab` finds the bulk unit, its lattice (1×1) and the superstructure matrix from the positions of the
+``cleed.from_slab`` finds the bulk unit, its lattice (1×1) and the superstructure matrix from the positions of the
 atoms. It needs the package `ASE <https://ase-lib.org>`_ (``python3 -m pip install ase``), which reads the files of many
 programs:
 
