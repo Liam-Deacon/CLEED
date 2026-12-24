@@ -20,7 +20,7 @@
 SET(MKIV_VERSION_MAJOR "${CPACK_PACKAGE_VERSION_MAJOR}")
 SET(MKIV_VERSION_MINOR "${CPACK_PACKAGE_VERSION_MINOR}")
 SET(MKIV_VERSION_PATCH "${CPACK_PACKAGE_VERSION_PATCH}")
-SET(MKIV_MAINTAINER "${CPACK_PACKAGE_VENDOR} <${CPACK_PACKAGE_CONTACT}>")
+SET(MKIV_MAINTAINER "${CPACK_PACKAGE_CONTACT}")
 CONFIGURE_FILE( "${PROJECT_SOURCE_DIR}/src/mkiv/mkiv_ver.h.in"
    "${PROJECT_SOURCE_DIR}/src/mkiv/mkiv_ver.h" IMMEDIATE @ONLY )
 
@@ -198,12 +198,12 @@ ENDIF()
 ###############################################################################
 # INSTALL TARGETS
 ###############################################################################
-ADD_LIBRARY(mkivLib SHARED ${mkivLib_SRCS})
+ADD_LIBRARY(mkivLib ${mkivLib_SRCS})
 ADD_LIBRARY(mkivLibStatic STATIC ${mkivLib_SRCS})
 CLEED_USE_REVISION(mkivLib mkivLibStatic)
 
 SET_TARGET_PROPERTIES(mkivLib PROPERTIES OUTPUT_NAME mkiv)
-IF (NOT WIN32)
+IF (BUILD_SHARED_LIBS AND NOT WIN32 AND NOT EMSCRIPTEN) # otherwise both libraries are static, or have a file *.lib
     SET_TARGET_PROPERTIES(mkivLibStatic PROPERTIES OUTPUT_NAME mkiv)
 ENDIF()
 

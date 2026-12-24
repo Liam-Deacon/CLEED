@@ -233,8 +233,53 @@ static int test_scalar_inverse(void)
     return 0;
 }
 
-int main(void)
+/* matrix of an atom from a file */
+static int read_atom_matrix(const char *path)
 {
+    mat m = leed_inp_mat_lm(NULL, 1, path);
+
+    CLEED_TEST_ASSERT(m != NULL && m->rows == 4);
+    /* row (1,-1), column (1,1), times the wave number */
+    CLEED_TEST_ASSERT_NEAR(m->rel[(2 - 1) * 4 + 4], 0.5 * 2., 1e-12);
+    CLEED_TEST_ASSERT_NEAR(m->iel[(2 - 1) * 4 + 4], -0.25 * 2., 1e-12);
+    matfree(m);
+    return 0;
+}
+
+static int test_atom_matrix(void)
+{
+    static const char *path = "cleed_test_matrix.dat";
+    int failed;
+
+    CLEED_TEST_ASSERT(cleed_test_write_text_file(path, "# text\n#\n1 2.\n1 -1 1 1 0 0 0.5 -0.25\n") == 0);
+    failed = read_atom_matrix(path);
+    cleed_test_remove_file(path);
+    return failed;
+}
+
+/* v_exp is not changed by a line which begins with another letter */
+static int test_exponent(void)
+{
+    static char path[] = "cleed_test_exponent.inp";
+    leed_cryst_t bulk = {0};
+    leed_var_t *v_par = NULL;
+    leed_energy_t *e_par = NULL;
+
+    CLEED_TEST_ASSERT(cleed_test_write_text_file(path, "ei: 50.\nef: 60.\nes: 5.\nve: 0.5\nlm: 7\nle: 3.\n") == 0);
+    leed_inp_leed_read_par(&v_par, &e_par, &bulk, path);
+    cleed_test_remove_file(path);
+    CLEED_TEST_ASSERT(v_par->l_max == 7);
+    CLEED_TEST_ASSERT_NEAR(v_par->vi_exp, 0.5, 1e-12);
+    free(v_par);
+    free(e_par);
+    return 0;
+}
+
+int main(int argc, char *argv[])
+{
+    if (argc > 1) return read_atom_matrix(argv[1]);
+    if (test_atom_matrix() != 0) return 1;
+    if (test_exponent() != 0) return 1;
     if (test_scalar_inverse() != 0) return 1;
     if (test_comments() != 0) return 1;
     if (test_short_phase_line() != 0) return 1;

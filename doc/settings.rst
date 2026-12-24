@@ -164,7 +164,7 @@ All tables
    * - ``debye``
      - :ref:`debye_options`
      - none
-   * - ``set_env.py``
+   * - ``set_env.sh``, ``set_env.py``
      - :ref:`set_env_options`
      - :file:`cleed.ini`
 
@@ -183,9 +183,12 @@ These options belong to the command ``cmake -S . -B build``, for example ``-DWIT
    * - ``CMAKE_BUILD_TYPE``
      - ``Release``
      - ``Debug`` and ``RelWithDebInfo`` keep the symbols for a debugger. With them, some programs print more. Visual Studio and Xcode choose the type with ``--config`` instead.
+   * - ``CMAKE_INSTALL_PREFIX``
+     - of CMake
+     - Folder of the installation. The default is :file:`/usr/local` on Linux and macOS. ``cmake --install build --prefix <folder>`` has priority.
    * - ``USE_OPENMP``
      - ``ON``
-     - Compile with the flags for OpenMP, if the compiler has it. The threads of :envvar:`CLEED_THREADS` do not need it.
+     - Compile the library ``leed`` with the flags for OpenMP, if the compiler has it. CLEED does not use OpenMP at present, and the threads of :envvar:`CLEED_THREADS` do not need it.
    * - ``WITH_BLAS``
      - ``OFF``
      - Use a BLAS library (for example Accelerate or OpenBLAS) for the products of large matrices. ``BLA_VENDOR`` or ``BLAS_LIBRARIES`` choose the library.
@@ -215,15 +218,15 @@ These options belong to the command ``cmake -S . -B build``, for example ``-DWIT
      - Build :ref:`patt`.
    * - ``BUILD_SET_ENV``
      - ``OFF``
-     - Build the old program ``set_env``.
+     - Build the old program ``set_env``. It needs Python 2 and does not compile with Python 3. Use the scripts :ref:`set_env` instead.
    * - ``PACK_SOURCE``
      - ``OFF``
      - Put the source code into the package of ``cpack``.
    * - ``BUILD_SHARED_LIBS``
      - ``ON``
-     - Has no effect: shared and static libraries are always built.
+     - Build shared libraries (:file:`lib*.so`, :file:`*.dylib`, :file:`*.dll`), too. With ``OFF``, all libraries of CLEED are static, and the programs do not need the folder :file:`lib`. Most of them are then there twice with the same content, for example :file:`libleed.a` and :file:`libleedStatic.a`. The option is only for the libraries of CLEED: ``mkiv`` may still use a shared libtiff. The Python module :ref:`cleed.core <python_core>` needs ``ON``.
 
-Write ``ON`` or ``OFF`` in capital letters. The commands for an installation are in :ref:`Installation`.
+``ON``, ``YES``, ``TRUE`` and ``1`` mean the same, and also ``OFF``, ``NO``, ``FALSE`` and ``0``. The commands for an installation are in :ref:`Installation`.
 
 .. _settings_no_effect:
 

@@ -20,9 +20,9 @@ dist = setup(
         packages = find_packages(),
         version='0.1.0-dev',
         author='Liam Deacon',
-        author_email='liam.deacon@diamond.ac.uk',
         license='GNU General Public License v3.0',
         url='https://pypi.python.org/pypi/cleed-gui',
+        project_urls={'Issues': 'https://github.com/Liam-Deacon/CLEED/issues'},
         description='PyQt GUI front end to CLEED',
         long_description=open(os.path.join('phaseshifts', 'README.rst')
             ).read() if os.path.isfile('README.rst') else None,

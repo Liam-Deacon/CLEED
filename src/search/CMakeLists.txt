@@ -20,7 +20,7 @@
 SET(CSEARCH_VERSION_MAJOR "${CPACK_PACKAGE_VERSION_MAJOR}")
 SET(CSEARCH_VERSION_MINOR "${CPACK_PACKAGE_VERSION_MINOR}")
 SET(CSEARCH_VERSION_PATCH "${CPACK_PACKAGE_VERSION_PATCH}")
-SET(CSEARCH_MAINTAINER "${CPACK_PACKAGE_VENDOR} <${CPACK_PACKAGE_CONTACT}>")
+SET(CSEARCH_MAINTAINER "${CPACK_PACKAGE_CONTACT}")
 CONFIGURE_FILE( "${PROJECT_SOURCE_DIR}/src/include/search_ver.h.in"
    "${PROJECT_SOURCE_DIR}/src/include/search_ver.h" IMMEDIATE @ONLY )
 
@@ -67,10 +67,10 @@ SET (csearch_SRCS csearch.c)
 ###############################################################################
 # INSTALL TARGETS
 ###############################################################################
-ADD_LIBRARY(search SHARED ${searchlib_SRCS})
+ADD_LIBRARY(search ${searchlib_SRCS})
 ADD_LIBRARY(searchStatic STATIC ${searchlib_SRCS})
 
-IF (NOT WIN32 AND NOT EMSCRIPTEN) # both libraries are static there
+IF (BUILD_SHARED_LIBS AND NOT WIN32 AND NOT EMSCRIPTEN) # otherwise both libraries are static, or have a file *.lib
     SET_TARGET_PROPERTIES(searchStatic PROPERTIES OUTPUT_NAME search)
 ENDIF()
 
@@ -112,7 +112,7 @@ ELSE()
     TARGET_LINK_LIBRARIES(csearch search m)
 ENDIF()
 
-IF (GSL_LIBRARY)
+IF (WITH_GSL AND GSL_LIBRARY) # (the libraries stay in the cache with WITH_GSL=OFF)
     TARGET_LINK_LIBRARIES(search gsl)
     TARGET_LINK_LIBRARIES(searchStatic gsl)
     IF (WIN32)
@@ -122,7 +122,7 @@ IF (GSL_LIBRARY)
     ENDIF()
 ENDIF()
 
-IF (GSL_CBLAS_LIBRARY)
+IF (WITH_GSL AND GSL_CBLAS_LIBRARY)
     TARGET_LINK_LIBRARIES(search gslcblas)
     TARGET_LINK_LIBRARIES(searchStatic gslcblas)
     IF (WIN32)

@@ -1,10 +1,10 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 # encoding: utf-8
 
 ##############################################################################
 # Author: Liam Deacon                                                        #
 #                                                                            #
-# Contact: liam.deacon@diamond.ac.uk                                         #
+# Contact: https://github.com/Liam-Deacon/CLEED/issues                       #
 #                                                                            #
 # Created on 9 May 2014                                                      #
 #                                                                            #
@@ -34,144 +34,136 @@
 '''
 set_env -- setup CLEED environment
 
-set_env sets the environment in which CLEED is run. Program paths are checked 
-in the order: command line METAVAR > SYSTEM PATH > CLEED_HOME.  
+set_env finds the values of the variables which CLEED needs, checks them, and saves them
+in an INI file. Program paths are checked in the order: command line METAVAR > SYSTEM
+PATH > CLEED_HOME.
 
+A program cannot change the variables of the shell which starts it. Therefore the
+commands for the shell go to the standard output, and all messages to the standard
+error. In sh, bash and zsh:  eval "$(set_env.py)"
 '''
-from __future__ import print_function, unicode_literals
-from __future__ import absolute_import, division, with_statement
-
-import sys
+import configparser
 import os
+import re
+import shlex
+import shutil
+import sys
+from argparse import ArgumentParser, RawDescriptionHelpFormatter
 
-import ConfigParser
-
-from os import environ, path
-from platform import system
-from argparse import ArgumentParser
-from argparse import RawDescriptionHelpFormatter
-
-__all__ = []
-__version__ = 0.1
+__version__ = '0.2'
 __date__ = '2014-05-09'
-__updated__ = '2014-05-09'
-__contact__ = 'liam.deacon@diamond.ac.uk'
+__contact__ = 'https://github.com/Liam-Deacon/CLEED/issues'
 
-VERBOSE = 0
-DEBUG = 0
-TESTRUN = 0
-PROFILE = 0
+WINDOWS = os.name == 'nt'
+EXTENSIONS = ('aoi', 'sym', 'phsh')
+SECTION = 'ENVIRONMENT'
 
 
-class ConfigParserWithComments(ConfigParser.ConfigParser):
-    def __init__(self):
-        ConfigParser.ConfigParser.__init__(self)
-        self.optionxform = str
-    
-    def add_comment(self, section, comment):
-        self.set(section, '; %s' % (comment,), None)
-
-    def write(self, fp):
-        """Write an .ini-format representation of the configuration state."""
-        if self._defaults:
-            fp.write("[%s]\n" % ConfigParser.DEFAULTSECT)
-            for (key, value) in self._defaults.items():
-                self._write_item(fp, key, value)
-            fp.write("\n")
-        for section in self._sections:
-            fp.write("[%s]\n" % section)
-            for (key, value) in self._sections[section].items():
-                self._write_item(fp, key, value)
-            fp.write("\n")
-
-    def _write_item(self, fp, key, value):
-        if key.startswith(';') and value is None:
-            fp.write("%s\n" % (key,))
-        else:
-            fp.write("%s=%s\n" % (key, str(value).replace('\n', '\n\t')))
+def expand(value):
+    '''Replace ~ and the variables of the system. Only for values of the command line and of INI
+    files: the names of real folders may contain these signs, too.'''
+    return os.path.expanduser(os.path.expandvars(value))
 
 
-class CLIError(Exception):
-    '''Generic exception to raise and log different fatal errors.'''
-    def __init__(self, msg):
-        super(CLIError).__init__(type(self))
-        self.msg = "E: %s" % msg
-        
-    def __str__(self):
-        return self.msg
-    
-    def __unicode__(self):
-        return self.msg
-
-
-def norm_path(p):
-    return os.path.normpath(
-                os.path.expanduser(os.path.expandvars(p)))
-
-
-def which(program):
-    import os
-    
-    def is_exe(fpath):
-        return os.path.isfile(fpath) and os.access(fpath, os.X_OK)
-
-    fpath, fname = os.path.split(norm_path(program))
-    if fpath:
-        if is_exe(program):
-            return program
-    else:
-        # look in path
-        for path in os.environ["PATH"].split(os.pathsep):
-            path = path.strip('"')
-            exe_file = os.path.join(path, program)
-            if is_exe(exe_file):
-                return exe_file
-        
-        # look in CLEED_HOME environment
-        exe_file = os.path.join(os.environ["CLEED_HOME"], 'bin', program) 
-        if is_exe(exe_file):
-            return exe_file
-
-    return None
+def which(program, home):
+    '''Full path of a program from its path or name, or None'''
+    if os.path.dirname(program):
+        return shutil.which(os.path.abspath(program))
+    found = shutil.which(program) or shutil.which(os.path.join(home, 'bin', program))
+    return found and os.path.abspath(found)         # PATH may contain relative folders, too
 
 
 def read_ini(filename):
-    ''' Read ini file variables '''
-    config = ConfigParserWithComments()
-    config.read(filename)
-    
-    if VERBOSE:
-        print("Reading environment setup from '%s'" % filename)
-        print(config)
-        print(config.defaults())
-    
-    return config
+    '''Variables of the section ENVIRONMENT, or without it of DEFAULT'''
+    config = configparser.ConfigParser(interpolation=None)
+    config.optionxform = str
+    with open(filename) as ini:
+        config.read_file(ini)
+    return config, dict(config[SECTION] if config.has_section(SECTION) else config.defaults())
 
 
-def write_ini(filename, config):
-    ''' Write ini file variables '''
-    config.write(filename)
+def write_ini(filename, config, variables):
+    '''Write the variables to the section ENVIRONMENT, keep the other sections'''
+    config[SECTION] = variables
+    with open(filename, 'w') as ini:
+        ini.write('; CLEED environment values set by: set_env.py\n')
+        config.write(ini, space_around_delimiters=False)
 
 
-def main(argv=None): 
-    '''Command line options.'''
+def find_folders(variables):
+    '''Set CLEED_HOME and CLEED_PHASE. This file is in the folder "bin" of CLEED.'''
+    here = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+    home = os.path.abspath(variables.get('CLEED_HOME') or os.environ.get('CLEED_HOME') or here)
+    phase = os.path.abspath(variables.get('CLEED_PHASE') or os.environ.get('CLEED_PHASE')
+                            or os.path.join(home, 'phase'))
+    for name, folder in (('CLEED_HOME', home), ('CLEED_PHASE', phase)):
+        if not os.path.isdir(folder):
+            raise ValueError("%s: there is no folder '%s'" % (name, folder))
+        variables[name] = folder
 
-    if argv is None:
-        argv = sys.argv
+
+def program_steps(args):
+    '''Variables and programs, in the order in which the programs start each other'''
+    leed = args.sym if 'sym' in args.ext else args.leed
+    if 'aoi' in args.ext:
+        steps = [('CSEARCH_LEED', args.aoi_leed), ('CAOI_LEED', leed),
+                 ('CSEARCH_RFAC', args.aoi_rfac), ('CAOI_RFAC', args.rfac)]
     else:
-        sys.argv.extend(argv)
+        steps = [('CSEARCH_LEED', leed), ('CSEARCH_RFAC', args.rfac)]
+    if 'phsh' in args.ext:
+        steps[:1] = [('CSEARCH_LEED', args.phsh), ('PHASESHIFTS_LEED', steps[0][1])]
+    return steps
 
-    program_name = os.path.basename(sys.argv[0])
-    program_version = "- version %s" % __version__
-    program_build_date = str(__updated__)
-    program_version_message = '%%(prog)s %s (%s)' % (program_version, 
-                                                     program_build_date)
-    program_shortdesc = __import__('__main__').__doc__.split("\n")[1]
-    program_longdesc = '\n'.join([
-                  line for line in __import__('__main__').__doc__.split("\n") 
-                  if not line.startswith('@')])
-    program_license = '''%s
 
+def find_programs(steps, variables):
+    '''Set the variables which have no value yet'''
+    for name, program in steps:
+        if name not in variables:
+            variables[name] = which(program, variables['CLEED_HOME'])
+            if not variables[name]:
+                raise ValueError("the program '%s' is neither in PATH nor in '%s'"
+                                 % (program, os.path.join(variables['CLEED_HOME'], 'bin')))
+
+
+def check(steps, variables, search):
+    '''Check all variables, and show the programs of a search'''
+    files = [name for name in os.listdir(variables['CLEED_PHASE']) if name.endswith('.phs')]
+    if not files:
+        raise ValueError("CLEED_PHASE: there are no phase shifts (*.phs) in '%s'"
+                         % variables['CLEED_PHASE'])
+    message('phase shifts: %s (%i files)' % (variables['CLEED_PHASE'], len(files)))
+    for name, program in [('search', search)] + [(name, variables[name]) for name, _ in steps]:
+        found = which(program, variables['CLEED_HOME'])
+        if not found:
+            raise ValueError("%s: there is no program '%s'" % (name, program))
+        message('%s: %s' % (name, found))
+
+
+def message(text):
+    '''The standard output is for the commands only'''
+    print(text, file=sys.stderr)
+
+
+def shell_command(name, value):
+    '''Command which sets a variable'''
+    if WINDOWS:
+        return 'set "%s=%s"' % (name, value)
+    return 'export %s=%s' % (name, shlex.quote(value))
+
+
+class Parser(ArgumentParser):
+    '''Writes the help and the version to the standard error too'''
+
+    def _print_message(self, message, file=None):
+        super()._print_message(message, sys.stderr)
+
+
+def parse_arguments(argv):
+    '''Command line options'''
+    exe = '.exe' if WINDOWS else ''
+    parser = Parser(
+        prog='set_env.py', formatter_class=RawDescriptionHelpFormatter,
+        description=__doc__ + '''
   Created by Liam Deacon on %s.
   Copyright 2014 Diamond Light Source Ltd. All rights reserved.
 
@@ -181,463 +173,107 @@ def main(argv=None):
   Distributed on an "AS IS" basis without warranties
   or conditions of any kind, either express or implied.
 
-  Please send your feedback, including bug notifications 
+  Please send your feedback, including bug notifications
   and fixes to: %s
+''' % (__date__, __contact__))
+    parser.add_argument('-c', '--check', action='store_true',
+                        help='check all variables, and show the programs of a search')
+    parser.add_argument('-x', '--ext', nargs='+', metavar='<ext>', action='append', default=[],
+                        help="set enabled extensions; can be any of 'aoi', 'sym' or 'phsh'. Note: "
+                        'Multiple extensions can be enabled simultaneously.')
+    parser.add_argument('-e', '--env', nargs='+', metavar='<env>', action='append', default=[],
+                        help='set custom environment values of the form: "<var>:<value>"')
+    parser.add_argument('-i', '--input', metavar='<ini_file>', type=expand,
+                        help='load custom environment from %(metavar)s.')
+    parser.add_argument('-o', '--output', metavar='<ini_file>', type=expand,
+                        help='save custom environment to %(metavar)s [default: "cleed.ini"]. '
+                        'Note %(metavar)s is always written')
+    programs = (('--aoi-leed', 'caoi_leed' + exe, 'angle of incidence LEED program wrapper'),
+                ('--aoi-rfac', 'caoi_rfac' + exe, 'angle of incidence R-Factor wrapper program'),
+                ('--leed', 'cleed_nsym' + exe, 'LEED program'),
+                ('--search', 'csearch' + exe, 'search program, only for --check'),
+                ('--sym', 'cleed_sym' + exe, 'symmetrised LEED program'),
+                ('--rfac', 'crfac' + exe, 'R-Factor program'),
+                ('--phsh', 'phsh.py', 'phase shifts program'))
+    for option, default, text in programs:
+        parser.add_argument(option, metavar='<%s>' % option.strip('-').upper().replace('-', '_'),
+                            type=expand, help='path to %s [default: "%s"]' % (text, default))
+    parser.add_argument('-v', '--verbose', action='store_true',
+                        help='show the commands for the shell on the standard error, too')
+    parser.add_argument('-V', '--version', action='version',
+                        version='%%(prog)s - version %s' % __version__)
+    args = parser.parse_args(argv)
 
-usage:-
-''' % (program_longdesc, str(__date__), __contact__)
+    args.ext = [ext for group in args.ext for ext in group]
+    for ext in args.ext:
+        if ext not in EXTENSIONS:
+            parser.error("unknown extension '%s' (possible: %s)" % (ext, ', '.join(EXTENSIONS)))
+    custom = {}
+    for env in [env for group in args.env for env in group]:
+        name, colon, value = env.partition(':')
+        if not colon:
+            parser.error("'%s' is not of the form <var>:<value>" % env)
+        custom[name] = expand(value)
+    args.env = custom
+    # options for programs have priority over the INI file
+    args.new_programs = bool(args.ext)
+    for option, default, _ in programs:
+        name = option.strip('-').replace('-', '_')
+        if getattr(args, name) is None:
+            setattr(args, name, default)
+        elif name != 'search':
+            args.new_programs = True
+    return args
 
-    if system() == "Windows":
-        exe = '.exe'
-    else:
-        exe = ''
-        
+
+def set_env(args):
+    '''Find the values, check, print and save them. Returns the exit status'''
+    config = configparser.ConfigParser(interpolation=None)
+    config.optionxform = str
+    variables = {}
+    if args.input:
+        config, variables = read_ini(args.input)
+        for name in ('CLEED_HOME', 'CLEED_PHASE'):
+            if name in variables and not os.path.isdir(variables[name]):
+                variables[name] = expand(variables[name])
+        if args.new_programs:
+            for name in ('CSEARCH_LEED', 'CSEARCH_RFAC', 'CAOI_LEED', 'CAOI_RFAC', 'PHASESHIFTS_LEED'):
+                variables.pop(name, None)
+    variables.update(args.env)
+    for name in variables:
+        if not re.fullmatch('[A-Za-z_][A-Za-z0-9_]*', name):
+            raise ValueError("'%s' is not the name of a variable" % name)
+    find_folders(variables)
+    steps = program_steps(args)
+    find_programs(steps, variables)
+    if args.check:
+        check(steps, variables, args.search)
+    for name, value in variables.items():
+        command = shell_command(name, value)
+        print(command)
+        if args.verbose:
+            message(command)
+    output = os.path.abspath(args.output or 'cleed.ini')
     try:
-        # Setup argument parser
-        parser = ArgumentParser(description=program_license, 
-                                formatter_class=RawDescriptionHelpFormatter)
-        parser.add_argument('-c', '--check', dest='check', action='store_true',
-                            default=False, help='perform post-processing '
-                            'checks to ensure all paths and executables are '
-                            'set correctly')
-        parser.add_argument('-x', '--ext', nargs='+', dest='ext', 
-                            metavar="<ext>", action='append', 
-                            help="set enabled extensions;"
-                            " can be any of 'aoi', 'sym' or 'phsh'. Note: "
-                            "Multiple extensions can be enabled "
-                            "simultaneously.")
-        parser.add_argument('-e', '--env', nargs='+', dest='env', 
-                            metavar="<env>", action='append', 
-                            help="set custom environment "
-                            "values of the form: \"<var>:<value>\"")
-        parser.add_argument('-i', '--input', dest='input', 
-                            metavar="<ini_file>", default=None,
-                            help="load custom environment from %(metavar)s.")
-        parser.add_argument('-o', '--output', dest='output', 
-                            metavar="<ini_file>", default="cleed.ini",
-                            help='save custom environment to %(metavar)s'
-                            ' [default: "%(default)s"]. Note %(metavar)s'
-                            ' is always written')
-        parser.add_argument('--aoi-leed', dest='aoi_leed', 
-                            default='caoi_leed' + exe,
-                            metavar='<AOI_LEED>', help='path to angle of '
-                            'incidence LEED program wrapper'
-                            ' [default: "%(default)s"]')
-        parser.add_argument('--aoi-rfac', dest='aoi_rfac', 
-                            metavar='<AOI_RFAC>', default='caoi_rfac' + exe,
-                            help='path to angle of incidence R-Factor wrapper'
-                            ' program [default: "%(default)s"]')
-        parser.add_argument('--leed', dest='leed', default='cleed_nsym' + exe,
-                            metavar='<LEED>', help='path to LEED program'
-                            ' [default: "%(default)s"]')
-        parser.add_argument('--search', dest='search', default='csearch' + exe,
-                            metavar="<SEARCH>", help='path to search program'
-                            ' [default: "%(default)s"]')
-        parser.add_argument('--sym', dest='sym', default='cleed_sym' + exe,
-                            metavar='<LEED_SYM>', 
-                            help='path to symmetrised LEED program'
-                            ' [default: "%(default)s"]')
-        parser.add_argument('--rfac', dest='rfac', default='crfac' + exe, 
-                            metavar="<RFAC>", help='path to R-Factor program'
-                            ' [default: "%(default)s"]')
-        parser.add_argument('--phsh', dest='phsh', default='phsh.py',
-                            metavar='<PHSH>', help='path to phase shifts program'
-                            ' [default: "%(default)s"]')
-        parser.add_argument("-v", "--verbose", dest="verbose", 
-                            action="count", 
-                            help="set verbosity level [default: %(default)s]")
-        parser.add_argument('-V', '--version', action='version', 
-                            version=program_version_message)
+        write_ini(output, config, variables)
+    except (OSError, ValueError) as error:
+        # The commands are printed anyway. It is only an error if the user asked for the file.
+        message('set_env.py: %s' % error)
+        return 1 if args.output else 0
+    if args.verbose:
+        message("Wrote environment to INI file '%s'" % output)
+    return 0
 
-        # Process arguments
-        args = parser.parse_args()
 
-        VERBOSE = args.verbose
-        env = 'default'
-        prog_cycle = {}
+def main(argv=None):
+    '''Returns the exit status'''
+    args = parse_arguments(argv)
+    try:
+        return set_env(args)
+    except (OSError, ValueError, configparser.Error) as error:
+        message('set_env.py: %s' % error)
+        return 1
 
-        if args.ext:
-            extensions = [] 
-            for ext in args.ext:
-                for extension in ext:
-                    extensions.append(extension)
-            args.ext = extensions
-        
-        ini_config = ConfigParserWithComments()
-        variables = {}
-        
-        if args.input:
-            if os.path.isfile(norm_path(str(args.input))):
-                ini_config = read_ini(norm_path(args.input))
-                if ini_config.has_section("ENVIRONMENT"):
-                    variables = ini_config.items("ENVIRONMENT")
-                else:
-                    variables = ini_config.defaults()
-                    
-                print(variables)
-        
-        if args.env: 
-            for env in args.env:
-                for variable in env:
-                    var = variable.split(':')[0]
-                    value = ":".join([val for i,val in enumerate(
-                                    variable.split(':')) if i > 0])
-                    variables[var] = value 
 
-        if VERBOSE:
-            print('Running %s script:' % program_name)
-
-        # default executable filenames
-        caoi_leed_exe = norm_path(args.aoi_leed)
-        caoi_rfac_exe = norm_path(args.aoi_rfac)
-        cleed_nsym_exe = norm_path(args.leed) 
-        cleed_sym_exe = norm_path(args.sym)
-        crfac_exe = norm_path(args.rfac)
-        csearch_exe = norm_path(args.search)
-        phsh_exe = norm_path(args.phsh)
-        
-        # set default environment variables
-        if system() == "Windows":
-            # CLEED root dir
-            if "CLEED_HOME" not in environ:
-                environ["CLEED_HOME"] = "C:\Program Files (x86)\CLEED"
-            elif path.isdir(norm_path(environ["CLEED_HOME"])):
-                sys.stderr.write("warning (CLEED_HOME): '%s' is not a valid "
-                                 "directory (using default)\n" 
-                                 % norm_path(environ['CLEED_HOME']))
-                sys.stderr.flush()
-                environ["CLEED_HOME"] = "C:\Program Files (x86)\CLEED"
-                  
-        elif system() == "Linux" or system() == "Unix":
-            environ["CLEED_HOME"] = "/usr/local/CLEED"  # CLEED root dir
-        
-        if "CLEED_PHASE" not in environ:  # path to phase shifts
-            environ["CLEED_PHASE"] = path.join(environ["CLEED_HOME"], "phase")  
-        elif path.isdir(norm_path(environ["CLEED_PHASE"])):
-            sys.stderr.write("warning (CLEED_PHASE): '%s' "
-                             "is not a valid directory (using default)\n" 
-                             % norm_path(environ['CLEED_PHASE']))
-            sys.stderr.flush()
-            environ["CLEED_PHASE"] = path.join(environ["CLEED_HOME"], "phase")
-              
-        environ["CSEARCH_LEED"] = path.join(environ["CLEED_HOME"], "bin", 
-                                            "cleed_nsym%s" % exe)  # path to cleed_nsym
-        
-        environ["CSEARCH_RFAC"] = path.join(environ["CLEED_HOME"], "bin", 
-                                            "crfac%s" % exe)     # path to crfac
-
-        # assign default values
-        cleed_home = environ["CLEED_HOME"]
-        cleed_phase = environ["CLEED_PHASE"]
-        phaseshifts_leed = ''
-
-        # set following environment variables ahead of time
-        if "CLEED_HOME" in variables:
-            cleed_home = path.abspath(path.expanduser(path.expandvars(
-                            variables["CLEED_HOME"])))
-            if path.isdir(cleed_home):
-                environ["CLEED_HOME"] = cleed_home
-        else:
-            variables["CLEED_HOME"] = environ["CLEED_HOME"]
-        
-        if "CLEED_PHASE" in variables:
-            cleed_phase = path.abspath(path.expanduser(path.expandvars(
-                            variables["CLEED_PHASE"])))
-            if path.isdir(cleed_phase):
-                environ["CLEED_PHASE"] = cleed_phase
-        else:
-            variables["CLEED_PHASE"] = environ["CLEED_PHASE"]
-        
-        try:
-            csearch_leed = environ["CSEARCH_LEED"]
-        except KeyError:
-            environ["CSEARCH_LEED"] = path.join(environ["CLEED_HOME"], 'bin', 
-                                                cleed_nsym_exe)
-            csearch_leed = environ["CSEARCH_LEED"] 
-        
-        try:
-            csearch_rfac = environ["CSEARCH_RFAC"]
-        except KeyError:
-            environ["CSEARCH_RFAC"] = path.join(environ["CLEED_HOME"], 'bin', 
-                                                crfac_exe)
-            csearch_rfac = environ["CSEARCH_RFAC"]
-        
-        # add variables to environment
-        if variables:
-            print()
-            print('Setting custom environment...')
-            for var in variables:
-                print('%s -> %s' % (var, variables[var]))
-        
-        if "CSEARCH_LEED" not in variables:
-            variables["CSEARCH_LEED"] = csearch_leed
-            csearch_leed = cleed_nsym_exe
-            
-        if "CSEARCH_RFAC" not in variables:
-            variables["CSEARCH_RFAC"] = csearch_rfac
-            csearch_rfac = crfac_exe
-            
-            prog_cycle["CSEARCH_LEED"] = 'CSEARCH_RFAC'
-            
-        # determine whether to enable extensions
-        if args.ext:
-            env = ''
-            
-            print()
-            print("=" * 80)
-            print('Testing extensions:')
-            print("=" * 80)
-            
-            if 'phsh' in args.ext:
-                phsh_exe = which(phsh_exe)
-                if phsh_exe == None:
-                    sys.stderr.write("Unable to find 'phsh.py' - "
-                                     "phaseshifts extension disabled\n")
-                    sys.stderr.flush()
-                else:
-                    env += 'phsh '
-                    print('phsh -> %s' % phsh_exe)
-
-            if 'sym' in args.ext:
-                cleed_sym_exe = which(cleed_sym_exe)
-                if cleed_sym_exe == None:
-                    sys.stderr.write("Unable to find 'cleed_sym' - "
-                                     "symmetry extension disabled\n")
-                    sys.stderr.flush()
-                else:
-                    env += 'sym '
-                    print('sym -> %s' % cleed_sym_exe)
-                    
-            if 'aoi' in args.ext:
-                caoi_leed_exe = which(caoi_leed_exe)
-                caoi_rfac_exe = which(caoi_rfac_exe)
-                
-                if caoi_leed_exe == None:
-                    
-                    sys.stderr.write("Unable to find 'caoi_leed' - "
-                                     "angle of incidence extension disabled\n")
-                    sys.stderr.flush()
-                
-                elif caoi_rfac_exe == None:
-                    sys.stderr.write("Unable to find 'caoi_rfac' - "
-                                     "angle of incidence extension disabled\n")
-                    sys.stderr.flush()
-                
-                if caoi_rfac_exe != None and caoi_leed_exe != None:
-                    env += 'aoi'
-                    print('aoi_leed -> %s' % caoi_leed_exe)
-                    print('aoi_rfac -> %s' % caoi_rfac_exe)
-                    
-            if 'aoi' in args.ext and 'sym' in args.ext and 'phsh' in args.ext:
-                csearch_leed = phsh_exe
-                caoi_leed = cleed_sym_exe
-                caoi_rfac = crfac_exe
-                csearch_rfac = caoi_rfac_exe
-                phaseshifts_leed = caoi_leed_exe
-                
-                variables["CSEARCH_LEED"] = csearch_leed
-                variables["CSEARCH_RFAC"] = csearch_rfac
-                variables["CAOI_LEED"] = caoi_leed
-                variables["CAOI_RFAC"] = caoi_rfac
-                variables["PHASESHIFTS_LEED"] = phaseshifts_leed
-                
-                prog_cycle["CSEARCH_LEED"] = 'PHASESHIFTS_LEED'
-                prog_cycle["PHASESHIFTS_LEED"] = 'CAOI_LEED'
-                prog_cycle["CAOI_LEED"] = 'CAOI_RFAC'
-                prog_cycle["CAOI_RFAC"] = 'CSEARCH_RFAC'
-                
-                
-            elif 'aoi' in args.ext and 'sym' in args.ext:
-                csearch_leed = caoi_leed_exe
-                caoi_leed = cleed_sym_exe
-                caoi_rfac = crfac_exe
-                csearch_rfac = caoi_rfac_exe
-
-                variables["CSEARCH_LEED"] = csearch_leed
-                variables["CSEARCH_RFAC"] = csearch_rfac
-                variables["CAOI_LEED"] = caoi_leed
-                variables["CAOI_RFAC"] = caoi_rfac
-                
-                prog_cycle["CSEARCH_LEED"] = 'CAOI_LEED'
-                prog_cycle["CAOI_LEED"] = 'CAOI_RFAC'
-                prog_cycle["CAOI_RFAC"] = 'CSEARCH_RFAC'
-                
-            elif 'aoi' in args.ext and 'phsh' in args.ext:
-                csearch_leed = caoi_leed_exe
-                caoi_leed = cleed_sym_exe
-                caoi_rfac = crfac_exe
-                csearch_rfac = caoi_rfac_exe
-                
-                variables["CSEARCH_LEED"] = csearch_leed
-                variables["CSEARCH_RFAC"] = csearch_rfac
-                variables["CAOI_LEED"] = caoi_leed
-                variables["CAOI_RFAC"] = caoi_rfac
-                variables["PHASESHIFTS_LEED"] = phaseshifts_leed
-                
-                prog_cycle["CSEARCH_LEED"] = 'PHASESHIFTS_LEED'
-                prog_cycle["PHASESHIFTS_LEED"] = 'CAOI_LEED'
-                prog_cycle["CAOI_LEED"] = 'CAOI_RFAC'
-                prog_cycle["CAOI_RFAC"] = 'CSEARCH_RFAC'
-                
-            elif 'sym' in args.ext and 'phsh' in args.ext:
-                csearch_leed = phsh_exe
-                csearch_rfac = caoi_rfac_exe                
-                phaseshifts_leed = caoi_leed_exe
-                
-                variables["CSEARCH_LEED"] = csearch_leed
-                variables["CSEARCH_RFAC"] = csearch_rfac
-                variables["PHASESHIFTS_LEED"] = phaseshifts_leed
-                
-                prog_cycle["CSEARCH_LEED"] = 'PHASESHIFTS_LEED'
-                prog_cycle["PHASESHIFTS_LEED"] = 'CSEARCH_RFAC'
-                
-            elif 'aoi' in args.ext:
-                csearch_leed = caoi_leed_exe
-                caoi_leed = cleed_nsym_exe
-                caoi_rfac = crfac_exe
-                csearch_rfac = caoi_rfac_exe
-                
-                variables["CSEARCH_LEED"] = csearch_leed
-                variables["CSEARCH_RFAC"] = csearch_rfac
-                variables["CAOI_LEED"] = caoi_leed
-                variables["CAOI_RFAC"] = caoi_rfac
-                
-                prog_cycle["CSEARCH_LEED"] = 'CAOI_LEED'
-                prog_cycle["CAOI_LEED"] = 'CAOI_RFAC'
-                prog_cycle["CAOI_RFAC"] = 'CSEARCH_RFAC'
-                
-            elif 'sym' in args.ext:
-                csearch_leed = cleed_sym_exe
-                csearch_rfac = crfac_exe
-                
-                variables["CSEARCH_LEED"] = csearch_leed
-                variables["CSEARCH_RFAC"] = csearch_rfac
-                
-                prog_cycle["CSEARCH_LEED"] = 'CSEARCH_RFAC'
-                
-            elif 'phsh' in args.ext:
-                csearch_leed = phsh_exe
-                csearch_rfac = crfac_exe
-                phaseshifts_leed = cleed_nsym_exe
-                
-                variables["CSEARCH_LEED"] = csearch_leed
-                variables["CSEARCH_RFAC"] = csearch_rfac
-                variables["PHASESHIFTS_LEED"] = phaseshifts_leed
-                
-                prog_cycle["CSEARCH_LEED"] = 'PHASESHIFTS_LEED'
-                prog_cycle["PHASESHIFTS_LEED"] = 'CSEARCH_RFAC'
-                
-            else:  # default variables
-                csearch_leed = cleed_nsym_exe
-                csearch_rfac = crfac_exe
-                
-                variables["CSEARCH_LEED"] = csearch_leed
-                variables["CSEARCH_RFAC"] = csearch_rfac
-                
-                prog_cycle["CSEARCH_LEED"] = 'CSEARCH_RFAC'
-        
-        print()
-        print("=" * 80)        
-        print("CLEED Environment: %s" % env)
-        print("=" * 80)
-        for var in variables:
-            print("%s = %s" % (var, variables[var]))
-            environ[var] = variables[var]
-        print()
-        print("Note: For older versions of CLEED paths should be encapsulated"
-              " in double quotation marks or else spaces, etc. need to be "
-              "escaped")
-
-        if args.check:  # check everything is valid
-            
-            print()
-            print("=" * 80)
-            print('Checking setup:')
-            print("=" * 80)
-            pointer = 'CSEARCH_LEED'
-            i = 1
-            print('Program iteration loop is as follows:')
-            while(pointer != None ):
-                try:
-                    if which(environ[pointer]):
-                        print('   %i. %s ("%s")' % (i, 
-                                        path.split(environ[pointer])[1], 
-                                        which(environ[pointer])))
-                    else:
-                        sys.stderr.write('Error: "%s" not found' % environ[pointer])
-                        sys.stderr.flush()
-                
-                except KeyError:
-                    sys.stderr.write("Error: %s not in environment!\n" % pointer)
-                    sys.stderr.flush()
-                    break
-                
-                try:                    
-                    if pointer == "CSEARCH_RFAC":
-                        break
-                    
-                    pointer = prog_cycle[pointer]
-                    i += 1
-                    
-                except KeyError:
-                    sys.stderr.write("Error: Unknown step '%s'\n" % pointer)
-                    sys.stderr.flush()
-                    break                        
-
-        if args.output:  # always true -> store INI file of CLEED environment
-            if not ini_config.has_section("ENVIRONMENT"):
-                # create new section and add variables 
-                ini_config.add_section("ENVIRONMENT")
-                ini_config.add_comment("ENVIRONMENT", 
-                                       "CLEED environment values set by: %s" 
-                                       % program_name)
-            # set variables in ENVIRONMENT section
-            ini_config.set("ENVIRONMENT", "CLEED_HOME", 
-                           environ["CLEED_HOME"])
-            ini_config.set("ENVIRONMENT", "CLEED_PHASE", 
-                           environ["CLEED_PHASE"])
-            for var in variables:
-                ini_config.set("ENVIRONMENT", var, variables[var])
-                
-            # save to file
-            with open(norm_path(args.output), 'w') as configfile:
-                ini_config.write(configfile)
-                
-            if VERBOSE:
-                print("Wrote environment to INI file '%s'" % 
-                      norm_path(args.output))
-            
-        return 0
-    
-    except KeyboardInterrupt:
-        ### handle keyboard interrupt ###
-        return 0
-    
-    except Exception, e:
-        if DEBUG or TESTRUN:
-            raise(e)
-        indent = len(program_name) * " "
-        sys.stderr.write(program_name + ": " + repr(e) + "\n")
-        sys.stderr.write(indent + "  for help use --help")
-        return 2
-
-if __name__ == "__main__":
-    if DEBUG:
-        sys.argv.append("-h")
-        sys.argv.append("-v")
-        sys.argv.append("-r")
-    if TESTRUN:
-        import doctest
-        doctest.testmod()
-    if PROFILE:
-        import cProfile
-        import pstats
-        profile_filename = 'set_env_profile.txt'
-        cProfile.run('main()', profile_filename)
-        statsfile = open("profile_stats.txt", "wb")
-        p = pstats.Stats(profile_filename, stream=statsfile)
-        stats = p.strip_dirs().sort_stats('cumulative')
-        stats.print_stats()
-        statsfile.close()
-        sys.exit(0)
+if __name__ == '__main__':
     sys.exit(main())
