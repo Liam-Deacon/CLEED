@@ -8,16 +8,14 @@
 #include "mkiv.h"
 /***************************************************************************/
 
-void quicksort(
+/*! quicksort sorts the elements of struct spot in increasing order of kp_len.
 
-/****************************************************************************
    SU/ 17.04.91 (extracted from Kerninghan,Ritchie)
-   quicksort sorts the elements of struct spot in increasing order of kp_len
-****************************************************************************/
 
-struct spot *low_ptr,              /* pointer to lower/upper array end    */ 
-struct spot *up_ptr                /* pointer to lower/upper array end    */ 
-)
+   \param low_ptr pointer to lower array end
+   \param up_ptr  pointer to upper array end
+*/
+void quicksort(struct spot *low_ptr, struct spot *up_ptr)
 {
     struct spot *piv_ptr,          /* pointer to angle point              */
                 *partition();      /* make partition                      */
