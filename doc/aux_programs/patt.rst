@@ -67,7 +67,8 @@ Options
        the pattern. Default position: 141 -170, size 20.
    * - ``-c``, ``--clip``
      - none
-     - Draw nothing outside of the screen.
+     - Cut off the spots and indices at the edge of the screen. Vectors, electron gun and texts are not
+       cut off.
    * - ``-s``, ``--screen``
      - none
      - Draw the LEED screen.
@@ -102,7 +103,9 @@ Options
      - The same for the superstructure spots. Default: 5 divided by the radius in the input file.
    * - ``-ns``, ``--no-symbols``
      - none
-     - Draw circles for all domains.
+     - Draw circles for all domains. If several domains have a spot at the same place, the circles of the
+       later domains are smaller, so that all of them can be seen. Only spots of multiple scattering can
+       still cover each other.
    * - ``--rgb``
      - none
      - Colours. This is the default.
@@ -149,7 +152,8 @@ at the beginning are comments.
 3. ``a2``: two numbers x and y. The unit of length is arbitrary, only the shape of the pattern
    depends on it. The two vectors can be right-handed or left-handed.
 4. Radius of the pattern, in units of the longest reciprocal lattice vector of the substrate. Spots
-   inside of this circle are drawn.
+   inside of this circle are drawn, and those which are up to 0.1 % of the radius outside of it. Therefore
+   a spot on the circle is not lost if ``1.732`` stands for √3.
 5. Number of domains. 0 gives the pattern of the clean surface.
 6. For each domain one of
 
@@ -187,14 +191,23 @@ The superstructure matrix gives the lattice vectors of the superstructure from t
    \mathbf{b}_2 = m_{21} \mathbf{a}_1 + m_{22} \mathbf{a}_2
 
 - **Substrate spots** are large. Their indices are whole numbers h,k.
-- **Commensurate superstructure**: all four numbers of the matrix are whole numbers (within 0.01). The
-  indices are fractions. They always belong to the vectors :math:`\mathbf{a}_1^*` and
-  :math:`\mathbf{a}_2^*` of the substrate, also for rotated and mirrored domains.
+- **Commensurate superstructure**: all four numbers of the matrix are whole numbers (within 0.01). They are
+  rounded then, and the rounded matrix is used for the spots, the indices and the vectors. The indices are
+  fractions. They always belong to the vectors :math:`\mathbf{a}_1^*` and :math:`\mathbf{a}_2^*` of the
+  substrate, also for rotated and mirrored domains.
 - **Incommensurate superstructure**: any other matrix. The indices are decimal numbers. The program also
-  draws the spots of multiple scattering, which are sums of a substrate vector and a superstructure vector.
-  They have no indices.
+  draws the spots of multiple scattering: each substrate beam in the figure is scattered again by the
+  superstructure. These spots are the sums of the substrate beam and any reciprocal lattice vector of the
+  superstructure, if the sum is in the circle. They have no indices.
 
-A superstructure spot at the position of a substrate spot has no indices of its own.
+For a rotated or mirrored domain the program calculates the new matrix and looks at its numbers. If the
+substrate has this symmetry, but the numbers are not whole within 0.01, there is a warning. The vectors ``a1``
+and ``a2`` need more digits then, for example ``1.73205`` for a large matrix.
+
+A superstructure spot at the position of a substrate spot has no indices of its own. An index which several
+domains share is written once, in the colour of the first of them. With several input files the index 0,0 is
+written once. Spots of several input files at the same place cover each other, those of the last file are in
+front.
 
 With one input file, each domain has its own colour. With several files, each file has its own colour. The
 first six domains have different symbols, then the symbols are repeated.
