@@ -22,19 +22,42 @@ mkiv is a computer program written in C which allows for the extraction of IV cu
 .IP \-\-input 
 .I prefix
 .RS
-followed by the filename prefix to input files [default='mkiv']. 
+followed by the filename prefix of the input files .inp, .var and .pos [default='mkiv']. 
+.RE
+.IP -P
+.IP \-\-pos
+.I file
+.RS
+followed by the name of the position file [default='mkiv.pos']. This option is stronger than -i.
+.RE
+.IP -m
+.IP \-\-mask
+.I file
+.RS
+followed by the name of the mask. This option is stronger than MASK_NAME in the input file.
+.RE
+.IP -M
+.IP \-\-make\-mask
+.RS
+make a mask from H_CENTER, V_CENTER, ROUTER and RINNER, use it, and write it to the file of -m or MASK_NAME, otherwise to mask.byte.
 .RE
 .IP -o
 .IP \-\-output
-.I prefix
+.I file
 .RS 
-followed by the filename prefix to output files [default='mkiv']. 
+followed by the name of the file for the IV curves [default='mkiv.ivdat']. 
+.RE
+.IP -p
+.IP \-\-param
+.I file
+.RS
+followed by the name of the file for the list of the used parameters [default='mkiv.param'].
 .RE
 .IP -b
 .IP \-\-current 
 .I value
 .RS 
-followed by the beam current value. 
+followed by the beam current value, a number greater than 0. All intensities are divided by it. 
 .RE
 .IP -B
 .IP \-\-beam
@@ -42,17 +65,22 @@ followed by the beam current value.
 .RS
 followed by the filename prefix for .raw and .smo files [default='beam']. 
 .RE
+.IP -s
+.IP \-\-save\-images
+.RS
+write each image with the marked spots to <image name>.byte. Without this option all images are written to ima.byte, and only the last one remains.
+.RE
 .IP -h 
 .IP \-\-help 
 .RS 
-give more detailed information during computations. 
+print a help text. 
 .RE
 
 .IP -q
 .IP --quiet
 .IP --quick
 .RS
-faster with no graphical output and only a few prints to stdout.
+only a few prints to stdout. The reference spots are read from the position file.
 .RE
 .IP -v 
 .IP --verbose 
@@ -89,13 +117,11 @@ The position input file with a list of the spot positions in pixels from the ref
 .RE    
 .I mask
 .RS
-A black and white image masking the areas that should be ignored in black. This file must be of the same dimensions (width x height) and format as the LEED image files. 
+A black and white image masking the areas that should be ignored in black. This file must be of the same dimensions (width x height) as the LEED image files. Without a mask a ring between RINNER and ROUTER is used.
 .RE 
 .I LEED image files
 .RS 
-The sequence of experimental images used for extracting the IV data. The files should end in an extension of the form 
-.B .[0\-9]+?.[0\-9]+?[0\-9]
-which is the energy of the incident electron beam for a particular image. 
+The sequence of experimental images used for extracting the IV data: grey TIFF images with 8 or 16 bit. The ending of the name is the energy of the incident electron beam in eV, for example spot.100. 
 .RE 
 .PP
 OUTPUT FILES:
@@ -108,18 +134,24 @@ The extracted I(V) output data. See IV DATA FILE section for more details.
 .RS 
 The parameter file used as a log of the variables used for the data extraction. 
 .RE
-.I beam.raw
+.I beam.raw, beam.smo
 .RS
-File containing the raw output from each of the spot beams. 
+Energy, and the beam current which was used to normalise the intensities. Both files are the same, because the images do not contain the current.
 .RE
-.I beam.smo
+.I ima.byte
 .RS
-File contained smoothed output of beam.raw. 
+The last image with the boundaries of the screen, the spots and the integration areas.
 .RE
 .I mask.byte
 .RS
-Local copy of the mask file or else generated mask from ROUTER and RINNER.
+The mask of option -M, if no other name is given.
 .RE
+.I mkiv.pos
+.RS
+The reference spots which were typed in, for the next run.
+.RE
+.PP
+Old files with IV curves, beam currents, spots, masks and lists of parameters are kept with the ending .bak_<date>_<time>. Marked images are overwritten if this program has written them. It is an error if an output file has the name of an input file or of another output file.
 
 .SH NOTES
 
@@ -127,44 +159,44 @@ Both *.inp and *.var input files contain the parameters in arbitrary sequence. T
 
 .SH INPUT FILE (INPUT)
 
-This file is the primary configuration file.
+This file is the primary configuration file. Unknown names and wrong values are errors.
 .IP REF_NAME
 .RS
 The name of the reference LEED image that is used to calculate the basis. The coordinates must either be input at the beginning of the program or be present in the file 
 .I POSITION FILE.
 .PP
-The corresponding energy is drawn from the file header. The trunk of filename also serves as filename for the following LEED images. The extension .[0-9]+?[0-9]+?[0-9] will be exchanged by the according index number.
+The corresponding energy is asked at the beginning of the program. The trunk of filename also serves as filename for the following LEED images. The extension will be exchanged by the according index number, with at least as many digits.
 .RE
 .IP NSTART
 .RS
-The first index of the LEED image sequence.
+The first index of the LEED image sequence. It is also the energy in eV.
 .RE
 .IP NSTOP
 .RS
 The last index of the LEED image sequence.
 .RE
-.IP N_STEP
+.IP NSTEP
 .RS
-Determines the step width, may be used when calculating from high to low energies or for a fast run for test purposes.
+Determines the step width, an integer. It is negative when calculating from high to low energies.
 .RE
 .IP MASK_NAME
 .RS
-Part of the LEED image is covered by the electron gun and the support. This and the outer boundaries may by excluded from calculations by using the mask. The VIFF-image should be of type VFF_TYPE_BYTE, a value of 0 indicating covered areas and 255 indicating the visible screen. The file might be produced by illuminating the LEED-screen from the back and taking a picture like a regular LEED\-image. Then it may be converted into byte\-type and into mask-type using a threshold color-value.
+Part of the LEED image is covered by the electron gun and the support. This and the outer boundaries may by excluded from calculations by using the mask. It is a TIFF image, a value of 0 indicating covered areas and 255 indicating the visible screen. The file might be produced by illuminating the LEED-screen from the back and taking a picture like a regular LEED\-image. Without this name (and without option -m) a ring between RINNER and ROUTER is used.
 .RE
 .IP H_CENTER
-.IP C_CENTER
+.IP V_CENTER
 .RS
 Determine the geometric center of the LEED-screen.
 .RE
 .IP ROUTER
 .IP RINNER
 .RS
-Determine the radius of the LEED-screen and the electron gun in the same way as the former program version. Must be set even when a mask is used and therefore are not taken into account. 
+Determine the radius of the LEED-screen and the electron gun. They are used if there is no mask, and by option -M. 
 .RE
 .IP BACKGROUND
 .I 2 or 3
 .RS
-<2 : not implemented anymore (former program versions)
+<2 : an error (former program versions)
 .br
  2 : performing background-subtraction
 .br
@@ -175,9 +207,9 @@ Determine the radius of the LEED-screen and the electron gun in the same way as 
 .RS
 >0 : The value >0 is taken as constant beam\-current value
 .br
- 0 : Beam\-current is taken as it is. 
+0 or -1 : The value 100 is used, with a warning. TIFF images do not contain the current. 
 .br
--1 : The beam\-current is smoothed (10 point backwards)
+Option -b is stronger than this value.
 .br
 .RE
 .IP KP_LEN_10
@@ -186,7 +218,7 @@ The parallel (to surface) length of the (1,0)\-vector in k\-space.
 .RE
 .IP NDOM
 .RS
-Number of superstructure domains.
+Number of superstructure domains. The same number of lines with DOMAIN is necessary, more lines are ignored with a warning.
 .RE
 .IP DOMAIN
 .RS
@@ -203,7 +235,8 @@ h_2  k_2    > spot 2, etc.
  .	     .
 .br
  .       .
-.PP Reference spots ( might be those of integral order ) are preceded by a 'r', spots that you wish to be excluded from evaluation are preceded by an 'e'.
+.PP
+Reference spots ( might be those of integral order ) are preceded by a 'r', spots that you wish to be excluded from evaluation are preceded by an 'e' or an 'i'. Empty lines and lines with # between the spots are comments. There must be as many spots as NDESIRE says.
 .RE
 
 .SH VARIABLE FILE (INPUT)
@@ -221,7 +254,7 @@ The ratio of the axes of the underground\-area to the integration\-area. VERH=1.
 .IP ACCI
 .IP ACCB
 .RS
-The minimum percentage of the integration and background area compared to the complete disk area that must be within masked area so that the intensity value is stored. A percentage < 1.0 allows an overlap of integration areas with screen\-boundaries.
+The part of the integration area (ACCI) and of the background area (ACCB) that must be on the visible screen of the mask so that the intensity value is stored. Each area has its own limit, both conditions must be true. Otherwise the value is \-999. A value < 1.0 allows an overlap with the boundaries of the screen or with a hole of the mask.
 .RE
 .IP DISTANCE
 .RS
@@ -237,7 +270,7 @@ The routine fimax4 normally carries out the matrix\-weighted summation for every
 .RE
 .IP TRIP_MAX
 .RS
-Gives the maximum of triples for basis recalculation. The routine 'calcbase' stops when the number of triples is exceeded.
+Gives the maximum of triples for basis recalculation. If there are more, the others are not used.
 .RE
 .IP SCALE_MIN
 .RS
@@ -253,11 +286,11 @@ A minimum threshold for the reference reflections (spots) used for basis recalcu
 .RE
 .IP S2N_GOOD
 .RS
-Spots with lower signal\-to\-noise ratio are treated in the second run with smaller range.
+Spots with lower signal\-to\-noise ratio are treated in the second run with smaller range. Exception: a spot which was found nearer to its calculated position than RANGE / SEC_RANGE. The ratio is the difference of the mean values of the integration area and the background area, divided by the standard deviation of the pixels in the background area.
 .RE
 .IP S2N_BAD
 .RS
-Serves to call spots 'bad', no other consequences.
+Spots with a lower ratio in the second run are called 'bad' in the output on the screen, no other consequences.
 .RE
 .IP REF_MIN
 .RS
@@ -290,11 +323,13 @@ A list of diffraction spots are needed for mkiv to determine which reciprocal la
 
 .SH POSITION FILE (INPUT)
 
-A list of reference spot positions from the reference image are used to calculate the reciprocal lattice are provided in this file, which takes the following format:
+A list of reference spot positions from the reference image are used to calculate the reciprocal lattice are provided in this file. The first line is the number of spots, at least 3. Then follow two lines for each spot: the indices h and k, and the horizontal and vertical position in pixels. No other text is allowed.
 
 .SH IV DATA FILE (OUTPUT)
 
-This is a matrix of the energy (first column) and each spot reflection stated in the list of Miller indices within the *.inp file. The first two rows provide h and k for that column, respectively.
+This is a matrix of the energy (first column) and each spot reflection stated in the list of Miller indices within the *.inp file. The first two rows provide h and k for that column, respectively. The third row contains only the word 'nenergy'. Then follows one row for each image. Spots which could not be measured have the value \-999.
+.PP
+The intensity is the sum of the visible pixels in the integration area, minus their number times the mean value of the visible pixels in the background area, divided by the beam current. A curved background, or a sloping one which is partly covered, gives a systematic error.
 
 .\" Document here situations in which the program can be used, if there are uses that are not obvious.
 .SH EXAMPLES
@@ -306,9 +341,9 @@ This is a matrix of the energy (first column) and each spot reflection stated in
 .br
 # e.g. number of desired spots and indices you specify. 
 .br
-REF_NAME    ~/Pt531_clean.100   > name of the reference image
+REF_NAME    Pt531_clean.100     > name of the reference image
 .br
-MASK_NAME   ~/mask.byte   > name of mask image (visible screen)
+MASK_NAME   mask.byte     > name of mask image (visible screen)
 .br
 NSTART      50      > number of first LEED image (in eV)
 .br
@@ -324,9 +359,9 @@ ROUTER      225     > radius of screen in pixels
 .br
 RINNER      40      > electron gun shade radius
 .br
-BACKGROUND  2       > background subtraction YES|NO = 2|1
+BACKGROUND  2       > background subtraction YES|NO = 2|3
 .br
-SMOOTH     -1       > smooth of beam current
+SMOOTH     -1       > beam current if greater than 0
 .br
 KP_LEN_10   1.3000  > k_parallel(1,0) for Pt{531}
 .br
@@ -417,19 +452,19 @@ RATIO       0.10    > LEED screen radius : camera distance
 .PP
 .IP mkiv.pos:
 .RS
-3            > NREF (no. reference spots); must be > 2
+3
 .br
-  2.0   0.0  > h_1 k_1
+  2.0   0.0
 .br
-220.0 120.0  > x_1 y_1
+220.0 120.0
 .br
- -1.0   2.0  > h_2 k_2
+ -1.0   2.0
 .br
-160.0 320.0  > x_2 y_2
+160.0 320.0
 .br
- -1.0  -1.0  > h_3 k_3
+ -1.0  -1.0
 .br
-470.0 340.0  > x_3 y_3
+470.0 340.0
 .RE
 
 .SH BACKGROUND INFORMATION
@@ -461,7 +496,7 @@ https://github.com/Liam-Deacon/CLEED/issues
 
 .SH CAVEATS
 
-mkiv currently only supports 8 or 16 bit TIFF files and relies on a conversion to the archaic xvimage format for the image matrix data.
+mkiv only supports grey TIFF files with 8 or 16 bit.
 
 .SH COPYRIGHT
 

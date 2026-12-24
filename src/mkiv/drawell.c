@@ -73,7 +73,7 @@ float verh;                 ratio bg/integr. ellipses
                 if ( spot[k].control & SPOT_OUT )
                     continue;
                 
-                pos =((int)spot[k].yy +j)*cols +(int)spot[k].xx +i;
+                pos =(RND(spot[k].yy) +j)*cols +RND(spot[k].xx) +i;
                 if( pos < cols*rows && pos > 0 )
                     im[pos] = max_val;
             }

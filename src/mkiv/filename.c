@@ -1,51 +1,16 @@
-#include <strings.h>
+#include <stdio.h>
+#include <string.h>
 #include "mkiv_funcs.h"
 
-char *filename(char *fname, int n)
+/* Name of the LEED image with the number n: the ending of the name of the reference
+   image is replaced by the number. Zeros are added in front, until the number has as
+   many digits as the ending had characters. */
+char *filename(char *name, size_t size, const char *ref_name, int n)
 {
-     char *strrchr();
+    const char *ending = strrchr(ref_name, '.') + 1;
 
-     ito3a( n,1+strrchr(fname,'.') );
-     
-     return (fname);
-}
-
-int ito3a(int n, char *s)
-{
-     unsigned int i;
-     int sign;
-
-     if ( (sign=n) < 0 )
-        n = -n;
-        
-     i = 0;
-     do
-     {
-	   s[i++] = n % 10 +'0';
-     } while ((n /= 10) > 0);
-     
-     while (i<strlen(s))
-	   s[i++] = '0';
-     
-     if (sign < 0)
-	   s[i++] = '-';
-     
-     s[i] = '\0';
-     reverse(s);
-     
-     return 0;
-}
-
-char *reverse(char *s)
-{
-     int c,i,j;
-
-     for(i=0,j=strlen(s)-1;i<j;i++,j--)
-     {
-	   c = s[i];
-	   s[i] = s[j];
-	   s[j] = c;
-     }
-     
-     return 0;
+    if (snprintf(name, size, "%.*s%0*d", (int)(ending - ref_name), ref_name,
+                 (int)strlen(ending), n) >= (int)size)
+        mkiv_error("name of the image %d is too long", n);
+    return name;
 }
