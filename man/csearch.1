@@ -79,7 +79,7 @@ specifies the search algorithm to be used for the structure optimisation. Possib
 .IP --max-evals
 .I <n>
 .RS
-limits the number of evaluations of the R factor, for all methods. The default is 2000, only Powell's method has no limit. Simulated annealing always uses exactly this number. The first simplex, swarm or population is always calculated completely, and the simplex can need some more.
+limits the number of evaluations of the R factor, for all methods. The default is 2000, only Powell's method has no limit. Simulated annealing uses exactly this number, or fewer with --max-iters. The first simplex, swarm or population is always calculated completely, and the simplex can need some more.
 .RE
 .IP --max-iters
 .I <n>

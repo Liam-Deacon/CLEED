@@ -79,21 +79,27 @@ experimental and theoretical LEED I(V) curves. The Pendry R-factor
 
    R_P = \frac{\int (Y_{exp} - Y_{th})^2 \, dE}{\int (Y_{exp}^2 + Y_{th}^2) \, dE}
 
-where :math:`Y = L^{-1} dL/dE` is the logarithmic derivative of the intensity,
-and :math:`L = I / (1 + V_i^2 I^{-2})` includes the imaginary part of the
-inner potential.
+with
+
+.. math::
+
+   Y = \frac{L^{-1}}{L^{-2} + V_i^2}, \qquad L = \frac{1}{I} \frac{dI}{dE}
+
+:math:`L` is the logarithmic derivative of the intensity :math:`I`, and :math:`V_i` is the imaginary part of the inner
+potential.
 
 Parameter Bounds
 ----------------
 
 There are no hard limits for the parameters. The ranges in the input file (``zr:``) and too short distances (``rm:``)
 add a penalty to the R factor, for all methods. If the penalty is larger than 1, no intensities are calculated.
+Only the first two structures of a search are always calculated.
 
 Convergence Criteria
 --------------------
 
 Each method has its own rules, see the table of the methods in :ref:`csearch`. All of them stop after ``--max-evals``
-calculated structures. Simulated annealing has no other criterion.
+calculated structures. For simulated annealing there is only this limit and ``--max-iters``.
 
 
 References

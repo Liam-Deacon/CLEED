@@ -181,8 +181,8 @@ Options
      - integer > 0
      - 2000, or no limit
      - Largest number of R factor evaluations. The default is 2000, only Powell's method has no limit without
-       this option. Simulated annealing always uses exactly this number, because its temperatures are spread
-       over it. The first simplex (number of parameters + 1), the first swarm and the
+       this option. Simulated annealing uses exactly this number, or fewer with ``--max-iters``, because its
+       temperatures are spread over it. The first simplex (number of parameters + 1), the first swarm and the
        first population are always calculated completely. The simplex method does not count them, and checks the limit
        after each step, so there can be some more evaluations. Structures which only get a penalty, because they are
        outside of a range, count as well.
@@ -265,7 +265,7 @@ The names of the methods (capital letters are allowed):
        ``--max-iters``. There is a line in the log file if a limit has ended the search.
    * - ``sa``, ``anneal``, ``annealing``, ``simulated``, ``simulated-annealing``
      - :ref:`Simulated annealing <algorithm-sa>`
-     - All 30 temperatures are done, this is after ``--max-evals`` evaluations.
+     - All 30 temperatures are done, this is after ``--max-evals`` evaluations, or earlier with ``--max-iters``.
    * - ``ps``, ``pso``, ``swarm``
      - :ref:`Particle swarm <csearch_pso>`
      - The best R factor is less than 5e-4, ``--max-evals`` or ``--max-iters``.
