@@ -134,7 +134,9 @@ On the command line you only give the structure and the names of the phase shift
 parameters are then the rough values mentioned below, change them in the new files.
 
 **Look at** ``a3`` **in the result.** It must be the vector from one bulk unit to the next one below, for example
-3.52 Å / √3 = 2.03 Å high for Ni(111). Everything else depends on it.
+3.52 Å / √3 = 2.03 Å high for Ni(111). Everything else depends on it. The slab does not always show it: SiC-6H has a period
+of six double layers (15.1 Å), but three fixed ones look like SiC-3C with a period of one (2.5 Å). Then ``from_slab``
+cannot warn you. Use a slab with more layers, or give ``repeat`` (see below).
 
 .. list-table:: What the slab must look like
    :header-rows: 1

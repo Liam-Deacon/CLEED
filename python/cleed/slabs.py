@@ -20,7 +20,7 @@ _NEXT = 0.6  # the atoms above those of the bulk may be moved by this distance (
 _LAYER = 0.795  # atoms which are nearer in height are one layer for CLEED: MIN_DIST in leed_def.h (angstrom)
 _TOO_CLOSE = (
     f"CLEED cannot calculate this surface: it needs a gap of {_LAYER:.2f} angstrom between two layers of the bulk. "
-    "Surfaces with many steps do not have it"
+    "Surfaces with many steps do not have it. If the crystal has a gap, but an adsorbate is in it, give 'repeat'"
 )
 _PARAMETERS = {"vr": -10.0, "vi": 4.0, "ei": 50.0, "ef": 300.0, "es": 4.0, "it": 0.0, "ip": 0.0, "ep": 1e-3}
 
@@ -131,7 +131,7 @@ def _surface_frame(cell: np.ndarray, positions: np.ndarray, periodic: bool) -> t
 
 
 def _lowest_unit(slab: _Crystal, shift: np.ndarray) -> int:
-    """Number of atoms below those which repeat the lowest plane, also if these are moved. 0 if there are none."""
+    """Number of atoms below those which repeat the lowest plane, also if these are moved. 0 if this is not a unit."""
 
     def near(atoms, vector):
         partner, error = slab.partners(slab.symbols[atoms], slab.positions[atoms] + vector)
@@ -141,6 +141,9 @@ def _lowest_unit(slab: _Crystal, shift: np.ndarray) -> int:
     if 2 * np.count_nonzero(moved) <= len(moved):
         return 0
     unit = slab.planes[np.searchsorted(slab.planes, partner[moved].min(), side="right") - 1]
+    partner, moved = near(np.arange(unit), shift)
+    if (partner[moved] < unit).any():
+        return 0  # atoms of the next unit are below
     z = slab.positions[:, 2]
     above = np.arange(unit, np.count_nonzero(z < z[0] + shift[2]))
     if len(above) and not near(above, -shift)[1].all():
@@ -158,7 +161,10 @@ def _given_shift(slab: _Crystal, repeat: np.ndarray) -> tuple[np.ndarray, int]:
         unit = _lowest_unit(slab, shift)
         if unit:
             return shift, unit
-        raise ValueError("the slab does not repeat with this vector. Give it in the coordinates of the slab")
+        raise ValueError(
+            "the slab does not repeat with this vector. Give it in the coordinates of the slab. It is also not possible "
+            "if atoms of the second unit are lower than atoms of the first one"
+        )
     shifts = _lateral(slab.positions - slab.positions[0], slab.lattice)[slab.symbols == slab.symbols[0]]
     shifts = shifts[abs(shifts[:, 2] - height) < _NEXT]
     for exact in shifts[abs(shifts[:, 2] - height) > slab.tolerance]:
@@ -447,6 +453,8 @@ def to_slab(
     if round(np.linalg.det(whole)) == 0:
         raise ValueError("the superstructure matrix has the determinant 0")
     lattice = whole @ a[:2, :2]
+    if np.linalg.det(lattice) < 0:  # VASP needs a right-handed cell
+        lattice = lattice[::-1]
 
     # all places of the lattice (1x1) in one cell of the superstructure
     first = np.gcd(*whole[:, 0])

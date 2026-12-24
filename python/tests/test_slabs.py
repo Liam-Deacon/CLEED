@@ -641,6 +641,33 @@ def test_layer_which_interrupts_only_two_units():
         cleed.from_slab(slab)
 
 
+@pytest.mark.parametrize("moved, possible", [(0.05, True), (0.12, False)])
+def test_atom_of_the_second_unit_below_the_first_one(moved, possible):
+    """BaTiO3(001) with one fixed unit. Barium of the second unit must not be a part of the first one."""
+    heights = [("Ba", 0, 0, 0), ("Ti", 0.5, 0.5, 0.5215), ("O", 0.5, 0.5, -0.0244)]
+    heights += [("O", 0.5, 0, 0.4878), ("O", 0, 0.5, 0.4878)]
+    symbols, *places = zip(*heights)
+    slab = Atoms(symbols, scaled_positions=np.transpose(places), cell=[3.992, 3.992, 4.036], pbc=True).repeat((1, 1, 3))
+    slab.center(vacuum=10, axis=2)
+    slab.positions[5, 2] -= moved
+    if possible:
+        overlayer, bulk = cleed.from_slab(slab, repeat=(0, 0, 4.036))
+        assert sorted(atom.name for atom in bulk.atoms) == ["Ba", "O", "O", "O", "Ti"]
+        assert len(overlayer.atoms) == 10
+    else:
+        with pytest.raises(ValueError, match="atoms of the second unit are lower"):
+            cleed.from_slab(slab, repeat=(0, 0, 4.036))
+
+
+def test_adsorbate_between_the_layers():
+    slab = fcc111("Ni", (1, 1, 2), a=3.52, vacuum=10)
+    slab += Atoms("O", positions=[slab.positions[1] + (0, 1.437, 0.75)])
+    with pytest.raises(ValueError, match="not clear|repeat"):
+        cleed.from_slab(slab)
+    overlayer, bulk = cleed.from_slab(slab, repeat=slab.positions[1] - slab.positions[0])
+    assert len(bulk.atoms) == 1 and len(overlayer.atoms) == 2
+
+
 def test_three_fixed_layers_are_enough():
     slab = fcc111("Ni", (1, 1, 6), a=3.52, vacuum=10)
     slab.positions[3:, 2] += 0.05
@@ -797,6 +824,18 @@ def test_number_of_atoms_in_the_superstructure(matrix):
     assert distances.min() == pytest.approx(2)
 
 
+@pytest.mark.parametrize("matrix", [[[1, 0], [0, -2]], [[0, 1], [1, 0]], [[1, 1], [2, -1]]])
+def test_slab_is_right_handed(matrix):
+    """VASP refuses other cells. The atoms must stay where they are."""
+    text = "a1: 2 0\na2: 0 2.5\na3: 0 0 -2\nm1: {} {}\nm2: {} {}\npb: Ni 0 0 0\npo: O 0.3 0.4 2 dr1 0.1\n"
+    file = cleed.InputFile(text.format(*np.ravel(matrix)))
+    slab = cleed.to_slab(file, units=2)
+    assert slab.cell.handedness == 1
+    assert len(slab) == 2 * abs(round(np.linalg.det(matrix))) + 1
+    distances = slab.get_distances(-1, slice(-1), mic=True)
+    assert min(distances) == pytest.approx(np.sqrt(0.3**2 + 0.4**2 + 2**2))
+
+
 def test_text_behind_the_numbers():
     """Like CLEED: z can be left out, and a text can follow."""
     text = "a1: 2 0 vector 1\na2: 0 2.\na3: 0 0 -2 # down\nm1: 1 0 matrix\nm2: 0 1\npb: Ni 0 0 0\npo: O 0 0 2 dr1 0.1\n"
@@ -824,6 +863,21 @@ def test_command_line(tmp_path, monkeypatch, capsys):
     assert [atom.name for atom in bulk.atoms] == ["Ni_BVH"]
     assert main(["to-slab", "Ni111_O.inp", "Ni111_O.bul", "again.vasp", "--units", "4"]) == 0
     assert read("again.vasp").get_chemical_formula() == "Ni5O"
+
+
+def test_command_line_options(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    slab = nickel()
+    slab.positions[:4, 2] += [0, 0.004, -0.001, 0.008]
+    slab.write("CONTCAR", format="vasp")
+    for name, options, moved in (("strict", [], 3), ("loose", ["--tolerance", "0.01"], 1)):
+        assert main(["from-slab", "CONTCAR", name, *options]) == 0
+        assert [atom.name for atom in cleed.InputFile.read(f"{name}.inp").atoms] == ["O"] + ["Ni"] * moved
+    text = "a1: 2 0\na2: 0 2\na3: 0 0 -2\npb: mine 0 0 0\npo: O 0 0 2 dr1 0.1\n"
+    Path("mine.inp").write_text(text)
+    for units in (2, 5):
+        assert main(["to-slab", "mine.inp", "mine.inp", f"{units}.vasp", "--name", "mine=Fe", "--units", str(units)]) == 0
+        assert read(f"{units}.vasp").get_chemical_formula() == f"Fe{units}O"
 
 
 def test_command_line_repeat(tmp_path, monkeypatch, capsys):
