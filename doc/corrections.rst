@@ -480,6 +480,10 @@ All entries are in the version of 2014.
    * - Energies below about 1 eV, without ``lm:``
      - No partial wave except l = 0, and arrays which were too small.
      - `#90`_
+   * - An unknown line ``le:`` behind ``ve:`` in the bulk file
+     - Its number replaced the exponent of the imaginary part of the potential: 50 % for ``Ni111_Cu`` with ``ve: 0.5``
+       and ``le: 1.25``. No example file has such a line.
+     - `#110`_
    * - A matrix which is nearly singular
      - A pivot below 2e-16 was replaced by 1e-20. 30 calculations, also with very small vibrations, gave the same digits
        before and after the correction.
@@ -791,6 +795,9 @@ The program is ``cleed_sym`` if the file has a line ``#pn`` and the title "outpu
    * - `#102`_
      - ``262c390``
      - Names of the beams
+   * - `#108`_
+     - ``82464ff``
+     - Close layers, weak partial waves
 
 ``csearch`` writes its revision at the start of the :file:`.log` file. This is only the revision of
 ``csearch``. The one of the LEED program is in the :file:`.rmin` file. ``cleed_nsym``, ``cleed_sym``, ``crfac``,
@@ -914,3 +921,4 @@ If you find a wrong result, please open an issue: https://github.com/Liam-Deacon
 .. _#106: https://github.com/Liam-Deacon/CLEED/pull/106
 .. _#107: https://github.com/Liam-Deacon/CLEED/pull/107
 .. _#108: https://github.com/Liam-Deacon/CLEED/pull/108
+.. _#110: https://github.com/Liam-Deacon/CLEED/pull/110
