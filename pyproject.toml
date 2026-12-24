@@ -18,7 +18,8 @@ classifiers = [
 dependencies = ["numpy"]
 
 [project.optional-dependencies]
-test = ["pytest"]
+slabs = ["ase"]
+test = ["pytest", "ase"]
 
 [project.urls]
 Source = "https://github.com/Liam-Deacon/CLEED"
