@@ -16,23 +16,21 @@ Changes:
 #include "proghelp.h"
 
 void usage(FILE *output) {
-    fprintf(output,"\tusage: \t%s -i <par_file> -o <res_file>", PROG);
-    fprintf(output," [-b <bul_file> -e]\n"); 
-    fprintf(output, "Options:\n");
-    fprintf(output, "  -i <par_file>        : filepath to parameter input file\n");
-    fprintf(output, "  -o <res_file>        : filepath to output file\n");
-    fprintf(output, "  -b <bul_file>        : filepath to bulk parameter file\n");
-    fprintf(output, "  -e                   : early return option\n");
-    fprintf(output, "  -h --help            : print help and exit\n");
-    fprintf(output, "  -V --version         : print version and information about this program\n");
-    fprintf(output, "\n");
-    fprintf(output, "Input files:\n");
-    fprintf(output, "  *.inp: input file for LEED simulation\n");
-    fprintf(output, "  *.bul: bulk variable file for LEED simulation\n");
-    fprintf(output, "\n");
-    fprintf(output, "Output files:\n");
-    fprintf(output, "  <res_file>: the results output file (usually *.res)" 
-            " used for the R factor program\n");
+    fputs("usage: caoi_leed -i <par_file> [-b <bulk_file>] [-o <res_file>]\n"
+          "\n"
+          "Start the LEED program (environment variable CAOI_LEED) once for each angle of incidence.\n"
+          "\n"
+          "  -i <par_file>   : file with the atoms of the overlayer\n"
+          "  -b <bulk_file>  : bulk file with the angles, default: name of -i with the ending .bsr\n"
+          "  -o <res_file>   : results of all angles, default: name of -i with the ending .res\n"
+          "  -h --help       : print help and exit\n"
+          "  -V --version    : print version and information about this program\n"
+          "\n"
+          "Lines of the bulk file:\n"
+          "  sa: <number of angles>\n"
+          "  ipt: <number of the angle> <azimuth> <polar angle>\n"
+          "\n"
+          "The results of each angle are in <res_file without its ending>ia_<number>.res\n", output);
 }
 
 void info()
