@@ -45,9 +45,10 @@ Each line is a set of ``key=value`` segments separated by ``:``, in any order::
      - Weight of this curve in the average R factor. It is multiplied with the energy range of the
        curve. It only counts between curves for the same angle of incidence (``ia:``).
    * - ``id``
-     - integer
+     - integer, not -9999
      - 1
-     - Number of a group. It is read but has no effect at present.
+     - Number of a group. ``crfac -a all`` prints the R factor of each group, see :ref:`crfac_groups`. It has no
+       effect on the average R factor.
    * - ``e0``
      - number in eV
      - none

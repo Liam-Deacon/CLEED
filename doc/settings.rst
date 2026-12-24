@@ -74,14 +74,14 @@ Where do I set ...?
      - :ref:`inp_search`
    * - 9
      - Type of the R factor
-     - ``crfac -r r1|r2|rb|rp|rs``, default ``rp``. :ref:`csearch` always asks for
-       ``rp``. A small script changes this.
+     - ``crfac -r r1|r2|rb|rp|rs``, default ``rp``. For a search: ``rft:`` in the :file:`*.inp` file.
      - :ref:`crfac_options`, :ref:`csearch_rfactor`
    * - 10
      - Energy shift between experiment and theory
      - ``crfac -s <first>,<last>,<step>`` in eV, default ``-10,10,0.5``.
-       :ref:`csearch` always uses ``-10,10,0.25``.
-     - :ref:`crfac_options`
+       For a search: ``rfr: <last>`` in the :file:`*.inp` file, default 10, always with the step 0.25. It is rounded
+       to a multiple of the step.
+     - :ref:`crfac_options`, :ref:`csearch_rfactor`
    * - 11
      - Optical potential
      - For LEED: ``vr:`` (negative) and ``vi:`` (positive) in the bulk file, in eV.
@@ -242,24 +242,15 @@ not use them.
 
    * - Setting
      - What happens
-   * - ``rft:`` and ``rfr:`` in the :file:`*.inp` file
-     - :ref:`csearch` always uses the R factor ``rp`` and shifts from -10 to 10 eV.
-       See :ref:`csearch_rfactor`.
    * - ``sm:`` in the :file:`*.inp` file
      - Read by :ref:`csearch`, but mirror planes do not reduce the number of
        parameters.
    * - ``vr:`` in the :file:`*.inp` file
      - Only changes the printed value if there is a bulk file (``-b``). ``vr:`` belongs to the bulk file.
-   * - ``crfac -a all``
-     - The output is the same as with ``average``.
-   * - ``crfac -o <file>``
-     - The output always goes to the standard output.
-   * - ``id=`` and ``e0=`` in the control file
+   * - ``e0=`` in the control file
      - Read, not used.
-   * - ``cleed_sym -e``
-     - Ignored, the calculation is made.
    * - :envvar:`CLEED_HOME`
      - Not read by the compiled programs.
 
-Many programs also ignore unknown options without a message, for example
-``cleed_nsym -z``. Check the spelling if an option seems to have no effect.
+:ref:`latt` and :ref:`ftsmooth` also ignore unknown options without a message. Check the spelling if an option seems to
+have no effect.

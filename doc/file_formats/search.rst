@@ -83,7 +83,7 @@ The :file:`.log` file starts with the atoms, their coefficients for each paramet
    * - ``rf``
      - R factor.
    * - ``sh``
-     - Energy shift in eV. If it is at the limit of the range (10 or -10 by default), the geometry is still far away
+     - Energy shift in eV. If it is at the limit of the range (``rfr``, 10 or -10 by default), the geometry is still far away
        or the inner potential is wrong.
    * - ``rg``
      - Penalty for atoms which are too close (``rm``) or out of the range ``zr``.
@@ -92,8 +92,14 @@ The :file:`.log` file starts with the atoms, their coefficients for each paramet
    * - ``dt``
      - Date and time.
 
-A line with ``**rfmax: ..**`` is a geometry which was rejected before the LEED calculation. The end of the file
-contains the final result of the method.
+A line with ``**rfmax: ..**`` is a geometry which was rejected before the LEED calculation. Its value is only an
+estimate: a constant which is larger than each R factor, plus ``rg``. The end of the file
+contains the final result of the method. Before the result there is the line
+``=> The search has stopped at the largest number of ...`` if one of the :ref:`limits <csearch_options>` has ended the
+search (not for simulated annealing). The line ``=> No useful result: no geometry inside the limits was found (zr, rm)``
+at the end means that all geometries were far outside of the ranges ``zr`` and ``rm`` (``rg`` above 1). The exit status
+is then 1. The files remain, but they do not contain a result. Check these lines and the start positions in the
+:ref:`input file <input_file>`.
 
 Simplex file
 ============

@@ -103,6 +103,11 @@ int main(int argc, char **argv)
         return 0;
     }
     printf("%.6f %.6f %.6f\n", rfac, rr, shift);
+
+    /* the options, so that the test sees them in the .dum file */
+    const char *type = arg_value(argc, argv, "-r");
+    const char *shifts = arg_value(argc, argv, "-s");
+    printf("# -r %s -s %s\n", type ? type : "", shifts ? shifts : "");
     return 0;
 }
 

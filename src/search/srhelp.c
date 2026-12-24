@@ -21,13 +21,11 @@ void search_usage(FILE *output) {
     fprintf(output, "      \t   [-d <delta> -v <vertex_file> -s <search_type> ...]\n");
     fprintf(output, "\n");
     fprintf(output, "Options:\n");
-    fprintf(output, "  -b <bul_file>         : bulk parameter input file\n"
-                    "                         (assumed same prefix as <inp_file>)\n");
-	fprintf(output, "  -c <ctr_file>         : control file for IV curves\n"
-                    "                         (assumed same prefix as <inp_file>)\n");
     fprintf(output, "  -d <delta>            : initial displacement\n");
     fprintf(output, "  -h --help             : print help and exit\n");
-	fprintf(output, "  -i <inp_file>         : surface parameter input file\n");
+	fprintf(output, "  -i <inp_file>         : surface parameter input file <name>.inp. The files\n"
+                    "                         <name>.bul and <name>.ctr in the current folder\n"
+                    "                         are also read.\n");
     fprintf(output, "  -s <search_type>      : can be \n");
     sr_optimizer_print_help(output);
     fprintf(output, "  --max-evals <n>       : limit objective evaluations.\n");
@@ -42,7 +40,8 @@ void search_usage(FILE *output) {
     fprintf(output, "  --de-weight <n>       : set DE weight factor.\n");
     fprintf(output, "  --de-cr <n>           : set DE crossover rate.\n");
     fprintf(output, "  --de-span <n>         : set DE initial span.\n");
-    fprintf(output, "  -v <vertex_file>      : file to read vertex information if resuming search\n");                
+    fprintf(output, "  -v <vertex_file>      : file to read vertex information if resuming search\n"
+                    "                         (simplex/annealing)\n");
     fprintf(output, "  -V --version          : print version and information about this program\n");
     fprintf(output, "\n");
 }

@@ -47,7 +47,7 @@ Each line contains one keyword with a colon and its values, separated by blanks:
   warning for atoms in the wrong file: ``pb:`` in the file of ``-i``, or ``po:`` in the one of ``-b``.
 - Write numbers as ``0.0001`` or ``1.e-4``. A number which is missing or not complete is an error, for example ``1.d-4``
   from a Fortran program or ``0,1`` with a comma. Versions until December 2026 used the part which they could read,
-  here 1 and 0, without a message. The lines ``rm``, ``sz``, ``sa``, ``spn`` and ``spp`` are not checked.
+  here 1 and 0, without a message.
 
 Control files (``.ctr``) have other rules, see :ref:`control_file`.
 
@@ -98,7 +98,7 @@ contains everything.
    * - ``rft`` ``rfr``
      - ignored
      - ignored
-     - read, not used
+     - ``.inp``
    * - ``sa`` ``ipt``
      - ignored
      - ignored

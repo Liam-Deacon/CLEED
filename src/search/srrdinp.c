@@ -64,6 +64,8 @@ GH/31.03.03 - Added theta_0 and phi_0 for the angle search, use i_par_theta/phi
 
 #define DEF_TEMP 300.                    /* default temperature */
 #define BUFSZ    1024                    /* max. length of input line */
+#define MAX_PAR  1000                    /* max. number of parameters (spn) */
+#define MAX_PHI  3600.                   /* max. angle ip in degrees, in both directions */
 #ifndef STRSZ
 #define STRSZ  256
 #endif
@@ -73,6 +75,45 @@ GH/31.03.03 - Added theta_0 and phi_0 for the angle search, use i_par_theta/phi
 extern struct sratom_str *sr_atoms;
 extern struct search_str *sr_search;
 extern char *sr_project;
+
+/* Stop the program because of a wrong line of the input file */
+static void sr_rdinp_stop(const char *message, const char *line)
+{
+ fprintf(STDERR, "*** error (sr_rdinp): %s: %.*s\n", message, (int)strcspn(line, "\r\n"), line);
+ exit(1);
+}
+
+/* Read the integer number at *text, which moves behind it. Returns 1, or 0 if there is no complete number. */
+static int sr_rdinp_int(const char **text, int *value)
+{
+ char *end;
+ const long number = strtol(*text, &end, 10);
+
+ if( (end == *text) || (strchr(" \t\r\n#", *end) == NULL) || (labs(number) > 1000000) ) return(0);
+ *value = (int)number;
+ *text = end;
+ return(1);
+}
+
+/* Read a switch: 0, 1, or nothing for 1 */
+static int sr_rdinp_switch(const char *text, const char *line)
+{
+ int value = 1;
+
+ text += strspn(text, " \t\r\n");
+ if( (*text != '\0') && (*text != '#') && (!sr_rdinp_int(&text, &value) || (value < 0) || (value > 1)) )
+   sr_rdinp_stop("0 or 1 is expected", line);
+ return(value);
+}
+
+/* The next word of the line must fit into a string with STRSZ characters. Returns its length. */
+static size_t sr_rdinp_word(const char *text, const char *line)
+{
+ const size_t length = strcspn(text, " \t\r\n");
+
+ if(length >= STRSZ) sr_rdinp_stop("a name with more than 255 characters", line);
+ return(length);
+}
 
 /* input buffers */
 char buf[BUFSZ]; 
@@ -135,8 +176,9 @@ DESIGN:
          x_par[i] * par[i], where x_par is the parameter reference list
          for this particular atom and par the list of (all) parameters.
 
-  'rft:' R factor type (input for R factor program)
-  'rfr:' shift range (input for R factor program)
+  'rft:' R factor type (option -r of the R factor program)
+  'rfr:' largest energy shift in both directions in eV (option -s of the R
+         factor program)
 
   Each entry of atoms will contain:
     type: reference to list types.
@@ -167,6 +209,9 @@ int i_c, i_str;
 int i_atoms, n_atoms;
 int i_types, n_types;
 int i_par, n_par;
+int i_spp;                    /* number of spp lines */
+int angle_lines;              /* 1: "it:", 2: "ip:" in *.bul */
+int zr_lines;                 /* number of zr lines */
 
 real temp;
 
@@ -238,6 +283,11 @@ struct type_str *types;      /* this vector of structure type_str is
   sr_search->b_lat[iaux] = 0.;
 
  sr_search->sr_angle = 0; /* added for the angle search */
+ sr_search->theta_0 = sr_search->phi_0 = 0.;
+ angle_lines = 0;
+ zr_lines = 0;
+ sr_search->z_min = sr_search->z_max = 0.;
+ sr_search->rgeo_min = 0.;
  sr_search->z_only = 0;
  sr_search->rot_deg = 1;
  sr_search->rot_axis[1] = sr_search->rot_axis[2] = 0.;
@@ -251,11 +301,13 @@ struct type_str *types;      /* this vector of structure type_str is
  temp = DEF_TEMP;
  for(iaux = 0; iaux < (int)(sizeof(m_super) / sizeof(m_super[0])); iaux ++)
   m_super[iaux] = 0.;
+ m_super[1] = m_super[4] = 1.;            /* as in the LEED programs */
  for(iaux = 0; iaux < (int)(sizeof(a1) / sizeof(a1[0])); iaux ++)
   a1[iaux] = a2[iaux] = 0.;
 
 /* n_par != 0 indicates manual entry of parameter reference list */
  n_par = 0;
+ i_spp = 0;
 
 
 /********************************************************************
@@ -287,14 +339,14 @@ struct type_str *types;      /* this vector of structure type_str is
            buf);
  #endif
 
- while ( fgets(buf, BUFSZ, inp_stream) != NULL)
+ while ( read_input_line(buf, BUFSZ, inp_stream) != NULL)
  {
    #ifdef CONTROL_X
      fprintf(STDCTR, "(sr_rdinp): %s", buf);
    #endif
 
 /* find first non blank character */
-   i_str = (int)strspn(buf, " \t");
+   i_str = 0;
    check_input_line(buf+i_str);
 
 /***********************************
@@ -435,6 +487,7 @@ ip:  (*.bul)
        iaux = sscanf(buf+i_str+3 ," %f",
      #endif
             &(sr_search->phi_0) );
+     angle_lines |= 2;
 
    } /* case ip */
 
@@ -453,6 +506,7 @@ it:  (*.bul)
      iaux = sscanf(buf+i_str+3 ," %f",
 #endif
             &(sr_search->theta_0) );
+     angle_lines |= 1;
 
    } /* case it */
 
@@ -484,14 +538,14 @@ it:  (*.bul)
          inp_file);
 #endif
 
- while ( fgets(buf, BUFSZ, inp_stream) != NULL)
+ while ( read_input_line(buf, BUFSZ, inp_stream) != NULL)
  {
 #ifdef CONTROL_X
    fprintf(STDCTR,"(sr_rdinp): %s", buf);
 #endif
 
 /* find first non blank character */
-   i_str = (int)strspn(buf, " \t");
+   i_str = 0;
    check_input_line(buf+i_str);
 
 /***********************************
@@ -639,11 +693,14 @@ po:
      (sr_atoms+n_atoms)->ref  = I_END_OF_LIST;
      (sr_atoms+n_atoms)->nref = I_END_OF_LIST;
 
+     (void)sr_rdinp_word(buf+i_str+3 + strspn(buf+i_str+3, " \t"), buf);
+
+/* 255 = STRSZ - 1 */
      #ifdef REAL_IS_DOUBLE
-       iaux = sscanf(buf+i_str+3 ," %s %lf %lf %lf %s %lf %lf %lf",
+       iaux = sscanf(buf+i_str+3 ," %255s %lf %lf %lf %255s %lf %lf %lf",
      #endif
      #ifdef REAL_IS_FLOAT
-       iaux = sscanf(buf+i_str+3 ," %s %f %f %f %s %f %f %f",
+       iaux = sscanf(buf+i_str+3 ," %255s %f %f %f %255s %f %f %f",
      #endif
             (sr_atoms+n_atoms)->name,
             &((sr_atoms+n_atoms)->x),
@@ -651,6 +708,8 @@ po:
             &((sr_atoms+n_atoms)->z),
             whatnext, 
             vaux+1, vaux+2, vaux+3);
+     if( (iaux >= 5) && (strlen(whatnext) >= STRSZ - 1) )
+       sr_rdinp_stop("a name with more than 255 characters", buf);
   
 
  /**********************************
@@ -824,14 +883,9 @@ rfr:
 ***********************************/
    else if( !strncasecmp(buf+i_str,"rfr:",4) )
    {
-     
-     #ifdef REAL_IS_DOUBLE
-       iaux = sscanf(buf+i_str+4 ,"%lf",
-     #endif
-     #ifdef REAL_IS_FLOAT
-       iaux = sscanf(buf+i_str+4 ,"%f",
-     #endif
-                   &(sr_search->rf_range) );
+     if( (read_number(buf+i_str+4, " \t\r\n#", &(sr_search->rf_range)) == NULL) ||
+         (sr_search->rf_range < 0.) || (sr_search->rf_range > 1000.) )
+       sr_rdinp_stop("the largest energy shift in eV is expected", buf);
    }
 
 /***********************************
@@ -840,12 +894,12 @@ rft:
 ***********************************/
    else if( !strncasecmp(buf+i_str,"rft:",4) )
    {
-/* 
-   read into 'whatnext' to make sure, there is no writing over 
-   the array boundaries (16)
-*/
-     iaux = sscanf(buf+i_str+4 ,"%s", whatnext );
-     (void)snprintf(sr_search->rf_type, sizeof(sr_search->rf_type), "%s", whatnext);
+     const char *text = buf + i_str + 4;
+
+     text += strspn(text, " \t");             /* two characters, as in the R factor program */
+     if( ((text[0] != 'r') && (text[0] != 'R')) || (text[1] == '\0') || (strchr("12bpsBPS", text[1]) == NULL) )
+       sr_rdinp_stop("the type of the R factor must be r1, r2, rb, rp or rs", buf);
+     (void)snprintf(sr_search->rf_type, sizeof(sr_search->rf_type), "r%c", tolower((unsigned char)text[1]));
    }
 
 /***********************************
@@ -856,13 +910,14 @@ rm:
    else if( !strncasecmp(buf+i_str,"rm:",3) )
    {
 
-     #ifdef REAL_IS_DOUBLE
-       iaux = sscanf(buf+i_str+3 ," %s %lf",
-     #endif
-     #ifdef REAL_IS_FLOAT
-       iaux = sscanf(buf+i_str+3 ," %s %f",
-     #endif
-                   atom_name, &faux);
+     const char *text = buf + i_str + 3;
+     size_t length;
+
+     text += strspn(text, " \t");
+     length = sr_rdinp_word(text, buf);
+     (void)snprintf(atom_name, sizeof(atom_name), "%.*s", (int)length, text);
+     if( (length == 0) || (read_number(text + length, " \t\r\n#", &faux) == NULL) || (faux < 0.) )
+       sr_rdinp_stop("the name of the atoms and their minimum radius are expected", buf);
 
   /* 
      Write the current r_min parameter to existing structure element in types
@@ -938,16 +993,17 @@ sr:
      }
      else
      {
-       #ifdef REAL_IS_DOUBLE
-         iaux = sscanf(buf+i_str+3 ," %d %lf %lf",
-       #endif
-       #ifdef REAL_IS_FLOAT
-         iaux = sscanf(buf+i_str+3 ," %d %f %f",
-       #endif
-                     &(sr_search->rot_deg),
-                     (sr_search->rot_axis)+1, 
-                     (sr_search->rot_axis)+2);
+       const char *text = buf + i_str + 3;
 
+       if( !sr_rdinp_int(&text, &(sr_search->rot_deg)) || (sr_search->rot_deg < 1) ||
+           (sr_search->rot_deg > 6) || (sr_search->rot_deg == 5) )
+         sr_rdinp_stop("the rotation axis must be 1, 2, 3, 4 or 6", buf);
+       sr_search->rot_axis[1] = sr_search->rot_axis[2] = 0.;
+       text += strspn(text, " \t\r\n");
+       if( (*text != '\0') && (*text != '#') &&
+           ( ((text = read_number(text, " \t+-", (sr_search->rot_axis)+1)) == NULL) ||
+             (read_number(text, " \t\r\n#", (sr_search->rot_axis)+2) == NULL) ) )
+         sr_rdinp_stop("the position x y of the rotation axis is expected", buf);
      }
    } /* sr */
 
@@ -968,9 +1024,7 @@ sz:
      }
      else
      {
-       iaux = sscanf(buf+i_str+3 ," %d", &(sr_search->z_only) );
-       if(iaux < 1) 
-         sr_search->z_only = 1;
+       sr_search->z_only = sr_rdinp_switch(buf+i_str+3, buf);
        #ifdef CONTROL
          if (sr_search->z_only) 
            fprintf(STDCTR, "(sr_rdinp):"
@@ -986,8 +1040,7 @@ sa:
 ***********************************/
    else if( !strncasecmp(buf+i_str,"sa:",3) )
    {
-       iaux = sscanf(buf+i_str+3 ," %d", &(sr_search->sr_angle) );
-       if(iaux < 1) sr_search->sr_angle = 1;
+       sr_search->sr_angle = sr_rdinp_switch(buf+i_str+3, buf);
        #ifdef CONTROL
          if (sr_search->sr_angle) 
            fprintf(STDCTR, "(sr_rdinp): Angle search is on\n");
@@ -1003,9 +1056,14 @@ spn:
 ***********************************/
    else if( !strncasecmp(buf+i_str,"spn:",4) )
    {
-     sscanf(buf+i_str+4 ," %d", &n_par );
+     const char *text = buf + i_str + 4;
+
+     if( !sr_rdinp_int(&text, &n_par) || (n_par < 0) || (n_par > MAX_PAR) )
+       sr_rdinp_stop("the number of parameters, 1000 at most, is expected", buf);
+     if(i_spp > 0)
+       sr_rdinp_stop("this line must be before the first line \"spp:\"", buf);
      sr_search->n_par = n_par;
-     sr_search->z_only = 0;
+     if(n_par > 0) sr_search->z_only = 0;
      #ifdef CONTROL_X
        fprintf(STDCTR, "(sr_rdinp): %d parameters specified\n", 
                sr_search->n_par);
@@ -1021,64 +1079,54 @@ spp:
    {
 
 /* check if number of parameters is defined */
+     i_spp ++;
      if (n_par == 0) 
      {
-       #ifdef WARNING
-       fprintf(STDWAR, "* warning (sr_rdinp): "
-               "no manual entry of reference list with n_par = 0 (spn)\n");
-       #endif
+       sr_rdinp_stop("the line \"spn:\" with the number of parameters is missing before this line", buf);
      }
      else
      {
+       const char *text = buf + i_str + 4;
+
        paux = (real *)calloc( (n_par +1), sizeof(real) );
+       if(paux == NULL) { ALLERR("paux"); }
 
 /* read first item: number of atom ('-' means last atom) */
-       i_str += 4;
-       while(buf[i_str] == ' ') i_str ++;
-       if( (buf[i_str] == '-') && (n_atoms > 0) )
-         i_atoms = n_atoms - 1;
-       else if( (buf[i_str] >= '0') && (buf[i_str] <= '9') )
-         sscanf(buf+i_str, "%d", &i_atoms );
-       else
+       text += strspn(text, " \t");
+       if( (*text == '-') && (n_atoms > 0) && ((text[1] == ' ') || (text[1] == '\t')) )
        {
-         #ifdef ERROR
-           fprintf(STDERR,"(sr_rdinp): %s", buf);
-           fprintf(STDERR, "(sr_rdinp): number or ''-'' expected as "
-                   "first parameter in reference list\n");
-         #endif
-         exit(1);
+         i_atoms = n_atoms - 1;
+         text ++;
        }
+       else if( (*text >= '0') && (*text <= '9') && sr_rdinp_int(&text, &i_atoms) )
+       {
+         if(i_atoms >= n_atoms)
+           sr_rdinp_stop("there is no atom with this number (counted from 0) in the lines \"po:\" before", buf);
+       }
+       else
+         sr_rdinp_stop("the number of an atom or \"-\" is expected first", buf);
 
 /* read and store 2nd item: xyz */
-       while(buf[i_str] != ' ') i_str ++;
-       while(buf[i_str] == ' ') i_str ++;
-       if( (buf[i_str] == 'x') || (buf[i_str] == 'y') || (buf[i_str] == 'z') )
-         i_c =  buf[i_str];
+       text += strspn(text, " \t");
+       i_c = *text;
+       if( (*text != '\0') && (strchr("xyz", *text) != NULL) && (strchr(" \t\r\n", text[1]) != NULL) )
+         text ++;
        else
-       {
-         #ifdef ERROR
-           fprintf(STDERR,"(sr_rdinp): %s", buf);
-           fprintf(STDERR, "(sr_rdinp): x, y, or z expected as "
-                    "second parameter in reference list\n");
-         #endif
-         exit(1);
-       }
+         sr_rdinp_stop("x, y or z is expected behind the number of the atom", buf);
 
 /* read parameter reference list */
-       while(buf[i_str] != ' ') i_str ++;
-       while(buf[i_str] == ' ') i_str ++;
-
-       iaux = strlen(buf);
-       for( i_par = 1; (i_par <= n_par) && (i_str < iaux) ; i_par ++)
+       for( i_par = 1; i_par <= n_par; i_par ++)
        {
-         #ifdef REAL_IS_DOUBLE
-           sscanf(buf+i_str,"%le", paux + i_par);
-         #endif
-         #ifdef REAL_IS_FLOAT
-           sscanf(buf+i_str,"%e", paux + i_par);
-         #endif
-         while( (i_str < iaux) && (buf[i_str] != ' ') ) i_str ++;
-         while( (i_str < iaux) && (buf[i_str] == ' ') ) i_str ++;
+         const char *next = read_number(text, " \t\r\n#", paux + i_par);
+
+         if(next == NULL)
+         {
+           text += strspn(text, " \t");
+           if( (i_par == 1) || begins_like_number(text) )
+             sr_rdinp_stop("a coefficient is missing or not complete", buf);
+           break;                                /* the others are 0 */
+         }
+         text = next;
        }
 
 /* copy paux into respective parameter list */
@@ -1119,6 +1167,9 @@ zr:
        iaux = sscanf(buf+i_str+3 ," %f %f",
      #endif
             &(sr_search->z_min), &(sr_search->z_max) );
+     if( (iaux != 2) || (sr_search->z_min > sr_search->z_max) )
+       sr_rdinp_stop("the smallest and the largest z are expected", buf);
+     zr_lines ++;
 
    } /* case zr */
 
@@ -1179,6 +1230,30 @@ zr:
            sr_search->rf_type, sr_search->rf_range);
  #endif
 
+/* Without these lines the search would run without a useful result */
+ if(zr_lines == 0)
+ {
+   fprintf(STDERR, "*** error (sr_rdinp): the line \"zr: <z_min> <z_max>\" with the range of z for the atoms (po) "
+           "is missing in \"%s\"\n", inp_file);
+   exit(1);
+ }
+/* sr_mkinp writes the angles into these lines; it turns phi by 180 deg if theta is negative */
+ iaux = (sr_search->sr_angle || (sr_search->theta_0 != 0.)) ? 1 : 0;
+ if( sr_search->sr_angle || (sr_search->phi_0 != 0.) || (sr_search->theta_0 < 0.) ) iaux |= 2;
+ if(iaux & ~angle_lines)
+ {
+   fprintf(STDERR, "*** error (sr_rdinp): the angles of incidence have no effect without the lines \"it:\" and "
+           "\"ip:\" in \"%s.bul\"\n", sr_project);
+   exit(1);
+ }
+ if( !(R_fabs(sr_search->phi_0) <= MAX_PHI) || !(R_fabs(sr_search->theta_0) < 90.) )
+ {
+   fprintf(STDERR, "*** error (sr_rdinp): the angles of incidence it = %.6g and ip = %.6g are not possible: "
+           "it must be between -90 and 90 and ip between -%.0f and %.0f\n",
+           sr_search->theta_0, sr_search->phi_0, MAX_PHI, MAX_PHI);
+   exit(1);
+ }
+
  if(n_atoms == 0)
  {
    #ifdef ERROR
@@ -1207,9 +1282,7 @@ zr:
      #endif
      (types+i_types)->r_min = 0.;
    }
-   else
-     (sr_atoms+i_atoms)->r_min = (types+i_types)->r_min;
-   
+   (sr_atoms+i_atoms)->r_min = (types+i_types)->r_min;
  }
 
 /************************************************************************
@@ -1296,6 +1369,7 @@ zr:
    #ifdef CONTROL_X
      fprintf(STDCTR, "(sr_rdinp): n_par = %d, n_atoms = %d\n", n_par, n_atoms);
    #endif
+   sr_ckdouble(sr_atoms, sr_search);
    for(i_atoms = 0; i_atoms <= n_atoms; i_atoms ++)
    {
      #ifdef CONTROL_X

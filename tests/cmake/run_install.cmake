@@ -11,6 +11,7 @@ if(NOT WIN32)
     set(prefix "${CMAKE_CURRENT_BINARY_DIR}/install/c++ o'neil [check]")
 endif()
 file(REMOVE_RECURSE "${CMAKE_CURRENT_BINARY_DIR}/install")
+include("${CMAKE_CURRENT_LIST_DIR}/clean_environment.cmake")
 unset(ENV{DESTDIR})
 # "uninstall" needs the list of the real installation, therefore give it back afterwards
 set(manifest "${BUILD}/install_manifest.txt")

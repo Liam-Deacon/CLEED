@@ -6,10 +6,59 @@ GH/29.08.95
 *********************************************************************/
 #include <math.h>
 #include <malloc.h>
+#include <stdlib.h>
+#include <string.h>
 #include <strings.h>
 
 #include "crfac.h"
 #include "gh_stddef.h"
+
+/*********************************************************************/
+
+static void no_memory_left(void)
+{
+ fprintf(STDERR, "*** error (crfac): not enough memory\n");
+ exit(1);
+}
+
+/*
+ One line for each group of IV curves with the same ID (id= in the control file), in the
+ sequence of the control file. The shift is that of the best average R factor.
+*/
+static void write_groups(FILE *output, const struct crivcur *iv_cur, const struct crargs *args,
+                         real shift, const char *name)
+{
+ struct crargs one_shift = *args;
+ struct crivcur *group;
+ int n_list, n_group, i, j;
+
+ one_shift.s_ini = one_shift.s_fin = shift;
+ for(n_list = 0; iv_cur[n_list].group_id != I_END_OF_LIST; n_list ++) { ; }
+ group = (struct crivcur *)malloc((n_list + 1) * sizeof(struct crivcur));
+ if(group == NULL) no_memory_left();
+
+ for(i = 0; i < n_list; i ++)
+ {
+   const int id = iv_cur[i].group_id;
+   real r_group, s_group, e_range;
+   int n_used;
+
+   for(j = 0; iv_cur[j].group_id != id; j ++) { ; }
+   if(j < i) continue;                       /* this group is already done */
+   for(n_group = 0; j < n_list; j ++)
+     if(iv_cur[j].group_id == id) group[n_group ++] = iv_cur[j];
+   group[n_group].group_id = I_END_OF_LIST;
+
+   n_used = cr_best_shift(group, &one_shift, NULL, &r_group, &s_group, &e_range);
+   if(n_used < 0) no_memory_left();
+   if(n_used == 0)
+     fprintf(STDWAR, "* warning (crfac): no curves to compare in the group id=%d for shift %.1f eV\n", id, shift);
+   else
+     fprintf(output, "%.6f %.6f %.2f %.2f\t\t#  %s of the group id=%d\n",
+             r_group, R_sqrt(args->vi * 8. / e_range), s_group, e_range, name, id);
+ }
+ free(group);
+}
 
 /*********************************************************************/
 
@@ -35,6 +84,8 @@ struct crargs  args;              /* program parameters from argument list */
 	char rfversion[STRSZ];            /* current program version */
 	char t[2] = "t";
 	char e[2] = "e";
+	const char *r_name = "Rp";        /* type of the R factor */
+	FILE *output = STDOUT;
 
 /* print program version */
  rf_version(rfversion);
@@ -77,11 +128,7 @@ struct crargs  args;              /* program parameters from argument list */
      (cr_spline((iv_cur+i_list)->the_list, (iv_cur+i_list)->the_leng) == I_NO_MEMORY);
    (iv_cur+i_list)->exp_spline = 1;
    (iv_cur+i_list)->the_spline = 1;
-   if (no_memory)
-   {
-     fprintf(STDERR, "*** error (crfac): not enough memory\n");
-     exit(1);
-   }
+   if (no_memory) no_memory_left();
  }  /* for i_list */
  
 #ifdef CONTROL
@@ -101,11 +148,30 @@ struct crargs  args;              /* program parameters from argument list */
  r_min, rr, s_min, e_range);
 #endif
 
- fprintf(STDOUT,"%.6f %.6f %.2f %.2f\t\t#  ", r_min, rr, s_min, e_range);
- if(args.r_type == RP_FACTOR)       fprintf(STDCTR,"Rp  RR  shift  range\n");
- else if (args.r_type == RS_FACTOR) fprintf(STDCTR,"Rs  RR  shift  range\n");
- else if (args.r_type == R1_FACTOR) fprintf(STDCTR,"R1  RR  shift  range\n");
- else if (args.r_type == R2_FACTOR) fprintf(STDCTR,"R2  RR  shift  range\n");
- else if (args.r_type == RB_FACTOR) fprintf(STDCTR,"Rb1 RR  shift  range\n");
+/**********************************************************************
+  Write the R factors to the standard output or to a file
+**********************************************************************/
+ if (args.outfile != NULL && strcmp(args.outfile, "-") && strcmp(args.outfile, "stdout"))
+ {
+   output = fopen(args.outfile, "w");
+   if (output == NULL)
+   {
+     fprintf(STDERR, "*** error (crfac): could not open the output file \"%s\"\n", args.outfile);
+     exit(1);
+   }
+ }
+
+ if (args.r_type == RS_FACTOR)      r_name = "Rs";
+ else if (args.r_type == R1_FACTOR) r_name = "R1";
+ else if (args.r_type == R2_FACTOR) r_name = "R2";
+ else if (args.r_type == RB_FACTOR) r_name = "Rb1";
+ fprintf(output, "%.6f %.6f %.2f %.2f\t\t#  %-3s RR  shift  range\n", r_min, rr, s_min, e_range, r_name);
+ if (args.all_groups) write_groups(output, iv_cur, &args, s_min, r_name);
+
+ if (fflush(output) != 0 || ferror(output) || (output != STDOUT && fclose(output) != 0))
+ {
+   fprintf(STDERR, "*** error (crfac): could not write the R factors\n");
+   exit(1);
+ }
  return 0;
 }      /* end of main */
