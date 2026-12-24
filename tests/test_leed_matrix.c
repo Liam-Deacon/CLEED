@@ -94,7 +94,7 @@ static int inverse_of_rows_with_different_size(void)
 
 static int inverse_of_special_matrices(void)
 {
-    static const double tiny[] = {1., 1.e-17, 1.e-150};
+    static const double tiny[] = {1., 1.e-17, 1.e-200};
     real a_r[9], a_i[9], x_r[9], x_i[9];
     int failed = 0, i, k;
     mat a, inverse;
@@ -109,6 +109,18 @@ static int inverse_of_special_matrices(void)
                         fabs(x_r[0] - 1.) + fabs(x_r[4]*t - 1.) + fabs(x_i[8]*t + 0.5) + fabs(x_i[2]*t - 0.5)
                         + fabs(x_r[8]*t) + fabs(x_r[1]) + fabs(x_r[3]), 1.e-14);
     }
+
+    /* a pivot far smaller than the rounding error of 1 is still right */
+    a_r[0] = 1.; a_r[1] = 1.e-20; a_r[2] = 1.; a_r[3] = 3.e-20;
+    for (i = 0; i < 4; i++) a_i[i] = 0.;
+    if (mat_inverse(x_r, x_i, a_r, a_i, 2) != 1) failed += check("tiny column", 2, 2, 2, 1., 0.);
+    failed += check("tiny column", 2, 2, 2,
+                    fabs(x_r[0] - 1.5) + fabs(x_r[1] + 0.5) + fabs(x_r[2]*1.e-20 + 0.5) + fabs(x_r[3]*1.e-20 - 0.5), 1.e-14);
+
+    /* 1 / 1e-310 is not possible */
+    a_r[0] = 1.e-310; a_r[1] = a_r[2] = 0.; a_r[3] = 1.;
+    for (i = 0; i < 4; i++) a_i[i] = 0.;
+    if (mat_inverse(x_r, x_i, a_r, a_i, 2) != 0) failed += check("denormal row", 2, 2, 2, 1., 0.);
 
     /* singular matrices: a row of 0, a column of 0, two equal rows */
     for (k = 0; k < 3; k++) {

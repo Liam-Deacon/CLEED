@@ -19,9 +19,11 @@ from pathlib import Path
 
 BANNED_MARKERS = (
     r"numerical[\W_]+recipes",
-    r"num\.?\s*rec\b",
+    r"num\.?\s*rec(ipes)?\b",
     r"\bnrutil\b",
     r"\bNR\s+eq",
+    # names of its variables and functions
+    r"\b(ncom|pcom|xicom|nrfunc|nrerror|f1dim|mnbrak|ludcmp|lubksb)\b",
 )
 
 
