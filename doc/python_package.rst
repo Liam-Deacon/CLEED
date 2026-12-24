@@ -89,6 +89,72 @@ of its own:
    with ThreadPoolExecutor(4) as pool:
        print(list(pool.map(value, heights)))
 
+.. _slabs:
+
+Structures from VASP, ASE and other programs
+============================================
+
+Programs such as VASP calculate a **slab**: a few layers of the crystal with vacuum above them. CLEED calculates with
+an endless crystal below the surface. It needs the lattice vectors and the atoms of one bulk unit (:file:`*.bul`), and
+separately the atoms which differ from the bulk (:file:`*.inp`).
+
+.. figure:: _static/figures/slab_to_cleed.svg
+   :width: 90%
+   :alt: Side view of a slab with six layers of nickel and one oxygen atom on the left. On the right the same atoms for
+         CLEED: one bulk atom with the vector a3 which repeats it downwards, and two moved layers with the oxygen atom
+         above it as the overlayer.
+
+   A slab (left) and the same surface for CLEED (right). Layers which only repeat the bulk are not needed any more.
+
+:func:`cleed.from_slab` finds the bulk unit, its lattice (1×1) and the superstructure matrix from the positions of the
+atoms. It needs the package `ASE <https://ase-lib.org>`_ (``python3 -m pip install ase``), which reads the files of many
+programs:
+
+.. code-block:: python
+
+   import cleed
+   from ase.io import read
+
+   surface, bulk = cleed.from_slab(
+       read("CONTCAR"),
+       names={"Ni": "Ni_BVH", "O": "O_CO_Pendry_cs"},          # phase shift files
+       vibrations={"Ni": "dmt 450 58.7 300", "O": "dr1 0.1"},  # see "Vibrations of the atoms"
+       parameters={"vr": -8, "vi": 4, "ei": 50, "ef": 300},
+   )
+   print(bulk)
+   curves = cleed.calculate(surface, bulk)
+   surface.write("Ni111_O.inp")
+   bulk.write("Ni111_O.bul")
+
+The same on the command line::
+
+    python3 -m cleed from-slab CONTCAR Ni111_O --name Ni=Ni_BVH --name O=O_CO_Pendry_cs
+
+**Look at** ``a3`` **in the result.** It must be the vector from one bulk unit to the next one below, for example
+3.52 Å / √3 = 2.03 Å high for Ni(111). Everything else depends on it.
+
+- The surface is on the side of the third lattice vector. The lower side must be bulk, without adsorbates.
+- The two lowest bulk units must be equal within 0.002 Å (``tolerance``). In most calculations the lowest layers are
+  fixed, then this is the case. If only one unit is fixed, give its height, for example ``repeat=4.28`` for Ru(0001).
+- The x axis is along the first lattice vector of the slab. Remember this for ``ip``, the azimuth of incidence.
+- The potential and the displacements which are used without these arguments are rough values. Replace them by those of
+  your material.
+- The lattice constant of a DFT calculation often differs from the experiment by about one percent. This is visible
+  in LEED: scale the slab to the measured lattice constant first.
+- For :ref:`csearch` add the lines of the search to the overlayer file, at least ``zr:`` and ``rm:``, see
+  :ref:`input_file`.
+
+The other direction gives a slab for other programs, or for a picture:
+
+.. code-block:: python
+
+   slab = cleed.to_slab(cleed.InputFile.read("Ni111_O.inp"), cleed.InputFile.read("Ni111_O.bul"), units=4)
+   slab.write("POSCAR")
+
+::
+
+    python3 -m cleed to-slab Ni111_O.inp Ni111_O.bul surface.vasp --units 4
+
 Command line
 ============
 
@@ -99,7 +165,7 @@ Reference
 =========
 
 .. automodule:: cleed
-   :members: calculate, r_factor, compare, search, find_program
+   :members: calculate, r_factor, compare, search, find_program, from_slab, to_slab
    :noindex:
 
 .. autoclass:: cleed.InputFile
