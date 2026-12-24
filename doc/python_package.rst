@@ -173,9 +173,11 @@ cannot warn you. Use a slab with more layers, or give ``repeat`` (see below).
    * - The layer above them
      - Continues the crystal, but may be moved by up to 0.6 Å.
    * - Distance of the layers
-     - At least one gap of 0.795 Å in each bulk unit. CLEED cannot calculate surfaces without it, for example Cu(211),
+     - At least one gap of 0.79 Å in each bulk unit. CLEED cannot calculate surfaces without it, for example Cu(211),
        Ni(210) and others with many steps. The border between the two files is put into a gap of more than 1.5 Å,
-       or into one of the widest gaps, see :ref:`close_layers`.
+       or into one of the widest gaps, see :ref:`close_layers`. If the crystal has no gap of more than 1.5 Å, for example
+       fcc(110), the calculation is more accurate with more layers of the crystal above the border: fix only the lowest
+       layers of the slab, or move the border yourself as described there.
 
 **If only one unit is fixed**, give the vector from this unit to the next one, in the coordinates of the slab. A unit of
 Ru(0001) has two layers and is 4.28 Å high: ``repeat=(0, 0, 4.28)``, or ``--repeat 0 0 4.28`` on the command line. The

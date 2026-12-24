@@ -65,16 +65,22 @@ Lattice and atoms
 Layers which are close together
 ===============================
 
-The program sorts the atoms by height and puts atoms into one composite layer if their heights differ by less than
-1.5 Å. Between two layers it describes the electron wave by a limited number of plane waves (layer doubling). This is
-fast, but inaccurate for a small distance. Inside a composite layer there is no such approximation, but the
-computing time grows quickly with the number of its atoms.
+The program sorts the atoms by height. It puts an atom into the same layer as the atom before it if the difference
+in height is less than 1.5 Å. So a chain of atoms with small distances is one layer, also if it is thick. A layer with
+more than one atom is a *composite layer*.
 
-The relative error of the intensities with layer doubling between two layers, for ``ep: 1.e-4`` and ``lm: 6``:
+- **Between two layers** the electron wave is described by a limited number of plane waves (layer doubling). This is
+  fast, but inaccurate for a small distance.
+- **Inside a composite layer** spherical waves are used, without this approximation. The computing time and the memory
+  grow quickly with the number of atoms in the layer.
+
+How large is the error of layer doubling? These are relative errors of the intensities for one small distance in a
+simple hexagonal model crystal, for ``ep: 1.e-4`` and ``lm: 6``. They depend on the structure, the angle of incidence
+and the phase shifts, so only the order of magnitude is meaningful:
 
 .. list-table::
    :header-rows: 1
-   :widths: 30 14 14 14 14 14
+   :widths: 25 15 15 15 15 15
 
    * - Distance
      - 0.82 Å
@@ -82,42 +88,126 @@ The relative error of the intensities with layer doubling between two layers, fo
      - 1.1 Å
      - 1.25 Å
      - 1.7 Å
-   * - Si, O on Ni
-     - 2 to 20 %
-     - 0.5 to 4 %
-     - 0.5 %
-     - 0.1 to 0.3 %
-     - 0.05 %
-   * - Ni
-     - 30 %
-     - 20 %
+   * - Si
+     - 10 to 200 %
+     - 4 to 10 %
      - 1 %
-     - 0.5 %
+     - 0.4 %
      - 0.1 %
-   * - Re
+   * - Ni
+     - 5 to 30 %
+     - 5 to 20 %
+     - 1 to 2 %
+     - 0.3 to 0.7 %
+     - 0.1 %
+   * - Pt
+     - 30 %
      - 70 %
-     - 100 %
-     - 20 %
+     - 30 %
+     - 12 %
+     - 4 %
+   * - Re
+     - 50 to 70 %
+     - 110 to 140 %
+     - 13 to 20 %
      - 4 %
      - 0.5 %
-   * - ZnO
-     - 100 %
-     - 60 %
-     - 20 %
-     - 10 %
-     - 0.9 %
 
-As one composite layer the error is 0.02 % or less in all these cases.
+With one composite layer for this distance, the error was 0.02 % for Si and Ni, and 0.1 to 0.2 % for Re.
 
-- **Bulk.** At least one distance between two layers of the bulk must be larger than 0.79 Å, otherwise the program
-  stops: "bulk atoms are too close". If no distance is larger than 1.5 Å, for example for fcc(110), the bulk is split
-  at its largest distances. A smaller ``ep`` reduces the error.
-- **Border between bulk and overlayer.** The atoms of the bulk file and those of the overlayer file are never in the
-  same layer. Choose the border so that the lowest atom of the overlayer file is at least 1.5 Å above the highest atom
-  of the bulk file. If an adsorbate is closer to the surface, put the upper layers of the substrate into the overlayer
-  file too. The program gives a warning: "the lowest overlayer atom is only ... A above the bulk".
+Rules for the input files
+-------------------------
 
-Versions until December 2026 used layer doubling for all distances above 0.79 Å, and did not give the warning.
+**The border between bulk and overlayer.** The atoms of the two files are never in the same layer. Choose the border so
+that the lowest atom of the overlayer file is at least 1.5 Å above the highest atom of the bulk file. If an adsorbate is
+closer to the surface, *copy* the upper layer of the crystal to the overlayer file, and *continue* the bulk below it: add
+``a3`` to the atoms of this layer in the bulk file. The bulk file always describes the complete unit of the bulk. If a
+line is only moved from one file to the other, an atom of the crystal is missing, and the result is wrong. If the
+overlayer has a superstructure, it needs one copy of the atom for each unit cell of the bulk.
+
+For example oxygen 0.77 Å above Ni(100):
+
+.. code-block:: none
+   :caption: inaccurate: the distance at the border is only 0.77 Å (error 3 %)
+
+   # bulk file
+   a3:  1.2445  1.2445 -1.76
+   pb: Ni_BVH  0.     0.      0.    dr1 0.07
+   # overlayer file
+   po: O_atm   1.2445 1.2445  0.77  dr1 0.07
+
+.. code-block:: none
+   :caption: accurate: the highest nickel layer is in the overlayer file, the bulk continues below it (error 0.1 %)
+
+   # bulk file
+   a3:  1.2445  1.2445 -1.76
+   pb: Ni_BVH  1.2445 1.2445 -1.76  dr1 0.07
+   # overlayer file
+   po: Ni_BVH  0.     0.      0.    dr1 0.07
+   po: O_atm   1.2445 1.2445  0.77  dr1 0.07
+
+The program gives a warning: "the lowest overlayer atom is only ... A above the highest bulk atom".
+
+**A bulk without a large distance.** If no distance in the bulk is larger than 1.5 Å, for example for fcc(110), the bulk
+is split at its largest distances (those of at least 90 % of the largest one). The error is smaller with more layers of
+the crystal in the overlayer file, because they are one composite layer:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 12 12 12 12 12
+
+   * - Layers of the crystal in the overlayer file
+     - 1
+     - 2
+     - 4
+     - 6
+     - 8
+   * - Ni(110), distances of 1.24 Å
+     - 0.40 %
+     - 0.31 %
+     - 0.14 %
+     - 0.06 %
+     - 0.02 %
+   * - Cu(110), 1.28 Å
+     - 1.0 %
+     - 0.8 %
+     - 0.3 %
+     - 0.12 %
+     - 0.04 %
+   * - Pt(110), 1.39 Å
+     - 2.7 %
+     - 1.8 %
+     - 0.7 %
+     - 0.25 %
+     - 0.13 %
+   * - Time relative to one layer
+     - 1
+     - 2
+     - 6 to 11
+     - 12 to 30
+     - 25 to 65
+
+These are errors of the intensities for clean surfaces, from 50 to 300 eV with normal incidence, ``ep: 1.e-3`` and
+``lm: 8``. With ``ep: 1.e-4`` they are 2 to 3 times smaller.
+
+Below about 1.1 Å the errors are large, and a smaller ``ep`` can even increase them, for example for Pt(210) or W(111). The
+program gives a warning: "the largest distance between the bulk layers is only ... A". Then 8 or more layers of the
+crystal in the overlayer file are needed. Test whether the intensities still change with one more layer. If all
+distances are smaller than 0.79 Å, the program stops: "bulk atoms are too close".
+
+**Time and memory.** A composite layer of *N* atoms needs a matrix with *N* (``lm`` + 1)\ :sup:`2` rows. Calculations
+with superstructures of fcc(110) or Si(100) take 2 to 5 times longer than with older versions. For 48 atoms and ``lm: 8``
+about 1 minute for each energy and 1.2 GB for each thread (``CLEED_THREADS``) were needed.
+
+Versions until December 2026
+----------------------------
+
+- They used layer doubling for all distances above 0.79 Å, and gave no warning. For real surfaces with ``ep: 1.e-3`` and
+  ``lm: 8`` the intensities of Re(10-10) (distances 0.80 and 1.59 Å) were wrong by 11 %, those of Cu(110) by 1 % and
+  those of Pt(110) by 3 %.
+- In composite layers they left out the partial waves with a scattering factor below ``ep``. The error was 0.1 to 0.3 %
+  for ``ep: 1.e-3``, and up to a few percent for ``ep: 1.e-2`` or strongly scattering atoms which are close together.
+
 Repeat calculations for surfaces with distances between 0.79 and 1.5 Å.
 
 .. _bul_potential:

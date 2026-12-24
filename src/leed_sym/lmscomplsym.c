@@ -249,7 +249,6 @@ fprintf(STDERR," *** error (leed_ms_compl_sym): invalid input matrix (4th argume
 /* 
    (i) Copy layer->atoms to atoms, 
        find max number of atom types and outer-most z coordinates 
-       find maximum l necessary for all atom types
 */
 
  n_atoms = layer->natoms;
@@ -259,7 +258,10 @@ fprintf(STDERR," *** error (leed_ms_compl_sym): invalid input matrix (4th argume
  l_type = layer->bulk_over;        /*****new*****/
  i_layer = layer->no_of_layer;
  z_min = z_max = (atoms+0)->pos[3];
- l_max = 1;
+/* All partial waves up to the largest l of the input (lm:). Waves with a small
+   scattering factor add up between close atoms: without those below epsilon the
+   intensities were wrong by up to several percent. */
+ l_max = v_par->l_max;
 
  for(i_atoms = 0; i_atoms < n_atoms; i_atoms ++)
  {
@@ -276,24 +278,11 @@ fprintf(STDERR," *** error (leed_ms_compl_sym): invalid input matrix (4th argume
    z_max = MAX( (atoms+i_atoms)->pos[3], z_max);
    z_min = MIN( (atoms+i_atoms)->pos[3], z_min);
 
-/* Find maximum l necessary */
-   i_type = (atoms+i_atoms)->type;
-   for( iaux = v_par->l_max;
-        (cri_abs( (v_par->p_tl[i_type])->rel[iaux+1],
-                  (v_par->p_tl[i_type])->iel[iaux+1] )
-        < v_par->epsilon ) && (iaux > 1);
-        iaux --)
-   {;}
-   l_max = MAX(l_max, iaux);
  }
 
  (atoms+n_atoms)->type = I_END_OF_LIST;   /* terminate list atoms */
  n_type ++;                               /* n_type = number of types */
 
-/* this would reset l_max to its maximum value */
-/*
- l_max = v_par->l_max;
-*/
  l_max_2 = (l_max+1)*(l_max+1);
 
 #ifdef CONTROL_X

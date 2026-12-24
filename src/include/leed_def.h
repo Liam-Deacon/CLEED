@@ -91,6 +91,12 @@ extern "C" {
  * time if it has many atoms. */
 #define LAYER_DIST 2.835
 
+/*! \def NARROW_DIST
+ *
+ * There is a warning if no distance in the bulk is larger than this value in BOHR (1.1 A).
+ * Then the intensities can be wrong by 10 % and more, and a smaller ep does not help. */
+#define NARROW_DIST 2.079
+
 /*! \def VI_START
  * 
  * start value for variable imag. opt. potential (100. eV/HART) */

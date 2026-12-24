@@ -32,6 +32,32 @@ Changes:
 
 
 /**
+ * @brief Decide whether two atoms are in different layers.
+ *
+ * This is used for all distances: inside of the bulk unit cell, from one unit cell to the
+ * next one, and in the overlayer. A distance equal to the limit is large enough, and
+ * numbers which are rounded in the input files must not change this (GEO_TOLERANCE).
+ *
+ * @param[in] distance  Difference of the heights in Bohr (the sign has no meaning).
+ * @param[in] limit     Limit in Bohr.
+ *
+ * @return 1 if the atoms are in different layers, 0 if they are in the same layer.
+ *
+ * @ingroup leed_fn_input
+ */
+int leed_inp_is_split(real distance, real limit)
+{
+ return( R_fabs(distance) > limit - GEO_TOLERANCE );
+}
+
+/* Limit for a crystal where this is the largest distance */
+static real layer_limit(real largest)
+{
+ if( leed_inp_is_split(largest, LAYER_DIST) ) return(LAYER_DIST);
+ return( MAX(0.9 * largest, MIN_DIST) );
+}
+
+/**
  * @brief Find the smallest distance at which the bulk is split into layers.
  *
  * This is LAYER_DIST if the bulk has a larger distance between its layers. Otherwise
@@ -55,16 +81,18 @@ real largest;
  for(i = 1; i < n_atoms; i ++)
    largest = MAX(largest, atom_list[i-1].pos[3] - atom_list[i].pos[3]);
 
- if(largest > LAYER_DIST) return(LAYER_DIST);
- return( MAX(0.9 * largest, MIN_DIST) );
+ return( layer_limit(largest) );
 }
 
 /**
  * @brief Give a warning if the overlayer is too close to the bulk for layer doubling.
  *
  * The atoms of the overlayer and those of the bulk are always in different layers, also
- * if their distance is small. There is no warning if the bulk layers are not farther
- * apart: then another border between bulk and overlayer does not help.
+ * if their distance is small. The limit is the same as for the layers of the bulk. So there
+ * is no warning if the bulk layers are not farther apart: then another border between bulk
+ * and overlayer does not help.
+ *
+ * There is another warning if the largest distance in the bulk is less than NARROW_DIST.
  *
  * @param[in] bulk_par  Bulk parameters with all layers.
  * @param[in] over_par  Overlayer parameters with at least one layer.
@@ -86,13 +114,17 @@ real distance, bulk_dist;
  for(i = 0; i < bulk_par->nlayers - 1; i ++)
    bulk_dist = MAX(bulk_dist, R_fabs(bulk_par->layers[i].vec_to_next[3]));
 
- if( (distance < LAYER_DIST) && (distance < 0.9 * bulk_dist) )
- {
-   fprintf(STDWAR, "* warning: the lowest overlayer atom is only %.2f A above the bulk. "
-           "The intensities can be wrong.\n", distance * BOHR);
-   fprintf(STDWAR, "  Put the upper bulk atoms into the overlayer file (po:), so that the "
-           "distance is %.2f A or more.\n", MIN(bulk_dist, LAYER_DIST) * BOHR);
- }
+ if(distance < layer_limit(bulk_dist) - GEO_TOLERANCE)
+   fprintf(STDWAR, "* warning (leed_inp_check_border): the lowest overlayer atom is %s%.2f A %s the "
+           "highest bulk atom, the intensities can be wrong. Copy the upper bulk atoms to the overlayer "
+           "file (po:) and continue the bulk below them (add a3 to these atoms in the bulk file), so "
+           "that the distance is %.2f A or more\n", (distance < 0.) ? "" : "only ",
+           R_fabs(distance) * BOHR, (distance < 0.) ? "below" : "above", MIN(bulk_dist, LAYER_DIST) * BOHR);
+
+ if(bulk_dist < NARROW_DIST)
+   fprintf(STDWAR, "* warning (leed_inp_check_border): the largest distance between the bulk layers is "
+           "only %.2f A, the intensities can be wrong. This error is smaller with more layers of the crystal "
+           "in the overlayer file (po:)\n", bulk_dist * BOHR);
  return(distance);
 }
 
@@ -101,7 +133,7 @@ real distance, bulk_dist;
  *
  * The function
  * - puts atoms into a composite layer if the vertical distance to the previous atom of
- *   the list is too small for layer doubling (not greater than the value of
+ *   the list is too small for layer doubling (less than the value of
  *   leed_inp_bul_layer_dist()), and
  * - determines the vectors between the layers.
  *
@@ -225,8 +257,7 @@ real min_dist;           /* atoms with a smaller distance are in one layer */
    R_fabs(atom_list[i_atoms-1].pos[3]+vaux[3]-atom_list[i_atoms].pos[3])*BOHR);
 #endif
 
-   if( R_fabs(atom_list[i_atoms-1].pos[3]+vaux[3] - atom_list[i_atoms].pos[3]) 
-        > min_dist )
+   if( leed_inp_is_split(atom_list[i_atoms-1].pos[3]+vaux[3] - atom_list[i_atoms].pos[3], min_dist) )
    {
 /*********************************************************************
    New layer:
@@ -298,7 +329,7 @@ real min_dist;           /* atoms with a smaller distance are in one layer */
  *(vec+3*i_layer + 3) = orig[3] + a3[3] 
                            - vaux[3] - atom_list[n_atoms-1].pos[3];;
 
- if( R_fabs( *(vec + 3*i_layer + 3) ) < min_dist )
+ if( ! leed_inp_is_split(*(vec + 3*i_layer + 3), min_dist) )
  {
    if(i_layer == 0)
    {

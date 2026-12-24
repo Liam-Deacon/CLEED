@@ -75,6 +75,7 @@ extern "C" {
 int leed_leed_inp_bul_layer(leed_cryst_t *, leed_atom_t *, real *);
 int leed_leed_inp_bul_layer_sym(leed_cryst_t *, leed_atom_t *, real *);
 int leed_inp_bul_layer(leed_cryst_t *, leed_atom_t *, real *);
+int leed_inp_is_split(real distance, real limit);
 real leed_inp_bul_layer_dist(const leed_atom_t *, int, real);
 real leed_inp_check_border(const leed_cryst_t *, const leed_cryst_t *);
 real leed_inp_debye_temp(real , real , real );
