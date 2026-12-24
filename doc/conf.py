@@ -190,8 +190,6 @@ suppress_warnings = [
     'bibtex.duplicate_label',
     # Undefined reference warnings from Breathe/Doxygen (external symbols, structs)
     'ref.ref',
-    # Unknown documents (manual chapters that don't exist yet)
-    'ref.doc',
 ]
 
 
@@ -480,9 +478,6 @@ nitpick_ignore_regex = [
     (r"ref\.ref", r"lattice_8h.*"),
     # Ignore Doxygen struct/type references
     (r"ref\.ref", r"struct.*"),
-    # Ignore document references to manual chapters not yet created
-    (r"ref\.doc", r"ch\d+.*"),
-    (r"ref\.doc", r"\.\./part-\d+/ch\d+.*"),
 ]
 
 
