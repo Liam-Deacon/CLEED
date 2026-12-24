@@ -75,3 +75,28 @@ foreach(program caoi_leed caoi_rfac)
         message(FATAL_ERROR "${program}: '${code}' ${out}${err}")
     endif()
 endforeach()
+
+# compile the example of the library with the installed files
+foreach(file include/cleed_core.h include/cleed_core.hpp)
+    if(NOT EXISTS "${prefix}/${file}")
+        message(FATAL_ERROR "${file} is missing")
+    endif()
+endforeach()
+file(GLOB libraries RELATIVE "${prefix}/lib" "${prefix}/lib/*cleed_core*")
+if(libraries STREQUAL "")
+    message(FATAL_ERROR "the library cleed_core is missing")
+endif()
+if(CC)
+    separate_arguments(flags UNIX_COMMAND "${CFLAGS}")
+    if(SYSROOT)
+        list(APPEND flags -isysroot "${SYSROOT}")
+    endif()
+    execute_process(
+        COMMAND "${CC}" ${flags} "${prefix}/examples/library/compare.c" "-I${prefix}/include" "-L${prefix}/lib" -lcleed_core
+            -lm "-Wl,-rpath,${prefix}/lib" -o "${prefix}/bin/compare"
+        WORKING_DIRECTORY "${work}" RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
+    if(NOT code EQUAL 0)
+        message(FATAL_ERROR "the example of the library does not compile: ${out}${err}")
+    endif()
+    run("^Rp = 0[.]" compare nicu_11.smo2 nicu_11.fsm)
+endif()

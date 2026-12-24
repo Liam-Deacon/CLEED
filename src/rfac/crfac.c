@@ -63,18 +63,25 @@ struct crargs  args;              /* program parameters from argument list */
 
  for(i_list = 0; iv_cur[i_list].group_id != I_END_OF_LIST; i_list ++)
  {
-   cr_lorentz(iv_cur+i_list, args.vi / 2., e);     /* theoretical */
-   cr_lorentz(iv_cur+i_list, args.vi / 2., t);     /* experimental */
+   int no_memory =
+     (cr_lorentz(iv_cur+i_list, args.vi / 2., e) == I_NO_MEMORY) ||     /* experimental */
+     (cr_lorentz(iv_cur+i_list, args.vi / 2., t) == I_NO_MEMORY);       /* theoretical */
 
 #ifdef CONTROL
    fprintf(STDCTR,"before spline\n");
 #endif
 
 /* prepare cubic spline */
-   cr_spline((iv_cur+i_list)->exp_list, (iv_cur+i_list)->exp_leng);
+   no_memory = no_memory ||
+     (cr_spline((iv_cur+i_list)->exp_list, (iv_cur+i_list)->exp_leng) == I_NO_MEMORY) ||
+     (cr_spline((iv_cur+i_list)->the_list, (iv_cur+i_list)->the_leng) == I_NO_MEMORY);
    (iv_cur+i_list)->exp_spline = 1;
-   cr_spline((iv_cur+i_list)->the_list, (iv_cur+i_list)->the_leng);
    (iv_cur+i_list)->the_spline = 1;
+   if (no_memory)
+   {
+     fprintf(STDERR, "*** error (crfac): not enough memory\n");
+     exit(1);
+   }
  }  /* for i_list */
  
 #ifdef CONTROL

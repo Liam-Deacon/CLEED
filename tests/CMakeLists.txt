@@ -167,6 +167,44 @@ else()
 endif()
 add_test(NAME rfac.spline COMMAND test_rfac_spline)
 
+# the library cleed_core, from C and from C++. The curves and the results of crfac are those of the example.
+if (TARGET cleed_core AND NOT WIN32)
+    set(_core cleed_core)
+else()
+    set(_core cleed_coreStatic)
+endif()
+add_executable(test_cleed_core test_cleed_core.c $<TARGET_OBJECTS:cleed_test_support>)
+add_executable(test_cleed_core_cpp test_cleed_core.cpp)
+set_target_properties(test_cleed_core_cpp PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON)
+foreach(_test test_cleed_core test_cleed_core_cpp)
+    target_include_directories(${_test} PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+    target_link_libraries(${_test} PRIVATE ${_core} m)
+endforeach()
+foreach(_test test_cleed_core test_cleed_core_cpp)
+    string(REPLACE "test_cleed_core" "core.c" _name ${_test})
+    string(REPLACE "c_cpp" "cpp" _name ${_name})
+    add_test(NAME ${_name} COMMAND ${CMAKE_COMMAND}
+        "-DTEST=$<TARGET_FILE:${_test}>" "-DNSYM=$<TARGET_FILE:cleed_nsym>" "-DCRFAC=$<TARGET_FILE:crfac>"
+        "-DEXAMPLE=${PROJECT_SOURCE_DIR}/examples/models/nicu" "-DPHASE=${PROJECT_SOURCE_DIR}/data/phase"
+        "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/${_test}.dir" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_core.cmake")
+endforeach()
+
+# the examples of doc/library.rst
+foreach(_language c cpp)
+    add_executable(library_example_${_language} "${PROJECT_SOURCE_DIR}/examples/library/compare.${_language}")
+    target_link_libraries(library_example_${_language} PRIVATE ${_core} m)
+    add_test(NAME doc.library_${_language} COMMAND ${CMAKE_COMMAND}
+        "-DEXAMPLE=$<TARGET_FILE:library_example_${_language}>" "-DDATA=${PROJECT_SOURCE_DIR}/examples/models/nicu"
+        "-DPAGE=${PROJECT_SOURCE_DIR}/doc/library.rst" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_library_example.cmake")
+endforeach()
+set_target_properties(library_example_cpp PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON)
+if (EMSCRIPTEN)
+    foreach(_test test_cleed_core_cpp library_example_cpp)     # without this option, exceptions stop the program
+        target_compile_options(${_test} PRIVATE -fexceptions)
+        target_link_options(${_test} PRIVATE -fexceptions)
+    endforeach()
+endif()
+
 add_executable(test_rfac_rs
     test_rfac_rs.c
 )
@@ -637,6 +675,9 @@ add_test(
         -DBUILD=${CMAKE_BINARY_DIR}
         -DCONFIG=$<CONFIG>
         -DMKIV=${BUILD_MKIV}
+        "-DCC=$<$<NOT:$<OR:$<BOOL:${WIN32}>,$<BOOL:${EMSCRIPTEN}>>>:${CMAKE_C_COMPILER}>"
+        "-DCFLAGS=${CMAKE_C_FLAGS}"
+        "-DSYSROOT=${CMAKE_OSX_SYSROOT}"
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_install.cmake
 )
 
