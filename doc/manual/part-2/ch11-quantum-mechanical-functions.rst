@@ -27,7 +27,8 @@ functions.
    double gaunt(int l1, int m1, int l2, int m2, int l3, int m3)
 
 All necessary Clebsch-Gordan coefficients (or Gaunt coefficients) up to
-:math:`l_{\max}` are calculated once by the function ``mk_cg_coef``. The coefficients are
+:math:`l_{\max}` are calculated once by the function ``mk_cg_coef``. They are integrals of three spherical harmonics,
+not the coefficients for the coupling of two angular momenta which often have the same name. The coefficients are
 stored in a list and can be read from there by using the functions ``cg``, ``blm``, or
 ``gaunt``. These functions read from the same list but return different values. All three return 0 if
 :math:`l_1 + l_2 + l_3` is odd.

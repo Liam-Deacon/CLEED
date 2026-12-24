@@ -13,10 +13,10 @@ overlayer structure. The header of the file consists of lines beginning with ``#
 contain information needed e.g. by the R factor program:
 
 ``pn``
-  Program name (only written by ``cleed_sym``).
+  Program name (only written by ``cleed_sym``, as ``CLEED_NSYM``).
 
 ``vn``
-  Program version.
+  Program version. Both programs write the name ``cleed_nsym`` here.
 
 ``rv``
   Commit of the source code from which the program was built.
@@ -37,7 +37,7 @@ contain information needed e.g. by the R factor program:
 The header is followed by lines containing the energy (in eV) and the relative beam
 intensities in the same order as the beam list separated by blanks. Each energy has one line. It is
 broken in Table 9.1 to fit the page. The intensity is 0 if the beam does not exist at this energy, or
-if it is smaller than :math:`10^{-10}`.
+if it is smaller than about :math:`10^{-10}`.
 
 ``cleed_sym`` writes only one beam of each group of equivalent beams, for the input file of Table 8.1
 37 beams instead of 109.

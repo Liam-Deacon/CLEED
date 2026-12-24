@@ -10,9 +10,9 @@ algorithms such as the downhill simplex method [48, 49], Powell's method [48, 50
 simulated annealing [48], particle swarm optimisation (:ref:`csearch_pso`) and differential evolution
 (:ref:`csearch_de`) which can be selected by the
 user in order to perform the search for the best fit geometry. While the first two
-algorithms are strictly downhill oriented, i.e. will find only the nearest local R factor
-minimum, the other algorithms should in principle provide a means of locating the
-global R factor minimum within the given constraints, at the expense of many more search
+algorithms are strictly downhill oriented, i.e. will find only a local R factor
+minimum (often, but not always, the nearest one), the other algorithms should in principle provide a means of
+locating the global R factor minimum within the given constraints, at the expense of many more search
 steps. (The printed manual also names the genetic algorithm [51, 52]. It is not implemented.
 Particle swarm optimisation and differential evolution are newer than the printed manual.)
 
