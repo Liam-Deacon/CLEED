@@ -553,16 +553,6 @@ Section -post
    
    WriteRegExpandStr HKCU "Software\Classes\CLEED_pattern_file\DefaultIcon" "" "$\"$INSTDIR\icons\cleed-patt-file.ico$\""
    WriteRegExpandStr HKCR "Software\Classes\CLEED_pattern_file\DefaultIcon" "" "$\"$INSTDIR\icons\cleed-patt-file.ico$\""
-
-   WriteRegExpandStr HKCU "Software\Classes\CLEED_pattern_file\shell\phaseshifts" "MUIVerb" "Generate LEED pattern"
-   WriteRegExpandStr HKCR "Software\Classes\CLEED_pattern_file\shell\phaseshifts" "MUIVerb" "Generate LEED pattern"
-      
-   WriteRegExpandStr HKCU "Software\Classes\CLEED_pattern_file\shell\phaseshifts" "icon" "$\"$INSTDIR\icons\phaseshifts.ico$\""
-   WriteRegExpandStr HKCR "Software\Classes\CLEED_pattern_file\shell\phaseshifts" "icon" "$\"$INSTDIR\icons\phaseshifts.ico$\""
-
-      
-   WriteRegExpandStr HKCR "Software\Classes\CLEED_pattern_file\shell\Generate LEED pattern\command" "" "START /MIN /B CMD /C CALL $\"$INSTDIR\bin\patt.exe$\" $\"%0%$\""
-   WriteRegExpandStr HKCU "Software\Classes\CLEED_pattern_file\shell\Generate LEED pattern\command" "" "START /MIN /B CMD /C CALL $\"$INSTDIR\bin\patt.exe$\" $\"%0%$\""
    
    WriteRegExpandStr HKCU "Software\Classes\psfile\shell\Convert to PDF\command" "" "START /MIN /B CMD /C CALL $\"gswin32c.exe$\" -sDEVICE=pdfwrite -dPDFSETTINGS=/default -o $\"%0%.pdf$\" $\"%0%$\" && ren $\"%~d0%%~p0%%~n0%.ps.pdf$\" $\"%~d0%%~p0%%~n0%.pdf$\" && $\"%~d0%%~p0%%~n0%.pdf$\""
    WriteRegExpandStr HKCR "Software\Classes\epsfile\shell\Convert to PDF\command" "" "START /MIN /B CMD /C CALL $\"gswin32c.exe$\" -sDEVICE=pdfwrite -dPDFSETTINGS=/default -o $\"%0%.pdf$\" $\"%0%$\" && ren $\"%~d0%%~p0%%~n0%.ps.pdf$\" $\"%~d0%%~p0%%~n0%.pdf$\" && $\"%~d0%%~p0%%~n0%.pdf$\""

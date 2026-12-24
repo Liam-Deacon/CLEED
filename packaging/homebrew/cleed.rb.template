@@ -62,6 +62,7 @@ class Cleed < Formula
         - crfac: R-factor calculation
         - csearch: Structure optimization search
         - latt: Lattice generation
+        - patt: LEED patterns
         - ftsmooth: Fourier smoothing
 
       For documentation, see:

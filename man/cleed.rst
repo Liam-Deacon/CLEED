@@ -271,4 +271,4 @@ can install MinGW, the minimalist GNU tool set for Windows.
 
 See Also
 ========
-caoi(1), crfac(1), cnsym(1), csearch(1), csym(1), debye(1), ftsmooth(1), latt(1),  mkiv(1), phsh(1)  
+caoi(1), crfac(1), cnsym(1), csearch(1), csym(1), debye(1), ftsmooth(1), latt(1),  mkiv(1), patt(1), phsh(1)

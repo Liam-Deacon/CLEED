@@ -1,66 +1,91 @@
-/* patt_func.h */
+/*********************************************************************
+ *                       PATT_FUNC.H
+ *
+ *  Copyright 1993-2014 Georg Held
+ *  Copyright 2013-2014 Liam Deacon
+ *
+ *  Licensed under GNU General Public License 3.0 or later.
+ *  Some rights reserved. See COPYING, AUTHORS.
+ *
+ * @license GPL-3.0+ <http://spdx.org/licenses/GPL-3.0+>
+ *********************************************************************/
+
+/*!
+ * \file
+ * \brief Functions of the program patt.
+ */
+
+#ifndef PATT_FUNC_H
+#define PATT_FUNC_H
+
+#include <stdio.h>
+#include "patt_def.h"
+#include "pattern.h"
 
 #ifdef __cplusplus /* If this is a C++ compiler, use C linkage */
 extern "C" {
 #endif
 
-#ifndef PATT_FUNC_H
-#define PATT_FUNC_H
+/*!
+ * \brief Print the help text.
+ * \param stream output
+ */
+void patt_usage(FILE *stream);
 
-#include "patt_def.h"
-#include <stdbool.h>
+/*! \brief Print the version. */
+void patt_info(void);
 
-/* declare function prototypes & constants */
+/*!
+ * \brief Read the arguments of the program.
+ *
+ * Stops the program after --help and --version, and with a message if an argument is wrong.
+ *
+ * \param argc number of arguments
+ * \param argv arguments
+ * \param[out] drawing settings of the figure
+ */
+void patt_parse_args(int argc, char *argv[], patt_drawing_t *drawing);
 
-char *fget_nocomm(char *buffer, FILE *in_stream, FILE *out_stream);
+/*!
+ * \brief Read a list like "0,2", "1-3" or "1*" (from 1 to the last).
+ * \param[in] text list
+ * \param n number of possible values, from 0 to n - 1
+ * \param[out] flags 1 for the numbers in the list, otherwise 0
+ * \return 0, or 1 if the list is wrong or has a number which is too large
+ */
+int patt_decode_list(const char *text, size_t n, int *flags);
 
-int ps_print_substitute(FILE *output, char *str);
+/*!
+ * \brief Replace names like ${SQRT} by characters.
+ * \param[in] text text
+ * \return new text in UTF-8 for free(), or NULL if there is not enough memory
+ */
+char *patt_substitute(const char *text);
 
-void ps_add_vectors(FILE *out_stream);
+/*!
+ * \brief Next character of a text in UTF-8. Bytes which are no UTF-8 are read as Latin-1.
+ * \param[in,out] text position in the text, moved behind the character
+ * \return Unicode number, 0 at the end
+ */
+unsigned long patt_next_character(const char **text);
 
-int decode_vectors(int spot_type, int *do_vectors, char *argv, int str_length);
+/*!
+ * \brief Draw a figure with one or several patterns.
+ *
+ * The output file is only opened if the settings are correct.
+ *
+ * \param[in] drawing settings
+ * \param[in] patterns one pattern for each input file
+ * \param n_patterns number of patterns
+ * \return 0, or 1 after a message on stderr
+ */
+int patt_draw(const patt_drawing_t *drawing, pattern_t *const *patterns, int n_patterns);
 
-char *ps_color(int colour_flag, int ifile, int nfiles, int spot_type, int i_dom);
-
-int ps_draw_finalize(FILE *out_stream, int gun_flag, float gun_thickness,
-	float gun_radians, float screen_thickness, int screen_flag,
-	int vectors_flag, char *vectors_str, int ifiles, int ev_flag,
-	float eV, char *title_str);
-
-int ps_draw_gun(FILE *out_stream, float gun_thickness, float gun_radius, 
-	float position_radians, float edge_thickness, int screen_flag);
-
-int ps_draw_init(FILE *out_stream, int ifiles, char *title_str,
-	float *pos_title, char *footnote, float *pos_footnote, int screen_flag,
-	float screen_thickness, int fill_screen, int ev_flag,
-	float eV, float *pos_ev, int clip_flag, int vectors_flag);
-
-int ps_draw_title(FILE *in_stream, FILE *out_stream, int ii, int ifiles,
-		char *colour, int *i_line_offset);
-	
-int ps_draw_screen(FILE *out_stream, float edge_thickness, int fill);
-
-int ps_draw_spot(FILE *out_stream, float x, float y,
-	float spot_size, int shape, char *colour, char *fill);
-
-int ps_draw_vectors(FILE *out_stream, int i_dom, int ii, char *colour, float *a1, float *a2,
-		float spot_radius, char dummystr[][STRSZ], int spot, char *vectors_str);	
-	
-void ps_set_linewidth(FILE* file, double width);
-    
-int nice_frac(int *zahler, int *nenner);
-
-int magick_ps2png(char *filename_in, char *filename_out);
-
-
-/* patt specific functions */
-int parse_patt_args(int argc, char *argv[], drawing_t *drawing, 
-                    int *format, char *output_filename);
-void patt_usage(FILE *output);
-void patt_info();
-                    
-#endif /* PATT_FUNC_H */
+extern const patt_format_t patt_ps_format;    /*!< PostScript with one page, also for EPS */
+extern const patt_format_t patt_svg_format;   /*!< Scalable Vector Graphics */
 
 #ifdef __cplusplus /* If this is a C++ compiler, use C linkage */
-}
+} /* extern "C" */
 #endif
+
+#endif /* PATT_FUNC_H */
