@@ -19,6 +19,7 @@ Changes:
 
 #include "cleed_cstring.h"
 #include "crfac.h"
+#include "read_number.h"
 
 #define ARG_IS(text) (strcmp(argv[i], text) == 0)
 
@@ -34,7 +35,8 @@ struct crargs cr_rdargs (int argc, char **argv)
   valid arguments:
 
   --print
-  -a <flag>: specify which group ID's appear in output.
+  -a <flag>: print the average R factor only, or also the R factors of
+	     all groups of curves with the same group ID.
 	     arguments: "al(l)", "av(erage)".
 	     default: "average".
 	     program parameter: all_groups
@@ -50,8 +52,9 @@ struct crargs cr_rdargs (int argc, char **argv)
   --output
   -o <output file>: specify a file name for the r factor output to be
              written to.
-	     valid arguments: "stdout" / "-", "single", <file name>.
+	     valid arguments: "stdout" / "-", <file name>.
 	     default: "stdout".
+	     program parameter: outfile
 
   --rfactor
   -r <r_factor>: specify a particular R-factor to be used for comparison.
@@ -73,7 +76,7 @@ struct crargs cr_rdargs (int argc, char **argv)
   --potential
   -v <potential>: imaginary part of optical potential (used for
              smoothing and for computation of Pendry's R-factor).
-	     arguments: floating point number [eV].
+	     arguments: positive floating point number [eV].
 	     default: 4.0
 	     program parameter: vi
 
@@ -81,6 +84,8 @@ struct crargs cr_rdargs (int argc, char **argv)
   -w <filename>: specify file name for iv curves output.
              program parameter: iv_file.
 
+  --version
+  -V:        Print the version of the program.
 
   output: argument list.
 	  function exits if any error occured.
@@ -143,7 +148,7 @@ structure containing all program parameters:
         /* 
          -a <flag>: specify which group ID's appear in output.
                     arguments: "al(l)", "av(erage)".
-                    default: "all".
+                    default: "average".
         */
     
         if (++i < argc)
@@ -194,7 +199,7 @@ structure containing all program parameters:
             call help function
         */
         rf_help(stdout);
-        exit(1);
+        exit(0);
       } /* case h */
 
       else if (ARG_IS("-o") || ARG_IS("--output"))
@@ -202,7 +207,7 @@ structure containing all program parameters:
         /* 
            -o <output file>: specify a file name for the r factor output to be
                      written to.
-                 valid arguments: "stdout", "single", <file name>.
+                 valid arguments: "stdout" / "-", <file name>.
                  default: "stdout".
         */
         if (++i < argc) args.outfile = argv[i];
@@ -264,13 +269,18 @@ structure containing all program parameters:
     
         if (++i < argc)
         {
-#ifdef REAL_IS_DOUBLE
-          j = sscanf(argv[i],"%lf,%lf,%lf",
-#endif
-#ifdef REAL_IS_FLOAT
-          j = sscanf(argv[i],"%f,%f,%f",
-#endif
-                     &(args.s_ini), &(args.s_fin), &(args.s_step));
+          real *const number[3] = { &(args.s_ini), &(args.s_fin), &(args.s_step) };
+          const char *end = argv[i];
+
+          for(j = 0; j < 3; )       /* complete numbers with commas between them */
+          {
+            if ((end = read_number(end, " \t,", number[j])) == NULL) break;
+            j ++;
+            end += strspn(end, " \t");
+            if (*end != ',') break;
+            if (j < 3) end ++;
+          }
+          if (end == NULL || *end != '\0') j = 0;
 
           switch (j)     /* j is the number of arguments */
           {
@@ -293,8 +303,8 @@ structure containing all program parameters:
             {
               fprintf(stderr, " *** error in argument list:\n");
               fprintf(stderr, 
-                      "\toption \"%s\"needs at least 1, maximum 3 arguments\n", 
-                      argv[i-1]);
+                      "\toption \"%s\" needs 1 to 3 numbers with commas between them: %s\n",
+                      argv[i-1], argv[i]);
               exit(1);
             }
           } /* switch j */
@@ -341,7 +351,13 @@ structure containing all program parameters:
         */
         if (++i < argc)
         {
-          args.vi = (real)atof(argv[i]);
+          const char *end = read_number(argv[i], " \t", &(args.vi));
+          if (end == NULL || end[strspn(end, " \t")] != '\0' || !(args.vi > 0.))
+          {
+            fprintf(stderr, " *** error in argument list: \"%s %s\" is not a positive number\n",
+                    argv[i-1], argv[i]);
+            exit(1);
+          }
         }
         else
         {

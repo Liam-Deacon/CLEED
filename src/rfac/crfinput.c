@@ -225,7 +225,17 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
        if ( !strncmp("id=", line_buffer+i, 3) )
        {
          i+=3;
-         sscanf(line_buffer+i,"%d",&(cur_list[i_cur].group_id));
+         long id;
+         char *end;
+         id = strtol(line_buffer+i, &end, 10);
+         if ((end == line_buffer+i) || (strchr(" \t:#", *end) == NULL) || (labs(id) > 999999) || (id == I_END_OF_LIST))
+         {
+#ifdef ERROR
+           fprintf(STDERR, "*** error (cr_input): an integer number is expected behind \"id=\": %s\n", line_buffer);
+#endif
+           exit(1);
+         }
+         cur_list[i_cur].group_id = (int)id;
        }/* if "id=" */
 
 /* wt: relative weight in R-factor average */

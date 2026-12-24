@@ -244,11 +244,7 @@ not use them.
        parameters.
    * - ``vr:`` in the :file:`*.inp` file
      - Only changes the printed value if there is a bulk file (``-b``). ``vr:`` belongs to the bulk file.
-   * - ``crfac -a all``
-     - The output is the same as with ``average``.
-   * - ``crfac -o <file>``
-     - The output always goes to the standard output.
-   * - ``id=`` and ``e0=`` in the control file
+   * - ``e0=`` in the control file
      - Read, not used.
    * - ``cleed_sym -e``
      - Ignored, the calculation is made.
