@@ -107,6 +107,7 @@ struct crargs
 #define N_RFACTORS     7       /* Number of possible R-factors */
 
 #define ENG_TOLERANCE  0.1     /* accuracy in comparing energies */
+#define E_ROUND  1.e-6         /* rounding errors of energies */
 #define IND_TOLERANCE  0.02    /* accuracy in comparing indices */
 #define ZERO_TOLERANCE 1.e-10  /* intensities smaller than this value
 				  are considered to be zero */

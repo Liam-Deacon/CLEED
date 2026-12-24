@@ -160,7 +160,7 @@ double sign;
                   iaux, iaux*sizeof(double) );
 #endif
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #endif
 #ifndef EXIT_ON_ERROR
    return(-1);

@@ -50,7 +50,7 @@ real *ptr_end;
   fprintf(STDOUT," *** error (matins): input matrix Msm does not exist \n");
 #endif
 #ifdef EXIT_ON_ERROR
-  exit(1);
+  leed_exit(1);
 #else
   return(NULL);
 #endif
@@ -62,7 +62,7 @@ real *ptr_end;
   fprintf(STDOUT," *** error (matins): improper matrix Mbg\n");
 #endif
 #ifdef EXIT_ON_ERROR
-  exit(1);
+  leed_exit(1);
 #else
   return(NULL);
 #endif
@@ -84,7 +84,7 @@ real *ptr_end;
   fprintf(STDOUT," *** error (matins): matrix dimensions/types do not match\n");
 #endif
 #ifdef EXIT_ON_ERROR
-  exit(1);
+  leed_exit(1);
 #else
   return(NULL);
 #endif
@@ -100,7 +100,7 @@ real *ptr_end;
    " *** error (matins): diagonal input matrix not implemented.\n");
 #endif
 #ifdef EXIT_ON_ERROR
-  exit(1);
+  leed_exit(1);
 #else
   return(NULL);
 #endif

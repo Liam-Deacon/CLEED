@@ -80,6 +80,21 @@ static int cleed_assert_symmetry_from_contents(const char *contents,
     return 0;
 }
 
+static int nsym_only(const char *contents)
+{
+    char path[CLEED_TEST_PATH_SIZE];
+    int result = -1;
+
+    if (write_temp_file(contents, path, sizeof(path)) != 0) {
+        return -1;
+    }
+    if (cleed_detect_nsym_only_file(path, &result) != 0) {
+        result = -1;
+    }
+    cleed_test_remove_file(path);
+    return result;
+}
+
 int main(void)
 {
     CLEED_TEST_ASSERT(cleed_parse_mode_value("auto") == CLEED_MODE_AUTO);
@@ -119,6 +134,24 @@ int main(void)
         CLEED_TEST_ASSERT(write_temp_file("Sm: 2 0.0 0.0\n", path, sizeof(path)) == 0);
         CLEED_TEST_ASSERT(cleed_detect_symmetry_file(path, NULL) == 0);
         cleed_test_remove_file(path);
+    }
+
+    CLEED_TEST_ASSERT(nsym_only("") == 0);
+    CLEED_TEST_ASSERT(nsym_only("sr: 3 0. 0.\nit: 0.0\npb: Ni 0. 0. 0. dr3 0.1 0.1 0.1\n") == 0);
+    CLEED_TEST_ASSERT(nsym_only("sr: 3 0. 0.\nit: 10.\n") == 1);
+    CLEED_TEST_ASSERT(nsym_only("  IT:-5\n") == 1);
+    CLEED_TEST_ASSERT(nsym_only("it: 10.\nit: 0.\n") == 0);
+    CLEED_TEST_ASSERT(nsym_only("# it: 10.\nc: it: 10.\nip: 10.\nitem: 1\n") == 0);
+    CLEED_TEST_ASSERT(nsym_only("pb: Ni 0. 0. 0. nd3 0.1 0.1 0.1\nit: 0.\n") == 1);
+    CLEED_TEST_ASSERT(nsym_only("po: Ni 0. 0. 0.\tnd3 0.1 0.1 0.1") == 1);
+    CLEED_TEST_ASSERT(nsym_only("# po: Ni 0. 0. 0. nd3 0.1 0.1 0.1\nc: nd3\n") == 0);
+    {
+        int result = 1;
+        CLEED_TEST_ASSERT(cleed_detect_nsym_only_file("cleed_mode_missing_file.tmp", &result) == -1);
+        CLEED_TEST_ASSERT(result == 0);
+        result = 1;
+        CLEED_TEST_ASSERT(cleed_detect_nsym_only_file(NULL, &result) == -1);
+        CLEED_TEST_ASSERT(result == 0);
     }
 
     return 0;

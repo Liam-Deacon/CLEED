@@ -78,14 +78,8 @@ int n_beams, nn_beams;                   /* total number of beams */
 real faux_r, faux_i;
 real *ptr_r, *ptr_i, *ptr_end;
 
-static mat Pp = NULL, Pm = NULL, Maux_a = NULL, Maux_b = NULL;
-static mat Tpp_ab = NULL, Tmm_ab = NULL, Rpm_ab = NULL, Rmp_ab = NULL;
-
-
-/*
- Pp = Pm = Maux_a = Maux_b = NULL;
- Tpp_ab = Tmm_ab = Rpm_ab = Rmp_ab = NULL;
-*/
+mat Pp, Pm, Maux_a = NULL, Maux_b = NULL;
+mat Tpp_ab = NULL, Tmm_ab = NULL, Rpm_ab = NULL, Rmp_ab = NULL;
 
 /*************************************************************************
   Check arguments:
@@ -305,24 +299,20 @@ static mat Tpp_ab = NULL, Tmm_ab = NULL, Rpm_ab = NULL, Rmp_ab = NULL;
  - Return.
 *************************************************************************/
 
-/*
  matfree(Pp);
  matfree(Pm);
  matfree(Maux_a);
  matfree(Maux_b);
-*/
 
  *p_Tpp_ab = matcop(*p_Tpp_ab, Tpp_ab);
  *p_Tmm_ab = matcop(*p_Tmm_ab, Tmm_ab);
  *p_Rpm_ab = matcop(*p_Rpm_ab, Rpm_ab);
  *p_Rmp_ab = matcop(*p_Rmp_ab, Rmp_ab);
 
-/*
  matfree(Tpp_ab);
  matfree(Tmm_ab);
  matfree(Rpm_ab);
  matfree(Rmp_ab);
-*/
 
  return(1);
 }

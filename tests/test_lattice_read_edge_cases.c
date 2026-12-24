@@ -10,7 +10,8 @@
 #include "lattice.h"
 #include "test_support.h"
 
-/* inf_stream and ctr_stream are defined in latt_streams.c (latt_core) */
+FILE *inf_stream = NULL;
+FILE *ctr_stream = NULL;
 
 static lattice_t *create_minimal_lattice(void)
 {

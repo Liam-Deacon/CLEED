@@ -17,36 +17,53 @@ input files, to <g.held@reading.ac.uk> when you encounter any problems (I am sur
 Installation
 ------------
 
-In order to target as many different systems in the simplest way the CLEED package has been 
-developed using CMake as a dependency tracking and makefile generation program. CMake is 
-available on all major desktop platforms and a GUI is also available for Windows users.
+CLEED needs a C compiler, CMake (3.21 or newer) and libtiff:
 
-Use the following command in order to install CLEED for your system:
+| System | Command |
+| --- | --- |
+| Debian, Ubuntu | `sudo apt-get install build-essential cmake libtiff-dev` |
+| macOS (Homebrew) | `brew install cmake libtiff` |
+| Windows | Visual Studio with the C++ tools, and [vcpkg](https://learn.microsoft.com/vcpkg/) |
 
-    cd /path/to/cleed/source
-    cmake -G <generator-name> --build build/ -i
-    cd build/
-    <make> install
+Compile the programs, test them, and install them into a folder of your choice:
 
-Where <generator-name> is the target platform e.g. "Unix Makefiles" or "MinGW Makefiles".
-<make> is usually "make" (Unix/GNU Linux) or "mingw32-make" (Windows). The '-i' option is
-voluntary, but is useful if you wish to be lead through the setup in a step-by-step fashion.
+    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
+    cmake --build build --config Release --parallel
+    ctest --test-dir build -C Release
+    cmake --install build --config Release --prefix ~/cleed
 
-Note Windows users will require MinGW installed (other compiler tool chains such as MSVC 
-and CYGWIN have not been tested). 
+On Windows, add `-DCMAKE_TOOLCHAIN_FILE=<folder of vcpkg>/scripts/buildsystems/vcpkg.cmake` to the
+first command. CMake then installs libtiff itself.
 
-If you are unable to compile the programs, pre-compiled packages are also available.
+The programs are in `~/cleed/bin`, the phase shifts in `~/cleed/phase` and the examples in
+`~/cleed/examples`. The programs need to know where the phase shifts are, and `csearch` which
+programs it should use:
+
+    export PATH="$HOME/cleed/bin:$PATH"
+    export CLEED_PHASE="$HOME/cleed/phase"
+    export CSEARCH_LEED="$HOME/cleed/bin/cleed_nsym"
+    export CSEARCH_RFAC="$HOME/cleed/bin/crfac"
+
+In the PowerShell of Windows:
+
+    $env:PATH = "$HOME\cleed\bin;$env:PATH"
+    $env:CLEED_PHASE = "$HOME\cleed\phase"
+    $env:CSEARCH_LEED = "$HOME\cleed\bin\cleed_nsym.exe"
+    $env:CSEARCH_RFAC = "$HOME\cleed\bin\crfac.exe"
+
+CLEED also runs in web pages and in Node, see
+[WebAssembly](https://liam-deacon.github.io/CLEED/webassembly.html).
 
 
 Getting Started
 ---------------
 
-On other operating systems check the compatibility of the trigonometric functions
-and data type used for real in "real.h" (in directory INCLUDE)
+New to LEED? The documentation has a [first structure determination, step by
+step](https://liam-deacon.github.io/CLEED/start_here.html) and
+[Jupyter notebooks](https://liam-deacon.github.io/CLEED/notebooks.html).
 
-We have had a few problems on OSs different from DEC alpha with the
-symmetrised version of CLEED (cleed_sym), therefore this is currently not supported
-in this distribution, but the non-symmetrised version should be running okay.
+`cleed_nsym` calculates any surface. `cleed_sym` uses rotation axes and mirror planes and is
+faster for symmetric surfaces at normal incidence. The tests compare both programs.
 
 A set of sample input files for Er/Si(111) (no expt. IV curves), Benzene on Ru(0001) 
 and O and Cu/Ni(111) can be found in under SIER, RUBENZ, NIO and NICU in the 'examples/'
@@ -124,8 +141,8 @@ final R factor after convergence should be around 0.1322 and it takes around 183
 iteration to get there from the start geometry specified in Ni111_2x2O.inp 
 (see attached *.log file).
 
-The example in NICU leads to an R factor of 0.0633 after 63 iterations (ca 15s cpu 
-time per iteration).
+The example in NICU leads to an R factor of 0.068 after 39 iterations (about one second
+per iteration).
 
 All information necessary to restart the search at the current position is stored in
 *.ver. If the search stops for any reason, e.g. because it has reached the limit

@@ -8,10 +8,6 @@ Changes:
 #ifndef LATT_H
 #define LATT_H
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /* includes */
 #include <stdio.h>
 #include <stdlib.h>
@@ -67,7 +63,7 @@ extern "C" {
 #ifdef DEBUG
 
 #define ARG_PARSE_FLOAT(x)                                                  \
-if (i_arg < argc)                                                           \
+if (i_arg + 1 < argc)                                                       \
 {                                                                           \
   i_arg++;                                                                  \
   x = (float) atof(argv[i_arg]);                                            \
@@ -76,7 +72,7 @@ if (i_arg < argc)                                                           \
 else                                                                        \
 {                                                                           \
   fprintf(stderr, "*** error (latt): invalid argument '%s' for '%s'\n",     \
-          argv[i_arg], argv[i_arg-1]);                                      \
+          "(none)", argv[i_arg]);                                           \
   fprintf(stderr, "debug info: argc = %i; i_arg = %i\n", argc, i_arg);      \
   fprintf(stderr, "\n"                                                      \
           "===========================================================\n"   \
@@ -88,7 +84,7 @@ else                                                                        \
 }
 
 #define ARG_PARSE_INT(x)                                                  \
-if (i_arg < argc)                                                           \
+if (i_arg + 1 < argc)                                                       \
 {                                                                           \
   i_arg++;                                                                  \
   x = (int) atoi(argv[i_arg]);                                            \
@@ -97,7 +93,7 @@ if (i_arg < argc)                                                           \
 else                                                                        \
 {                                                                           \
   fprintf(stderr, "*** error (latt): invalid argument '%s' for '%s'\n",     \
-          argv[i_arg], argv[i_arg-1]);                                      \
+          "(none)", argv[i_arg]);                                           \
   fprintf(stderr, "debug info: argc = %i; i_arg = %i\n", argc, i_arg);      \
   fprintf(stderr, "\n"                                                      \
           "===========================================================\n"   \
@@ -112,7 +108,7 @@ else                                                                        \
 #else
 
 #define ARG_PARSE_FLOAT(x)                                                  \
-if (i_arg < argc)                                                           \
+if (i_arg + 1 < argc)                                                       \
 {                                                                           \
   i_arg++;                                                                  \
   x = (float) atof(argv[i_arg]);                                            \
@@ -121,12 +117,12 @@ if (i_arg < argc)                                                           \
 else                                                                        \
 {                                                                           \
   fprintf(stderr, "*** error (latt): invalid argument for '%s'\n",          \
-          argv[i_arg-1]);                                                   \
+          argv[i_arg]);                                                     \
   exit(INVALID_ARGUMENT_ERROR);                                             \
 }
 
 #define ARG_PARSE_INT(x)                                                  \
-if (i_arg < argc)                                                           \
+if (i_arg + 1 < argc)                                                       \
 {                                                                           \
   i_arg++;                                                                  \
   x = (int) atoi(argv[i_arg]);                                            \
@@ -135,14 +131,10 @@ if (i_arg < argc)                                                           \
 else                                                                        \
 {                                                                           \
   fprintf(stderr, "*** error (latt): invalid argument for '%s'\n",          \
-          argv[i_arg-1]);                                                   \
+          argv[i_arg]);                                                     \
   exit(INVALID_ARGUMENT_ERROR);                                             \
 }
 
 #endif
-
-#ifdef __cplusplus
-}
-#endif
-
+                                        
 #endif /* _LATT_H */

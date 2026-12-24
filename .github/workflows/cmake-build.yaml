@@ -95,3 +95,120 @@ jobs:
       # Execute tests defined by the CMake configuration.
       # See https://cmake.org/cmake/help/latest/manual/ctest.1.html for more detail
       run: ctest -C ${{env.BUILD_TYPE}} --output-on-failure
+
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Python package
+      shell: bash
+      env:
+        CLEED_BIN: ${{ github.workspace }}/build/src
+      run: |
+        python -m pip install ".[test]"
+        python -m cleed
+        python -m pytest -v
+
+    - name: Notebooks (Linux)
+      if: runner.os == 'Linux'
+      env:
+        CLEED_BIN: ${{ github.workspace }}/build/src
+        CLEED_PHASE: ${{ github.workspace }}/data/phase
+      run: |
+        python -m pip install matplotlib nbclient ipykernel ipywidgets
+        python doc/tools/run_notebooks.py --check
+
+    - name: Data races between threads (Linux)
+      if: runner.os == 'Linux'
+      # ThreadSanitizer needs a smaller address space randomisation than the default
+      run: |
+        sudo sysctl vm.mmap_rnd_bits=28
+        cmake -S . -B build-tsan -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_C_FLAGS=-fsanitize=thread -DCMAKE_C_FLAGS_RELEASE="-O1 -g" \
+          -DUSE_OPENMP=OFF -DWITH_QT=OFF \
+          -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
+        cmake --build build-tsan --parallel
+        # the test is worth nothing without the instrumentation
+        nm "$(find build-tsan -name 'libleed.so*' -type f | head -n 1)" | grep __tsan_func_entry
+        TSAN_OPTIONS="exitcode=66 report_thread_leaks=0" \
+          ctest --test-dir build-tsan -R "^leed\.(threads|energies|layer_cache)" --output-on-failure
+
+    - name: BLAS library (OpenBLAS on Linux, Accelerate on macOS)
+      if: runner.os != 'Windows'
+      run: |
+        if [ "$RUNNER_OS" = Linux ]; then
+          sudo apt-get install -y libopenblas-dev
+          vendor=OpenBLAS
+        else
+          vendor=Apple
+        fi
+        cmake -S . -B build-blas -DCMAKE_BUILD_TYPE=Release -DWITH_BLAS=ON \
+          -DBLA_VENDOR=$vendor -DWITH_QT=OFF -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF \
+          -DBUILD_TESTING=ON
+        cmake --build build-blas --parallel
+        ctest --test-dir build-blas -R "leed|sym" --output-on-failure
+
+  webassembly:
+    name: WebAssembly
+    runs-on: ubuntu-latest
+    container: emscripten/emsdk:7.0.5
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Build and test (Node)
+      run: |
+        emcmake cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWITH_QT=OFF \
+          -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
+        cmake --build build --parallel 4
+        ctest --test-dir build -j 4 --output-on-failure
+
+    - name: Example for web pages
+      run: |
+        emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release -DWASM_FOR_WEB=ON -DWITH_QT=OFF \
+          -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=OFF
+        cmake --build build-web --parallel 4
+        example=examples/models/nicu/Ni111_Cu
+        CLEED_PHASE=data/phase build/src/leed_nsym/cleed_nsym -i $example.inp -b $example.bul -o nicu.res > /dev/null
+        node examples/webassembly/test.js build-web/src/leed_nsym nicu.res
+
+    - name: Cache OpenBLAS
+      id: openblas
+      uses: actions/cache@v4
+      with:
+        path: openblas-wasm
+        key: openblas-wasm-emsdk-7.0.5-${{ hashFiles('tools/build_openblas_wasm.sh') }}
+
+    - name: Build OpenBLAS
+      if: steps.openblas.outputs.cache-hit != 'true'
+      run: tools/build_openblas_wasm.sh openblas-wasm
+
+    - name: Build and test with OpenBLAS (Node)
+      run: |
+        emcmake cmake -S . -B build-blas -DCMAKE_BUILD_TYPE=Release -DWITH_BLAS=ON \
+          -DBLAS_LIBRARIES="$PWD/openblas-wasm/lib/libopenblas.a" -DWITH_QT=OFF \
+          -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
+        cmake --build build-blas --parallel 4
+        ctest --test-dir build-blas -j 4 --output-on-failure
+
+  graphical:
+    name: Graphical programs (Qt 6)
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install Qt 6
+      run: |
+        sudo apt-get update
+        sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+          libtiff-dev qt6-base-dev libqt6svg6-dev fonts-dejavu-core
+
+    - name: Build
+      run: |
+        cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWITH_QT=ON \
+          -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
+        cmake --build build --parallel
+
+    - name: Test without a screen
+      # without Qt the programs and their tests are left out
+      run: ctest --test-dir build -R "^gui\." --no-tests=error --output-on-failure

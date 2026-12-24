@@ -4,7 +4,7 @@ GH/29.12.95
 
   sr_sx(int ndim, real dpos, char *bak_file, char *log_file)
  Perform a search according to the SIMPLEX METHOD
- Driver for routine AMOEBA (From numerical recipes)
+ Driver for the function sr_amoeba (file sr_amoeba.c)
 
  Modified:
 GH/23.08.95
@@ -109,7 +109,7 @@ void sr_sx(int ndim, real dpos, const char *bak_file, const char *log_file)
     fprintf(log_stream, "=> Read vertex from \"%s\":\n", bak_file);
     fclose(log_stream);
 
-    if (sr_simplex_read_vertex(&b, bak_file) != 0) {
+    if (sr_simplex_read_vertex(&b, bak_file, sr_evalrf) != 0) {
       sr_simplex_buffers_free(&b);
       fprintf(STDERR, "*** error (sr_sx): failed to read vertex file\n");
       exit(1);

@@ -48,7 +48,7 @@ int file_copy(const char *src_path, const char *dst_path)
 {
     FILE *p,*q;
     /* char src_path, dst_path; */
-    char ch;
+    int ch;
 
     p=fopen(src_path,"r");
     if(p==NULL){
@@ -85,7 +85,7 @@ int file_backup(const char *filepath)
     if (file_exists(filepath)) {
         const char *stamp = timestamp();
         char *backup = (char *)malloc(cleed_strnlen(filepath, 4096) +
-                    cleed_strnlen(stamp, 80) + 5 * sizeof(char)); 
+                    cleed_strnlen(stamp, 80) + sizeof(".bak_"));
         strcpy(backup, filepath);
         strcat(backup, ".bak");
         strcat(backup, "_");

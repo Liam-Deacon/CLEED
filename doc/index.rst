@@ -8,53 +8,35 @@ CLEED
 
 **Computational Low Energy Electron Diffraction Package**
 
-CLEED is a comprehensive software suite for LEED-IV structural analysis,
-enabling researchers to determine surface atomic structures by comparing
-experimental and theoretical low-energy electron diffraction intensity curves.
-
 Contents:
 
 .. toctree::
    :maxdepth: 2
-   :caption: Getting Started
 
    introduction
+   start_here
+   notebooks
    background
-   environment
-   cpp_bindings
-
-.. toctree::
-   :maxdepth: 2
-   :caption: User Manual
-
    manual/index
+   settings
+   environment
+   algorithms/index
+   api/index
+   python_package
+   webassembly
    file_formats
    LEED_programs
    aux_programs
-
-.. toctree::
-   :maxdepth: 2
-   :caption: Algorithms
-
-   algorithms/index
-
-.. toctree::
-   :maxdepth: 2
-   :caption: API Reference
-
-   api/index
-
-.. toctree::
-   :maxdepth: 2
-   :caption: Resources
-
    downloads
+   troubleshooting
+   references
    changelog
    FAQ
    authors
    license
    acknowledgements
    contact
+
 
 
 Indices and tables

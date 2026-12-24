@@ -11,71 +11,271 @@ Purpose
 fixed during a search. They also carry LEED calculation parameters such as
 energy ranges and optical potentials.
 
-Structure
-=========
+The file is read by :ref:`cleed` (option ``-b``). :ref:`csearch` makes a copy of it for each step
+(:file:`*.bsr`), in which only the angles of incidence are changed (to those of the :file:`*.inp` file, if it has
+any). The rules for the lines are in
+:ref:`keyword_rules`.
 
-A typical ``.bul`` contains:
+.. _bul_geometry:
 
-- Bulk lattice vectors (``a1``, ``a2``, ``a3``).
-- Optional superstructure vectors (``b1``, ``b2``) or matrix (``m1``, ``m2``).
-- Bulk atom positions (``pb`` lines) with optional thermal displacement data.
-- Optical potentials (``vr``, ``vi``).
-- LEED calculation parameters (``ei``, ``ef``, ``es``, ``it``, ``ip``, ``ep``, ``lm``).
-
-Keyword reference (used in shipped examples)
-============================================
+Lattice and atoms
+=================
 
 .. list-table::
    :header-rows: 1
-   :widths: 12 48 20
+   :widths: 16 24 16 44
 
    * - Key
+     - Values
+     - Default
+     - Meaning, wrong values
+   * - ``a1:``, ``a2:``
+     - x y [z], in Å
+     - mandatory
+     - Lattice vectors of the (1×1) surface unit cell. z must be 0, otherwise the program stops.
+       It also stops if the vectors are missing or parallel.
+   * - ``a3:``
+     - x y z, in Å
+     - mandatory
+     - Third lattice vector of the bulk, from one bulk unit to the next one below. It may have
+       components x and y.
+   * - ``m1:``, ``m2:``
+     - two numbers each
+     - unit matrix
+     - Superstructure matrix: ``b1 = m11 a1 + m12 a2``, ``b2 = m21 a1 + m22 a2``. A matrix with the
+       determinant 0 is an error.
+   * - ``b1:``, ``b2:``
+     - x y, in Å
+     - from ``m1``, ``m2``
+     - Lattice vectors of the superstructure. Give both. They have priority over ``m1`` and ``m2``. They must
+       be combinations of ``a1`` and ``a2`` with whole numbers (to 0.001), otherwise the program stops.
+   * - ``pb:``
+     - name x y z [displacement]
+     - mandatory, at least one
+     - Atom of the bulk unit cell: name of the :ref:`phase shift file <phase_shift_file>`, position
+       in Å, and optionally the :ref:`displacement <displacements>`. Atoms which are deeper than
+       the z component of ``a3`` below the highest one are left out with a warning.
+   * - ``c:``
+     - text
+     - none
+     - Comment. It is not written to the result file.
+
+Atoms whose heights differ by less than 0.79 Å (1.5 bohr) are put into one composite layer. At least one
+distance between layers in the bulk must be larger, otherwise the program stops: "bulk atoms are too
+close".
+
+.. _bul_potential:
+
+Optical potential
+=================
+
+.. list-table::
+   :header-rows: 1
+   :widths: 10 14 16 60
+
+   * - Key
+     - Value
+     - Default
+     - Meaning, wrong values
+   * - ``vr:``
+     - eV
+     - 0
+     - Real part of the optical potential (inner potential) :math:`V_r`. It is **negative**, for example
+       -8.0. A positive value is used with a negative sign, with the warning "Vr must be negative".
+       The energy inside the crystal is :math:`E - V_r`.
+   * - ``vi:``
+     - eV
+     - mandatory
+     - Imaginary part :math:`V_i` (damping). It is **positive**, for example 4.0. A negative value is used
+       with a positive sign, with the warning "Vi must be positive". Values below 0.001 or a missing
+       line are an error.
+   * - ``ve:``
+     - number
+     - 0
+     - Exponent for an energy dependent :math:`V_i`: for energies :math:`E - V_r` above 100 eV,
+       :math:`V_i(E) = V_i \, ((E - V_r) / 100\,\mathrm{eV})^{v_e}`. With 0, :math:`V_i` is
+       constant.
+
+In a search ``vr`` need not be exact, because the shift of the R factor program corrects a small
+error. The optical potential of :ref:`crfac` (option ``-v``) is not taken from this file.
+
+.. _bul_energies:
+
+Energies and angles
+===================
+
+.. list-table::
+   :header-rows: 1
+   :widths: 10 14 16 60
+
+   * - Key
+     - Value
+     - Default
+     - Meaning, wrong values
+   * - ``ei:``
+     - eV
+     - mandatory
+     - First energy, measured in the vacuum. A missing value, 0 or a negative value is an error: "no
+       initial energy available".
+   * - ``ef:``
+     - eV
+     - ``ei``
+     - Upper limit of the energies. The last energy is ``ei`` plus a whole number of steps: 70 to 79 eV with a step
+       of 4 eV gives 70, 74 and 78. If it is missing or less than ``ei``, only the first energy is calculated, with
+       a warning.
+   * - ``es:``
+     - eV
+     - 4.0
+     - Energy step. With 0 or a negative value only the first and the last energy are calculated, with a
+       warning.
+   * - ``it:``
+     - degrees
+     - 0
+     - Polar angle of incidence, measured from the surface normal. The range is not checked.
+       ``it: -10`` is the same as ``it: 10`` with ``ip`` increased by 180. ``cleed_sym`` only
+       calculates 0.
+   * - ``ip:``
+     - degrees
+     - 0
+     - Azimuth of incidence, measured from the x axis towards the y axis. It is the direction of the
+       component of the incident wave vector which is parallel to the surface.
+   * - ``sa:``, ``ipt:``
+     -
+     - none
+     - Several angles, only for :ref:`caoi_leed`.
+
+.. _bul_accuracy:
+
+Accuracy
+========
+
+.. list-table::
+   :header-rows: 1
+   :widths: 10 14 16 60
+
+   * - Key
+     - Value
+     - Default
+     - Meaning, wrong values
+   * - ``ep:``
+     - number between 0 and 1
+     - 1e-4
+     - Smallest amplitude which is taken into account when a wave travels to the next layer. It
+       determines the number of beams and the end of the lattice sums. A smaller value is more
+       accurate and slower. The largest parallel wave vector is given by
+       :math:`k_{max}^2 = (\ln \epsilon / d)^2 + 2 (E - V_r)` in atomic units, where *d* is the smallest distance
+       between layers. The value must be between 0 and 1. Values near 1 are too large for a useful result, use 1.e-3
+       or less. Versions until December 2026 accepted larger values, and gave wrong results.
+   * - ``lm:``
+     - integer > 0
+     - from ``ef``
+     - Largest angular momentum *l*. If it is missing, 0 or negative, the program takes
+       :math:`l_{max} = 2.0 \sqrt{2 E_f}`, rounded (atomic units, muffin-tin radius of 2.0 bohr), for example 9
+       for 260 eV, with a warning. Phase shifts with larger *l* in the files are not used. The computing
+       time increases quickly with ``lm``.
+
+.. _bul_symmetry:
+
+Symmetry
+========
+
+These lines are used by ``cleed_sym`` only. They must be in the bulk file, not in the overlayer file.
+Give either one rotation axis or mirror planes.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 10 24 16 50
+
+   * - Key
+     - Values
+     - Default
+     - Meaning, wrong values
+   * - ``sr:``
+     - n x y
+     - ``1 0 0``
+     - Rotation axis: *n* is 2, 3, 4 or 6 (1: no symmetry), x and y are the position of the axis in Å. All
+       three values are necessary. If the surface does not have this symmetry, the program prints "WARNING
+       NO ROTATIONSYMMETRIE" and calculates without symmetry. Other values of *n* are an error.
+   * - ``sm:``
+     - x y
+     - none
+     - Direction of a mirror plane in the surface. The plane goes through the origin. One line for each
+       plane. Other numbers in the line are ignored. If the lattice does not have this mirror plane, the
+       program stops.
+
+- Give all mirror planes of the structure (or of the part of its symmetry which you want to use): one, two,
+  three, four or six lines. The angle between them is 180 degrees divided by their number, for example 45
+  degrees for a square structure with 4mm symmetry.
+- The program takes the exact direction of a mirror plane from the lattice. ``sm: 1.245 -0.7188`` is
+  sufficient for an angle of -30 degrees.
+- A rotation axis together with mirror planes is an error.
+- ``cleed_sym`` stops with an error message if ``it`` is not equal to 0.
+
+.. warning::
+
+   Versions before December 2026 gave wrong intensities for many structures with ``sm:``, without a message:
+   for composite layers, for directions with few digits, and for some planes on hexagonal surfaces. Repeat such
+   calculations.
+
+- ``cleed_nsym`` ignores these lines with the warning "could not interpret line".
+
+.. _displacements:
+
+Vibrations of the atoms
+=======================
+
+Behind the position of an atom (``pb:`` and ``po:``) one of these specifications can follow. Without it the
+atom does not vibrate.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 30 58
+
+   * - Token
+     - Values
      - Meaning
-     - Units / notes
-   * - ``c``
-     - Comment or label line.
-     - Free text.
-   * - ``a1`` / ``a2`` / ``a3``
-     - Bulk lattice vectors (x y z).
-     - Angstrom; ``a3`` should point into the crystal.
-   * - ``b1`` / ``b2``
-     - Superstructure unit-cell vectors.
-     - Angstrom; optional.
-   * - ``m1`` / ``m2``
-     - Superstructure matrix rows.
-     - Dimensionless.
-   * - ``pb``
-     - Bulk atom line: ``pb: <type> x y z [dr1|dr3|nd3|dmt] ...``
-     - Angstrom; displacement tokens described below.
-   * - ``vr`` / ``vi``
-     - Optical potential (real and imaginary parts).
-     - eV; ``vr`` should be negative, ``vi`` positive.
-   * - ``ei`` / ``ef`` / ``es``
-     - Energy range (initial, final, step).
-     - eV.
-   * - ``it`` / ``ip``
-     - Polar and azimuthal incidence angles.
-     - Degrees.
-   * - ``ep``
-     - Wavefunction convergence criterion.
-     - Dimensionless; default 1e-4.
-   * - ``lm``
-     - Maximum l quantum number.
-     - Integer; if omitted, CLEED computes a value.
-   * - ``ve``
-     - Exponent for imaginary optical potential.
-     - Float; optional.
+   * - ``dr1``
+     - one number in Å
+     - Radial root mean square displacement
+       :math:`\sqrt{\langle x^2 \rangle + \langle y^2 \rangle + \langle z^2 \rangle}`. It is an amplitude, not
+       a mean square, and it is :math:`\sqrt{3}` times the displacement in each direction.
+   * - ``dr3``
+     - three numbers in Å
+     - Root mean square displacements in x, y and z. **The programs only use the radial value**
+       :math:`\sqrt{dx^2 + dy^2 + dz^2}`, so the vibration is isotropic: ``dr3 0.025 0.025 0.025`` is the same
+       as ``dr1 0.0433`` and as ``dr3 0.0433 0 0``. Less than three numbers
+       are an error.
+   * - ``nd3``
+     - three numbers in Å
+     - Root mean square displacements in x, y and z, for an anisotropic vibration (non-diagonal t-matrix). Only for
+       ``cleed_nsym``, ``cleed_sym`` stops with an error message. :ref:`csearch` does not know it.
+   * - ``dmt``
+     - Debye temperature in K, mass in amu, [temperature in K]
+     - The radial displacement is calculated from these values. If the temperature is missing, the last
+       temperature of a line before is used, or 300 K. A temperature below 0 or a Debye temperature or mass
+       of 0 is an error.
 
-Displacement tokens for ``pb``
-==============================
+An unknown token gives a displacement of 0, with a warning if a number follows. A token without its numbers is an
+error. ``dmt`` uses the Debye model with the zero-point motion. With the mass *m*
+in amu and the displacement in bohr² it is
 
-``pb`` lines accept optional displacement specifiers after the coordinates:
+.. math::
 
-- ``dr1 <rms>``: isotropic root-mean-square displacement.
-- ``dr3 <dx> <dy> <dz>``: directional RMS displacements (diagonal t-matrix).
-- ``nd3 <dx> <dy> <dz>``: directional RMS displacements (non-diagonal t-matrix).
-- ``dmt <theta_D> <mass> [temperature]``: Debye temperature, atomic mass, and
-  optional temperature.
+   \langle r^2 \rangle = \frac{1559.04}{m \, \Theta_D}
+   \left[ \frac{1}{4} + \left( \frac{T}{\Theta_D} \right)^2
+   \int_0^{\Theta_D / T} \frac{x}{e^x - 1} \, dx \right]
+
+:ref:`debye` calculates the same.
+
+In a search all displacements of ``po:`` are written as ``dr1`` to the :file:`*.par` file. They are not varied.
+
+.. note::
+
+   Until December 2026 ``dr1`` and ``dr3`` reduced the intensities as much as
+   displacements which are larger by a factor of :math:`\sqrt{2}`. Displacements
+   which were fitted with these versions should be fitted again; multiplied by
+   :math:`\sqrt{2}` they are a good start. Measured displacements and ``dmt`` do not
+   need a change. Files with bulk matrices (``cleed_sym -w``) must be written again.
 
 Structure overview (schematic)
 ==============================
@@ -97,27 +297,41 @@ Example (from ``examples/models/nicu/Ni111_Cu.bul``)
    :language: none
    :linenos:
 
-Minimal template
-================
+Complete example in one file
+============================
+
+This file contains bulk and overlayer. It can be used without ``-b``::
+
+    cleed --nsym -i ni111.inp -o ni111.res > ni111.out
 
 .. code-block:: none
 
-   c: Example bulk
-   a1: 1.000 0.000 0.000
-   a2: 0.000 1.000 0.000
-   a3: 0.000 0.000 -2.000
-   m1: 1. 0.
-   m2: 0. 1.
+   c: Ni(111), clean surface
+   # lattice, bulk unit of three layers
+   a1:  1.2450  -2.1564   0.0000
+   a2:  1.2450   2.1564   0.0000
+   a3:  0.0000   0.0000  -6.0990
+   # bulk atoms: Debye temperature 450 K, 58.7 amu, 300 K
+   pb: Ni_BVH  0.0000   0.0000   0.0000  dmt 450. 58.7 300.
+   pb: Ni_BVH  1.2450  -0.7188  -2.0330  dmt 450. 58.7 300.
+   pb: Ni_BVH  1.2450   0.7188  -4.0660  dmt 450. 58.7 300.
+   # top layer: displacement in Angstrom
+   po: Ni_BVH  1.2450   0.7188   2.0100  dr1 0.12
+   # potential in eV
    vr: -8.0
    vi: 4.0
-   pb: X 0.000 0.000 0.000 dr1 0.050
-   ei: 50.0
-   ef: 300.0
-   es: 5.0
-   it: 0.0
-   ip: 0.0
-   ep: 1.e-2
-   lm: 8
+   # energies in eV
+   ei: 70.
+   ef: 150.
+   es: 4.
+   # angles of incidence in degrees
+   it: 0.
+   ip: 0.
+   # accuracy
+   ep: 1.e-3
+   lm: 7
+   # symmetry (used by cleed_sym)
+   sr: 3 0. 0.
 
 .. _Nickel: https://en.wikipedia.org/wiki/Nickel
 .. _Copper: https://en.wikipedia.org/wiki/Copper

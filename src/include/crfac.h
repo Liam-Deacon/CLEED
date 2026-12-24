@@ -20,7 +20,7 @@ extern "C" {
 
 #include "gh_stddef.h"
 
-#define REAL_IS_FLOAT            /* should be float for DEC alpha */
+#define REAL_IS_DOUBLE
 #include "real.h"
 
 /*********************************************************************

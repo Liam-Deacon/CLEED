@@ -4,26 +4,28 @@
 LEED programs
 *************
 
-The CLEED package contains many command line programs that interact 
-with one another to simulate and compare the LEED-IV curves with 
+The CLEED package contains many command line programs that interact
+with one another to simulate and compare the LEED-IV curves with
 experimental data. The master program is :ref:`csearch`, however a lot of
-information is exchanged under the hood during any given structural search 
-determination. The process is rather complex, but can hopefully be summarised 
+information is exchanged under the hood during any given structural search
+determination. The process is rather complex, but can hopefully be summarised
 in the figure below:
 
 .. figure:: program_cycle.png
     :align: center
     :scale: 55 %
-    
+
     Figure 1. Program work flow for the CLEED package.
-    
-It is sometimes useful to manually run the individual programs and therefore 
+
+It is sometimes useful to manually run the individual programs and therefore
 what follows are notes to aid in the use of the CLEED programs.
-    
+
 .. toctree::
    :maxdepth: 1
 
    LEED_programs/cleed
    LEED_programs/crfac
    LEED_programs/csearch
+   LEED_programs/caoi_leed
+   LEED_programs/caoi_rfac
    LEED_programs/set_env

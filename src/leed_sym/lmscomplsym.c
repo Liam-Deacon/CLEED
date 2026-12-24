@@ -219,7 +219,7 @@ fprintf(STDERR," *** error (leed_ms_compl_sym): invalid input matrix (4th argume
  if(iaux != 0)
  {
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #else
    return(-1);
 #endif
@@ -383,7 +383,7 @@ fprintf(STDERR," *** error (leed_ms_compl_sym): invalid input matrix (4th argume
    fprintf(STDERR,"*** error (leed_ms_compl): Allocation error for p_Tii\n");
 #endif
 #ifdef EXIT_ON_ERROR
-   exit(1);
+   leed_exit(1);
 #else
    return(-1);
 #endif
@@ -400,9 +400,10 @@ fprintf(STDERR," *** error (leed_ms_compl_sym): invalid input matrix (4th argume
    fprintf(STDCTR,"(leed_ms_compl_sym):  Calculate Bravais lattice sum\n");
 #endif
 
-/* Calculate Bravais lattice sum (only once) */
+/* Calculate Bravais lattice sum (only once). The wave vector is that of the
+   current beam set, which is not k_in for the fractional order beams in the bulk. */
  Llm_ij = leed_ms_lsum_ii(Llm_ij, beams->k_r[0], beams->k_i[0],
-                     v_par->k_in, layer->a_lat, 2 * l_max, v_par->epsilon );
+                     beams->k_r, layer->a_lat, 2 * l_max, v_par->epsilon );
  
 #ifdef CONTROL_X
    fprintf(STDCTR,"(leed_ms_compl_sym):  Calculate scattering matrices\n");
@@ -478,7 +479,7 @@ fprintf(STDERR," *** error (leed_ms_compl_sym): invalid input matrix (4th argume
 #endif
 
      leed_ms_lsum_ij ( &Llm_ij, &Llm_ji, beams->k_r[0], beams->k_i[0],
-                  v_par->k_in, layer->a_lat, d_ij, 2 * l_max, v_par->epsilon );
+                  beams->k_r, layer->a_lat, d_ij, 2 * l_max, v_par->epsilon );
 #ifdef CONTROL_LSUM
      fprintf(STDCTR,"(leed_ms_compl_sym): Lij\n");
      Maux = mattrans(Maux, Llm_ij);
@@ -590,17 +591,20 @@ fprintf(STDERR," *** error (leed_ms_compl_sym): invalid input matrix (4th argume
 /****************************************************************************
   R_p(ilm',g)  = exp(+ ikg(+) * ri) *Tii * Ylm'*(g+)
 *****************************************************************************/
+/* The sum over equivalent beams must come before the multiplication with Tii. The
+   other order is only right for rotations: a mirror plane changes the angle phi by an
+   amount which depends on the beam, and Tii has elements with different m and m'. */
    Maux = leed_ms_yp_yxm(Maux, Ylm);
-   Maux = matmul(Maux, p_Tii[(atoms+i_atoms)->type], Maux);
    Maux = leed_ms_comp_k_sum(Maux, beams, atoms+i_atoms, l_type,l_max,0);
+   Maux = matmul(Maux, p_Tii[(atoms+i_atoms)->type], Maux);
    R_p  = matins(R_p, Maux, off_row, 1);
 
 /***************************************************************************
    R_m(ilm',g)  = exp(+ ikg(-) * ri) *Tii * Ylm'*(g-)
 ****************************************************************************/
    Maux = leed_ms_yp_yxp(Maux, Ylm);
-   Maux = matmul(Maux, p_Tii[(atoms+i_atoms)->type], Maux);
    Maux = leed_ms_comp_k_sum(Maux, beams, atoms+i_atoms, l_type,l_max,1);
+   Maux = matmul(Maux, p_Tii[(atoms+i_atoms)->type], Maux);
    R_m  = matins(R_m, Maux, off_row, 1);
 
 /*****************************************************************************

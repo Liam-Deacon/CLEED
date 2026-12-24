@@ -6,7 +6,7 @@ Chapter 2: Qualitative Information: The LEED Pattern
    are placeholders pending review.
 
 2.1 LEED Pattern
------------------
+----------------
 
 Since the electrons do not penetrate into the crystal bulk far enough to experience its
  three-dimensional periodicity, the diffraction pattern is determined by the two-dimensional
@@ -61,7 +61,7 @@ This equation also limits the set of observable LEED spots by the condition that
  to the surface normal, :math:`\theta = \arctan(k_{\parallel}/k_\perp)`, decreases for each
  spot except for the specular spot (0,0) whose position does not change.
 
-.. todo:: Figure (PDF p13)
+.. TODO:: Figure (PDF p13)
    shows examples of common surface unit cells and the corresponding LEED patterns.
 
 In many cases (adsorption, reconstruction) the periodicity at the surface is larger than
@@ -120,7 +120,7 @@ Another, less general way is the notation according to Wood [10] where the lengt
  applicable in all cases but it is more frequently used than the matrix notation because
  it is shorter.
 
-.. todo:: Figure (PDF p14)
+.. TODO:: Figure (PDF p14)
    shows examples of common superstructures with the corresponding matrix and Wood notations.
 
 2.2 Spot Profile Analysis
@@ -153,5 +153,4 @@ This relation holds for each direction parallel to the surface independently. It
  particularly useful for determining the size of adsorbate islands which lead to extra
  superstructure spots. A good introduction (in German) into spot profile analysis is given
  by Henzler and Göpel in Ref. [39].
-
 
