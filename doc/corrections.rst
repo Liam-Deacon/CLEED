@@ -551,7 +551,7 @@ All entries are in the version of 2014, except the last one.
      - The second bulk atom was at (0, -2.14, 0) instead of (0, 0, -2.14). The programs were right, but they calculated
        this other crystal without a message: 0.0066 instead of 0.0136 for the (0,0) beam at 32 eV. The table in the PDF
        was always right.
-     - web page only
+     - web page only, `#114`_
 
 .. _correction_rfactor:
 
@@ -1109,3 +1109,4 @@ If you find a wrong result, please open an issue: https://github.com/Liam-Deacon
 .. _#110: https://github.com/Liam-Deacon/CLEED/pull/110
 .. _#112: https://github.com/Liam-Deacon/CLEED/pull/112
 .. _#113: https://github.com/Liam-Deacon/CLEED/pull/113
+.. _#114: https://github.com/Liam-Deacon/CLEED/pull/114
