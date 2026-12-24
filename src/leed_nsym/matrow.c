@@ -9,27 +9,35 @@
   GH/23.01.95 - diagonal matrices are implemented.
 
 *********************************************************************/
+/**
+ * @file matrow.c
+ * @brief Matrix: extract one row.
+ */
 #include <math.h>  
 #include <stdio.h>
 #include <stdlib.h>
 #include "mat.h"
 
+/**
+ * @brief Copy one row of a matrix.
+ *
+ * @param[in,out] row  Matrix for the result, or NULL. It must not be the same as
+ *                     @p M.
+ * @param[in] M        Matrix (can be diagonal). A matrix with only one element
+ *                     (MAT_SCALAR) is an error.
+ * @param[in] row_num  Number of the row, from 1 to M->rows.
+ *
+ * @return Row with M->cols columns. It is not necessarily equal to the first
+ *         argument: use the returned value.
+ * @retval NULL if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *              program ends).
+ *
+ * @warning Not used by the programs. The loops copy one element more than the row
+ *          has, i.e. they write behind the end of the result.
+ *
+ * @ingroup matrix_fn_basic
+ */
 mat matrow(mat row, mat M, int row_num)
-
-/* 
-  Extract a single row (row_num) from a matrix M.
-
-  parameters:
-  row - output) pointer to the output matrix, will be created, if NULL.
-  M - input matrix.
-  row_num - (input) number of row.
-
-  RETURN VALUE:  
-  
-    row
-    NULL         if failed (and EXIT_ON_ERROR is not defined)
-*/
-
 {
 real *ptr_r, *ptr_M, *ptr_end;
   

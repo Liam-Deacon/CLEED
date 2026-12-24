@@ -24,6 +24,10 @@ GH/05.08.95 - mk_ylm_coef is a global function (not static anymore), i.e.
 GH/10.08.95 - WARNING output at the end of mk_ylm_coef.
 
 *********************************************************************/
+/**
+ * @file qmylm.c
+ * @brief Spherical harmonics for real and complex arguments.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -50,53 +54,26 @@ static LEED_THREAD_LOCAL int l_max_c = UNUSED;
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Calculate the spherical harmonics Y_lm for all l up to l_max for real
+ * angles.
+ *
+ * For the definition see c_ylm(). They are calculated as a power series times
+ * prefactors. The coefficients of the power series are calculated once with
+ * mk_ylm_coef(). The prefactors, which depend on m, are the powers of
+ * @f$ \sin \theta \, e^{i \phi} = \sqrt{1 - x^2} (\cos \phi + i \sin \phi) @f$.
+ *
+ * @param[in,out] Ylm  Matrix for the result, or NULL.
+ * @param[in] x        cos(theta).
+ * @param[in] phi      Angle phi (radian).
+ * @param[in] l_max    Largest l, at least 1.
+ *
+ * @return Row with (l_max+1)^2 elements in the natural order, see c_ylm(). It is not
+ *         necessarily equal to the first argument: use the returned value.
+ *
+ * @ingroup leed_fn_qm
+ */
 mat r_ylm( mat Ylm, real x, real phi, int l_max )
-
-/************************************************************************
-
- Calculate all shperical harmonics Ylm up to l = l_max for given real
- arguments x and phi.
- 
- input: 
-
- mat Ylm   - output: spherical harmonics in natural order (see below).
- real x    - first argument: cos(theta)
- real phi  - 2nd argument: phi
- int l_max - max angular momentum for output.
-
- design:
-
- The shperical harmonics Ylm are calculated as a power series times
- prefactors. The coefficients of the power series have to be generated
- once and stored in the array coef (function mk_ylm_coef). It is checked
- within the function r_ylm, if this has been done already.
- 
- Variables used within the function:
- 
-  r/i_pre - (dimension: l_max+1) powers of 
-            sin(x) * exp(i*phi) = sqrt (1- x*x)*(cos(phi) + i sin(phi) )
-            which is the m-dependent prefactor of the spherical harmonics.
-
-  r_pre_l, r_pre_m 
-            these variables are either x or 1. The relation holds:
-            if r_pre_l/m  = 1(x) then the next time it is x(1). 
-            Therefore r_pre_l/m(l/m+1) = 1 + x - r_pre_l/m(l/m).
-
-  coef    - coefficients of the power series generated in mk_ylm_coef.
-
- output(return value):
-
- Ylm (may be different from input parameter). The storage scheme for Ylm 
- is in the natural order:
-
- l      0  1  1  1  2  2  2  2  2  3  3  3  3  3  3  3  4  4 ...
- m      0 -1  0  1 -2 -1  0  1  2 -3 -2 -1  0  1  2  3 -4 -3 ...
- index  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 ...
-
- I.e. index(l,m) = l*(l+1) + m + 1. Note that, like usually for matrices,
- the first array element Ylm[0] is not occupied.
-
-*************************************************************************/
 {
 int iaux, off;
 int l, m;                      /* quantum numbers l,m */
@@ -219,71 +196,50 @@ real x_2, sum;
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Calculate the spherical harmonics Y_lm for all l up to l_max for a complex
+ * cos(theta) and a real phi.
+ *
+ * The definition is that of formula 10 of Van Hove and Tong,
+ * "Surface Crystallography by LEED". For @f$ m \ge 0 @f$:
+ *
+ * @f[ Y_{l m} = (-1)^m
+ *     \sqrt{ \frac{2l+1}{4 \pi} \frac{(l-m)!}{(l+m)!} } \;
+ *     P_l^m(\cos \theta) \, e^{i m \phi} @f]
+ * @f[ Y_{l,-m} =
+ *     \sqrt{ \frac{2l+1}{4 \pi} \frac{(l-m)!}{(l+m)!} } \;
+ *     P_l^m(\cos \theta) \, e^{-i m \phi} @f]
+ *
+ * The factor @f$ (-1)^m @f$ is not part of @f$ P_l^m @f$. The calculation is the
+ * same as in r_ylm().
+ *
+ * The programs of Van Hove and Tong assume
+ * @f$ Y^*_{l m} = (-1)^m Y_{l,-m} @f$. This is not true if @f$ \cos \theta @f$ is
+ * complex. Therefore @f$ Y_{l,-m} @f$ is calculated explicitly.
+ *
+ * The storage scheme is the natural order:
+ *
+ * @code{.txt}
+ * l      0  1  1  1  2  2  2  2  2  3  3  3  3  3  3  3  4  4 ...
+ * m      0 -1  0  1 -2 -1  0  1  2 -3 -2 -1  0  1  2  3 -4 -3 ...
+ * index  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 ...
+ * @endcode
+ *
+ * This means index(l,m) = l*(l+1) + m + 1. As in all matrices, the element with the
+ * index 0 is not used.
+ *
+ * @param[in,out] Ylm  Matrix for the result, or NULL.
+ * @param[in] z_r      Real part of cos(theta).
+ * @param[in] z_i      Imaginary part of cos(theta).
+ * @param[in] phi      Angle phi (radian).
+ * @param[in] l_max    Largest l, at least 1.
+ *
+ * @return Row with (l_max+1)^2 elements. It is not necessarily equal to the first
+ *         argument: use the returned value.
+ *
+ * @ingroup leed_fn_qm
+ */
 mat c_ylm( mat Ylm, real z_r, real z_i, real phi, int l_max )
-
-/************************************************************************
-
- Calculate all shperical harmonics Ylm up to l = l_max for a given complex
- argument z (z_r, z_i) and real phi.
- 
- input: 
-
- mat Ylm    - output: spherical harmonics in natural order (see below).
- real z_r/i - real and imaginary part of 1st argument: complex cos(theta)
- real phi   - 2nd argument: phi (real)
- int l_max  - max angular momentum for output.
-
- design (identical to r_ylm):
-
- The spherical harmonics Ylm are calculated as a power series times
- prefactors. The coefficients of the power series have to be generated
- once and stored in the array coef (function mk_ylm_coef). It is checked
- within the function r_ylm, if this has been done already.
-
- The definition of the Ylm and Yl-m is according to formula (10,VHT):
-
- Ylm(th, phi) = 
-        (-1)^m [(2l+1)/4pi * (l+m)!/(l-m)!]^(1/2) Plm(cos th) exp( im phi)
-
- Yl-m(th, phi) = 
-               [(2l+1)/4pi * (l+m)!/(l-m)!]^(1/2) Plm(cos th) exp(-im phi)
-
- Yl-m must be calculated explicitly.
-
- !!!!!!!!!!
- The assumption of the VHT programs that 
-   (Ylm)* = (-1)^m Yl-m
- is not true for complex arguments cos(theta). Therefore Yl-m is calculated
- explicitly. 
- !!!!!!!!!!
-
- 
- Variables used within the function:
- 
-  r/i_pre - (dimension: l_max+1) powers of 
-            sin(x) * exp(i*phi) = sqrt (1- x*x)*(cos(phi) + i sin(phi) )
-            which is the m-dependent prefactor of the spherical harmonics.
-
-  r_pre_l, r_pre_m 
-            these variables are either x or 1. The relation holds:
-            if r_pre_l/m  = 1(x) then the next time it is x(1). 
-            Therefore r_pre_l/m(l/m+1) = 1 + x - r_pre_l/m(l/m).
-
-  coef    - coefficients of the power series generated in mk_ylm_coef.
-
- output(return value):
-
- Ylm (may be different from input parameter). The storage scheme for Ylm 
- is in the natural order:
-
- l      0  1  1  1  2  2  2  2  2  3  3  3  3  3  3  3  4  4 ...
- m      0 -1  0  1 -2 -1  0  1  2 -3 -2 -1  0  1  2  3 -4 -3 ...
- index  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 ...
-
- I.e. index(l,m) = l*(l+1) + m + 1. Note that, like usually for matrices,
- the first array element Ylm[0] is not occupied.
-
-*************************************************************************/
 {
 int iaux, off;
 int l, m;                      /* quantum numbers l,m */
@@ -433,16 +389,19 @@ real sum_r, sum_i;
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Calculate the coefficients which r_ylm() and c_ylm() need.
+ *
+ * These two functions call it if the stored coefficients do not reach their l_max.
+ * Each thread has its own coefficients.
+ *
+ * @param[in] l_max  Largest l.
+ *
+ * @return Largest l for which coefficients are stored now, i.e. the argument.
+ *
+ * @ingroup leed_fn_qm
+ */
 int mk_ylm_coef(int l_max)
-
-/************************************************************************
-
- Produce the coefficients needed to calculate spherical harmonics in
- functions r_ylm and c_ylm.
-
- return value: l_max_coef
-
-*************************************************************************/
 {
 int i;
 int iaux;

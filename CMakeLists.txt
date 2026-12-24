@@ -918,7 +918,9 @@ ENDIF (WIN32)
 INSTALL ( DIRECTORY "${PROJECT_SOURCE_DIR}/src/include" DESTINATION . 
     COMPONENT headers
     PATTERN "*~" EXCLUDE PATTERN "*CVS*" EXCLUDE 
-    PATTERN "*.bak" EXCLUDE PATTERN "*.in" EXCLUDE)
+    PATTERN "*.bak" EXCLUDE PATTERN "*.in" EXCLUDE
+    # these two would hide the headers of the system in programs which use the folder
+    PATTERN "strings.h" EXCLUDE PATTERN "malloc.h" EXCLUDE)
 
 # setup file associations and desktop icons
 IF (UNIX AND NOT APPLE)

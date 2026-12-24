@@ -88,6 +88,7 @@ FILE *str_e_int, *str_t_int;
  if(e_hi - e_lo > E_ROUND)
  {
    n_step = (int)ceil((e_hi - e_lo)/de - E_ROUND);
+   if(n_step < 1) n_step = 1;                     /* a very large step */
    de = (e_hi - e_lo) / n_step;
  }
 

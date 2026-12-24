@@ -48,7 +48,7 @@ void rf_info();                            /* version information, etc. */
 int cr_sort( struct crivcur *);           /* sort theoretical IV curve */
 int cr_lorentz( struct crivcur * , real, char *);
                                            /* smooth IV curves */
-void cr_spline(struct crelist *, int ); /* prepare cubic spline */
+int  cr_spline(struct crelist *, int ); /* prepare cubic spline */
 real cr_splint(real, struct crelist *, int ); /* prepare cubic spline */
 
 /*
@@ -66,6 +66,8 @@ real cr_rp( real *, real *, real *, real );     /* Pendry's R factor */
 real cr_rs( const real *, const real *, const real *, real );     /* R_S factor */
 
 real cr_rmin( struct crivcur *, const struct crargs *, real *, real *, real *);
+int  cr_beam_exists( real *, real );            /* leave out energies below the threshold */
+int  cr_best_shift( const struct crivcur *, const struct crargs *, FILE *, real *, real *, real *);
 
 
 #endif /* CRFAC_FUNC_H */

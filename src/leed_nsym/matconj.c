@@ -7,6 +7,10 @@
   Changes:
   
 *********************************************************************/
+/**
+ * @file matconj.c
+ * @brief Matrix: transposed and conjugated matrix.
+ */
 
 #include <stdio.h>
 #include "mat.h"
@@ -17,23 +21,19 @@
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Transpose and conjugate a matrix.
+ *
+ * @param[in,out] Mt  Matrix for the result, or NULL. It can be the same as @p M.
+ * @param[in] M       Matrix of the type MAT_DIAG, MAT_NORMAL or MAT_SQUARE.
+ *
+ * @return Result. It is not necessarily equal to the first argument: use the
+ *         returned value.
+ * @retval NULL if @p M is not a matrix.
+ *
+ * @ingroup matrix_fn_arith
+ */
 mat matconj(mat Mt, mat M)
-/*********************************************************************
-
-  Transpose a matrix
-  
-  INPUT
-    mat Mt
-    mat M
-
-  DESIGN
-    mat-types: MAT_DIAG, MAT_NORMAL, MAT_SQUARE.
-     
-  RETURN VALUE: 
-    pointer to the matrix (mat) (if successful)
-    NULL else.
-
-*********************************************************************/
 {
 int i_r;
 register real *ptr_o, *ptr_t;
