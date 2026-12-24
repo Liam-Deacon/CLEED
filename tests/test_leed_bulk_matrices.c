@@ -1,4 +1,5 @@
 /* A bulk matrix is only used for the calculation for which it was saved. */
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -69,6 +70,8 @@ static mat load(FILE *file)
     return leed_bulk_read(NULL, file, &bulk, &par, beams);
 }
 
+#define N_INPUT 11     /* the first values of the list are input */
+
 int main(void)
 {
     int i, errors = 0;
@@ -81,7 +84,9 @@ int main(void)
         {"direction of incidence", &par.k_in[2]}, {"accuracy", &par.epsilon},
         {"mirror line", &alpha[0]}, {"lattice", &bulk.a[2]},
         {"position", &atoms[1].pos[3]}, {"layer distance", &layer.vec_from_last[3]},
-        {"registry", &layer.reg_shift[1]}, {"phase shift", NULL}, {"beam direction", &beams[2].phi},
+        {"registry", &layer.reg_shift[1]}, {"phase shift", NULL},
+        {"wave number", &beams[1].k_r[0]}, {"absorption in the wave number", &beams[1].k_i[0]},
+        {"beam direction", &beams[2].phi},
         {"wave vector", &beams[1].k_i[3]}, {"equivalent beam", &beams[2].k_x_sym[1]},
         {"direction of an equivalent beam", &beams[2].k_p_sym[1]}};
     struct { const char *name; int *value; } count[] = {
@@ -90,6 +95,9 @@ int main(void)
 
     setup();
     change[10].value = &tl[1]->iel[4];
+    /* not 0, whose next number can be treated as 0 with -ffast-math */
+    for (i = 0; i < (int)(sizeof(change) / sizeof(*change)); i++)
+        if (*change[i].value == 0.) *change[i].value = 0.25;
     R = matalloc(NULL, N_BEAMS, N_BEAMS, NUM_COMPLEX);
     for (i = 1; i <= N_BEAMS * N_BEAMS; i++) {
         R->rel[i] = 1. / (3. * i);
@@ -110,6 +118,18 @@ int main(void)
         *change[i].value = old * (1. + 1.e-12) + 1.e-12;
         if (load(file)) {
             fprintf(stderr, "used for another %s\n", change[i].name);
+            errors++;
+        }
+        /* the last digit: only wave numbers and directions of beams, which are calculated */
+        *change[i].value = nextafter(old, HUGE_VAL);
+        if (!load(file) != (i < N_INPUT)) {
+            fprintf(stderr, "rounding error of the %s: %s\n", change[i].name,
+                    (i < N_INPUT) ? "used" : "refused");
+            errors++;
+        }
+        *change[i].value = HUGE_VAL;
+        if (load(file)) {
+            fprintf(stderr, "used for an infinite %s\n", change[i].name);
             errors++;
         }
         *change[i].value = old;
