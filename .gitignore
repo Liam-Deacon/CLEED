@@ -34,6 +34,11 @@ docs/_build/
 *.dll
 *.exe
 
+# Python
+__pycache__/
+*.egg-info/
+.pytest_cache/
+
 # IDE / user files
 .project
 .cproject

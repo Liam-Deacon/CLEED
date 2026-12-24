@@ -19,6 +19,7 @@ Contents:
    environment
    algorithms/index
    api/index
+   python_package
    file_formats
    LEED_programs
    aux_programs
