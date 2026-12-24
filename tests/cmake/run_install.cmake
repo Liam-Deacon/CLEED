@@ -63,7 +63,9 @@ foreach(program csearch latt ftsmooth)
     run("." ${program} -h)
 endforeach()
 if(NOT WIN32)                        # the DLL of libtiff is not installed
-    run("." mkiv -h)
+    if (MKIV)
+        run("." mkiv -h)
+    endif()
 endif()
 # these programs start with an error message without arguments, but they must start
 foreach(program caoi_leed caoi_rfac)

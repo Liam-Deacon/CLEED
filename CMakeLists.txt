@@ -76,6 +76,34 @@ IF("${CMAKE_BUILD_TYPE}" STREQUAL "" AND NOT CLEED_MULTI_CONFIG)
 ENDIF()
 SET(CMAKE_C_STANDARD 99)
 SET(CMAKE_C_STANDARD_REQUIRED ON)
+
+# WebAssembly: emcmake cmake -S . -B build, see doc/webassembly.rst
+IF (EMSCRIPTEN)
+    OPTION(WASM_FOR_WEB "Set to ON for programs in web pages, OFF for programs which run in Node" OFF)
+    IF (WASM_FOR_WEB)
+        SET(CMAKE_EXECUTABLE_SUFFIX ".js")
+        SET(CLEED_WASM_FLAGS -sMODULARIZE=1 -sEXPORT_NAME=createProgram -sINVOKE_RUN=0
+            -sFORCE_FILESYSTEM=1 -sEXPORTED_RUNTIME_METHODS=FS,ENV,callMain)
+        # these programs do not start by themselves
+        SET(BUILD_TESTING OFF CACHE BOOL "Build the testing tree." FORCE)
+    ELSE ()
+        # Node uses the files of the computer. Without a suffix the programs start directly in a shell.
+        SET(CMAKE_EXECUTABLE_SUFFIX "")
+        SET(CLEED_WASM_FLAGS -sNODERAWFS=1 -sSINGLE_FILE=1)
+    ENDIF ()
+    # Emscripten installs into its own files by default, and would lose its headers
+    IF (CMAKE_INSTALL_PREFIX STREQUAL "${EMSCRIPTEN_SYSROOT}")
+        SET(CMAKE_INSTALL_PREFIX "${CMAKE_BINARY_DIR}/install" CACHE PATH "Folder of the installation" FORCE)
+    ENDIF ()
+    # no libraries which are loaded later, and no threads
+    SET_PROPERTY(GLOBAL PROPERTY TARGET_SUPPORTS_SHARED_LIBS FALSE)
+    SET(USE_OPENMP OFF CACHE BOOL "Set to OFF to have single threaded executables" FORCE)
+    # instructions for two numbers at a time (all browsers since 2023), 1.5 times faster
+    ADD_COMPILE_OPTIONS(-msimd128)
+    SET(CC_HAS_TUNE_NATIVE_FLAG FALSE CACHE INTERNAL "")       # has no meaning there
+    SET(CXX_HAS_TUNE_NATIVE_FLAG FALSE CACHE INTERNAL "")
+    ADD_LINK_OPTIONS(-sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=4GB -sSTACK_SIZE=8MB -sEXIT_RUNTIME=1 ${CLEED_WASM_FLAGS})
+ENDIF ()
 INCLUDE(CTest)
 SET(CPACK_PACKAGE_NAME "CLEED")
 SET(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Automated Surface Structure determination from LEED-IV curves")
@@ -112,6 +140,11 @@ OPTION(INSTALL_DOC "Set to OFF to skip build/install Documentation" ON)
 OPTION(PACK_SOURCE "Set to ON to install and pack the source code too" OFF)
 OPTION(WITH_GSL "Set to ON to use the GNU Scientific Library in csearch (not complete, does not compile yet)" OFF)
 OPTION(WITH_BLAS "Set to ON to use a BLAS library (Accelerate, OpenBLAS) for products of large matrices" OFF)
+IF (EMSCRIPTEN)
+    OPTION(BUILD_MKIV "Build mkiv (needs libtiff)" OFF)
+ELSE ()
+    OPTION(BUILD_MKIV "Build mkiv (needs libtiff)" ON)
+ENDIF ()
 OPTION(BUILD_PATT "Build patt (pattern visualisation) - experimental" OFF)
 OPTION(BUILD_SET_ENV "Build set_env embedded-Python executable (legacy)" OFF)
 
@@ -505,21 +538,41 @@ IF (WITH_BLAS)
     # and return 0. When cross compiling, set CLEED_CAN_USE_BLAS_EXITCODE=0 if the
     # library has integers of 4 bytes.
     INCLUDE(CheckCSourceRuns)
-    SET(CMAKE_REQUIRED_LIBRARIES ${BLAS_LIBRARIES})
-    UNSET(CLEED_CAN_USE_BLAS CACHE)                # the library may have changed
-    CHECK_C_SOURCE_RUNS("
+    IF (EMSCRIPTEN)
+        SET(CMAKE_REQUIRED_LINK_OPTIONS -sALLOW_MEMORY_GROWTH=1)   # OpenBLAS needs it
+    ENDIF ()
+    SET(CLEED_BLAS_TEST "
         double ddot_(const int *, const double *, const int *, const double *, const int *);
+        void cblas_dgemm(int, int, int, int, int, int, double, const double *, int,
+                         const double *, int, double, double *, int);
         int main(void) {
             const int n[2] = {2, -1}, step[2] = {1, 0};
             const double a[2] = {1., 2.}, b[2] = {3., 4.};
-            double sum = ddot_(n, a, step, b, step);
-            return !(sum > 10.9 && sum < 11.1);
-        }" CLEED_CAN_USE_BLAS)
+            double sum = ddot_(n, a, step, b, step), c[1] = {0.};
+            cblas_dgemm(101, 111, 111, 1, 1, 2, 1., a, 2, b, 1, 0., c, 1);
+            return !(sum > 10.9 && sum < 11.1 && c[0] > 10.9 && c[0] < 11.1);
+        }")
+    SET(CMAKE_REQUIRED_LIBRARIES ${BLAS_LIBRARIES})
+    UNSET(CLEED_CAN_USE_BLAS CACHE)                # the library may have changed
+    CHECK_C_SOURCE_RUNS("${CLEED_BLAS_TEST}" CLEED_CAN_USE_BLAS)
+    IF (NOT "${CLEED_CAN_USE_BLAS}" STREQUAL "1")
+        # some systems have the C interface in a library of its own
+        FIND_LIBRARY(CBLAS_LIBRARY cblas)
+        IF (CBLAS_LIBRARY)
+            SET(BLAS_LIBRARIES ${CBLAS_LIBRARY} ${BLAS_LIBRARIES})
+            SET(CMAKE_REQUIRED_LIBRARIES ${BLAS_LIBRARIES})
+            UNSET(CLEED_CAN_USE_BLAS CACHE)
+            CHECK_C_SOURCE_RUNS("${CLEED_BLAS_TEST}" CLEED_CAN_USE_BLAS)
+        ENDIF ()
+    ENDIF ()
     UNSET(CMAKE_REQUIRED_LIBRARIES)
+    UNSET(CMAKE_REQUIRED_LINK_OPTIONS)
     # (CMake leaves a text here if it could not run the program.)
     IF (NOT "${CLEED_CAN_USE_BLAS}" STREQUAL "1")
         MESSAGE(FATAL_ERROR "WITH_BLAS: CLEED cannot use ${BLAS_LIBRARIES}. "
-            "It needs a library with integers of 4 bytes.")
+            "It needs a library with integers of 4 bytes and the C interface (cblas_dgemm). "
+            "If that is a library of its own, use -DBLAS_LIBRARIES=\"<path of libcblas>;<path of libblas>\". "
+            "The reason is in ${CMAKE_BINARY_DIR}/CMakeFiles (CMakeConfigureLog.yaml or CMakeError.log).")
     ENDIF ()
 ENDIF ()
 
@@ -681,6 +734,12 @@ ELSEIF (UNIX)
 ENDIF ()
 
 ADD_SUBDIRECTORY(src)
+IF (EMSCRIPTEN AND WASM_FOR_WEB)
+    # each program has two files, CMake only installs the .js file
+    FOREACH(program cleed cleed_nsym cleed_sym crfac csearch latt ftsmooth debye caoi_leed caoi_rfac)
+        INSTALL(FILES $<TARGET_FILE_DIR:${program}>/${program}.wasm DESTINATION bin COMPONENT runtime)
+    ENDFOREACH()
+ENDIF ()
 
 IF (BUILD_TESTING)
     ADD_SUBDIRECTORY(tests)

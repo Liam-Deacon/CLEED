@@ -139,7 +139,9 @@ char *file2buffer (char *filename)
  fprintf(stdout, "(file2buffer): \"%s\" has %ld bytes \n", filename, nbytes);
 #endif
 
- buffer = (char *)malloc((size_t)nbytes*13 + 2);
+ buffer = NULL;
+ if ( (nbytes >= 0) && ((size_t)nbytes <= ((size_t)-1 - 2) / 13) )
+  buffer = (char *)malloc((size_t)nbytes*13 + 2);
  if (buffer == NULL)
  {
 #ifdef ERROR

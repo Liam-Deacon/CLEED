@@ -186,6 +186,12 @@ These options belong to the command ``cmake -S . -B build``, for example ``-DWIT
    * - ``WITH_BLAS``
      - ``OFF``
      - Use a BLAS library (for example Accelerate or OpenBLAS) for the products of large matrices. ``BLA_VENDOR`` or ``BLAS_LIBRARIES`` choose the library.
+   * - ``WASM_FOR_WEB``
+     - ``OFF``
+     - Only for :ref:`WebAssembly <webassembly>`: ``ON`` makes programs for a web page, ``OFF`` programs which run in Node.
+   * - ``BUILD_MKIV``
+     - ``ON``
+     - Build ``mkiv``, which needs libtiff. ``OFF`` is the default for WebAssembly.
    * - ``WITH_GSL``
      - ``OFF``
      - Use the GNU Scientific Library in ``csearch``. This is not complete and does not compile.
