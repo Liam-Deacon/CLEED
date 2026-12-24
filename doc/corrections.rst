@@ -924,8 +924,6 @@ the commit means that source files were changed in a git checkout. Changes in an
 
     git merge-base --is-ancestor c45c22b <commit> && echo "corrected vibrations (#93)"
 
-The program is ``cleed_sym`` if the file has a line ``#pn`` and the title "output from CLEED_NSYM". Files of
-``cleed_nsym`` have the title "output from CLEED" and no line ``#pn``. The line ``#vn`` is the same for both.
 The program is ``cleed_sym`` if the file has a line ``#pn``. Files of ``cleed_nsym`` have the title "output from CLEED"
 and no line ``#pn``. Before `#112`_, ``cleed_sym`` wrote the name ``CLEED_NSYM`` into this line and into the title, and
 the line ``#vn`` was the same for both.
@@ -1025,11 +1023,6 @@ available here, so nothing was measured. The notes help to judge results from th
 Known faults which are not corrected
 ====================================
 
-Corrections for these are being prepared. They get an entry above when they are included:
-
-- ``csearch -s sa`` (simulated annealing) rarely finds the minimum. Use the simplex method.
-- ``csearch``: atoms on a second rotation axis of the cell leave this axis during the search. The lines ``rft:`` and
-  ``rfr:`` have no effect.
 A correction for this one is being prepared. It gets an entry above when it is included:
 
 - ``csearch -s sa`` (simulated annealing) rarely finds the minimum. Use the simplex method.
