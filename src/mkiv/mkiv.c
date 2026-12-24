@@ -14,9 +14,6 @@
 #include "tiffio.h"
 #include "mkiv.h"
 
-#ifdef _USE_OPENMP
-#include <omp.h>           /* for parallel processing */
-#endif 
 
 #ifndef  VPRINT
 #define  VPRINT            if ( verb & VERBOSE ) printf
@@ -101,8 +98,6 @@ char *argv[];
     int n_show_2;                  /* show image after each n_show_2 images*/
     int repetitions;		       /* number of repetitions of frame       */
 
-    char *linebuffer;
-
     char *fname2;
     char fname[STRSZ],             /* filename of first leed image         */
          maskname[STRSZ];
@@ -124,7 +119,7 @@ char *argv[];
     struct spot *mem4spots();      /* subroutine allocating memory 4 spots */
     float inty[I_MAX];             /* intensity values interim storage     */
 
-    int ndesi, nexcl, nref;        /* number of used array-members         */
+    int ndesi = 0, nexcl = 0, nref = 0; /* number of used array-members         */
     struct lindex desi[I_MAX],     /* indices of the desired reflexes      */
                   excl[I_MAX],     /* indices of the excluded reflexes     */
                   ref[I_MAX];      /* indices of the reference reflexes    */
@@ -142,6 +137,7 @@ char *argv[];
                                    /* of the reflexes and horizontal axis  */
     float int_norm[E_MAX],         /* beam current                         */
           use_cur;                 /* beam current currently used          */
+    float cur_arg = 0.;            /* beam current from the command line   */
     int mod_cur;                   /* 0: use stored beam current 
                                       1: smooth stored beam current 
                                      -1: use mod_cur as beam current       */
@@ -177,7 +173,7 @@ char *argv[];
     char *fname_mkiv_pos = (char*)malloc(sizeof(char)*FILENAME_MAX);
     char *fname_beam_raw = (char*)malloc(sizeof(char)*FILENAME_MAX);
     char *fname_beam_smo = (char*)malloc(sizeof(char)*FILENAME_MAX);
-    char *dummy = (char*)malloc(sizeof(char)*FILENAME_MAX); 
+    char *dummy = (char*)calloc(FILENAME_MAX, sizeof(char));
     
 /* open statements */
     FILE *cur_stream, *smcur_stream, *iv_stream;
@@ -219,88 +215,87 @@ char *argv[];
     tif_mask  = (tifvalues *)malloc(sizeof(tifvalues));
     tif_image->buf = tif_mask->buf = NULL;
 
-    linebuffer = (char *)malloc(STRSZ);
 
 /* decode arguments */
     if (argc <= 1) {
         ERR_EXIT(mkiv : wrong arguments - see 'mkiv -h' for usage.);
     }
-    for (i=1; i<=argc; i++)
+    for (i=1; i<argc; i++)
     {
-        while (*++*argv != '\0' || i < argc)
-        {
-            if (ARG_IS("-h") || ARG_IS("--help")) {
-                mkiv_usage(stdout);
-                exit(0);
-            }
-            else if (ARG_IS("-i") || ARG_IS("--input")) {
-                if (i+1 < argc) {
-                    strcpy(dummy, argv[i+1]);
-                    if (file_exists(dummy)) {
-                        fprintf(stderr, 
-                                "***warning: '%s' is a filename not a prefix\n",
-                                dummy);
-                        fprintf(stderr, "\tattempting to find files...");
-                        dummy = remove_ext(argv[i+1], '.', '/');
-                        
-                    }
-
-                    /* populate file names */
-                    strcpy(fname_mkiv_inp, dummy); 
-                    strcpy(fname_mkiv_pos, dummy);
-                    strcpy(fname_mkiv_var, dummy);
-                    strcat(fname_mkiv_inp, ".inp");
-                    strcat(fname_mkiv_pos, ".pos");
-                    strcat(fname_mkiv_var, ".var");
-
-                    /* check files exist */
-                    sprintf(dummy, "'%s' does not exist!\n", fname_mkiv_inp);
-                    if (!file_exists(fname_mkiv_inp))
-                        ERR_EXIT(dummy);
-                    sprintf(dummy, "'%s' does not exist!\n", fname_mkiv_pos);
-                    if (!file_exists(fname_mkiv_pos))
-                        ERR_EXIT(dummy);
-                    sprintf(dummy, "'%s' does not exist!\n", fname_mkiv_var);
-                    if (!file_exists(fname_mkiv_var))
-                        ERR_EXIT(dummy);
-                            
-                }
-            }
-            else if (ARG_IS("-s") || ARG_IS("--save-images")) {
-                /* save processed images ('ima.byte' */
-                save_intermediates = 1;
-            }
-            else if (ARG_IS("-m") || ARG_IS("--mask")) {
-                STRCPY_ARG(maskname);
-            }
-            else if (ARG_IS("-M") || ARG_IS("--make-mask")) {
-                make_mask = 1;
-            }
-            else if (ARG_IS("-o") || ARG_IS("--output")) {
-                STRCPY_ARG(fname_mkiv_dat);
-            }
-            else if (ARG_IS("-p") || ARG_IS("--param")) {
-                STRCPY_ARG(fname_mkiv_par);
-            }
-            else if (ARG_IS("-P") || ARG_IS("--pos")) {
-                STRCPY_ARG(fname_mkiv_pos);
-            }
-            else if (ARG_IS("-V") || ARG_IS("--version")) {
-                mkiv_info();
-                exit(0);
-            }
-            else if (ARG_IS("-v") || ARG_IS("--verbose")) verb |= VERBOSE;
-            else if (ARG_IS("-V") || ARG_IS("--version")) verb |= QUICK;
-            else if (ARG_IS("-b") || ARG_IS("--current")) {
-                if ( --argc && isdigit(**++argv) ) 
-                    mod_cur = atoi(*argv);
-                else 
-                    ERR_EXIT(mkiv : wrong arguments for beam current.)
-            }
-            else if (ARG_IS("-q") || ARG_IS("--quiet") || ARG_IS("--quick"))
-                verb |= QUICK;
-            else ERR_EXIT(mkiv : wrong arguments - see 'mkiv -h' for usage.);
+        if (ARG_IS("-h") || ARG_IS("--help")) {
+            mkiv_usage(stdout);
+            exit(0);
         }
+        else if (ARG_IS("-i") || ARG_IS("--input")) {
+            if (i+1 < argc) {
+                /* leave room for the extensions added below */
+                if (strlen(argv[i+1]) + 8 > FILENAME_MAX)
+                    ERR_EXIT(mkiv : prefix of input files is too long.);
+                strcpy(dummy, argv[i+1]);
+                if (file_exists(dummy)) {
+                    fprintf(stderr,
+                            "***warning: '%s' is a filename not a prefix\n",
+                            dummy);
+                    fprintf(stderr, "\tattempting to find files...");
+                    dummy = remove_ext(argv[i+1], '.', '/');
+
+                }
+
+                /* populate file names */
+                strcpy(fname_mkiv_inp, dummy);
+                strcpy(fname_mkiv_pos, dummy);
+                strcpy(fname_mkiv_var, dummy);
+                strcat(fname_mkiv_inp, ".inp");
+                strcat(fname_mkiv_pos, ".pos");
+                strcat(fname_mkiv_var, ".var");
+
+                /* check files exist */
+                if (!file_exists(fname_mkiv_inp))
+                    ERR_EXIT_X('%s' does not exist!, fname_mkiv_inp);
+                if (!file_exists(fname_mkiv_pos))
+                    ERR_EXIT_X('%s' does not exist!, fname_mkiv_pos);
+                if (!file_exists(fname_mkiv_var))
+                    ERR_EXIT_X('%s' does not exist!, fname_mkiv_var);
+                i++;
+            }
+            else {
+                fprintf(stderr, "***error (mkiv_main): no argument to %s\n", argv[i]);
+                exit(-1);
+            }
+        }
+        else if (ARG_IS("-s") || ARG_IS("--save-images")) {
+            /* save processed images ('ima.byte' */
+            save_intermediates = 1;
+        }
+        else if (ARG_IS("-m") || ARG_IS("--mask")) {
+            STRCPY_ARG(maskname, STRSZ);
+        }
+        else if (ARG_IS("-M") || ARG_IS("--make-mask")) {
+            make_mask = 1;
+        }
+        else if (ARG_IS("-o") || ARG_IS("--output")) {
+            STRCPY_ARG(fname_mkiv_dat, FILENAME_MAX);
+        }
+        else if (ARG_IS("-p") || ARG_IS("--param")) {
+            STRCPY_ARG(fname_mkiv_par, FILENAME_MAX);
+        }
+        else if (ARG_IS("-P") || ARG_IS("--pos")) {
+            STRCPY_ARG(fname_mkiv_pos, FILENAME_MAX);
+        }
+        else if (ARG_IS("-V") || ARG_IS("--version")) {
+            mkiv_info();
+            exit(0);
+        }
+        else if (ARG_IS("-v") || ARG_IS("--verbose")) verb |= VERBOSE;
+        else if (ARG_IS("-b") || ARG_IS("--current")) {
+            if ( i+1 < argc && isdigit((unsigned char)*argv[i+1]) )
+                cur_arg = (float)atof(argv[++i]);
+            else
+                ERR_EXIT(mkiv : wrong arguments for beam current.)
+        }
+        else if (ARG_IS("-q") || ARG_IS("--quiet") || ARG_IS("--quick"))
+            verb |= QUICK;
+        else ERR_EXIT(mkiv : wrong arguments - see 'mkiv -h' for usage.);
     }
 
 /* Some necessary inputs and inversion of superlattice matrix */
@@ -398,7 +393,7 @@ char *argv[];
     if (make_mask) mkmask(mat_image, &center, router, rinner, -1, maskname);
 
 /* Allocate memory for the input reference spots for the first frame */
-    spot = (struct spot *)malloc( 100* sizeof(struct spot));
+    spot = (struct spot *)malloc( REF_MAX * sizeof(struct spot));
     if (spot==NULL) ERR_EXIT(mkiv : memory allocation for ref_inp failed)
 
 /* Input of reference spots */
@@ -407,8 +402,9 @@ char *argv[];
 
 /* Input of reference energy */
     fprintf(stdout,"energy of reference image (in eV):\n");
-    linebuffer = fgets(linebuffer, STRSZ, stdin);
-    en_old = en_ref = atof(linebuffer);
+    if (scanf("%f", &en_ref) != 1 || !(en_ref > 0.))
+        ERR_EXIT(mkiv : energy of the reference image expected);
+    en_old = en_ref;
     fprintf(stdout, "energy = %f eV\n", en_ref);
 
 /* Compute basic vectors and origin */
@@ -496,9 +492,6 @@ char *argv[];
     /* i_e_step = (int)e_step; */
     
     numb_2 = nstart;
-#ifdef _USE_OPENMP
-    /* #pragma omp parallel for */
-#endif
     for ( numb = nstart; 
         ((numb<=nstop)&&(e_step>0)) || ((numb>=nstop)&&(e_step<0)); 
         numb+=e_step)  /* note the dodgy cast from float to int */ 
@@ -525,6 +518,7 @@ char *argv[];
         use_cur = int_norm[numb];
         if (mod_cur<0) use_cur = b_smooth(int_norm, numb, nstart, e_step, 10);
         if (mod_cur>0) use_cur = (float)mod_cur;
+        if (cur_arg>0.) use_cur = cur_arg;
 
         printf("\n\n");
         QQ printf("#####################################################\n");

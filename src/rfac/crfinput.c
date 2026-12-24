@@ -108,12 +108,36 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
  fprintf(STDCTR,"(cr_input): read control data from \"%s\"\n", ctr_file);
 #endif
  ctr_buffer = file2buffer(ctr_file);
+ if ((the_buffer == NULL) || (ctr_buffer == NULL))
+ {
+#ifdef ERROR
+   fprintf(STDERR,"*** error (cr_input): could not read \"%s\"\n",
+           (ctr_buffer == NULL) ? ctr_file : the_file);
+#endif
+   exit(1);
+ }
 
  n_cur = rf_nclines(ctr_buffer) ;
 #ifdef CONTROL_X
  fprintf(STDCTR,"(cr_input): n_cur = %d\n", n_cur);
 #endif
- cur_list = (struct crivcur *) calloc(n_cur, sizeof(struct crivcur));
+ if (n_cur < 1)
+ {
+#ifdef ERROR
+   fprintf(STDERR,"*** error (cr_input): no IV curves in \"%s\"\n", ctr_file);
+#endif
+   exit(1);
+ }
+
+ /* one more element for the termination */
+ cur_list = (struct crivcur *) calloc(n_cur + 1, sizeof(struct crivcur));
+ if (cur_list == NULL)
+ {
+#ifdef ERROR
+   fprintf(STDERR,"*** error (cr_input): allocation error (cur_list)\n");
+#endif
+   exit(1);
+ }
 
 /*********************************************************************
  Scan through control file.
@@ -129,12 +153,25 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
  {
    /* initialise variables */
    exp_file[0] = '\0';
+   index_list[0] = '\0';
    cur_list[i_cur].eng_0 = 0.;
    cur_list[i_cur].group_id = DEFAULT_GROUP_ID;
    cur_list[i_cur].weight = 1.;
 
-   if (line_buffer[0] != '#')         /* exclude comments */
+   /* exclude comments and blank lines */
+   if ((line_buffer[0] != '#') && !rf_blank(line_buffer))
    {
+     /* has bgets cut off the end of the line? */
+     i = offs + (long)cleed_strnlen(line_buffer, STRSZ);
+     if ((ctr_buffer[i] != '\n') && (ctr_buffer[i] != '\r') && (ctr_buffer[i] != '\0'))
+     {
+       #ifdef ERROR
+       fprintf(STDERR,
+         "*** error (cr_input): control file line is too long (max. %d): %s\n",
+         STRSZ-1, line_buffer);
+       #endif
+       exit(1);
+     }
      for (i=0; i < (long)cleed_strnlen(line_buffer, STRSZ); i++)
      {
 
@@ -234,6 +271,24 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
       cur_list[i_cur].eng_0, cur_list[i_cur].group_id,
       cur_list[i_cur].weight);
 #endif
+     if ((cur_list[i_cur].the_list == NULL) && (index_list[0] != '\0'))
+     {
+#ifdef WARNING
+       fprintf(STDWAR,"* warning (cr_input): curve is ignored: %s\n", line_buffer);
+#endif
+       free(cur_list[i_cur].exp_list);
+       cur_list[i_cur].exp_list = NULL;
+       offs += (long)len;
+       continue;
+     }
+     if ((cur_list[i_cur].exp_list == NULL) || (cur_list[i_cur].the_list == NULL))
+     {
+#ifdef ERROR
+       fprintf(STDERR,"*** error (cr_input): \"ef=\" or \"ti=\" missing in \"%s\"\n",
+               line_buffer);
+#endif
+       exit(1);
+     }
      i_cur ++;
      cur_list[i_cur].exp_list = NULL;
      cur_list[i_cur].the_list = NULL;
@@ -245,7 +300,15 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
  }  /* while: scan through control file */
 
 
- cur_list[i_cur -1].group_id = I_END_OF_LIST;
+ if (i_cur < 1)
+ {
+#ifdef ERROR
+   fprintf(STDERR,"*** error (cr_input): no IV curve in \"%s\" can be used\n", ctr_file);
+#endif
+   exit(1);
+ }
+
+ cur_list[i_cur].group_id = I_END_OF_LIST;
 
 /*
  free previously allocated memory.

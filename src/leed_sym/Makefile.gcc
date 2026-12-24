@@ -105,6 +105,7 @@ MATOBJ =  matabs.o      \
           matfree.o     \
           matins.o      \
           matinv.o      \
+          matrows.o     \
           matmul.o      \
           matnattovht.o \
           matread.o     \
@@ -129,9 +130,8 @@ INPOBJSYM = linpbullaysym.o \
             linpovlaysym.o  \
             linprdbulsym.o  \
             linprdovlsym.o  \
-            lwritepar.o     \
+            lbulkmat.o      \
             linpphase.o     \
-            lreadpar.o      \
             lsymcheck.o
 
 # output for LEED programs

@@ -21,6 +21,7 @@ Changes:
 #include <malloc.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <strings.h>
 
 #include "leed.h"
@@ -66,7 +67,8 @@ int leed_inp_bul_layer(leed_cryst_t *par,
  
 *************************************************************************/
 {
-int i,j; 
+leed_atom_t *atoms_new = NULL;
+int i,j;
 int i_c, i_d;
 int n_atoms, i_atoms;
 int i_layer;
@@ -237,15 +239,25 @@ real vaux[4];
 /************************************************************************
  If the inter layer distance is too short and the bulk layers can be split
  into layers for layer doubling, merge the last layer with the first one:
-  - count number of atoms in incomplete first layer, reallocate
-    the equivalent storage space in atom_list.
+  - count number of atoms in incomplete first layer, copy atom_list
+    to a larger list.
   - copy the atoms of the first layer into the last layer;
   - set up the new inter layer vector.
 *************************************************************************/
 
      for (j=0; atom_list[j].layer == 0; j++);
-     atom_list = ( leed_atom_t *) realloc( 
-                 atom_list, (n_atoms+j+2) * sizeof(leed_atom_t) );
+
+/* the caller keeps (and frees) the original list */
+     atoms_new = (leed_atom_t *)malloc( (n_atoms+j+2) * sizeof(leed_atom_t) );
+     if(atoms_new == NULL)
+     {
+#ifdef ERROR
+       fprintf(STDERR," *** error (leed_inp_bul_layer): allocation error\n");
+#endif
+       exit(1);
+     }
+     memcpy(atoms_new, atom_list, n_atoms * sizeof(leed_atom_t));
+     atom_list = atoms_new;
 
    /* 
       The inter layer vector now points from the z coordinate of the frist 
@@ -256,9 +268,8 @@ real vaux[4];
 
      for (j=0 ; atom_list[j].layer == 0; j++)
      {
+       atom_list[n_atoms + j] = atom_list[j];
        atom_list[n_atoms + j].layer = i_layer;
-       atom_list[n_atoms + j].type = atom_list[j].type;
-       atom_list[n_atoms + j].t_type = atom_list[j].t_type;
        for(i_c=1; i_c<=3; i_c++)
        {
          atom_list[n_atoms + j].pos[i_c] = 
@@ -471,6 +482,7 @@ real vaux[4];
  } /* for i (loop over layers) */
 
  free(vec);
+ free(atoms_new);
  free(no_of_atoms);
 
 #ifdef CONTROL
