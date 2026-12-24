@@ -1,5 +1,5 @@
 # One surface with a rectangular cell, turned by several angles. The beams must keep their
-# names (h,k), although the rounded vectors are not exactly perpendicular.
+# names (h,k), also if the angle is not exactly 90 degrees because of rounded numbers.
 #
 # Variables: SYM, NSYM, COMPARE (programs), PHASE (directory)
 cmake_minimum_required(VERSION 3.16)
@@ -60,9 +60,13 @@ foreach(program SYM NSYM)
     set(cos 100)
     set(sin 0)
     run(${program} reference)
-    # a rounding error in the file, which does not depend on the compiler
-    run(${program} turned "0.000001 3.4")
-    compare("${program}, 89.99998 degrees" turned 1e-4)
+    # rounding errors in the file, up to nearly 0.001 radian
+    foreach(error "0.000001;1e-4" "-0.000001;1e-4" "0.002;1e-2" "-0.002;1e-2" "0.0033;1e-2")
+        list(GET error 0 x)
+        list(GET error 1 tolerance)
+        run(${program} turned "${x} 3.4")
+        compare("${program}, a2 = (${x}, 3.4)" turned ${tolerance})
+    endforeach()
     foreach(angle "60;80" "80;60" "28;96" "96;28")
         list(GET angle 0 c)
         list(GET angle 1 s)

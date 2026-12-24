@@ -128,7 +128,7 @@ their signs if needed, so that they are a right-handed system with an angle of 9
 The indices of the beams in the result belong to these new vectors.
 
 A right angle may be up to 0.057 degrees (0.001 radian) smaller, because the numbers in the files are
-rounded.
+rounded. Write the vectors with at least three decimals, better with six.
 
 .. note::
 
