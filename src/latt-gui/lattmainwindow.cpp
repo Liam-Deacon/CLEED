@@ -113,7 +113,7 @@ bool lattMainWindow::findLatt() {
 static bool copyFile(const QString &from, const QString &to) {
     QFile source(from);
     QSaveFile target(to);
-    return source.open(QIODevice::ReadOnly) && target.open(QIODevice::WriteOnly)
+    return source.open(QIODevice::ReadOnly) && source.size() > 0 && target.open(QIODevice::WriteOnly)
            && target.write(source.readAll()) == source.size() && target.commit();
 }
 

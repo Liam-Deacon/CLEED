@@ -21,6 +21,7 @@ Lines beginning with '#' are interpreted as comments.
 
 #include "latt.h"
 #include "miller_index.h"
+#include <sys/stat.h>
 
 FILE *ctr_stream;
 
@@ -32,6 +33,20 @@ FILE *ctr_stream;
 FILE *inf_stream;
 
 #define EPSILON 1e-6    /* lengths of equivalent vectors, rounding errors */
+
+/* Are both names the same existing file? Other spellings and links count, too. */
+static int same_file(const char *a, const char *b)
+{
+#ifdef _WIN32
+  char full_a[_MAX_PATH], full_b[_MAX_PATH];
+  return _fullpath(full_a, a, _MAX_PATH) != NULL && _fullpath(full_b, b, _MAX_PATH) != NULL &&
+         _stricmp(full_a, full_b) == 0;
+#else
+  struct stat file_a, file_b;
+  return stat(a, &file_a) == 0 && stat(b, &file_b) == 0 && S_ISREG(file_a.st_mode) &&
+         file_a.st_dev == file_b.st_dev && file_a.st_ino == file_b.st_ino;
+#endif
+}
 
 static int in_image(double x, double y, double image_len)
 {
@@ -171,9 +186,15 @@ int main(int argc, char *argv[])
 
   if (strlen(lat->output_filename) > 0)
   {  
-    if (strcmp(lat->output_filename, lat->input_filename) == 0)
+    if (snprintf(line_buffer, STRSZ, "%s.inf", lat->output_filename) >= STRSZ)
     {
-      fprintf(stderr, "*** error (latt): %s cannot be input and output\n", lat->output_filename);
+      fprintf(stderr, "*** error (latt): "
+            "output file name too long %s\n", lat->output_filename);
+      exit(1);
+    }
+    if (same_file(lat->output_filename, lat->input_filename) || same_file(line_buffer, lat->input_filename))
+    {
+      fprintf(stderr, "*** error (latt): %s cannot be input and output\n", lat->input_filename);
       exit(1);
     }
     if (out_stream != NULL && fileno(out_stream) != fileno(stdout)) 
@@ -188,12 +209,6 @@ int main(int argc, char *argv[])
     exit(1);
     }
 
-    if (snprintf(line_buffer, STRSZ, "%s.inf", lat->output_filename) >= STRSZ)
-    {
-    fprintf(stderr, "*** error: "
-            "output file name too long %s\n", lat->output_filename);
-    exit(1);
-    }
     if ((inf_stream = fopen(line_buffer, "w")) == NULL)
     {
     fprintf(stderr, "*** error: "

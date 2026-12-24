@@ -313,7 +313,7 @@ static bool readNumbers(const QString &line, qreal &first, qreal &second)
     bool firstOk = false, secondOk = false;
     first = line.section(' ', 0, 0).toDouble(&firstOk);
     second = line.section(' ', 1, 1).toDouble(&secondOk);
-    return firstOk && secondOk;
+    return firstOk && secondOk && qIsFinite(first) && qIsFinite(second);
 }
 
 
@@ -336,6 +336,8 @@ static QString readPattern(QTextStream &in, Lattice &lattice, QList<Domain> &dom
             return "no lattice vectors";
     if (fabs(x[0] * y[1] - x[1] * y[0]) < 1e-6)
         return "the lattice vectors are parallel";
+    if (x[0] * x[0] + y[0] * y[0] + x[1] * x[1] + y[1] * y[1] > 1000 * fabs(x[0] * y[1] - x[1] * y[0]))
+        return "the unit cell is too narrow";
     QPointF a1(x[0], y[0]), a2(x[1], y[1]);
     lattice = Lattice(a1, a2);
 
@@ -343,7 +345,7 @@ static QString readPattern(QTextStream &in, Lattice &lattice, QList<Domain> &dom
     if (number < 1)
         return "no number of domains";
 
-    const QRegularExpression rotation("^R ?([-+0-9.]+)"), mirror("^S ?([xy])");
+    const QRegularExpression rotation("^R ?([-+]?[0-9.]+(?:[eE][-+]?[0-9]+)?)"), mirror("^S ?([xy])");
     SuperLattice superLattice;
     int next = 4;
     while (domains.count() < number)
@@ -352,7 +354,12 @@ static QString readPattern(QTextStream &in, Lattice &lattice, QList<Domain> &dom
         QString operation;                  // empty for a matrix
         Matrix2x2 matrix;
         if (rotation.match(line).hasMatch())
+        {
+            bool ok = false;
             operation = "R" + rotation.match(line).captured(1);
+            if (!qIsFinite(operation.mid(1).toDouble(&ok)) || !ok)
+                return "no valid angle in the line " + line;
+        }
         else if (mirror.match(line).hasMatch())
             operation = "S" + mirror.match(line).captured(1);
         else if (readNumbers(line, matrix.m[0][0], matrix.m[0][1])
@@ -835,8 +842,8 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
 
         /* SS spots */
         /* define max. values */
-        int smax_1 = (int)(range * (int)(MAX_RADIUS / c.magnitude(b[0].x(), b[0].y())));
-        int smax_2 = (int)(range * (int)(MAX_RADIUS / c.magnitude(b[1].x(), b[1].y())));
+        int smax_1 = qMax(1, (int)(range * MAX_RADIUS / c.magnitude(b[0].x(), b[0].y())));
+        int smax_2 = qMax(1, (int)(range * MAX_RADIUS / c.magnitude(b[1].x(), b[1].y())));
 
         /* write SS spot positions  to output */
         QPointF ssSpot;
@@ -859,16 +866,16 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
                     if (!comm)
                     /* incommensurate */
                         indicesSS[i_dom].append(QString::number(ind_1*aux1,'f', 2) +
-                                                "," + QString::number(ind_2*aux1));
+                                                "," + QString::number(ind_2*aux1,'f', 2));
                     else
                     {
                     /* commensurate (fractions) */
 
                         QString text;
-                        int ind_1_int = (int) (ind_1*1.01);
-                        int ind_2_int = (int) (ind_2*1.01);
+                        int ind_1_int = qRound(ind_1);
+                        int ind_2_int = qRound(ind_2);
 
-                        int det_int = (int) (det*1.01);
+                        int det_int = qRound(det);
                         Calculations calc;
                         switch (calc.isFraction(&ind_1_int, &det_int))
                         {
@@ -883,7 +890,7 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
                                 break;
                         }
 
-                        det_int = (int) (det*1.01);
+                        det_int = qRound(det);
                         switch (calc.isFraction(&ind_2_int, &det_int))
                         {
                             case(-1):
@@ -921,6 +928,9 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
 
         /* Sums of a spot of the substrate and one of the superstructure. Without a limit for the
            second there would be millions, and they would fill the whole picture. */
+        const qreal spots = 4. * imax_1 * imax_2 * M_PI * MAX_RADIUS * MAX_RADIUS * det
+                            / fabs(a1.x() * a2.y() - a1.y() * a2.x()) * domainList.count();
+        const qreal limit = MAX_RADIUS * qMin(1., sqrt(MAX_SPOTS / spots));
         QPointF ssSpot;
         for (int i1 = -imax_1; i1 < imax_1; i1 ++)
             for (int i2 = -imax_2; i2 < imax_2; i2 ++)
@@ -934,7 +944,7 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
                             {
                                 ssSpot.setX(s1 * b[0].x() + s2 * b[1].x());
                                 ssSpot.setY(s1 * b[0].y() + s2 * b[1].y());
-                                if(((s1 != 0) || (s2 != 0)) && c.magnitude(ssSpot.x(), ssSpot.y()) <= MAX_RADIUS)
+                                if(((s1 != 0) || (s2 != 0)) && c.magnitude(ssSpot.x(), ssSpot.y()) <= limit)
                                 {
                                     ssSpot += gsSpot;
                                     listSS[i_dom].append(ssSpot);
@@ -960,7 +970,9 @@ void MainWindow::calculatePattern(LatticeStructure &structure)
 
     QGraphicsScene *scene = new QGraphicsScene();
     ui->graphicsView->setRenderHint(QPainter::Antialiasing);
+    QGraphicsScene *oldScene = ui->graphicsView->scene();
     ui->graphicsView->setScene(scene);
+    delete oldScene;
     //ui->graphicsView->setSceneRect(-imax_1 * mag, -imax_2 * mag, imax_1*mag, imax_2*mag*2);
 
     qreal spotSize = 30;
