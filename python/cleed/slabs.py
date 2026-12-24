@@ -13,7 +13,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from .files import InputFile
+from .files import _NUMBER, InputFile
 
 _VACUUM = 5.0  # smallest gap (angstrom) which counts as vacuum: more than between layers of graphite
 _NEXT = 0.6  # the atoms above those of the bulk may be moved by this distance (angstrom)
@@ -197,18 +197,22 @@ def _bulk_shift(slab: _Crystal) -> np.ndarray:
             if unclear or found.next < np.inf or found.unit == slab.planes[1]:
                 unclear = True
                 continue
-        if best is None or found.count > best[1].count:
+        # A larger unit may explain more layers, for example in SiC-4H. If the next layer above the smaller one is only
+        # a little moved, the larger one must be sure.
+        sure = found.count >= 3 * found.unit
+        if best is None or found.count > best[1].count and (best[1].next >= _NEXT or sure):
             best = shift, found
-        if found.next < _NEXT or found.count == len(slab.symbols):
-            break  # otherwise a larger unit may explain more layers, for example in SiC-4H
+        if found.count == len(slab.symbols):
+            break
     if best is not None:
         shift, found = best
-        layers = np.searchsorted(slab.planes, found.count)
-        if found.next < _NEXT and layers == 2:
+        layers, unit = np.searchsorted(slab.planes, [found.count, found.unit])
+        if found.next < _NEXT and found.count < 3 * found.unit and layers - unit < 3:
             warnings.warn(
-                f"a3 is only the distance of the lowest two layers ({shift[2]:.4f} angstrom), the next one is moved "
-                f"by {found.next:.3f} angstrom. This is right if these two layers were fixed in the calculation, "
-                "but wrong if the lower side of the slab was relaxed, too",
+                f"a3 is only the distance of the lowest two units ({shift[2]:.4f} angstrom, {layers} layers), the next "
+                f"layer does not fit exactly (it is moved by {found.next:.3f} angstrom, or there are other atoms). This is "
+                "right if these units were fixed in the calculation, but wrong if the lower side of the slab was "
+                "relaxed, too",
                 stacklevel=3,
             )
         elif _NEXT <= found.next < np.inf:
@@ -345,7 +349,7 @@ def from_slab(
     copies = positions[index] + np.repeat([-1, 0, 1], [size, count, size])[:, None] * shift
     z = copies[:, 2].copy()
     if count < len(symbols):
-        z[size + count] = positions[count, 2]
+        z[size + count] = min(z[size + count], positions[count, 2])
     # one unit lower if an adsorbate is near to the highest layer, but the bulk must be sure then
     borders = range(count, count - size - (repeat is not None or count >= 3 * size), -1)
     border = next((i for i in borders if z[size + i] - z[size + i - 1] > _LAYER), None)
@@ -353,9 +357,6 @@ def from_slab(
         raise ValueError(_TOO_CLOSE)
     unit = _Crystal(symbols[index[border : border + size]], copies[border : border + size], lattice, tolerance)
     a, matrix = _primitive(unit, lattice)
-    a = a.round(6)
-    while a[0] @ a[1] > 0:  # a right angle which is not exact
-        a[1] = (a[1] - a[0] * (a[0] @ a[1]) / (a[0] @ a[0]) - 1e-6 * np.sign(a[0])).round(6)
     a3 = _lateral(-shift, a)
 
     origin = unit.positions[-1]
@@ -389,7 +390,12 @@ def from_slab(
 
 
 def _vector(file: InputFile, key: str, size: int) -> np.ndarray:
-    numbers = [float(word) for word in file[key].split()[:size]]
+    numbers, end = [], 0
+    while len(numbers) < size and (match := _NUMBER.match(file[key], end)):  # there may be a text behind them
+        numbers.append(float(match[1]))
+        end = match.end()
+    if len(numbers) < 2:
+        raise ValueError(f"a vector needs at least two numbers: {key}: {file[key]}")
     return np.array(numbers + [0.0] * (size - len(numbers)))
 
 
@@ -443,10 +449,9 @@ def to_slab(
     lattice = whole @ a[:2, :2]
 
     # all places of the lattice (1x1) in one cell of the superstructure
-    size = abs(whole).sum() + 1
-    grid = np.array([(i, j) for i in range(-size, size) for j in range(-size, size)])
-    inside = grid @ np.linalg.inv(whole)
-    places = grid[((inside > -1e-6) & (inside < 1 - 1e-6)).all(axis=1)] @ a[:2]
+    first = np.gcd(*whole[:, 0])
+    second = abs(round(np.linalg.det(whole))) // first
+    places = np.array([(i, j) for i in range(first) for j in range(second)]) @ a[:2]
 
     def atoms_of(file: InputFile, key: str) -> list:  # .atoms has only those of the overlayer if there are both
         return InputFile("\n".join(line for line in file.lines if line.lower().lstrip().startswith(key))).atoms
