@@ -50,8 +50,7 @@ ELSE (WIN32)
                 ${PROJECT_SOURCE_DIR}/src/scripts/*.sh
                 ${PROJECT_SOURCE_DIR}/src/scripts/*.py
             )    
-            INSTALL(FILES
-                ${PROJECT_SOURCE_DIR}/build/linux/install.sh
+            INSTALL(PROGRAMS
                 ${LINUX_SCRIPTS}
                 DESTINATION bin
                 COMPONENT applications
@@ -61,8 +60,7 @@ ELSE (WIN32)
                 ${PROJECT_SOURCE_DIR}/src/scripts/*.sh
                 ${PROJECT_SOURCE_DIR}/src/scripts/*.py
             )    
-            INSTALL(FILES
-                ${PROJECT_SOURCE_DIR}/build/linux/install.sh
+            INSTALL(PROGRAMS
                 ${LINUX_SCRIPTS}
                 DESTINATION bin
                 COMPONENT applications

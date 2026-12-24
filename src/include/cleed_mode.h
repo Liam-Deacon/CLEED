@@ -19,6 +19,10 @@ typedef enum {
 cleed_mode_t cleed_parse_mode_value(const char *value);
 int cleed_detect_symmetry_file(const char *path, int *has_symmetry);
 
+/* Oblique incidence (it:) or vibrations with nd3 are only possible without the use of
+   symmetry. Return -1 if the file cannot be read. */
+int cleed_detect_nsym_only_file(const char *path, int *nsym_only);
+
 #ifdef __cplusplus
 }
 #endif

@@ -109,8 +109,8 @@ OPTION(BUILD_SHARED_LIBS "Set to OFF to build static libraries" ON)
 OPTION(USE_OPENMP "Set to OFF to have single threaded executables" ON)
 OPTION(WITH_QT "Set to ON to build Qt app frontends" OFF)
 OPTION(INSTALL_DOC "Set to OFF to skip build/install Documentation" ON)
-OPTION(PACK_SOURCE "Set to OFF to pack without source code" ON)
-OPTION(WITH_GSL "Set to OFF to build without GNU Scientific Library integration" ON)
+OPTION(PACK_SOURCE "Set to ON to install and pack the source code too" OFF)
+OPTION(WITH_GSL "Set to ON to use the GNU Scientific Library in csearch (not complete, does not compile yet)" OFF)
 OPTION(WITH_BLAS "Set to ON to use a BLAS library (Accelerate, OpenBLAS) for products of large matrices" OFF)
 OPTION(BUILD_PATT "Build patt (pattern visualisation) - experimental" OFF)
 OPTION(BUILD_SET_ENV "Build set_env embedded-Python executable (legacy)" OFF)
@@ -673,6 +673,13 @@ MESSAGE( STATUS )
 ##############################################################################
 #                         Packaging section                                  #
 ##############################################################################
+# installed programs find the libraries in ../lib, wherever the folder is moved to
+IF (APPLE)
+    LIST(PREPEND CMAKE_INSTALL_RPATH "@loader_path/../lib")
+ELSEIF (UNIX)
+    LIST(PREPEND CMAKE_INSTALL_RPATH "$ORIGIN/../lib")
+ENDIF ()
+
 ADD_SUBDIRECTORY(src)
 
 IF (BUILD_TESTING)
@@ -747,20 +754,6 @@ ELSE (WIN32)
 
     IF (UNIX)
         IF (APPLE)
-            # This is bundle metadata to create "bundles" and "Universal Binaries" on Mac OS X
-            # http://www.cmake.org/Wiki/CMake_FAQ#How_do_I_build_universal_binaries_on_Mac_OS_X.3F
-            # By the way, there is a bug in the cross-compilation SDKs for Tiger in Leopard,
-            # so you need to follow these instructions:
-            # http://groups.google.com/group/vim_mac/browse_thread/thread/064da55ec412e768
-            # which means typing the following command in Terminal.app:
-            # $ sudo ln -s /Developer/SDKs/MacOSX10.4u.sdk/usr/lib/crt1.o /Developer/SDKs/MacOSX10.4u.sdk/usr/lib/crt1.10.5.o
-            # Do not force SDK/architectures here; let the active toolchain decide.
-            SET(MACOSX_BUNDLE_ICON_FILE icon.icns)
-            SET(MACOSX_BUNDLE_BUNDLE_NAME cleed)
-            SET(MACOSX_BUNDLE_BUNDLE_VERSION ${VERSION})
-            SET(MACOSX_BUNDLE_SHORT_VERSION_STRING ${VERSION})
-            SET(MACOSX_BUNDLE_LONG_VERSION_STRING "Version ${VERSION}")
-
             # ============ BUILD SETTINGS FOR MAC ============
             # ============ USING MAKEFILE ============
             # This information is needed to compile the GUI application as a "bundle".
@@ -778,13 +771,9 @@ ELSE (WIN32)
             ENABLE_TESTING()
             #ADD_TEST(cleed ${CMAKE_CURRENT_BINARY_DIR}/cleedtest)
             
-            # The support for Mac OS X bundle installation is available for version 2.6 of CMake:
-            # http://www.cmake.org/pipermail/cmake/2007-October/016893.html
-
-            
             SET(CPACK_PACKAGE_INSTALL_DIRECTORY "cleed ${CMake_VERSION_MAJOR}.${CMake_VERSION_MINOR}")
             SET(CPACK_PACKAGE_EXECUTABLES "cleed;cleed")
-            SET(CPACK_GENERATOR "PackageMaker")
+            SET(CPACK_GENERATOR "TGZ")
             
             # `install_files()` was removed from CMake; keep runtime library installs
             # in the relevant per-platform targets instead.
@@ -814,28 +803,6 @@ ELSE (WIN32)
             SET (CPACK_GENERATOR "TGZ;STGZ")  
         
             IF (CMAKE_SYSTEM_NAME MATCHES "Linux")
-                SET (DDM_DESKTOP_DIR "/usr/share/applications/")
-                SET (DDM_PIXMAPS_DIR "/usr/share/icons/")
-                
-                # copy the icon/pixmap files
-                INSTALL (FILES 
-                    share/*.desktop 
-                    share/*.xml 
-                    DESTINATION ${DDM_DESKTOP_DIR}
-                )
-                INSTALL (FILES share/*.png DESTINATION ${DDM_PIXMAPS_DIR})
-                
-                # try to set up the menu system
-                find_program(XDG-MIME_EXECUTABLE xdg-mime)
-                find_program(XDG-DESKTOP-MENU_EXECUTABLE xdg-desktop-menu)
-                
-                INSTALL(CODE "
-                    execute_process(COMMAND ${XDG-MIME_EXECUTABLE} install --novendor ${DDM_DESKTOP_DIR}/ddm.xml)
-                    execute_process(COMMAND ${XDG-DESKTOP-MENU_EXECUTABLE} install --novendor ${DDM_DESKTOP_DIR}/ddm.desktop)
-                    execute_process(COMMAND ${XDG-MIME_EXECUTABLE} default ${DDM_DESKTOP_DIR}/ddm.desktop application/x-ddm-item)
-                    "
-                )
-                
                 # Debian packaging (optional; module may not exist in-tree yet)
                 IF (EXISTS "${CMAKE_MODULE_PATH}/DpkgBuild.cmake")
                     INCLUDE ("${CMAKE_MODULE_PATH}/DpkgBuild.cmake")
@@ -927,7 +894,7 @@ INSTALL (DIRECTORY "${PROJECT_SOURCE_DIR}/data/phase" DESTINATION . COMPONENT ph
 
 # include source code in package if desired
 IF (PACK_SOURCE STREQUAL ON)
-    INSTALL (DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/src" DESTINATION . COMPONENT source)
+    INSTALL (DIRECTORY "${PROJECT_SOURCE_DIR}/src" DESTINATION . COMPONENT source)
     SET (CPACK_COMPONENT_SOURCE_DISPLAY_NAME "Source Code")
     LIST (APPEND EXTRA_COMPONENTS "source")
 ENDIF (PACK_SOURCE STREQUAL ON)

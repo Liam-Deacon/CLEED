@@ -18,7 +18,8 @@
 
 #include "leed.h"
 
-static const char mark[16] = "CLEED bulk 1\n";
+/* Another number for each change of the format or of the calculation */
+static const char mark[16] = "CLEED bulk 2\n";
 
 typedef struct
 {

@@ -96,6 +96,19 @@ jobs:
       # See https://cmake.org/cmake/help/latest/manual/ctest.1.html for more detail
       run: ctest -C ${{env.BUILD_TYPE}} --output-on-failure
 
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Python package
+      shell: bash
+      env:
+        CLEED_BIN: ${{ github.workspace }}/build/src
+      run: |
+        python -m pip install ".[test]"
+        python -m cleed
+        python -m pytest -v
+
     - name: Data races between threads (Linux)
       if: runner.os == 'Linux'
       # ThreadSanitizer needs a smaller address space randomisation than the default

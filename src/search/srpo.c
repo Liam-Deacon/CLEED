@@ -5,7 +5,7 @@ GH/19.09.95
   sr_po(int ndim, char *bak_file, char *log_file)
  Perform a search according to POWELL'S METHOD
 
- Driver for routine AMOEBA (From numerical recipes)
+ Driver for the function sr_powell (file sr_powell.c)
  Modified:
  GH/23.08.95
 ***********************************************************************/
