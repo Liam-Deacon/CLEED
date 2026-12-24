@@ -18,6 +18,17 @@ static struct sratom_str atoms[MAX_ATOMS];
 static struct search_str search;
 static int n_atoms;
 
+/* decimals of the coordinates and lattice vectors, position of the axis, largest distance between equivalent atoms */
+static int digits = 15;
+static double axis_x = 0.3, axis_y = -0.2;
+static double tolerance = 1.e-9;
+
+static double rounded(double value)
+{
+    const double unit = pow(10., -digits);
+    return (digits < 15) ? unit * floor(value / unit + 0.5) : value;
+}
+
 /* position relative to the axis, in units of the lattice vectors */
 static void to_lattice(double x, double y, double *u, double *v)
 {
@@ -36,14 +47,16 @@ static void rotate(double *x, double *y, int n)
     *y = search.rot_axis[2] + s * dx + c * dy;
 }
 
-static int same_place(double x1, double y1, double x2, double y2, double tolerance)
+static int same_place(double x1, double y1, double x2, double y2, double distance)
 {
     double u1, v1, u2, v2;
     to_lattice(x1, y1, &u1, &v1);
     to_lattice(x2, y2, &u2, &v2);
     u1 -= u2;
     v1 -= v2;
-    return fabs(u1 - floor(u1 + 0.5)) < tolerance && fabs(v1 - floor(v1 + 0.5)) < tolerance;
+    u1 -= floor(u1 + 0.5);
+    v1 -= floor(v1 + 0.5);
+    return hypot(u1 * search.b_lat[1] + v1 * search.b_lat[2], u1 * search.b_lat[3] + v1 * search.b_lat[4]) < distance;
 }
 
 /* An atom at (u, v) in units of the lattice vectors from the axis, and its equivalent atoms. Returns their number. */
@@ -76,8 +89,8 @@ static int test_axis(int n, const double lattice[4], const double *sites, const 
     memset(&search, 0, sizeof(search));
     for (int i = 0; i < 4; i++) search.b_lat[i + 1] = lattice[i];
     search.rot_deg = n;
-    search.rot_axis[1] = 0.3;
-    search.rot_axis[2] = -0.2;
+    search.rot_axis[1] = axis_x;
+    search.rot_axis[2] = axis_y;
     search.z_only = z_only;
     n_atoms = 0;
     for (int i = 0; sites[2 * i] >= 0.; i++) {
@@ -86,6 +99,14 @@ static int test_axis(int n, const double lattice[4], const double *sites, const 
         expected += (size == n && !z_only) ? 3 : 1;
     }
     atoms[n_atoms].type = I_END_OF_LIST;
+
+    /* the numbers as a user writes them into the input file */
+    for (int i = 0; i < n_atoms; i++) {
+        atoms[i].x = rounded(atoms[i].x);
+        atoms[i].y = rounded(atoms[i].y);
+    }
+    for (int i = 1; i <= 4; i++) search.b_lat[i] = rounded(search.b_lat[i]);
+    for (int i = 1; i <= 2; i++) search.rot_axis[i] = rounded(search.rot_axis[i]);
 
     CLEED_TEST_ASSERT(sr_ckrot(atoms, &search) == expected);
     CLEED_TEST_ASSERT(search.n_par == expected);
@@ -109,7 +130,7 @@ static int test_axis(int n, const double lattice[4], const double *sites, const 
         CLEED_TEST_ASSERT(z[i] - atoms[i].z > 0.009);
         rotate(&xr, &yr, n);
         for (int j = 0; j < n_atoms; j++)
-            found += fabs(z[i] - z[j]) < 1.e-9 && same_place(xr, yr, x[j], y[j], 1.e-6);
+            found += fabs(z[i] - z[j]) < 1.e-9 && same_place(xr, yr, x[j], y[j], tolerance);
         if (found != 1) {
             fprintf(stderr, "axis %d: atom %d has %d equivalent atoms after a step\n", n, i, found);
             return 1;
@@ -136,12 +157,37 @@ int main(void)
     const double sites_6[] = {half, 0., 0.21, 0.13, 2. * third, third, half, 0., 0., 0., 0.4, 0.05, -1.};
     const int sizes_6[] = {3, 6, 2, 3, 1, 6};
 
-    for (int z_only = 0; z_only <= 1; z_only++) {
-        if (test_axis(1, oblique, sites_2, (const int[]){1, 1, 1, 1}, z_only) != 0) return 1;
-        if (test_axis(2, oblique, sites_2, sizes_2, z_only) != 0) return 1;
-        if (test_axis(3, hexagonal, sites_3, sizes_3, z_only) != 0) return 1;
-        if (test_axis(4, square, sites_4, sizes_4, z_only) != 0) return 1;
-        if (test_axis(6, hexagonal, sites_6, sizes_6, z_only) != 0) return 1;
+    /* lattice constants, directions of the lattice, positions of the axis, decimals */
+    const double sizes[] = {1., 0.71, 1.0817, 1.9031, 4.17};
+    const double turns[] = {0., 0.5235987755982988, 1.2};
+    const double axes[][2] = {{0., 0.}, {0.3, -0.2}, {1.23456, 2.34567}, {-3.7182, 0.5772}};
+    const int decimals[] = {2, 3, 4, 15};
+    double cell[3][4];
+
+    for (int i = 0; i < 5 * 3 * 4 * 4; i++) {
+        const double size = sizes[i % 5], c = cos(turns[i / 5 % 3]), s = sin(turns[i / 5 % 3]);
+        const double *const lattices[3] = {oblique, square, hexagonal};
+
+        for (int j = 0; j < 3; j++)
+            for (int k = 0; k < 2; k++) {
+                cell[j][k] = size * (c * lattices[j][k] - s * lattices[j][k + 2]);
+                cell[j][k + 2] = size * (s * lattices[j][k] + c * lattices[j][k + 2]);
+            }
+        axis_x = axes[i / 15 % 4][0];
+        axis_y = axes[i / 15 % 4][1];
+        digits = decimals[i / 60];
+        tolerance = (digits == 15) ? 1.e-9 : 3.1 * pow(10., -digits);
+        for (int z_only = 0; z_only <= 1; z_only++) {
+            if (test_axis(1, cell[0], sites_2, (const int[]){1, 1, 1, 1}, z_only) != 0 ||
+                test_axis(2, cell[0], sites_2, sizes_2, z_only) != 0 ||
+                test_axis(3, cell[2], sites_3, sizes_3, z_only) != 0 ||
+                test_axis(4, cell[1], sites_4, sizes_4, z_only) != 0 ||
+                test_axis(6, cell[2], sites_6, sizes_6, z_only) != 0) {
+                fprintf(stderr, "%d decimals, lattice constant * %g, axis (%g, %g), z_only %d\n",
+                        digits, size, axis_x, axis_y, z_only);
+                return 1;
+            }
+        }
     }
     return 0;
 }

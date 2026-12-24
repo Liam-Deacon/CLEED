@@ -27,6 +27,86 @@ GH/27.09.95 - More comments
 #undef  GEO_TOLERANCE
 #define GEO_TOLERANCE  0.001
 
+/*
+  Largest distance in A between an atom and the position where a rotation puts
+  its partner. It is large enough for coordinates, axis and lattice vectors with
+  two decimals: their rounding moves the two positions against each other by
+  0.030 A at most (random structures, partners up to one cell away, 240000 pairs).
+*/
+#define ROT_TOLERANCE  0.03
+
+/* Distance between two points of the surface plane with the difference (dx, dy), or between two of their
+   images in other unit cells if these are closer. b: (b1x, b2x, b1y, b2y), b_inv: the inverse matrix */
+static real sr_image_distance(real dx, real dy, const real *b, const real *b_inv)
+{
+ const real n1 = R_nint(b_inv[1]*dx + b_inv[2]*dy);
+ const real n2 = R_nint(b_inv[3]*dx + b_inv[4]*dy);
+ real distance = F_END_OF_LIST;
+ int i, j;
+
+ dx -= n1*b[1] + n2*b[2];
+ dy -= n1*b[3] + n2*b[4];
+ for(i = -1; i <= 1; i ++)           /* the neighbours, for a cell with a small angle */
+ {
+   for(j = -1; j <= 1; j ++)
+   {
+     const real d = R_hypot(dx + i*b[1] + j*b[2], dy + i*b[3] + j*b[4]);
+     if( (distance < 0.) || (d < distance) ) distance = d;
+   }
+ }
+ return(distance);
+}
+
+/* Inverse matrix of the lattice vectors */
+static void sr_invert_lattice(const real *b, real *b_inv)
+{
+ const real det = b[1]*b[4] - b[2]*b[3];
+
+ if( !(R_fabs(det) > GEO_TOLERANCE) )
+ {
+   fprintf(STDERR, "*** error (sr_ckrot): the lattice vectors (%.4f, %.4f) and (%.4f, %.4f) are parallel\n",
+           b[1], b[3], b[2], b[4]);
+   exit(1);
+ }
+ b_inv[1] =  b[4] / det;
+ b_inv[2] = -b[2] / det;
+ b_inv[3] = -b[3] / det;
+ b_inv[4] =  b[1] / det;
+}
+
+void sr_ckdouble(const struct sratom_str *atoms, const struct search_str *search)
+
+/***********************************************************************
+ Stop the program if two atoms of the same type are at the same place, that is
+ closer together than twice the tolerance of the rotations. With such atoms a
+ missing partner would not be noticed, and there is no such structure.
+***********************************************************************/
+{
+ real b_inv[5];
+ int i, j;
+
+ sr_invert_lattice(search->b_lat, b_inv);
+
+ for(i = 0; (atoms + i)->type != I_END_OF_LIST; i ++)
+ {
+   for(j = i + 1; (atoms + j)->type != I_END_OF_LIST; j ++)
+   {
+     real distance;
+
+     if( strcmp((atoms + i)->name, (atoms + j)->name) != 0 ) continue;
+     distance = sr_image_distance((atoms + i)->x - (atoms + j)->x, (atoms + i)->y - (atoms + j)->y,
+                                  search->b_lat, b_inv);
+     distance = R_hypot(distance, (atoms + i)->z - (atoms + j)->z);
+     if(distance < 2.*ROT_TOLERANCE)
+     {
+       fprintf(STDERR, "*** error (sr_ckdouble): the atoms %d and %d (\"%s\", counted from 0) are at the same "
+               "place (distance %.3f A)\n", i, j, (atoms + i)->name, distance);
+       exit(1);
+     }
+   }
+ }
+}
+
 int sr_ckrot(struct sratom_str *atoms, 
              struct search_str *search )
 
@@ -71,12 +151,14 @@ DESIGN:
   ( 1: cos(phi)  2: -sin(phi) )
   ( 3: sin(phi)  4:  cos(phi) )
 
- With B = (b1,b2) it follows:
- 
- B^(-1)*(R_phi -1)*axis + B^(-1)*(xj - R_phi*xi) = integer vector.
+ The distance between xi and the position on the right side must not be larger
+ than ROT_TOLERANCE. For each rotation the nearest atom of the same type and
+ height is taken, and each atom only once.
 
- This condition is tested in this function for all pairs of atoms that
- could qualify to be symmetry equivalent.
+ The rotations which put an atom on its own place form a group: if the
+ rotation n is one of them, then all multiples of the greatest common divisor
+ of n and n_rot are. So one rotation inside the tolerance is enough. Such an
+ atom is on an axis, and only n_rot / (order of the group) atoms are equivalent.
  
  
 RETURN VALUE:
@@ -91,14 +173,14 @@ int i_atoms, j_atoms, n_atoms;
 int i_rot;
 int i_par, n_par;
 
-int n_self;                      /* No of rotations which do not move atom i, with 0 deg */
+int n_orbit;                     /* No of atoms which are equivalent to atom i, with itself */
 
 real R_1[5], R_2[5], R_3[5], R_4[5], R_5[5];
-real B_1[5], BR[5];
+real B_1[5];
 real *R_n[7];                    /* max degree of rot. symmetry is 6 */
 
-real axis[3];
-real xi, yi, xj, yj;
+real xi, yi;                     /* position of atom i relative to the axis */
+real xr, yr;                     /* position after the rotation */
 real faux;
 
 /***********************************************************************
@@ -107,6 +189,8 @@ real faux;
 
  for(n_atoms = 0; (atoms + n_atoms)->type != I_END_OF_LIST; n_atoms ++)
  { ; }
+
+ sr_ckdouble(atoms, search);
 
  /***********************************************************************
   Symmetry:
@@ -129,13 +213,7 @@ real faux;
    
 
 /* Create B^-1 (used for all rotations) */
-   faux = search->b_lat[1]*search->b_lat[4] - search->b_lat[2]*search->b_lat[3];
-   faux = 1./faux;
-
-   B_1[1] =  faux * search->b_lat[4];
-   B_1[2] = -faux * search->b_lat[2];
-   B_1[3] = -faux * search->b_lat[3];
-   B_1[4] =  faux * search->b_lat[1];
+   sr_invert_lattice(search->b_lat, B_1);
 
 /* 
    Create rot. matries R_n 
@@ -247,96 +325,88 @@ real faux;
      if( (atoms + i_atoms)->ref == I_END_OF_LIST )
      {
 /* First occurence of atom i => reference to itself */
-
-#ifdef CONTROL_X
-   fprintf(STDCTR,"\n(sr_ckrot): atom: %d ->\trot No n1 n2", i_atoms);
-#endif
-
        (atoms + i_atoms)->ref  = i_atoms;
        (atoms + i_atoms)->nref = 1;
-       n_self = 1;
   
-       xi = (atoms + i_atoms)->x;
-       yi = (atoms + i_atoms)->y;
+       xi = (atoms + i_atoms)->x - search->rot_axis[1];
+       yi = (atoms + i_atoms)->y - search->rot_axis[2];
 
+/* First find the rotations which put atom i on its own place */
+       n_orbit = search->rot_deg;
        for(i_rot = 1; R_n[i_rot] != NULL; i_rot ++)
        {
-/* BR = (B^-1) * R_n[i_rot] */
-         BR[1] =  B_1[1] * R_n[i_rot][1] + B_1[2] * R_n[i_rot][3];
-         BR[2] =  B_1[1] * R_n[i_rot][2] + B_1[2] * R_n[i_rot][4];
-         BR[3] =  B_1[3] * R_n[i_rot][1] + B_1[4] * R_n[i_rot][3];
-         BR[4] =  B_1[3] * R_n[i_rot][2] + B_1[4] * R_n[i_rot][4];
-
-         axis[1] = (B_1[1] - BR[1]) * search->rot_axis[1] + 
-                   (B_1[2] - BR[2]) * search->rot_axis[2];
-         axis[2] = (B_1[3] - BR[3]) * search->rot_axis[1] + 
-                   (B_1[4] - BR[4]) * search->rot_axis[2];
-
-/* First check if atom i is mapped to itself by rotation (j_atoms = i_atoms) */
-         
-         faux = B_1[1]*xi + B_1[2]*yi - (BR[1]*xi + BR[2]*yi + axis[1]);
-         faux -= R_nint(faux);
-         if( fabs(faux) < GEO_TOLERANCE)
+         xr = R_n[i_rot][1]*xi + R_n[i_rot][2]*yi;
+         yr = R_n[i_rot][3]*xi + R_n[i_rot][4]*yi;
+         if( sr_image_distance(xr - xi, yr - yi, search->b_lat, B_1) <= ROT_TOLERANCE )
          {
-           faux = B_1[3]*xi + B_1[4]*yi - (BR[3]*xi + BR[4]*yi + axis[2]);
-           faux -= R_nint(faux);
-           if( fabs(faux) < GEO_TOLERANCE)
+           int divisor = i_rot;          /* greatest common divisor */
+           while(n_orbit % divisor != 0)
            {
-             n_self ++;
-           } /* atoms i is symmetry equivalent to itself */
-         } /* if fabs ... */
+             const int rest = n_orbit % divisor;
+             n_orbit = divisor;
+             divisor = rest;
+           }
+           n_orbit = divisor;
+         }
+       } /* for i_rot */
 
-         for(j_atoms = i_atoms+1; j_atoms < n_atoms; j_atoms ++)
+/* Each of the other rotations needs its own atom */
+       for(i_rot = 1; i_rot < n_orbit; i_rot ++)
+       {
+         int i_same;                     /* rotations with the same result if atom i is on an axis */
+         int j_near = I_END_OF_LIST;
+         real d_near = ROT_TOLERANCE;
+
+         for(i_same = i_rot; i_same < search->rot_deg; i_same += n_orbit)
          {
-           if( ( (atoms + j_atoms)->ref == I_END_OF_LIST ) &&
-               ( fabs( (atoms + i_atoms)->z - (atoms + j_atoms)->z )
-                 < GEO_TOLERANCE) &&
-               ( strcmp((atoms + i_atoms)->name, (atoms + j_atoms)->name)
-                 == 0)  )
-           {
-          
-             xj = (atoms + j_atoms)->x;
-             yj = (atoms + j_atoms)->y;
+           xr = R_n[i_same][1]*xi + R_n[i_same][2]*yi;
+           yr = R_n[i_same][3]*xi + R_n[i_same][4]*yi;
 
-             faux = B_1[1]*xj + B_1[2]*yj - (BR[1]*xi + BR[2]*yi + axis[1]);
-#ifdef CONTROL_X
-             fprintf(STDCTR,"\n\t\t\t %d %d %.3f, ", i_rot, j_atoms, faux);
-#endif
-             faux -= R_nint(faux);
-             if( fabs(faux) < GEO_TOLERANCE)
+           for(j_atoms = i_atoms+1; j_atoms < n_atoms; j_atoms ++)
+           {
+             if( ( (atoms + j_atoms)->ref == I_END_OF_LIST ) &&
+                 ( fabs( (atoms + i_atoms)->z - (atoms + j_atoms)->z )
+                   < GEO_TOLERANCE) &&
+                 ( strcmp((atoms + i_atoms)->name, (atoms + j_atoms)->name)
+                   == 0)  )
              {
-               faux = B_1[3]*xj + B_1[4]*yj - (BR[3]*xi + BR[4]*yi + axis[2]);
-#ifdef CONTROL_X
-             fprintf(STDCTR," %.3f ",  faux);
-#endif
-               faux -= R_nint(faux);
-               if( fabs(faux) < GEO_TOLERANCE)
+               faux = sr_image_distance((atoms + j_atoms)->x - search->rot_axis[1] - xr,
+                                        (atoms + j_atoms)->y - search->rot_axis[2] - yr,
+                                        search->b_lat, B_1);
+               if(faux <= d_near)
                {
+                 d_near = faux;
+                 j_near = j_atoms;
+               }
+             } /* if ref ... */
+           } /* for j_atoms */
+         } /* for i_same */
+
+/* All equivalent atoms must be in the list, also if atom i is on an axis */
+         if(j_near == I_END_OF_LIST)
+         {
+#ifdef ERROR
+           xr = search->rot_axis[1] + R_n[i_rot][1]*xi + R_n[i_rot][2]*yi;
+           yr = search->rot_axis[2] + R_n[i_rot][3]*xi + R_n[i_rot][4]*yi;
+           fprintf(STDERR,
+"*** error (sr_ckrot): number of atoms does not match with symmetry (%d): the rotation axis %d puts this atom "
+"(counted from 0) at (%.3f, %.3f, %.3f), and there is no other \"%s\" within %.2f A\n",
+                   i_atoms, search->rot_deg, xr, yr, (atoms + i_atoms)->z, (atoms + i_atoms)->name, ROT_TOLERANCE);
+#endif
+           exit(1);
+         }
+
          /*
             Copy reference of atom i into j 
             increment nref(i) (number of atoms which are equivalent to i)
             set nref(j) to i_rot;
          */
-                 (atoms + j_atoms)->ref = (atoms + i_atoms)->ref;
-                 (atoms + j_atoms)->nref = i_rot;
-                 (atoms + i_atoms)->nref ++;
-               } /* atoms i and j are symmetry equivalent */
-             } /* if fabs ... */
-           } /* if ref ... */
-         } /* for j_atoms */
+         (atoms + j_near)->ref = (atoms + i_atoms)->ref;
+         (atoms + j_near)->nref = i_rot;
+         (atoms + i_atoms)->nref ++;
        } /* for i_rot */
 
-/* All equivalent atoms must be in the list, also if atom i is on an axis */
-       if( (atoms + i_atoms)->nref * n_self != search->rot_deg )
-       {
-#ifdef ERROR
-         fprintf(STDERR,
-"*** error (sr_ckrot): number of atoms does not match with symmetry (%d)\n",
-                 i_atoms);
-#endif
-         exit(1);
-       }
-       if(n_self > 1) (atoms + i_atoms)->nref = 0;
+       if(n_orbit < search->rot_deg) (atoms + i_atoms)->nref = 0;
      } /* if (atoms + i_atoms)->ref == I_END_OF_LIST */
    } /* for i_atoms */
  }  /* search->rot_deg > 1 */

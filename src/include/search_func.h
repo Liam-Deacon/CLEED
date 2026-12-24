@@ -344,6 +344,8 @@ real sr_ckgeo(const real *);
  * @return 0 on success, non-zero on violation.
  */
 int  sr_ckrot(struct sratom_str *, struct search_str *);
+/* Stop if two atoms of the same type are at the same place */
+void sr_ckdouble(const struct sratom_str *, const struct search_str *);
 
 /**
  * @brief Evaluate R-factor for current geometry.
