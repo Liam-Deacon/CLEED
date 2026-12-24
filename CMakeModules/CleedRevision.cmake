@@ -18,15 +18,20 @@ if(CMAKE_SCRIPT_MODE_FILE)
 
     if(NOT text AND GIT AND EXISTS "${SOURCE}/.git")
         # .git in SOURCE itself: an archive inside of the checkout of another project has none
-        # GIT_DIR and the others belong to another repository if a git hook starts the build
-        set(git "${CMAKE_COMMAND}" -E env --unset=GIT_DIR --unset=GIT_WORK_TREE --unset=GIT_INDEX_FILE
-            GIT_OPTIONAL_LOCKS=0 "${GIT}" -C "${SOURCE}")
+        # These variables belong to another repository if a git hook starts the build
+        foreach(name GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_SHALLOW_FILE)
+            unset(ENV{${name}})
+        endforeach()
+        set(ENV{GIT_OPTIONAL_LOCKS} 0)
+        set(git "${GIT}" -C "${SOURCE}")
         execute_process(COMMAND ${git} log -1 --date=short "--format=%H %cd"
             RESULT_VARIABLE code OUTPUT_VARIABLE commit ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
         if(code EQUAL 0 AND commit MATCHES "^([0-9a-f]+) ([0-9]+-[0-9]+-[0-9]+)$")
             string(SUBSTRING "${CMAKE_MATCH_1}" 0 12 number)
             set(date "${CMAKE_MATCH_2}")
-            # the configuration writes these files of the repository
+            # Files which git does not know are not looked for: a new source file is only compiled if
+            # a CMakeLists.txt names it, and this is a change.
+            # The configuration writes these files of the repository:
             set(written)
             foreach(file caoi_leed caoi_rfac ftsmooth latt leed_ver leed_ver_sym patt patt_ver rfac_ver search_ver)
                 list(APPEND written ":(exclude)src/include/${file}.h")
