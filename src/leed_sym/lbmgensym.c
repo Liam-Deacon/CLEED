@@ -44,6 +44,41 @@ WB/07.09.98 - bezug auf einheitlichen Winkel(zur 1.Ebene)
 #define GEO_TOLERANCE 0.001
 #endif
 
+/* Indices of the beam (ind_1, ind_2) after the reflection at a mirror plane */
+static void reflect_indices(const leed_cryst_t *b_par, real alpha,
+                            real ind_1, real ind_2, real *new_1, real *new_2)
+{
+const real *a = b_par->a, *g = b_par->a_1;
+real c = R_cos(2.*alpha), s = R_sin(2.*alpha);
+real k_x = ind_1*g[1] + ind_2*g[3];
+real k_y = ind_1*g[2] + ind_2*g[4];
+real x = c*k_x + s*k_y, y = s*k_x - c*k_y;
+
+ *new_1 = (x*a[1] + y*a[3]) / (2.*PI);
+ *new_2 = (x*a[2] + y*a[4]) / (2.*PI);
+}
+
+/*
+  Only one of the equivalent beams of a set is in the list, the one between two
+  mirror planes. These must be mirror planes of the set itself: with three mirror
+  planes, each set of half order beams of a 2x2 superstructure has only one of them.
+*/
+static real wedge_start(const leed_cryst_t *b_par, const leed_beam_t *set)
+{
+int i;
+real ind_1, ind_2;
+
+ for(i = 0; i < b_par->n_mir; i ++)
+ {
+   reflect_indices(b_par, b_par->alpha[i], set->ind_1, set->ind_2, &ind_1, &ind_2);
+   ind_1 -= set->ind_1;
+   ind_2 -= set->ind_2;
+   if( (R_fabs(ind_1 - R_nint(ind_1)) < K_TOLERANCE) &&
+       (R_fabs(ind_2 - R_nint(ind_2)) < K_TOLERANCE) ) return(b_par->alpha[i]);
+ }
+ return(b_par->alpha[0]);
+}
+
 int leed_beam_gen_sym(leed_beam_t ** p_beams, 
                leed_cryst_t *b_par, 
                leed_cryst_t *o_par,
@@ -886,33 +921,7 @@ needed in the routines bravelsym and complsym
       {
       for(i = 0; i < n_mir - j; i++)
       {
-       k_x = (bm_off+i_set)->k_r[1];
-       k_y = (bm_off+i_set)->k_r[2];
-
-       R_m[1] = R_cos(2* b_par->alpha[i]);
-       R_m[2] = R_sin(2* b_par->alpha[i]);
-       R_m[3] = R_m[2];
-       R_m[4] = - R_m[1];
-
-
-  /* calculate R^-1 = At^-1 R At */
-       m11 = R_m[1]*a1_x*a2_y + R_m[2]*a1_y*a2_y
-           - R_m[3]*a1_x*a2_x - R_m[4]*a1_y*a2_x;
-       m11 *= det;
-       m21 = - R_m[1]*a1_x*a1_y - R_m[2]*a1_y*a1_y
-             + R_m[3]*a1_x*a1_x + R_m[4]*a1_y*a1_x;
-       m21 *= det;
-       m12 = R_m[1]*a2_x*a2_y + R_m[2]*a2_y*a2_y
-           - R_m[3]*a2_x*a2_x - R_m[4]*a2_y*a2_x;
-       m12 *= det;
-       m22 = - R_m[1]*a2_x*a1_y - R_m[2]*a2_y*a1_y
-             + R_m[3]*a2_x*a1_x + R_m[4]*a2_y*a1_x;
-       m22 *= det;
- 
-  /* calculate (ind_1(i),ind_2(i)) R^-1 */
-
-       k_x = equalset1 * m11 + equalset2 * m21;
-       k_y = equalset1 * m12 + equalset2 * m22;
+       reflect_indices(b_par, b_par->alpha[i], equalset1, equalset2, &k_x, &k_y);
 #ifdef CONTROL_X
       fprintf(STDCTR,"(Drehung) k_x = %f , k_y = %f (ind_1 = %f ind_2 = %f)\n",
       k_x, k_y, equalset1, equalset2);
@@ -976,6 +985,7 @@ needed in the routines bravelsym and complsym
 
       }/*for n_mir*/
       }/*for j --- n_mir-j */
+      (bm_off+i_set)->k_p_sym[0] = wedge_start(b_par, bm_off+i_set);
      }/*if n_eqb_s != 0 */ 
     }/*for i_set */
 
@@ -1109,10 +1119,13 @@ needed in the routines bravelsym and complsym
 
      faux_r = SQUARE(k_x) + SQUARE(k_y);      /* length of vector */
      faux_i = R_atan2(k_y, k_x);              /* angle of vector */
-     wedge = faux_i - b_par->alpha[0];
+     wedge = faux_i - ((i_set > 0) ? (bm_off+i_set)->k_p_sym[0] : b_par->alpha[0]);
 
      if(wedge < 0)
        wedge += 2*PI;
+/* beams on the first mirror plane, rounded to the other side */
+     if(wedge > 2*PI - GEO_TOLERANCE)
+       wedge = 0.;
 
      if(faux_r <= k_max_2  &&
         ((IS_EQUAL_REAL(k_x, 0.) && IS_EQUAL_REAL(k_y, 0.)) || 

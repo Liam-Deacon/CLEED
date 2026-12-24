@@ -286,6 +286,14 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
              bulk_par->temp, vaux[1] * SQRT3 * BOHR);
 #endif
            }
+     /* different displacements in each direction are not possible here */
+         else if( !strncmp(whatnext, "nd3", 3) )
+           {
+#ifdef ERROR
+             fprintf(STDERR, "*** error (leed_read_overlayer): nd3 is only possible with cleed_nsym\n");
+#endif
+             exit(1);
+           }
          else
            {
 #ifdef WARNING

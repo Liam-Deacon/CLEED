@@ -591,17 +591,20 @@ fprintf(STDERR," *** error (leed_ms_compl_sym): invalid input matrix (4th argume
 /****************************************************************************
   R_p(ilm',g)  = exp(+ ikg(+) * ri) *Tii * Ylm'*(g+)
 *****************************************************************************/
+/* The sum over equivalent beams must come before the multiplication with Tii. The
+   other order is only right for rotations: a mirror plane changes the angle phi by an
+   amount which depends on the beam, and Tii has elements with different m and m'. */
    Maux = leed_ms_yp_yxm(Maux, Ylm);
-   Maux = matmul(Maux, p_Tii[(atoms+i_atoms)->type], Maux);
    Maux = leed_ms_comp_k_sum(Maux, beams, atoms+i_atoms, l_type,l_max,0);
+   Maux = matmul(Maux, p_Tii[(atoms+i_atoms)->type], Maux);
    R_p  = matins(R_p, Maux, off_row, 1);
 
 /***************************************************************************
    R_m(ilm',g)  = exp(+ ikg(-) * ri) *Tii * Ylm'*(g-)
 ****************************************************************************/
    Maux = leed_ms_yp_yxp(Maux, Ylm);
-   Maux = matmul(Maux, p_Tii[(atoms+i_atoms)->type], Maux);
    Maux = leed_ms_comp_k_sum(Maux, beams, atoms+i_atoms, l_type,l_max,1);
+   Maux = matmul(Maux, p_Tii[(atoms+i_atoms)->type], Maux);
    R_m  = matins(R_m, Maux, off_row, 1);
 
 /*****************************************************************************

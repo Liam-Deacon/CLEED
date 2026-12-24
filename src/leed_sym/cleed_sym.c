@@ -261,6 +261,15 @@ FILE *res_stream;
 
  leed_inp_read_bul_sym(&bulk, &phs_shifts, bul_file);
  leed_inp_leed_read_par(&v_par, &eng, bulk, bul_file);
+ if(R_fabs(R_sin(v_par->theta)) > 1.e-6)
+ {
+/* The beams are only equivalent at normal incidence. */
+#ifdef ERROR
+   fprintf(STDERR,
+   "*** error (cleed_sym): only for normal incidence (it: 0.), use cleed_nsym\n");
+#endif
+   exit(1);
+ }
  leed_read_overlayer_sym(&over, &phs_shifts, bulk, par_file);
  n_set = leed_beam_gen_sym(&beams_all, bulk, over, v_par, leed_energy_last(eng));
    

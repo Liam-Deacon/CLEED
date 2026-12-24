@@ -491,6 +491,14 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
              bulk_par->temp, vaux[1] * SQRT3*BOHR);
 #endif
            }
+     /* different displacements in each direction are not possible here */
+         else if( !strncmp(whatnext, "nd3", 3) )
+           {
+#ifdef ERROR
+             fprintf(STDERR, "*** error (leed_inp_read_bul): nd3 is only possible with cleed_nsym\n");
+#endif
+             exit(1);
+           }
          else
            {
 #ifdef WARNING
@@ -625,6 +633,15 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
 #else
              return(-1);
 #endif
+         }
+         if( IS_EQUAL_REAL(bulk_par->m_plane[j], 0.) &&
+             IS_EQUAL_REAL(bulk_par->m_plane[i], 0.) )
+         {
+#ifdef ERROR
+           fprintf(STDERR,
+             "*** error (leed_inp_read_bul): sm: needs the direction of the mirror plane, not 0 0\n");
+#endif
+           exit(1);
          }
          bulk_par->m_plane[j] /= BOHR; 
          bulk_par->m_plane[i] /= BOHR;
@@ -793,6 +810,10 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
  bulk_par->a[1] = a1[1]; bulk_par->a[2] = a2[1];
  bulk_par->a[3] = a1[2]; bulk_par->a[4] = a2[2];
 
+ leed_make_lattice_symmetric(bulk_par);
+ a1[1] = bulk_par->a[1]; a2[1] = bulk_par->a[2];
+ a1[2] = bulk_par->a[3]; a2[2] = bulk_par->a[4];
+
  faux = a1[1]*a2[2] - a1[2]*a2[1];
  bulk_par->area = R_fabs(faux);
  if( !(bulk_par->area > GEO_TOLERANCE) )    /* also true for nan */
@@ -903,6 +924,20 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
 #else
   return(-1);
 #endif
+ }
+
+/*
+   Lattice vectors b1/b2 in the input file have few digits. Use the integers and the
+   vectors which belong to them. Otherwise the fractional order beams are inaccurate,
+   and leed_beam_gen could choose a wrong set of them.
+*/
+ for(i = 1; i <= 4; i ++) bulk_par->m_super[i] = R_nint(bulk_par->m_super[i]);
+ for(i = 1; i <= 2; i ++)
+ {
+   bulk_par->b[i]   = bulk_par->m_super[2*i-1] * bulk_par->a[1] +
+                      bulk_par->m_super[2*i]   * bulk_par->a[2];
+   bulk_par->b[i+2] = bulk_par->m_super[2*i-1] * bulk_par->a[3] +
+                      bulk_par->m_super[2*i]   * bulk_par->a[4];
  }
 
 /*
@@ -1077,8 +1112,8 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
 #ifdef ERROR
   fprintf(STDERR,"(leed_inp_read_bul): n_rot is not set to a real positve number\n");
   fprintf(STDERR,"(leed_inp_read_bul): check the inputfile.\n exit now\n");
-  exit(0);
 #endif
+  exit(1);
  }
  
  i_layer = i_layer; /* remove unused warning */
@@ -1215,7 +1250,7 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
    default:
    {
      fprintf(STDERR,"(leed_inp_read_bul)SYMMETRY :\tREAD NO SYMMETRY FLAGS\nexit now\n");
-     exit(0);
+     exit(1);
      break;
    }
 
