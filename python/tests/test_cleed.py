@@ -418,6 +418,17 @@ def test_no_warnings_for_the_example(curves, recwarn):
     assert [str(item.message) for item in recwarn] == []
 
 
+def test_overlayer_close_to_the_bulk(bulk):
+    """The warning of the program with its advice arrives in Python."""
+    text = (NICU / "Ni111_Cu.inp").read_text("latin-1")
+    line = next(line for line in text.splitlines() if line.startswith("po:"))
+    words = line.split()
+    words[4] = "1.2"
+    surface = cleed.InputFile(text.replace(line, " ".join(words)))
+    with pytest.warns(cleed.CleedWarning, match="only 1.20 A above the highest bulk atom.* Copy the upper bulk atoms .* 1.50 A or more"):
+        cleed.calculate(surface, bulk)
+
+
 def test_wrong_vibrations(bulk):
     surface = cleed.InputFile((NICU / "Ni111_Cu.inp").read_text("latin-1").replace("dr3", "dr4"))
     with pytest.warns(cleed.CleedWarning, match="[Cc]ould not interpret input"):

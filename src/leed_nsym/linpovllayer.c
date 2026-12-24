@@ -31,7 +31,7 @@ Changes:
  *
  * The function
  * - puts atoms into a composite layer if the vertical distance to the previous atom of
- *   the list is too small for layer doubling (not greater than LAYER_DIST in
+ *   the list is too small for layer doubling (less than LAYER_DIST in
  *   leed_def.h), and
  * - determines the vectors between the layers.
  *
@@ -133,8 +133,7 @@ real vaux[4];
    R_fabs(atom_list[i_atoms-1].pos[3]+vaux[3]-atom_list[i_atoms].pos[3])*BOHR);
 #endif
 
-   if( R_fabs(atom_list[i_atoms-1].pos[3]+vaux[3] - atom_list[i_atoms].pos[3]) 
-        > LAYER_DIST )
+   if( leed_inp_is_split(atom_list[i_atoms-1].pos[3]+vaux[3] - atom_list[i_atoms].pos[3], LAYER_DIST) )
    {
 /*********************************************************************
    New layer:

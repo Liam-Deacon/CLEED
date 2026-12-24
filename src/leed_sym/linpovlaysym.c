@@ -125,8 +125,7 @@ real vaux[2];
 
  for(i_atoms=1; i_atoms<n_atoms; i_atoms++)
  {
-  if( R_fabs(atom_list[i_atoms-1].pos[3]+vaux[0] - atom_list[i_atoms].pos[3]) 
-        > LAYER_DIST )
+  if( leed_inp_is_split(atom_list[i_atoms-1].pos[3]+vaux[0] - atom_list[i_atoms].pos[3], LAYER_DIST) )
   {
 /*********************************************************************
    New layer:

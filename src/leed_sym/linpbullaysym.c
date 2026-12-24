@@ -198,8 +198,7 @@ real min_dist;           /* atoms with a smaller distance are in one layer */
    R_fabs(atom_list[(i_atoms - 1)].pos[3]+vaux[3]-atom_list[i_atoms].pos[3])*BOHR);
 #endif
 
-  if( R_fabs(atom_list[i_atoms-1].pos[3]+vaux[3] - atom_list[i_atoms].pos[3]) 
-        > min_dist )
+  if( leed_inp_is_split(atom_list[i_atoms-1].pos[3]+vaux[3] - atom_list[i_atoms].pos[3], min_dist) )
   {
 /*********************************************************************
    New layer:
@@ -319,7 +318,7 @@ real min_dist;           /* atoms with a smaller distance are in one layer */
  TEST the DISTANCE between the last atom of unit cell and
  the first atom of the next unit cell
 *************************************************************************/
- if( R_fabs( *(vec + 4*i_layer + 3) ) < min_dist )
+ if( ! leed_inp_is_split(*(vec + 4*i_layer + 3), min_dist) )
  {
    if(i_layer == 0)
    {

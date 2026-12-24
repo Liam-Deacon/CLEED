@@ -40,6 +40,20 @@ static const layers_case_t bulk_cases[] = {
     {"narrow distances 1.3, 1.25, 1.0 A", 3, {0.0, -1.3, -2.55}, 3.55, 2, {1, 2}},
     {"double layers", 4, {0.0, -0.95, -2.95, -3.9}, 5.9, 2, {2, 2}},
     {"double layer in two cells", 4, {0.0, -2.0, -2.95, -4.95}, 5.9, 2, {2, 2}},
+    /* the same crystal must be split in the same way, wherever its unit cell begins */
+    {"just narrow in the cell", 2, {0.0, -1.4985}, 3.5985, 1, {2}},
+    {"just narrow to the next cell", 2, {0.0, -2.1}, 3.5985, 1, {2}},
+    {"just wide in the cell", 2, {0.0, -1.5015}, 3.6015, 2, {1, 1}},
+    {"just wide to the next cell", 2, {0.0, -2.1}, 3.6015, 2, {1, 1}},
+    {"equal to the limit in the cell", 2, {0.0, -LAYER_DIST * BOHR}, 2.1 + LAYER_DIST * BOHR, 2, {1, 1}},
+    {"equal to the limit to the next cell", 2, {0.0, -2.1}, 2.1 + LAYER_DIST * BOHR, 2, {1, 1}},
+    {"equal to the smallest limit", 1, {0.0}, MIN_DIST * BOHR, 1, {1}},
+    {"all distances equal to the smallest limit", 3, {0.0, -MIN_DIST * BOHR, -2 * MIN_DIST * BOHR}, 3 * MIN_DIST * BOHR, 3, {1, 1, 1}},
+    {"90 % of the largest distance in the cell", 2, {0.0, -1.08}, 2.28, 2, {1, 1}},
+    {"90 % of the largest distance to the next cell", 2, {0.0, -1.2}, 2.28, 2, {1, 1}},
+    {"89 % of the largest distance in the cell", 2, {0.0, -1.07}, 2.27, 1, {2}},
+    {"89 % of the largest distance to the next cell", 2, {0.0, -1.2}, 2.27, 1, {2}},
+    {"rounded numbers of a uniform crystal", 3, {0.0, -1.24, -2.49}, 3.73, 3, {1, 1, 1}},
 };
 
 static const layers_case_t over_cases[] = {
@@ -48,6 +62,23 @@ static const layers_case_t over_cases[] = {
     {"wide", 2, {-0.2, 1.35}, 0.0, 2, {1, 1}},
     {"chain of narrow distances", 4, {0.0, 1.2, 2.4, 3.6}, 0.0, 1, {4}},
     {"molecule on two layers", 5, {0.0, 2.0, 2.1, 4.1, 5.2}, 0.0, 3, {1, 2, 2}},
+    {"just narrow", 2, {0.0, 1.4985}, 0.0, 1, {2}},
+    {"just wide", 2, {0.0, 1.5015}, 0.0, 2, {1, 1}},
+    {"equal to the limit", 2, {0.0, LAYER_DIST * BOHR}, 0.0, 2, {1, 1}},
+};
+
+/* Warning if the overlayer is too close to the bulk */
+typedef struct {
+    double gap[2];               /* distances of the layers in the bulk, angstrom */
+    double border;               /* distance of the overlayer */
+    int warning;                 /* 1: overlayer too close, 2: all distances in the bulk are small, 3: both */
+} border_case_t;
+
+static const border_case_t border_cases[] = {
+    {{1.55, 1.55}, 1.55, 0}, {{1.55, 1.55}, 1.5015, 0}, {{1.55, 1.55}, 1.4985, 1}, {{1.55, 1.55}, 1.40, 1},
+    {{1.25, 1.25}, 1.13, 0}, {{1.25, 1.25}, 1.12, 1}, {{1.40, 1.55}, 1.40, 1}, {{1.55, 1.40}, 1.40, 1},
+    {{2.0, 1.2}, 1.3, 1}, {{1.2, 2.0}, 1.3, 1}, {{2.0, 2.0}, 1.5, 0}, {{2.0, 2.0}, -1.0, 1}, {{2.0, 2.0}, -1.8, 1},
+    {{1.11, 0.9}, 1.11, 0}, {{0.9, 1.11}, 1.11, 0}, {{1.09, 0.9}, 1.09, 2}, {{0.85, 0.85}, 0.80, 2}, {{0.85, 0.85}, 0.79, 3},
 };
 
 static double x_of(int i) { return 0.4 * i; }
@@ -159,6 +190,50 @@ static int check(const layers_case_t *c, int bulk, int symmetric)
     return 0;
 }
 
+/* The warning goes to stderr, which is a file here. So failures are written to stdout. */
+static int check_border(const border_case_t *c)
+{
+    static const char name[] = "leed_layers_warning.txt";
+    leed_layer_t layers[2], over;
+    leed_cryst_t bulk, overlayer;
+    char text[1000] = "", place[100];
+    FILE *file;
+    size_t n;
+    real distance;
+    int warning;
+
+    memset(layers, 0, sizeof(layers));
+    memset(&over, 0, sizeof(over));
+    memset(&bulk, 0, sizeof(bulk));
+    memset(&overlayer, 0, sizeof(overlayer));
+    bulk.layers = layers;
+    bulk.nlayers = 2;
+    layers[0].vec_from_last[3] = c->gap[0] / BOHR;
+    layers[0].vec_to_next[3] = layers[1].vec_from_last[3] = c->gap[1] / BOHR;
+    overlayer.layers = &over;
+    overlayer.nlayers = 1;
+    over.vec_from_last[3] = c->border / BOHR;
+
+    if (freopen(name, "w", stderr) == NULL) { printf("cannot write %s\n", name); return 1; }
+    distance = leed_inp_check_border(&bulk, &overlayer);
+    fflush(stderr);
+    file = fopen(name, "r");
+    if (file == NULL) { printf("cannot read %s\n", name); return 1; }
+    n = fread(text, 1, sizeof(text) - 1, file);
+    text[n] = '\0';
+    fclose(file);
+
+    warning = (strstr(text, "* warning (leed_inp_check_border): the lowest overlayer atom") != NULL)
+        + 2 * (strstr(text, "* warning (leed_inp_check_border): the largest distance between the bulk layers") != NULL);
+    sprintf(place, c->border < 0.0 ? "is %.2f A below the highest bulk atom" : "is only %.2f A above the highest bulk atom", fabs(c->border));
+    printf("bulk %.2f and %.2f A, border %.4f A: warning %d\n", c->gap[0], c->gap[1], c->border, warning);
+    if (warning != c->warning || ((warning & 1) && strstr(text, place) == NULL) || fabs(distance * BOHR - c->border) > 1e-9) {
+        printf("wrong, the text is: %s\n", text);
+        return 1;
+    }
+    return 0;
+}
+
 int main(void)
 {
     size_t i;
@@ -168,5 +243,6 @@ int main(void)
         for (i = 0; i < sizeof(bulk_cases) / sizeof(bulk_cases[0]); i++) if (check(bulk_cases + i, 1, symmetric)) return 1;
         for (i = 0; i < sizeof(over_cases) / sizeof(over_cases[0]); i++) if (check(over_cases + i, 0, symmetric)) return 1;
     }
+    for (i = 0; i < sizeof(border_cases) / sizeof(border_cases[0]); i++) if (check_border(border_cases + i)) return 1;
     return 0;
 }

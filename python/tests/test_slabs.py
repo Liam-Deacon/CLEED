@@ -1,5 +1,6 @@
 """Slabs of ASE and files of CLEED. The intensities of the real programs decide what is right."""
 
+import re
 import warnings
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from ase.build import add_adsorbate, bcc110, fcc100, fcc110, fcc111, hcp0001, su
 from ase.build import bulk as crystal  # noqa: E402
 from ase.build import make_supercell  # noqa: E402
 from ase.io import read  # noqa: E402
+from cleed import slabs  # noqa: E402
 from cleed.__main__ import main  # noqa: E402
 
 ROOT = Path(__file__).parents[2]
@@ -457,6 +459,40 @@ def test_border_is_in_a_wide_gap(height, count):
     overlayer, bulk = cleed.from_slab(slab)
     assert len(overlayer.atoms) == count
     assert_same_atoms(slab, overlayer, bulk)
+
+
+def test_limits_are_those_of_the_programs():
+    """A gap which is wide enough here must be wide enough for the programs, too: rounded numbers must not matter."""
+    header = (ROOT / "src" / "include" / "leed_def.h").read_text("latin-1")
+    value = {name: float(re.search(rf"#define\s+{name}\s+([\d.e-]+)", header)[1])
+             for name in ("BOHR", "MIN_DIST", "LAYER_DIST", "GEO_TOLERANCE")}
+    for limit, name in ((slabs._LAYER, "MIN_DIST"), (slabs._WIDE, "LAYER_DIST")):
+        smallest = (value[name] - value["GEO_TOLERANCE"]) * value["BOHR"]
+        assert smallest < limit <= value[name] * value["BOHR"]
+
+
+@pytest.mark.parametrize("narrow, wide, border", [(1.40, 1.55, 1.55), (1.40, 1.502, 1.502), (1.30, 1.45, 1.40), (1.40, 1.30, 1.40)])
+def test_border_with_two_different_gaps(narrow, wide, border):
+    """The border is in a gap of more than 1.5 angstrom, or in one of at least 90 % of the largest one."""
+    z = np.cumsum([0] + [narrow, wide] * 4)[:-1]
+    atoms = [(1.25 * (i % 2), 1.25 * (i % 2), height) for i, height in enumerate(z)]
+    slab = Atoms(["Ni", "Cu"] * 4 + ["O"], [*atoms, (0, 0, z[-1] + 1.40)], cell=(2.5, 2.5, 30), pbc=True)
+    overlayer, bulk = cleed.from_slab(slab, repeat=(0, 0, narrow + wide))
+    assert min(heights(overlayer)) == pytest.approx(border, abs=1e-6)
+    assert_same_atoms(slab, overlayer, bulk)
+
+
+def test_smallest_gap():
+    """The programs calculate a crystal with equal gaps of 0.794 angstrom, but none with 0.79 angstrom."""
+    for gap, possible in ((0.794, True), (0.79, False)):
+        slab = Atoms("Ni8", [(1.7 * (i % 2), 1.7 * (i % 2), gap * i) for i in range(8)], cell=(3.4, 3.4, 20), pbc=True)
+        if possible:
+            surface_file, bulk = cleed.from_slab(slab, names=NAMES, parameters=FAST)
+            with pytest.warns(cleed.CleedWarning, match="largest distance between the bulk layers is only 0.79 A"):
+                cleed.calculate(surface_file, bulk)
+        else:
+            with pytest.raises(ValueError, match="needs a gap of 0.79 angstrom"):
+                cleed.from_slab(slab)
 
 
 def test_border_without_a_wide_gap():
