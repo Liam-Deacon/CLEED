@@ -67,6 +67,14 @@ int main(int argc, char *argv[]) {
           cleed::rFactor({cleed::Pair({{1., 2., 3.}, {1., 2., 1.}}, {{100., 200.}, {1., 2.}})});
         }) == CLEED_ERROR_OVERLAP, "no common energies");
 
+  const cleed::Curve a({1., 2., 3., 4.}, {1., 5., 2., 3.}), b({1., 2., 3., 4.}, {2., 4., 3., 1.});
+  double last = 0.;
+  for (double weight : {0.01, 1., 100.}) {  // the second pair has a worse R factor than the first
+    const double value = cleed::rFactor({cleed::Pair(a, a), cleed::Pair(a, b, weight)}).value;
+    check(value > 1.2 * last, "weights");
+    last = value;
+  }
+
   auto beams = readBeams(argv[1]);
   cleed::Curve sum = beams.at({1, 1});
   for (std::size_t i = 0; i < sum.intensity.size(); i++) sum.intensity[i] += beams.at({2, -1}).intensity[i];

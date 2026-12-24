@@ -39,6 +39,11 @@ file(GLOB_RECURSE objects "${first}/*.o" "${first}/*.obj" "${first}/CMakeCache.t
 if(objects)
     message(FATAL_ERROR "files of the build in the installation: ${objects}")
 endif()
+foreach(name strings malloc)
+    if(EXISTS "${first}/include/${name}.h")
+        message(FATAL_ERROR "include/${name}.h would hide the header of the system")
+    endif()
+endforeach()
 file(RENAME "${first}" "${prefix}")
 
 set(work "${CMAKE_CURRENT_BINARY_DIR}/install/work")
