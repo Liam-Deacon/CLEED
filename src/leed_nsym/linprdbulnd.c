@@ -396,6 +396,16 @@ leed_atom_t * atoms_rd;   /* this vector of structure atom_str is
               atoms_rd[i_atoms].pos+3,
               whatnext, vaux+1, vaux+2, vaux+3);
 
+       if (iaux < 4)
+       {
+#ifdef ERROR
+         fprintf(STDERR,
+           "*** error (leed_inp_read_bul): an atom needs a phase shift file and x, y, z: %s\n", linebuffer+i_str);
+#endif
+         exit(1);
+       }
+       atoms_rd[i_atoms].t_type = T_DIAG;   /* also without (valid) vibrations */
+
        for(i=1; i<=3; i++) atoms_rd[i_atoms].pos[i] /= BOHR;
        
      /**********************************

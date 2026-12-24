@@ -229,7 +229,16 @@ return value: pointer to the IV curve (struct crelist). The
     exit(1);
   }
 
-  if (cr_intindl(index_list, beam, n_beam) < 1)
+  i_read = cr_intindl(index_list, beam, n_beam);
+  if (i_read < 0)
+  {
+    #ifdef ERROR
+    fprintf(STDERR, "*** error (cr_rdcleed): \"ti=%s\" is not a list of beams like "
+            "(1,0)*0.5+(0,1)*0.5\n", index_list);
+    #endif
+    exit(1);
+  }
+  if (i_read < 1)
   {
     #ifdef ERROR
     fprintf(STDERR, "*** error (cr_rdcleed): "

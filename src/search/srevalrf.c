@@ -75,7 +75,7 @@ real sr_evalrf(const real *par)
 
 ***********************************************************************/
 {
-static real rfac_min = 100.;
+static real rtot_min = 0.;   /* R factor + penalty, the function which is minimised */
 static real rfac_max = 0.;
 static real shift = 0.;
 static int n_eval  = 0;
@@ -191,7 +191,6 @@ FILE *io_stream, *log_stream;
  fprintf(STDCTR," rfac = %.4f rtot = %.4f\n", rfac, rgeo + rfac);
 #endif
 
- rfac_min = MIN(rfac, rfac_min);
  rfac_max = MAX(rfac, rfac_max);
 
 #else
@@ -293,10 +292,11 @@ FILE *io_stream, *log_stream;
 #endif
 
 /***********************************************************************
-  If this is the minimum R factor copy *.res file to *.rmin
+  If this is the minimum of R factor + penalty copy *.res file to *.rmin.
+  Without the penalty this could be a geometry outside the limits.
 ***********************************************************************/
 
- if(rfac < rfac_min)
+ if((n_calc == 1) || (rfac + rgeo < rtot_min))
  {
    /* removed dependence on cp system call (no VLA for MSVC builds) */
    const size_t project_len = cleed_strnlen(sr_project, 4096);
@@ -341,7 +341,7 @@ FILE *io_stream, *log_stream;
      COPY_ERROR_TO_LOG(old_path, new_path);
    }
 
-   rfac_min = rfac;
+   rtot_min = rfac + rgeo;
 
    free(old_path);
    free(new_path);

@@ -53,6 +53,25 @@ if(one_r GREATER 0.0001)
     message(FATAL_ERROR "R factor of identical curves: ${one_r}")
 endif()
 
+# lists of beams: blanks, weights in front of a beam and behind it
+set(sum "ef=other.dat:ti=(0.00,0.00)*0.2+(1.00,0.00)*0.8:id=1:wt=0.5\n")
+r_factor(sum "${sum}")
+r_factor(only_first "ef=other.dat:ti=(0,0):id=1:wt=0.5\n")
+r_factor(only_second "ef=other.dat:ti=(1,0):id=1:wt=0.5\n")
+if(sum STREQUAL only_first OR sum STREQUAL only_second)
+    message(FATAL_ERROR "The curves are not added: ${sum}")
+endif()
+foreach(list "(0,0)*0.2 + (1,0)*0.8" "0.2*(0,0)+0.8*(1,0)" " ( 0 , 0 ) * 0.2+( 1.0 , 0 )*.8 " "(1,0)*0.8+(0,0)*0.2"
+        "+(0,0)*2e-1+(1,0)*8e-1" "(0,0)*0.1+(1,0)*0.8+(0,0)*0.1" "0.4*(0,0)*0.5+(1,0)*0.8" "(0,0)*0.2-(1,0)*-0.8"
+        "(0,0)*0.2+(1,0)*0.8+(7,7)")
+    foreach(end ":id=1:wt=0.5" " id=1 wt=0.5" " # comment wt=0.5")
+        r_factor(value "ef=other.dat:ti=${list}${end}\n")
+        if(NOT value STREQUAL sum)
+            message(FATAL_ERROR "ti=${list}${end}: ${value} instead of ${sum}")
+        endif()
+    endforeach()
+endforeach()
+
 # expect_error(<message> <control file content> <result file content>)
 function(expect_error message content result)
     file(WRITE "${dir}/e.ctr" "${content}")
@@ -65,6 +84,10 @@ function(expect_error message content result)
     endif()
 endfunction()
 
+foreach(list "" "(0,0" "(0|0)" "0,0" "(0,0)(1,0)" "(0,0)*" "(0,0)+" "(0,0)*x" "2(0,0)" "(0,0) 0.5" "(a,b)" "(nan,0)"
+        "(0,0)*0.2+*(1,0)" "(0,0),(1,0)" "(0 0)" "--(0,0)")
+    expect_error("is not a list of beams" "${curve_1}ef=other.dat:ti=${list}:id=2:wt=1.\n" "${res}")
+endforeach()
 # the last row has one of two intensities
 string(REGEX REPLACE " [^ \n]+\n$" "" short "${res}")
 expect_error("only 1 of 2 intensities" "${curve_1}" "${short}")
@@ -105,9 +128,8 @@ r_same("dark beam" "${dark}" "${curve_1}${curve_dark}")
 expect_error("no IV curve" "${curve_dark}" "${dark}")
 
 # a beam which is not in the file is an error; one of several beams may be missing
-foreach(beam "(9.00,0.00)" "typo")
-    expect_error("is in the theoretical input" "${curve_1}ef=other.dat:ti=${beam}:id=2:wt=1.\n" "${res}")
-endforeach()
+expect_error("is in the theoretical input" "${curve_1}ef=other.dat:ti=(9.00,0.00):id=2:wt=1.\n" "${res}")
+expect_error("is not a list of beams" "${curve_1}ef=other.dat:ti=typo:id=2:wt=1.\n" "${res}")
 r_same("one of two beams" "${res}" "ef=same.dat:ti=(0.00,0.00)+(9.00,0.00):id=1:wt=1.\n")
 
 # two beams of a large superstructure: the nearest one is used, not the first one

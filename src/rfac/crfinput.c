@@ -22,9 +22,9 @@ Changes:
 #include <strings.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "cleed_string.h"
-#include "cleed_cstring.h"
 #include "crfac.h"
 
 /*
@@ -196,9 +196,13 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
        if ( !strncmp("ti=", line_buffer+i, 3) )
        {
          i+=3;
-         for(j=0; (line_buffer[i] != '\0') && (line_buffer[i] != ':')
-	      && (line_buffer[i] != ' '); j++, i++)
-         { index_list[j] = line_buffer[i]; }
+         for(j=0; (line_buffer[i] != '\0') && (line_buffer[i] != ':'); j++, i++)
+         {
+           /* the list goes on behind blanks, but not with the next keyword or a comment */
+           if (line_buffer[i] == ' ' &&
+               !strchr("(),.+-*0123456789 ", line_buffer[i+1])) break;
+           index_list[j] = line_buffer[i];
+         }
          index_list[j] = '\0';
   
          if (the_buffer == NULL)
