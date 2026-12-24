@@ -43,7 +43,7 @@ WORKDIR /home/cleed
 FROM ubuntu:22.04
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libtiff6 \
+    libtiff5 \
     libpng16-16 \
     zlib1g \
     && rm -rf /var/lib/apt/lists/*

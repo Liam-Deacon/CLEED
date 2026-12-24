@@ -17,20 +17,23 @@ input files, to <g.held@reading.ac.uk> when you encounter any problems (I am sur
 Installation
 ------------
 
-CLEED needs a C compiler, CMake (3.16 or newer) and libtiff:
+CLEED needs a C compiler, CMake (3.21 or newer) and libtiff:
 
 | System | Command |
 | --- | --- |
 | Debian, Ubuntu | `sudo apt-get install build-essential cmake libtiff-dev` |
 | macOS (Homebrew) | `brew install cmake libtiff` |
-| Windows | Visual Studio with the C++ tools, and `vcpkg install tiff` |
+| Windows | Visual Studio with the C++ tools, and [vcpkg](https://learn.microsoft.com/vcpkg/) |
 
 Compile the programs, test them, and install them into a folder of your choice:
 
-    cmake -S . -B build -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
+    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
     cmake --build build --config Release --parallel
     ctest --test-dir build -C Release
     cmake --install build --config Release --prefix ~/cleed
+
+On Windows, add `-DCMAKE_TOOLCHAIN_FILE=<folder of vcpkg>/scripts/buildsystems/vcpkg.cmake` to the
+first command. CMake then installs libtiff itself.
 
 The programs are in `~/cleed/bin`, the phase shifts in `~/cleed/phase` and the examples in
 `~/cleed/examples`. The programs need to know where the phase shifts are:
