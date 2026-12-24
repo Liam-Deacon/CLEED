@@ -67,10 +67,10 @@ SET (csearch_SRCS csearch.c)
 ###############################################################################
 # INSTALL TARGETS
 ###############################################################################
-ADD_LIBRARY(search SHARED ${searchlib_SRCS})
+ADD_LIBRARY(search ${searchlib_SRCS})
 ADD_LIBRARY(searchStatic STATIC ${searchlib_SRCS})
 
-IF (NOT WIN32 AND NOT EMSCRIPTEN) # both libraries are static there
+IF (BUILD_SHARED_LIBS AND NOT WIN32 AND NOT EMSCRIPTEN) # otherwise both libraries are static, or have a file *.lib
     SET_TARGET_PROPERTIES(searchStatic PROPERTIES OUTPUT_NAME search)
 ENDIF()
 
