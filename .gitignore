@@ -21,7 +21,8 @@ autom4te.cache/
 config.log
 config.status
 
-# Sphinx docs build output
+# Sphinx docs build output, and its copy of examples/notebooks
+doc/generated_notebooks/
 doc/_build/
 docs/_build/
 
@@ -49,3 +50,4 @@ __pycache__/
 *~
 *.bak
 .DS_Store
+.ipynb_checkpoints/
