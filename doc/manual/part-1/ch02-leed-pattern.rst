@@ -5,6 +5,11 @@ Chapter 2: Qualitative Information: The LEED Pattern
    Text of the printed manual (``doc/CLEED_Manual.pdf``, pages 6-8). The figures are
    placeholders.
 
+The most direct information obtained from LEED concerns the periodicity and the intermediate
+range order within the transfer width of the surface under investigation. It can be gathered by
+visual inspection of the diffraction pattern and/or through relatively simple mathematical
+transformations of the spot profiles.
+
 2.1 LEED Pattern
 ----------------
 
