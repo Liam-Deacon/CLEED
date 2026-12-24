@@ -3,22 +3,37 @@
 set_env
 =======
 
-As :ref:`csearch` requires setting environment variables in order to run, a small
-utility program :code:`set_env` is included to setup the CLEED environment for a
-given search.
+The programs of CLEED need :ref:`environment variables <environment>`: :envvar:`CLEED_PHASE` for the phase
+shifts, and :envvar:`CSEARCH_LEED` and :envvar:`CSEARCH_RFAC` for a search. The scripts ``set_env`` in the folder
+:file:`bin` of the installation find the values and set them.
 
-.. warning::
+A program cannot change the variables of the shell which starts it. Therefore the shell must read the script itself::
 
-   :file:`set_env.py` is written for Python 2 and does not run with Python 3 (it stops
-   with a ``SyntaxError``). In addition, a program cannot change the variables of the
-   shell from which it was started. Set the variables in the shell instead::
+    source <folder of CLEED>/bin/set_env.sh            # bash, zsh
 
-       export CLEED_PHASE=$HOME/cleed/phase
-       export CSEARCH_LEED=cleed_nsym
-       export CSEARCH_RFAC=crfac
+Put this line into the start file of your shell if the variables shall be there in each new window. In a script of
+your own, and in shells without ``source``, use this instead::
 
-   :ref:`environment` lists all variables. The description below is that of the
-   Python 2 script.
+    eval "$(<folder of CLEED>/bin/set_env.sh)"         # sh, bash, zsh
+
+The other scripts are:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 66
+
+   * - Script
+     - Use
+   * - :file:`set_env.py`
+     - The same options as :file:`set_env.sh`, and INI files (``-i``, ``-o``). Needs Python 3. It also prints the
+       commands for the shell: ``eval "$(set_env.py)"``.
+   * - :file:`set_env_csym.sh`, :file:`set_env_aoi.sh`, :file:`set_env_aoi_csym.sh`
+     - Short forms of ``set_env.sh --ext sym``, ``--ext aoi`` and ``--ext aoi sym``.
+   * - :file:`set_env.csh`
+     - For csh and tcsh: ``source $CLEED_HOME/bin/set_env.csh``. No options. Set :envvar:`CLEED_HOME` before, the
+       default is :file:`~/CLEED`.
+   * - :file:`set_env.cmd`, :file:`set_env_csym.bat`, :file:`set_env_aoi.bat`, :file:`set_env_aoi_csym.bat`
+     - For the command prompt of Windows: ``CALL C:\cleed\bin\set_env.cmd``. No options.
 
 .. _set_env_syntax:
 
@@ -26,10 +41,27 @@ Syntax
 ------
 ::
 
-    set_env.py [-h] [-c] [-x <ext> [<ext> ...]] [-e <env> [<env> ...]]  [-i
-    <INI_FILE>]   [-o   <INI_FILE>]   [--aoi-leed  <AOI_LEED>]  [--aoi-rfac
-    <AOI_RFAC>] [--leed  <LEED>]  [--search  <SEARCH>]  [--sym  <LEED_SYM>]
-    [--rfac <RFAC>] [--phsh <PHSH>] [-v] [-V]
+    set_env.sh [-h] [-c] [-x <ext> [<ext> ...]] [-e <env> [<env> ...]]
+               [--aoi-leed <AOI_LEED>] [--aoi-rfac <AOI_RFAC>] [--leed <LEED>]
+               [--search <SEARCH>] [--sym <LEED_SYM>] [--rfac <RFAC>]
+               [--phsh <PHSH>] [-V]
+
+:file:`set_env.py` has the same options, and ``[-i <INI_FILE>] [-o <INI_FILE>] [-v]``.
+
+The values are found in this way:
+
+:envvar:`CLEED_HOME`
+  The option ``-e``, then the variable if it is set already, then the folder above the script.
+
+:envvar:`CLEED_PHASE`
+  The option ``-e``, then the variable if it is set already, then the folder :file:`phase` in :envvar:`CLEED_HOME`.
+
+Programs
+  The option for the program, then :envvar:`PATH`, then the folder :file:`bin` in :envvar:`CLEED_HOME`. Old values
+  of the variables are replaced.
+
+If a folder or a program is not there, or an option is wrong, the scripts print a message on the standard error. The
+exit status is not 0, and no variable is changed.
 
 .. _set_env_options:
 
@@ -46,14 +78,20 @@ Options
 
 :code:`--check`
 
-  Perform post-processing checks to ensure
-  all paths and executables are set correctly.
+  Check all variables, also those from ``-e``, and that there are phase shifts. Show the
+  programs of a search, in the order in which they start each other.
 
 :code:`-x <ext> [<ext> ...]`
 
 :code:`--ext <ext> [<ext> ...]`
 
-  Set enabled extensions; can be any of 'aoi', 'sym' or 'phsh'.
+  Set enabled extensions, one or more of these:
+
+  - ``sym``: use the symmetrised program ``cleed_sym``.
+  - ``aoi``: several angles of incidence, see :ref:`caoi_leed`. Sets :envvar:`CAOI_LEED` and
+    :envvar:`CAOI_RFAC`, too.
+  - ``phsh``: calculate phase shifts in each step of the search, see :ref:`phsh`. Sets
+    :envvar:`PHASESHIFTS_LEED`, too.
 
 :code:`-e <env> [<env> ...]`
 
@@ -65,7 +103,8 @@ Options
 
 :code:`--input <INI_FILE>`
 
-  Load custom environment from :code:`<INI_FILE>`
+  Load custom environment from the section ``[ENVIRONMENT]`` of :code:`<INI_FILE>`. Only
+  :file:`set_env.py`. The options for programs and extensions have priority.
 
 :code:`-o <INI_FILE>`
 
@@ -73,7 +112,7 @@ Options
 
   Save custom environment to :code:`<INI_FILE>` [default: "cleed.ini"].
 
-  Note that :code:`<INI_FILE>` is always written.
+  Only :file:`set_env.py`. Note that :code:`<INI_FILE>` is always written.
 
 :code:`--aoi-leed <AOI_LEED>`
 
@@ -89,7 +128,7 @@ Options
 
 :code:`--search <SEARCH>`
 
-  Path to search program [default: "csearch"].
+  Path to search program [default: "csearch"]. Only used by ``--check``.
 
 :code:`--sym <LEED_SYM>`
 
@@ -107,7 +146,7 @@ Options
 
 :code:`--verbose`
 
-  Set verbose output.
+  Set verbose output. Only :file:`set_env.py`.
 
 :code:`-V`
 
@@ -122,16 +161,17 @@ Examples
 
 ::
 
-    set_env --check
+    source set_env.sh --check
 
 
 This will set the :envvar:`CLEED_HOME`, :envvar:`CLEED_PHASE`,
 :envvar:`CSEARCH_LEED` (to 'cleed_nsym') and :envvar:`CSEARCH_RFAC` (to 'crfac')
-environment variables and check to verify all paths are correct.
+environment variables and check to verify all paths are correct. The name alone is enough if
+the folder is in :envvar:`PATH`.
 
 ::
 
-    set_env --check --ext aoi sym phsh
+    source set_env.sh --check --ext aoi sym phsh
 
 
 In addition to the above example, this will set the :envvar:`CAOI_LEED`,
@@ -139,14 +179,15 @@ In addition to the above example, this will set the :envvar:`CAOI_LEED`,
 
 ::
 
-    set_env --env CLEED_PHASE:"~/cleed/phase"
+    source set_env.sh --env CLEED_PHASE:"~/cleed/phase"
 
 
-This will set the :envvar:`CLEED_PHASE` environment variable to "~/cleed/phase".
+This will set the :envvar:`CLEED_PHASE` environment variable to the folder :file:`cleed/phase` in your
+home folder.
 
 ::
 
-    set_env -i env.ini --env CLEED_PHASE:"%APPDATA%/CLEED/phase" -o env.ini
+    set_env.py -i env.ini --env CLEED_PHASE:"%APPDATA%/CLEED/phase" -o env.ini
 
 
 This will load the environment from env.ini, then set the :envvar:`CLEED_PHASE`
@@ -157,9 +198,9 @@ with the updated value.
 
 Notes
 -----
-A crude bash version of :file:`set_env.py` is included in the CLEED
-package as :file:`set_env.sh` (:file:`src/scripts`). It contains a syntax error and does not start at
-present. A program cannot change the variables of the shell which starts it, so use the ``export`` lines
-above in any case. The other scripts in this directory (:file:`set_env.csh`, :file:`set_env.bat` and
-:file:`set_env_*.sh`) contain paths and program names of old versions and must be
-adapted before use.
+In bash, ``source set_env.sh`` without options within a script of your own gets the arguments of that script. This
+is a rule of bash. Use the form with ``eval`` there.
+
+The folder :file:`src/scripts` of the source also contains :file:`set_env.pyx`, :file:`set_env.c` and
+:file:`set_env2exe.py`. These are for an old version with Python 2 (``-DBUILD_SET_ENV=ON``), which does not compile
+with Python 3. They are not needed any more, and are not installed.
