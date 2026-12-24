@@ -8,6 +8,8 @@ on:
 
 env:
   BUILD_TYPE: Release
+  VCPKG_REF: '2025.12.12'
+  VCPKG_TRIPLET: x64-windows
 
 jobs:
   build:
@@ -35,13 +37,29 @@ jobs:
       run: |
         brew install libtiff
 
-    - name: Install build dependencies (Windows via vcpkg)
+    - name: Cache vcpkg (Windows)
       if: runner.os == 'Windows'
+      id: cache-vcpkg
+      uses: actions/cache@v4
+      with:
+        path: |
+          ${{ github.workspace }}/vcpkg
+          ${{ github.workspace }}/vcpkg_installed
+        # Cache key depends on vcpkg inputs (manifest/config) instead of the workflow file
+        key: ${{ runner.os }}-vcpkg-${{ env.VCPKG_REF }}-${{ env.VCPKG_TRIPLET }}-${{ hashFiles('**/vcpkg*.json', '**/vcpkg-configuration.json') }}
+        restore-keys: |
+          ${{ runner.os }}-vcpkg-${{ env.VCPKG_REF }}-${{ env.VCPKG_TRIPLET }}-
+
+    - name: Install build dependencies (Windows via vcpkg)
+      if: runner.os == 'Windows' && steps.cache-vcpkg.outputs.cache-hit != 'true'
       shell: pwsh
       run: |
-        git clone https://github.com/microsoft/vcpkg "$env:GITHUB_WORKSPACE/vcpkg"
-        & "$env:GITHUB_WORKSPACE/vcpkg/bootstrap-vcpkg.bat"
-        & "$env:GITHUB_WORKSPACE/vcpkg/vcpkg.exe" install tiff:x64-windows
+        $vcpkgRoot = "$env:GITHUB_WORKSPACE/vcpkg"
+        if (-not (Test-Path $vcpkgRoot)) {
+          git clone --depth 1 --branch ${{ env.VCPKG_REF }} https://github.com/microsoft/vcpkg $vcpkgRoot
+        }
+        & "$vcpkgRoot/bootstrap-vcpkg.bat"
+        & "$vcpkgRoot/vcpkg.exe" install --triplet ${{ env.VCPKG_TRIPLET }}
 
     - name: Configure CMake (Linux/macOS)
       if: runner.os != 'Windows'
@@ -60,7 +78,7 @@ jobs:
         cmake -S ${{ github.workspace }} -B ${{ github.workspace }}/build
         -A x64
         -DCMAKE_TOOLCHAIN_FILE=${{ github.workspace }}/vcpkg/scripts/buildsystems/vcpkg.cmake
-        -DVCPKG_TARGET_TRIPLET=x64-windows
+        -DVCPKG_TARGET_TRIPLET=${{ env.VCPKG_TRIPLET }}
         -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
         -DWITH_QT=OFF
         -DWITH_OPENCL=OFF
@@ -77,3 +95,35 @@ jobs:
       # Execute tests defined by the CMake configuration.
       # See https://cmake.org/cmake/help/latest/manual/ctest.1.html for more detail
       run: ctest -C ${{env.BUILD_TYPE}} --output-on-failure
+
+    - name: Data races between threads (Linux)
+      if: runner.os == 'Linux'
+      # ThreadSanitizer needs a smaller address space randomisation than the default
+      run: |
+        sudo sysctl vm.mmap_rnd_bits=28
+        # CMakeLists.txt replaces CMAKE_C_FLAGS, therefore a compiler with this option
+        printf '#!/bin/sh\nexec cc -O1 -g -fsanitize=thread "$@"\n' > "$RUNNER_TEMP/tsan-cc"
+        chmod +x "$RUNNER_TEMP/tsan-cc"
+        cmake -S . -B build-tsan -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_C_COMPILER="$RUNNER_TEMP/tsan-cc" -DUSE_OPENMP=OFF -DWITH_QT=OFF \
+          -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
+        cmake --build build-tsan --parallel
+        # the test is worth nothing without the instrumentation
+        nm "$(find build-tsan -name 'libleed.so*' -type f | head -n 1)" | grep __tsan_func_entry
+        TSAN_OPTIONS="exitcode=66 report_thread_leaks=0" \
+          ctest --test-dir build-tsan -R "^leed\.(threads|energies|layer_cache)" --output-on-failure
+
+    - name: BLAS library (OpenBLAS on Linux, Accelerate on macOS)
+      if: runner.os != 'Windows'
+      run: |
+        if [ "$RUNNER_OS" = Linux ]; then
+          sudo apt-get install -y libopenblas-dev
+          vendor=OpenBLAS
+        else
+          vendor=Apple
+        fi
+        cmake -S . -B build-blas -DCMAKE_BUILD_TYPE=Release -DWITH_BLAS=ON \
+          -DBLA_VENDOR=$vendor -DWITH_QT=OFF -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF \
+          -DBUILD_TESTING=ON
+        cmake --build build-blas --parallel
+        ctest --test-dir build-blas -R "leed|sym" --output-on-failure

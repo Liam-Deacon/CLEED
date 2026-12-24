@@ -63,9 +63,6 @@ extern "C" {
 #include <float.h>
 #include <ctype.h>
 
-#if defined(_USE_OPENMP) && !defined(DEBUG)
-#include <omp.h>            /* add openMP support if desired */
-#endif
 
 #define STRSZ 128
 #define PI 3.141592653589793
@@ -84,7 +81,7 @@ void ftsmooth_usage(FILE *output);
 
 void ftsmooth_info();
 
-int read_data(FILE *in_stream, FILE *out_stream, double *x, double *fx);
+int read_data(FILE *in_stream, FILE *out_stream, double **p_x, double **p_fx);
 
 int offset_data(double *x, double *fx, int n_x, double offset, 
         int offset_flag);
@@ -106,7 +103,7 @@ void debug(char *debug_str, char *tag, int argc, char *argv[],
 	  double *lbound, double *ubound, int *del_flag);
       
 int parse_args(int argc, char *argv[], 
-	  FILE *in_stream, FILE *out_stream, 
+	  FILE **in_stream, FILE **out_stream,
 	  int *stdin_flag, int *stdout_flag,
 	  double *cutoff, double *tailoff, char *mode,
 	  int *offset_flag, double *offset, int *range_flag, int *i_r,

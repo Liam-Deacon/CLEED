@@ -15,6 +15,7 @@ LD/02.03.14 - check image files exist before trying to open & prevent IO error
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include "mkiv.h"
 
 int readtif (tifvalues *tifimage, char *v_input)
@@ -22,6 +23,7 @@ int readtif (tifvalues *tifimage, char *v_input)
   
     unsigned long row;
     long imagelength, scanlinesize;
+    uint32_t width = 0, length = 0, rowsperstrip = 0;
   
    
     /* Check tifimage and allocate memory */
@@ -43,18 +45,31 @@ int readtif (tifvalues *tifimage, char *v_input)
     }
     tifimage->tif_in = (TIFF *)TIFFOpen(v_input, "r");
 
-    TIFFGetField (tifimage->tif_in, TIFFTAG_IMAGEWIDTH, &tifimage->imagewidth);
-    TIFFGetField (tifimage->tif_in, TIFFTAG_IMAGELENGTH, &tifimage->imagelength);
-    TIFFGetField (tifimage->tif_in, TIFFTAG_BITSPERSAMPLE, &tifimage->bitspersample);
-    TIFFGetField (tifimage->tif_in, TIFFTAG_COMPRESSION, &tifimage->compression);
+    if (tifimage->tif_in == NULL) {
+        fprintf(stderr, "*** error: cannot read tiff file '%s'\n", v_input);
+        exit(1);
+    }
+
+    /* libtiff stores 32 bit integers; tags which are not in the file keep
+       the values preset here. The buffer is read by scanlines, therefore the
+       position of the strips is not needed. */
+    TIFFGetField (tifimage->tif_in, TIFFTAG_IMAGEWIDTH, &width);
+    TIFFGetField (tifimage->tif_in, TIFFTAG_IMAGELENGTH, &length);
+    TIFFGetFieldDefaulted (tifimage->tif_in, TIFFTAG_ROWSPERSTRIP, &rowsperstrip);
+    tifimage->imagewidth = width;
+    tifimage->imagelength = length;
+    tifimage->rowsperstrip = rowsperstrip;
+    tifimage->stripoffsets = tifimage->stripbytecounts = 0;
+
+    tifimage->photometricinterpretation = PHOTOMETRIC_MINISBLACK;
+    tifimage->xresolution = tifimage->yresolution = 1.;
+    TIFFGetFieldDefaulted (tifimage->tif_in, TIFFTAG_BITSPERSAMPLE, &tifimage->bitspersample);
+    TIFFGetFieldDefaulted (tifimage->tif_in, TIFFTAG_COMPRESSION, &tifimage->compression);
     TIFFGetField (tifimage->tif_in, TIFFTAG_PHOTOMETRIC, &tifimage->photometricinterpretation);
-    TIFFGetField (tifimage->tif_in, TIFFTAG_STRIPOFFSETS, &tifimage->stripoffsets);
-    TIFFGetField (tifimage->tif_in, TIFFTAG_ROWSPERSTRIP, &tifimage->rowsperstrip);
-    TIFFGetField (tifimage->tif_in, TIFFTAG_STRIPBYTECOUNTS, &tifimage->stripbytecounts);
     TIFFGetField (tifimage->tif_in, TIFFTAG_XRESOLUTION, &tifimage->xresolution);
     TIFFGetField (tifimage->tif_in, TIFFTAG_YRESOLUTION, &tifimage->yresolution);
-    TIFFGetField (tifimage->tif_in, TIFFTAG_PLANARCONFIG, &tifimage->planarconfiguration);
-    TIFFGetField (tifimage->tif_in, TIFFTAG_RESOLUTIONUNIT, &tifimage->resolutionunit);
+    TIFFGetFieldDefaulted (tifimage->tif_in, TIFFTAG_PLANARCONFIG, &tifimage->planarconfiguration);
+    TIFFGetFieldDefaulted (tifimage->tif_in, TIFFTAG_RESOLUTIONUNIT, &tifimage->resolutionunit);
 
 /*********************************************
   Allocate buffer for image data:

@@ -94,8 +94,8 @@ leed_beam_t *bm_off;
   - Determine k_max (square of max k_par) from epsilon and dmin.
   - Determine the max. number of beams within this radius (iaux)
     and allocate memory for the beam list. (The formula given in
-    VHT p. 24 is not an upper limit. A prefactor 1/(PI*PI)
-    (0.10132118) is saver than 1/(4*PI) ).
+    VHT p. 24 is not an upper limit. Every beam occupies one reciprocal
+    unit cell which lies inside a circle of radius k_max + |g1| + |g2|.)
 **********************************************************************/
 
  eng_max -= v_par->vr;
@@ -103,7 +103,17 @@ leed_beam_t *bm_off;
  k_max_2 = faux_r*faux_r + 2*eng_max;
  k_max = R_sqrt(k_max_2);
 
- iaux =  2 + (int)( 0.10132118 * c_par->rel_area_sup * c_par->area * k_max_2 );
+ faux_r = k_max + R_hypot(c_par->a_1[1], c_par->a_1[2]) + R_hypot(c_par->a_1[3], c_par->a_1[4]);
+ faux_r = c_par->rel_area_sup * c_par->area * faux_r*faux_r / (4.*PI);
+ if( !(faux_r < 1.e6) )             /* also true for nan */
+ {
+#ifdef ERROR
+   fprintf(STDERR," *** error (leed_beam_gen): too many beams (%.1e), check energies and lattice\n",
+           faux_r);
+#endif
+   exit(1);
+ }
+ iaux =  3 + (int) faux_r;
 
  if (*p_beams == NULL)
   *p_beams = (leed_beam_t *)calloc(iaux, sizeof(leed_beam_t));
@@ -311,7 +321,8 @@ leed_beam_t *bm_off;
    for(n1 = offset; n1 < i_beams; n1 ++)
    {
      for(n2 = n1+1; 
-         fabs( (beams + n2)->k_par - (beams + n1)->k_par ) < K_TOLERANCE; 
+         (n2 < i_beams) &&
+         (fabs( (beams + n2)->k_par - (beams + n1)->k_par ) < K_TOLERANCE);
          n2++)
      {
        if((beams + n2)->ind_1 < (beams + n1)->ind_1 )

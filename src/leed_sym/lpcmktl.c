@@ -114,7 +114,7 @@ leed_phs_t *ptr;
      fprintf(STDERR,"\t => exit\n");
 #endif
 #ifdef EXIT_ON_ERROR
-     exit(1);
+     leed_exit(1);
 #else
      free(p_tl);
      return(NULL);
@@ -137,7 +137,8 @@ leed_phs_t *ptr;
      i_eng = ptr->neng-1;
      for(l = 0; l < l_set_1; l ++)
      {
-       delta =  ptr->pshift[i_eng*l_set_1 + l] -
+       delta =  ptr->pshift[i_eng*l_set_1 + l];
+       if (i_eng > 0) delta -=
        ( ( ptr->pshift[i_eng*l_set_1 + l] - ptr->pshift[(i_eng - 1)*l_set_1 + l] )
        / ( ptr->energy[i_eng] - ptr->energy[i_eng - 1] ) ) *
          ( ptr->energy[i_eng] - energy);
@@ -170,7 +171,7 @@ leed_phs_t *ptr;
 
   dl(E) = dl(i) - (dl(i) - dl(i-1))/(E(i) - E(i-1)) * ((E(i) - E)
 *********************************************************/
-     for(i_eng = 0; ptr->energy[i_eng] < energy; i_eng ++)
+     for(i_eng = 1; ptr->energy[i_eng] < energy; i_eng ++)
        ;
      
      for(l = 0; l < l_set_1; l ++)
