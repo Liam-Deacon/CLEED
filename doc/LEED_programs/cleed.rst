@@ -31,15 +31,14 @@ times.
 The scattering part of our implementation follows the algorithms developed by
 Van Hove and Tong [44]. A completely new development is the automated set up
 of the symmetry reduced list of beams according to the symmetry of the
-surface (most possible combinations of rotational and mirror symmetries).
+surface. The symmetry is given by one rotation axis (``sr:``) or by one, two,
+three, four or six mirror planes (``sm:``), see :ref:`bul_symmetry`.
 
 It does not include any linear approximations, such as tensor LEED [55][56],
 which are, in general, incompatible with global search strategies such as
 simulated annealing or the genetic algorithm, and can lead to errors even
 in downhill-orientated optimisations when the search path enters regimes of
-the parameter space where the approximation is inaccurate. It is, however
-planned to implement this as an option for locally confined searches in a
-future version.
+the parameter space where the approximation is inaccurate.
 
 The input information required from the user is kept to a minimum; the
 program creates most of its parameters from the geometry input provided in

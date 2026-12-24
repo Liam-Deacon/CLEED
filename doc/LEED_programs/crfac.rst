@@ -163,7 +163,7 @@ The sums include all energies which the two curves have in common.
      - The R factor of Imre et al., see :ref:`crfac_rs`.
 
 :math:`R_1` and :math:`R_2` are divided by the variation of the theoretical curve,
-not by the sum of the intensities as in most publications. So the values are larger
+not by the sum of the intensities as in most publications. So the values are usually larger
 than published ones.
 
 Pendry's R factor
