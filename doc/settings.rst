@@ -185,7 +185,7 @@ These options belong to the command ``cmake -S . -B build``, for example ``-DWIT
      - Folder of the installation. The default is :file:`/usr/local` on Linux and macOS. ``cmake --install build --prefix <folder>`` has priority.
    * - ``USE_OPENMP``
      - ``ON``
-     - Compile with the flags for OpenMP, if the compiler has it. The threads of :envvar:`CLEED_THREADS` do not need it.
+     - Compile the library ``leed`` with the flags for OpenMP, if the compiler has it. CLEED does not use OpenMP at present, and the threads of :envvar:`CLEED_THREADS` do not need it.
    * - ``WITH_BLAS``
      - ``OFF``
      - Use a BLAS library (for example Accelerate or OpenBLAS) for the products of large matrices. ``BLA_VENDOR`` or ``BLAS_LIBRARIES`` choose the library.
@@ -221,7 +221,7 @@ These options belong to the command ``cmake -S . -B build``, for example ``-DWIT
      - Put the source code into the package of ``cpack``.
    * - ``BUILD_SHARED_LIBS``
      - ``ON``
-     - Build shared libraries (:file:`lib*.so`, :file:`*.dylib`, :file:`*.dll`), too. With ``OFF``, all libraries are static, and the programs do not need the folder :file:`lib`. The Python module :ref:`cleed.core <python_core>` needs ``ON``.
+     - Build shared libraries (:file:`lib*.so`, :file:`*.dylib`, :file:`*.dll`), too. With ``OFF``, all libraries of CLEED are static, and the programs do not need the folder :file:`lib`. Most of them are then there twice with the same content, for example :file:`libleed.a` and :file:`libleedStatic.a`. The option is only for the libraries of CLEED: ``mkiv`` may still use a shared libtiff. The Python module :ref:`cleed.core <python_core>` needs ``ON``.
 
 ``ON``, ``YES``, ``TRUE`` and ``1`` mean the same, and also ``OFF``, ``NO``, ``FALSE`` and ``0``. The commands for an installation are in :ref:`Installation`.
 

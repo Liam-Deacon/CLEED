@@ -571,27 +571,15 @@ IF (WITH_BLAS)
     ENDIF ()
 ENDIF ()
 
-# check for OpenMP usability
+# OpenMP: only the library leed uses the flags. In CMAKE_EXE_LINKER_FLAGS they would also go to
+# other compilers (Fortran), which may not know them.
 IF (USE_OPENMP)
-    FIND_PACKAGE(OpenMP)
-    IF (OPENMP_FOUND OR OpenMP_FOUND)
-        SET (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${OpenMP_C_FLAGS}")
-        SET (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${OpenMP_CXX_FLAGS}")
-        SET (CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} ${OpenMP_Fortran_FLAGS}")
-        LIST (REMOVE_DUPLICATES CMAKE_C_FLAGS)
-        LIST (REMOVE_DUPLICATES CMAKE_CXX_FLAGS)
+    FIND_PACKAGE(OpenMP COMPONENTS C)
+    IF (OpenMP_C_FOUND)
         ADD_DEFINITIONS (-D_USE_OPENMP)
-        # OpenMP flags are compiler flags; passing them to the MSVC linker emits
-        # warnings (e.g. /openmp is not a linker option).
-        IF (NOT MSVC)
-            SET (CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${OpenMP_CXX_FLAGS}")
-            SET (CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} ${OpenMP_CXX_FLAGS}")
-            SET (CMAKE_MODULE_LINKER_FLAGS "${CMAKE_MODULE_LINKER_FLAGS} ${OpenMP_CXX_FLAGS}")
-        ENDIF()
-        SET (USE_OPENMP ON)
-    ELSE (OPENMP_FOUND OR OpenMP_FOUND)
+    ELSE ()
         SET (USE_OPENMP OFF)
-    ENDIF (OPENMP_FOUND OR OpenMP_FOUND)
+    ENDIF ()
 ENDIF(USE_OPENMP)
 
 # definitions
@@ -701,7 +689,7 @@ IF (WITH_QT)
     #MESSAGE (STATUS "QT_LIBRARIES = ${QT_LIBRARIES}")
 ENDIF (WITH_QT)
 IF (USE_OPENMP)
-    MESSAGE (STATUS "OPENMP_LINKER_FLAGS = ${OpenMP_CXX_FLAGS}" )
+    MESSAGE (STATUS "OpenMP_C_FLAGS = ${OpenMP_C_FLAGS}" )
 ENDIF (USE_OPENMP)
 IF (WITH_GSL)
     MESSAGE(STATUS "GSL_LIBRARY = ${GSL_LIBRARY}")
