@@ -2,8 +2,9 @@ Chapter 11: Quantum Mechanical Functions
 ========================================
 
 .. note::
-   OCR transcription from `doc/CLEED_Manual.pdf` (pages 30-32). This chapter contains
-   equations and code-like function signatures that need verification.
+   Text of the printed manual (``doc/CLEED_Manual.pdf``, pages 30-32), compared with the
+   source code of December 2026. The integrals and transformations were tested with numbers from the
+   functions for all :math:`l \le 2`.
 
 11.1 Introduction
 -----------------
@@ -28,14 +29,18 @@ functions.
 All necessary Clebsch-Gordan coefficients (or Gaunt coefficients) up to
 :math:`l_{\max}` are calculated once by the function ``mk_cg_coef``. The coefficients are
 stored in a list and can be read from there by using the functions ``cg``, ``blm``, or
-``gaunt``. These functions read from the same list but return different values.
+``gaunt``. These functions read from the same list but return different values. All three return 0 if
+:math:`l_1 + l_2 + l_3` is odd.
 
 ``double cg(int l1, int m1, int l2, int m2, int l3, int m3)`` returns the value of the
 integral described in Slater's book:
 
 .. math::
 
-   (-1)^{m_2} \int Y_{l_1m_1}(\Omega) Y^{\ast}_{l_2m_2}(\Omega) Y_{l_3m_3}(\Omega)\,d\Omega
+   (-1)^{m_1} \int Y^{\ast}_{l_1m_1}(\Omega) Y_{l_2m_2}(\Omega) Y_{l_3m_3}(\Omega)\,d\Omega
+
+(The printed manual has :math:`(-1)^{m_2} \int Y_{l_1m_1} Y^{\ast}_{l_2m_2} Y_{l_3m_3} \, d\Omega`, which
+does not fit the condition for :math:`m` below.)
 
 Allowed (non-zero) values:
 
@@ -141,13 +146,8 @@ The memory requirements of the list created by ``mk_cg_coef`` are for a given va
    * - 16
      - 11,673,288
 
-.. TODO:: Equation verification screenshots (PDF p30-31):
-..   doc/manual/verify/equations/eq-11-cg.png (cg integral + allowed values)
-..   doc/manual/verify/equations/eq-11-cg-transform.png (cg transformations)
-..   doc/manual/verify/equations/eq-11-blm.png (blm integral + allowed values)
-..   doc/manual/verify/equations/eq-11-blm-transform.png (blm transformation + gaunt lead-in)
-..   doc/manual/verify/equations/eq-11-gaunt.png (gaunt integral + allowed values)
-..   doc/manual/verify/equations/eq-11-memory.png (memory requirement + table)
+The LEED programs call ``mk_cg_coef`` with two times the value of ``lm:``. For ``lm: 8`` they need the
+memory of :math:`l_{\max} = 16`.
 
 11.3 Spherical Harmonics
 ------------------------
@@ -159,9 +159,11 @@ The memory requirements of the list created by ``mk_cg_coef`` are for a given va
    mat r_ylm(mat Ylm, real x, real phi, int l_max)
    mat c_ylm(mat Ylm, real z_r, real z_i, real phi, int l_max)
 
-(lmsymat.c:)
+``r_ylm`` calculates the spherical harmonics for a real argument, ``c_ylm`` for a complex one. The first
+argument behind the matrix is :math:`\cos \theta`, not the angle.
 
-(lmsypy.c:)
+The functions in ``lmsymat.c`` and ``lmsypy.c`` make the matrices for all beams, see section 10.2 in
+:doc:`ch10-leed-specific-functions`.
 
 11.4 Spherical Hankel Functions
 -------------------------------
@@ -170,5 +172,7 @@ The memory requirements of the list created by ``mk_cg_coef`` are for a given va
 
 .. code-block:: text
 
-   mat r_hankl(mat Hl, real x, int l_max)
-   mat c_hankl(mat Hl, real z_r, real z_i, int l_max)
+   mat r_hank1(mat Hl, real x, int l_max)
+   mat c_hank1(mat Hl, real z_r, real z_i, int l_max)
+
+The names end with the number 1: Hankel functions of the first kind.
