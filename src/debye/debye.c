@@ -79,7 +79,7 @@ int main(int argc, char *argv[]) {
   int atomic_weight;
   const char *mass_units;
   
-  double temp, amu, mass, debye_temp, step, integral = 0.0;
+  double temp, amu, mass, debye_temp, integral = 0.0;
   long double displacement, rms_displacement, dr1;
 
   char line[1024];
@@ -214,8 +214,8 @@ int main(int argc, char *argv[]) {
              = 9 hbar^2 / (m kB T_D) * (1/4 + (T/T_D)^2 * Integral x/(exp(x) - 1) dx),
      x from 0 to T_D/T; 1/4 is the motion which remains at T = 0. This is the radial displacement which dr1 expects. */
   if (temp > 0.0) {
-    step = debye_temp/temp;
-    step = (step < 40.0 ? step : 40.0)/N_STEPS;   /* for x > 40, nothing is added */
+    double limit = debye_temp/temp;
+    double step = (limit < 40.0 ? limit : 40.0)/N_STEPS;   /* for x > 40, nothing is added */
     for (i = 0; i < N_STEPS; i++)
       integral += (i + 0.5)*step/expm1(step*(i + 0.5));
     integral *= step*(temp/debye_temp);
