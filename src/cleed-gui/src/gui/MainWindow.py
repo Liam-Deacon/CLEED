@@ -53,7 +53,7 @@ __APP_COPYRIGHT__ = '\xa9' + '2013 {0}'.format(__APP_AUTHOR__)
 __APP_DESCRIPTION__ = ('CLEED - Interactive Visualiser (IV) \n '
                         '- a GUI front end to the CLEED package')
 __APP_DISTRIBUTION__ = 'cleed-gui'
-__APP_EMAIL__ = 'liam.deacon@diamond.ac.uk'
+__APP_CONTACT__ = 'https://github.com/Liam-Deacon/CLEED/issues'
 __APP_LICENSE__ = 'GNU General Public License 3.0'
 __APP_NAME__ = 'CLEED-IV'
 __APP_VERSION__ = '0.1.0-dev'
@@ -294,8 +294,8 @@ class MainWindow(QMainWindow):
     def about(self):
         """Display 'About' dialog"""
         text = __APP_DESCRIPTION__
-        text += '\n\nAuthor: {0} \nEmail: {1}'.format(__APP_AUTHOR__, 
-                                                      __APP_EMAIL__)
+        text += '\n\nAuthor: {0} \nContact: {1}'.format(__APP_AUTHOR__, 
+                                                        __APP_CONTACT__)
         text += '\n\nApp version: {0}'.format(__APP_VERSION__)
         text += '\n{0}'.format(__APP_COPYRIGHT__)
         text += '\n' + __APP_LICENSE__
@@ -346,12 +346,10 @@ class MainWindow(QMainWindow):
                 event.accept()
                 sys.exit(0)  # force app to exit
 
-    # Report bug / email devs
+    # Report bug / contact devs
     def contactDeveloper(self):
-        '''open email client with email to developer''' 
-        QDesktopServices.openUrl(QtCore.QUrl(
-                str("mailto: {email}?subject={name} feedback&body=").format(
-                            email=__APP_EMAIL__, name=__APP_NAME__)))
+        '''open the page for questions and error reports''' 
+        QDesktopServices.openUrl(QtCore.QUrl(__APP_CONTACT__))
 
     def copy(self):
         '''use MDI child copy method'''

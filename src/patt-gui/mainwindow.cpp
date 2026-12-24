@@ -100,7 +100,7 @@ void MainWindow::actionAbout()
     description.append("\n\n");
     description.append("Version: " + QCoreApplication::applicationVersion() + "\n");
     description.append("Author: ").append(__APPAUTHOR__).append("\n");
-    description.append("Email: ").append(__APPEMAIL__).append("\n");
+    description.append("Contact: ").append(__APPCONTACT__).append("\n");
     QString contrib = __CONTRIBUTORS__;
     if (!contrib.isEmpty() && ! contrib.isNull()) {
         description.append("Contributors:").append(__CONTRIBUTORS__).append("\n");
@@ -127,9 +127,9 @@ void MainWindow::actionAbout()
 
 void MainWindow::actionContact()
 {
-    //Open email client for app contact
+    //Open the page for questions and error reports
     //openUrl is static method of class QDesktopServices, so no need to create instance of it.
-    QDesktopServices::openUrl(QUrl(QString("mailto: %1?subject=%2 feedback&body=").arg(__APPEMAIL__).arg(__APPNAME__)));
+    QDesktopServices::openUrl(QUrl(__APPCONTACT__));
 }
 
 

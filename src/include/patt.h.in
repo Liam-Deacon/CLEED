@@ -21,7 +21,7 @@ extern "C" {
 #include <stdio.h>
 
 #define VERSION "PATTERN - version 1.4 (@PATT_VERSION_MAJOR@.@PATT_VERSION_MINOR@.@PATT_VERSION_PATCH@ - @BRANCH@)"
-#define NOTES "Pattern is part of the CLEED package by Georg Held\n\t(contact g.held@reading.ac.uk)"
+#define NOTES "Pattern is part of the CLEED package by Georg Held"
 
 #ifdef USE_MAGICK
 #include <MagickCore>

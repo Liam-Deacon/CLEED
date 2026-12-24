@@ -715,6 +715,20 @@ add_test(
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_start_here.cmake
 )
 
+set(contact_programs)
+foreach(program cleed cleed_nsym cleed_sym crfac csearch latt ftsmooth caoi_leed caoi_rfac mkiv)
+    if(TARGET ${program})
+        list(APPEND contact_programs "$<TARGET_FILE:${program}>")
+    endif()
+endforeach()
+add_test(
+    NAME doc.contact
+    COMMAND ${CMAKE_COMMAND}
+        "-DPROGRAMS=${contact_programs}"
+        -DSOURCE=${PROJECT_SOURCE_DIR}
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_contact.cmake
+)
+
 add_test(
     NAME install
     COMMAND ${CMAKE_COMMAND}

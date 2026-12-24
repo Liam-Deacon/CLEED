@@ -51,6 +51,5 @@ void search_info()
     printf("%s - version %s (%s)\n", SEARCH, SEARCH_VERSION, PROG_PLAT);
     printf("\n%s\n", SEARCH_SHORTDESC);
     printf("\n%s\n%s\n", SEARCH_COPYRIGHT, SEARCH_LICENSE);
-    printf("\nContact either Georg Held (g.held@reading.ac.uk) " 
-        "or %s for reporting bugs or submitting fixes.\n", SEARCH_MAINTAINER);
+    printf("\nQuestions, error reports and corrections: %s\n", SEARCH_MAINTAINER);
 }

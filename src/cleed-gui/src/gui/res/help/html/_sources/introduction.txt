@@ -14,8 +14,8 @@ experimental IV data curves with those simulated by the :ref:`cleed` program and
 with the R-Factor program :ref:`crfac`. Optimisation of the input parameters is performed by :ref:`csearch`.
 
 A (still rather incomplete) documentation of the program package can be found 
-in the :download:`manual <CLEED_Manual.pdf>`, but it is probably best to send me an email, with all 
-input files, to <g.held@reading.ac.uk> when you encounter any problems (I am sure you will ...)
+in the :download:`manual <CLEED_Manual.pdf>`, but it is probably best to open an issue, with all 
+input files, on https://github.com/Liam-Deacon/CLEED/issues when you encounter any problems (I am sure you will ...)
 
 .. _Installation:
 

@@ -433,7 +433,7 @@ void lattMainWindow::actionAbout() {
     description.append("\n\n");
     description.append("Version: " + QCoreApplication::applicationVersion() + "\n");
     description.append("Author: ").append(__APPAUTHOR__).append("\n");
-    description.append("Email: ").append(__APPEMAIL__).append("\n");
+    description.append("Contact: ").append(__APPCONTACT__).append("\n");
     QString contrib = __CONTRIBUTORS__;
     if (!contrib.isEmpty() && ! contrib.isNull()) {
         description.append("Contributors:").append(__CONTRIBUTORS__).append("\n");
