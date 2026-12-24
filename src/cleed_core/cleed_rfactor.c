@@ -6,6 +6,7 @@
 #include <limits.h>
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "cleed_core.h"
 #include "crfac.h"
@@ -47,37 +48,26 @@ static int check_curve(const cleed_curve *curve, double step)
   return CLEED_OK;
 }
 
-/* The first point of a theoretical curve which counts, see cr_rdcleed */
-static size_t first_point(const cleed_curve *curve)
+/* The points for crfac. Those of a theoretical curve begin where the beam exists, see cr_beam_exists. */
+static struct crelist *copy_points(const cleed_curve *curve, int theory, int *n)
 {
-  size_t i = 0;
+  struct crelist *list = (struct crelist *)calloc(curve->n + 1, sizeof(*list));
   double sum = 0.0;
 
-  while (i < curve->n)
-  {
-    sum += curve->intensity[i];
-    if (sum > ZERO_TOLERANCE) break;
-    i++;
-  }
-  return i;
-}
-
-static struct crelist *copy_points(const cleed_curve *curve, size_t first, int *n)
-{
-  struct crelist *list = (struct crelist *)calloc(curve->n - first + 1, sizeof(*list));
-
   if (list == NULL) return NULL;
-  *n = (int)(curve->n - first);
-  for (int i = 0; i < *n; i++)
+  *n = 0;
+  for (size_t i = 0; i < curve->n; i++)
   {
-    list[i].energy = curve->energy[first + (size_t)i];
-    list[i].intens = curve->intensity[first + (size_t)i];
+    if (theory && !cr_beam_exists(&sum, curve->intensity[i])) continue;
+    list[*n].energy = curve->energy[i];
+    list[*n].intens = curve->intensity[i];
+    ++*n;
   }
   return list;
 }
 
-/* Smooth both curves and prepare the splines */
-static int prepare(struct crivcur *curve, const cleed_curve_pair *pair, size_t first, double vi)
+/* Copy and smooth both curves and prepare the splines. The curve is empty (the_leng = 0) if the beam does not exist. */
+static int prepare(struct crivcur *curve, const cleed_curve_pair *pair, double vi)
 {
   char theory[] = "t", experiment[] = "e";
 
@@ -85,8 +75,15 @@ static int prepare(struct crivcur *curve, const cleed_curve_pair *pair, size_t f
   curve->weight = pair->weight;
   curve->exp_sort = curve->the_sort = 1;
   curve->exp_list = copy_points(pair->experiment, 0, &curve->exp_leng);
-  curve->the_list = copy_points(pair->theory, first, &curve->the_leng);
+  curve->the_list = copy_points(pair->theory, 1, &curve->the_leng);
   if (curve->exp_list == NULL || curve->the_list == NULL) return CLEED_ERROR_MEMORY;
+  if (curve->the_leng < 2)
+  {
+    free(curve->exp_list);
+    free(curve->the_list);
+    memset(curve, 0, sizeof(*curve));
+    return CLEED_OK;
+  }
 
   if (vi / 2. >= ENG_TOLERANCE    /* like crfac */
       && (cr_lorentz(curve, vi / 2., experiment) != 1 || cr_lorentz(curve, vi / 2., theory) != 1))
@@ -125,9 +122,8 @@ int cleed_rfactor(const cleed_curve_pair *pairs, size_t n, const cleed_rfactor_o
 
   for (size_t i = 0; i < n && rc == CLEED_OK; i++)
   {
-    const size_t first = first_point(pairs[i].theory);
-    if (first + 2 > pairs[i].theory->n) continue;         /* the beam does not exist */
-    rc = prepare(&curves[used++], &pairs[i], first, options->vi);
+    rc = prepare(&curves[used], &pairs[i], options->vi);
+    if (curves[used].exp_list != NULL) used++;
   }
 
   if (rc == CLEED_OK && used == 0) rc = CLEED_ERROR_OVERLAP;

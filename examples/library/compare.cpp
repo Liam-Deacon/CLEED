@@ -1,6 +1,6 @@
 // The same as compare.c in C++11:
 //
-//   c++ -std=c++11 compare.cpp -I<folder of CLEED>/include -L<folder of CLEED>/lib -lcleed_core -lm -o compare
+//   c++ -std=c++11 compare.cpp -I"$CLEED/include" -L"$CLEED/lib" -Wl,-rpath,"$CLEED/lib" -lcleed_core -lm -o compare
 #include <cstdio>
 #include <cleed_core.hpp>
 
@@ -16,7 +16,7 @@ int main(int argc, char *argv[]) {
     options.shift_last = 5.0;
     const auto result = cleed::rFactor(pairs, options);
     std::printf("Rp = %.4f, shift %.1f eV, range %.0f eV\n", result.value, result.shift, result.range);
-  } catch (const cleed::Error &error) {
+  } catch (const std::exception &error) {
     std::fprintf(stderr, "%s\n", error.what());
     return 1;
   }

@@ -71,6 +71,7 @@ static int test_curves(void)
         snprintf(text, sizeof(text), "%s", cleed_error_text(error));
     }
     CLEED_TEST_ASSERT(strchr(cleed_core_version(), '.') != NULL);
+    CLEED_TEST_ASSERT(cleed_core_abi() == CLEED_CORE_ABI);
     return 0;
 }
 
@@ -106,7 +107,14 @@ static int test_files(void)
     memset(line, ' ', 5000);                    /* the numbers are behind the end of the buffer */
     strcpy(line + 5000, "1 2\n");
     CLEED_TEST_ASSERT(read_text(&c, line) == CLEED_ERROR_FILE);
+    memcpy(line, "1 2 #", 5);                   /* a long text behind the numbers */
+    strcpy(line + 5000, " 7 8\n3 4\n");
+    CLEED_TEST_ASSERT(read_text(&c, line) == CLEED_OK);
+    CLEED_TEST_ASSERT(c.n == 2 && c.energy[0] == 1. && c.intensity[0] == 2. && c.energy[1] == 3. && c.intensity[1] == 4.);
+    cleed_curve_free(&c);
     free(line);
+    CLEED_TEST_ASSERT(read_text(&c, "1 2\n") == CLEED_OK && c.n == 1);
+    cleed_curve_free(&c);
     CLEED_TEST_ASSERT(cleed_curve_read(&c, "missing.txt") == CLEED_ERROR_FILE);
     CLEED_TEST_ASSERT(cleed_curve_read(&c, NULL) == CLEED_ERROR_ARGUMENT);
     CLEED_TEST_ASSERT(cleed_curve_read(NULL, "missing.txt") == CLEED_ERROR_ARGUMENT);
@@ -171,6 +179,8 @@ static int test_rfactor(void)
     CLEED_TEST_ASSERT(cleed_rfactor(pairs, 2, NULL, &before) == CLEED_OK);
     CLEED_TEST_ASSERT(before.curves == 1 && before.value == r.value);
     CLEED_TEST_ASSERT(cleed_rfactor(pairs + 1, 1, NULL, &r) == CLEED_ERROR_OVERLAP);
+    other.intensity[N - 1] = 1.;                /* one point is not enough */
+    CLEED_TEST_ASSERT(cleed_rfactor(pairs + 1, 1, NULL, &r) == CLEED_ERROR_OVERLAP);
     for (int i = 0; i < N; i++) {
         other.energy[i] += 500.;
         other.intensity[i] = 1. + i % 7;
@@ -182,6 +192,93 @@ static int test_rfactor(void)
     cleed_curve_free(&experiment);
     cleed_curve_free(&theory);
     cleed_curve_free(&other);
+    return 0;
+}
+
+/* R factor of the points (e, i) with n = 3 without smoothing, for one shift */
+static int compare(int type, const double (*curves)[3], int n, const double *weights, double step, cleed_rfactor_result *r)
+{
+    static double energy[] = {50., 51., 52.};
+    cleed_curve list[8];
+    cleed_curve_pair pairs[4];
+    cleed_rfactor_options o = {CLEED_RP, 0.1, 0., 0., 1.};
+
+    if (step == 1000.) o.shift_first = o.shift_last = 1.9995;           /* only 0.0005 eV in common */
+
+    o.type = type;
+    o.shift_step = step;
+    for (int i = 0; i < 2 * n; i++) {
+        list[i].n = 3;
+        list[i].energy = energy;
+        list[i].intensity = (double *)curves[i];
+    }
+    for (int i = 0; i < n; i++) {
+        pairs[i].experiment = &list[2 * i];
+        pairs[i].theory = &list[2 * i + 1];
+        pairs[i].weight = weights[i];
+    }
+    return cleed_rfactor(pairs, (size_t)n, &o, r);
+}
+
+static int test_special_curves(void)
+{
+    static const double equal[][3] = {{1., 5., 2.}, {1., 5., 2.}, {1., 5., 2.}, {3., 3., 3.}, {0., 0., 0.}, {1., 5., 2.}};
+    static const double flat[][3] = {{1., 100., 1.}, {1., 1.001, 1.}};
+    static const double ones[] = {1., 1., 1.}, tiny[] = {1e-20};
+    cleed_rfactor_result r;
+
+    /* one pair without a result does not change the others */
+    for (int type = CLEED_RP; type <= CLEED_RS; type++) {
+        const int constant = (type != CLEED_R1 && type != CLEED_R2);      /* a constant curve can be compared */
+        CLEED_TEST_ASSERT(compare(type, equal, 1, ones, 1., &r) == CLEED_OK);
+        CLEED_TEST_ASSERT(r.curves == 1 && fabs(r.value) < 1e-7 && r.range == 2.);
+        CLEED_TEST_ASSERT(compare(type, equal, 3, ones, 1., &r) == CLEED_OK && isfinite(r.value));
+        CLEED_TEST_ASSERT(r.curves >= (size_t)(1 + constant) && r.curves <= 3 && r.range == 2. * (double)r.curves);
+        CLEED_TEST_ASSERT(constant || (r.curves == 1 && fabs(r.value) < 1e-7));
+        CLEED_TEST_ASSERT(compare(type, equal, 1, tiny, 1., &r) == CLEED_OK && r.curves == 1 && fabs(r.value) < 1e-7);
+        /* the step is larger than the range, and very much larger */
+        CLEED_TEST_ASSERT(compare(type, equal, 1, ones, 100., &r) == CLEED_OK && r.range == 2.);
+        CLEED_TEST_ASSERT(compare(type, equal, 1, ones, 1000., &r) == CLEED_OK && isfinite(r.value));
+        CLEED_TEST_ASSERT_NEAR(r.range, 0.0005, 1e-9);
+    }
+    CLEED_TEST_ASSERT(compare(CLEED_R1, equal + 2, 1, ones, 1., &r) == CLEED_ERROR_OVERLAP);
+    CLEED_TEST_ASSERT(compare(CLEED_R2, equal + 2, 1, ones, 1., &r) == CLEED_ERROR_OVERLAP);
+
+    /* large values: R1 = 2 S|t - e St/Se| / ..., with St = 3.001, Se = 102, <t> = 1.000333.. */
+    CLEED_TEST_ASSERT(compare(CLEED_R1, flat, 1, ones, 1., &r) == CLEED_OK);
+    CLEED_TEST_ASSERT_NEAR(r.value, (2. * (1. - 3.001 / 102.) + 300.1 / 102. - 1.001) / (2. * 0.001 * 2. / 3.), 1e-6);
+    return 0;
+}
+
+/* R = sum of (weight x range x R) / sum of (weight x range) */
+static int test_average(void)
+{
+    cleed_curve curves[4];
+    cleed_curve_pair pairs[2];
+    cleed_rfactor_options o;
+    cleed_rfactor_result one[2], both;
+
+    for (int i = 0; i < 4; i++) {
+        if (make_curve(&curves[i], i, 1.) != 0) return 1;
+    }
+    curves[3].n = 31;                           /* a shorter range */
+    for (int i = 0; i < 2; i++) {
+        pairs[i].experiment = &curves[0];
+        pairs[i].theory = &curves[1 + 2 * i];
+        pairs[i].weight = 1. + 1.5 * i;
+    }
+    cleed_rfactor_defaults(&o);
+    o.shift_first = o.shift_last = 0.;
+    for (o.type = CLEED_RP; o.type <= CLEED_RS; o.type++) {
+        CLEED_TEST_ASSERT(cleed_rfactor(&pairs[0], 1, &o, &one[0]) == CLEED_OK && one[0].range == 60.);
+        CLEED_TEST_ASSERT(cleed_rfactor(&pairs[1], 1, &o, &one[1]) == CLEED_OK && one[1].range == 30.);
+        CLEED_TEST_ASSERT(cleed_rfactor(pairs, 2, &o, &both) == CLEED_OK && both.range == 90.);
+        CLEED_TEST_ASSERT(fabs(one[0].value - one[1].value) > 0.01);
+        CLEED_TEST_ASSERT_NEAR(both.value, (60. * one[0].value + 2.5 * 30. * one[1].value) / (60. + 2.5 * 30.), 1e-12);
+        CLEED_TEST_ASSERT_NEAR(both.error, sqrt(32. / 90.), 1e-12);
+    }
+    curves[3].n = N;
+    for (int i = 0; i < 4; i++) cleed_curve_free(&curves[i]);
     return 0;
 }
 
@@ -330,6 +427,8 @@ static int test_example(int argc, char *argv[])
 
 int main(int argc, char *argv[])
 {
-    if (test_curves() != 0 || test_files() != 0 || test_rfactor() != 0 || test_wrong_arguments() != 0) return 1;
+    if (test_curves() != 0 || test_files() != 0 || test_rfactor() != 0 || test_special_curves() != 0 || test_average() != 0
+        || test_wrong_arguments() != 0)
+        return 1;
     return test_example(argc, argv);
 }

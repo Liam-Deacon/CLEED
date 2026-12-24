@@ -15,7 +15,7 @@
 
 namespace cleed {
 
-/** @brief All functions throw this if they fail. */
+/** @brief All functions throw this if they fail, except std::bad_alloc from the vectors if there is not enough memory. */
 class Error : public std::runtime_error {
 public:
   explicit Error(int code, const std::string &about = "")
@@ -26,6 +26,10 @@ public:
 private:
   int code_;
 };
+
+struct Pair;
+struct Options;
+inline cleed_rfactor_result rFactor(const std::vector<Pair> &pairs, const Options &options);
 
 /** @brief One I(V) curve: energies in eV, in increasing order, with their intensities. */
 struct Curve {
@@ -53,7 +57,10 @@ struct Curve {
     return cleed_curve_interp(&c, e);
   }
 
-  /** @brief The curve for the functions in C, which do not change it. Valid as long as this object is not changed. */
+private:
+  friend cleed_rfactor_result rFactor(const std::vector<Pair> &pairs, const Options &options);
+
+  /* The curve for the functions in C, which do not change it. The memory belongs to the vectors. */
   cleed_curve view() const {
     if (energy.size() != intensity.size()) throw Error(CLEED_ERROR_CURVE, "energies and intensities");
     cleed_curve c;

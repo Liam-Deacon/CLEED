@@ -14,6 +14,7 @@ import ctypes
 import ctypes.util
 import os
 import shutil
+import sys
 import warnings
 from collections.abc import Iterable, Sequence
 from functools import lru_cache
@@ -24,6 +25,8 @@ import numpy as np
 from .programs import CleedError, CleedWarning, RFactor
 
 KINDS = {"rp": 1, "r1": 2, "r2": 3, "rb": 4, "rs": 5}
+
+ABI = 1  #: CLEED_CORE_ABI of the structures below
 
 _double_p = ctypes.POINTER(ctypes.c_double)
 
@@ -46,27 +49,37 @@ class _Result(ctypes.Structure):
                 ("range", ctypes.c_double), ("curves", ctypes.c_size_t)]
 
 
+def _candidates(folder: Path) -> list[Path]:
+    """Where the library can be if the programs are in this folder: installed, or built."""
+    if sys.platform == "win32":
+        names = ["cleed_core.dll", "libcleed_core.dll"]
+    else:
+        names = ["libcleed_core.dylib" if sys.platform == "darwin" else "libcleed_core.so"]
+    built = [parent / "src" / "cleed_core" for parent in (folder, *list(folder.parents)[:3])]
+    folders = [folder, folder.parent / "lib", folder / "lib", *built]
+    folders += [path / kind for path in built for kind in ("Release", "RelWithDebInfo", "MinSizeRel", "Debug")]
+    return [path / name for path in folders for name in names]
+
+
 def find_library() -> str:
     """Path of the library.
 
-    It is searched in the folder ``CLEED_BIN`` (an environment variable, a build folder is possible too). If this is not
-    set, it is searched beside the program ``crfac`` in ``PATH``, and then in the folders of the system.
+    It is searched beside the programs: in the folder ``CLEED_BIN`` (an environment variable, a build folder is possible
+    too) or, if this is not set, in the folder of ``crfac`` in ``PATH``, and in the folder ``lib`` next to it. The last
+    place are the folders of the system. ``CLEED_BIN`` can also be the path of the library itself.
     """
-    names = ("libcleed_core.dylib", "libcleed_core.so", "cleed_core.dll", "libcleed_core.dll")
     folder = os.environ.get("CLEED_BIN")
     if folder:
-        found = sorted(path for name in names for path in Path(folder).rglob(name))
-        if not found:  # installed programs: bin/crfac, lib/libcleed_core.so
-            found = [path for name in names for path in [Path(folder).parent / "lib" / name] if path.is_file()]
-        if found:
-            return os.path.abspath(found[0])
-        raise CleedError(f"the library cleed_core was not found in {folder} (CLEED_BIN)")
-    program = shutil.which("crfac")
-    if program:
-        binaries = Path(program).resolve().parent
-        for path in [parent / name for parent in (binaries, binaries.parent / "lib") for name in names]:
+        if Path(folder).is_file():
+            return os.path.abspath(folder)
+        for path in _candidates(Path(folder).absolute()):
             if path.is_file():
                 return str(path)
+        raise CleedError(f"the library cleed_core was not found in {folder} (CLEED_BIN)")
+    program = shutil.which("crfac")
+    for path in _candidates(Path(program).resolve().parent) if program else []:
+        if path.is_file():
+            return str(path)
     installed = ctypes.util.find_library("cleed_core")
     if installed:
         return installed
@@ -75,7 +88,13 @@ def find_library() -> str:
 
 @lru_cache(maxsize=None)
 def _library(path: str) -> ctypes.CDLL:
-    library = ctypes.CDLL(path)
+    try:
+        library = ctypes.CDLL(path)
+        abi = library.cleed_core_abi()
+    except (OSError, AttributeError) as error:
+        raise CleedError(f"the library {path} cannot be used: {error}") from error
+    if abi != ABI:
+        raise CleedError(f"the library {path} does not fit to this version of the Python package (interface {abi}, not {ABI})")
     library.cleed_rfactor.argtypes = [ctypes.POINTER(_Pair), ctypes.c_size_t, ctypes.POINTER(_Options),
                                       ctypes.POINTER(_Result)]
     library.cleed_rfactor.restype = ctypes.c_int

@@ -1,7 +1,9 @@
 /* R factor of two files with two columns, energy and intensity:
 
-     cc compare.c -I<folder of CLEED>/include -L<folder of CLEED>/lib -lcleed_core -lm -o compare
+     cc compare.c -I"$CLEED/include" -L"$CLEED/lib" -Wl,-rpath,"$CLEED/lib" -lcleed_core -lm -o compare
      ./compare experiment.txt theory.txt
+
+   $CLEED is the folder where CLEED is installed.
 */
 #include <stdio.h>
 #include <cleed_core.h>

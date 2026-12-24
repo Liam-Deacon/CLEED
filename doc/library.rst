@@ -7,9 +7,9 @@ R factor as a library (C and C++)
 The programs of CLEED read and write files. If you have the curves in the memory of your own program, for example in a
 fit, a graphical program or a script, you can also calculate the R factor with the library ``cleed_core``:
 
-- The result is the same as that of :ref:`crfac`, because the library contains the same functions.
+- The result for the same curves and options is that of :ref:`crfac`, because the library contains the same functions.
 - The functions print nothing, do not stop your program, and have no global data. Several threads can use them at the
-  same time.
+  same time, if they do not change the same curve.
 - There are no other dependencies.
 
 The library contains the R factor and not (yet) the calculation of the curves, which needs :ref:`cleed_nsym`. For Python
@@ -24,15 +24,18 @@ is :file:`examples/library/compare.c`. It compares two files with two columns, e
 .. literalinclude:: ../examples/library/compare.c
    :language: c
 
+On macOS and Linux, in an empty folder. ``CLEED`` is the folder of the installation:
+
 .. code-block:: console
 
-   $ cc compare.c -I$CLEED/include -L$CLEED/lib -lcleed_core -lm -o compare
-   $ cp $CLEED/examples/models/nicu/nicu_1?.* .
+   $ CLEED=$HOME/cleed
+   $ cp "$CLEED"/examples/models/nicu/nicu_11.* .
+   $ cc "$CLEED/examples/library/compare.c" -I"$CLEED/include" -L"$CLEED/lib" -Wl,-rpath,"$CLEED/lib" -lcleed_core -lm -o compare
    $ ./compare nicu_11.smo2 nicu_11.fsm
    Rp = 0.0028, shift 0.0 eV, range 290 eV
 
-The two files are the same measured curve, once smoothed, so the R factor is almost 0. ``$CLEED`` is the folder of the
-installation. If there is a message that the library is not found when the program starts, add ``-Wl,-rpath,$CLEED/lib`` to the first command.
+The two files are the same measured curve, once smoothed, so the R factor is almost 0. The option ``-Wl,-rpath`` tells the
+program where the library is when it starts.
 
 The same in C++, with :file:`cleed_core.hpp`. It needs C++11, and frees the memory by itself:
 
@@ -49,7 +52,33 @@ With CMake:
    target_include_directories(compare PRIVATE ${CLEED_INCLUDE})
    target_link_libraries(compare PRIVATE ${CLEED_CORE} m)
 
-and call it with ``cmake -DCMAKE_PREFIX_PATH=$CLEED ...``. On Windows, link without ``m`` if you use Visual Studio.
+and call it with ``cmake -DCMAKE_PREFIX_PATH="$CLEED" ...``. On Windows, link without ``m`` if you use Visual Studio, and
+add the folder :file:`bin` of CLEED to ``PATH`` before you start the program, because the DLL is there.
+
+.. list-table:: Installed files
+   :header-rows: 1
+   :widths: 26 42 32
+
+   * - System
+     - Shared library
+     - Static library
+   * - Linux
+     - :file:`lib/libcleed_core.so`
+     - :file:`lib/libcleed_core.a`
+   * - macOS
+     - :file:`lib/libcleed_core.dylib`
+     - :file:`lib/libcleed_core.a`
+   * - Windows, MinGW
+     - :file:`bin/libcleed_core.dll`, :file:`lib/libcleed_core.dll.a`
+     - :file:`lib/libcleed_coreStatic.a`
+   * - Windows, Visual Studio
+     - :file:`bin/cleed_core.dll`, :file:`lib/cleed_core.lib`
+     - :file:`lib/cleed_coreStatic.lib`
+   * - WebAssembly
+     - none
+     - :file:`lib/libcleed_core.a`
+
+There is no shared library if CLEED was built with ``-DBUILD_SHARED_LIBS=OFF``. The Python module needs the shared one.
 
 The library also works in WebAssembly, as :file:`libcleed_core.a` of an :ref:`Emscripten build <webassembly>`. C++ programs
 need the option ``-fexceptions`` of ``em++`` there, otherwise an error stops the program.
@@ -64,12 +93,37 @@ of your pairs. If symmetrically equivalent beams were measured together, add up 
 What the curves must look like
 ==============================
 
-- Two or more points, with increasing energies in eV (0 to 1,000,000). ``cleed_curve_read`` sorts them, the other
-  functions do not.
-- The intensities can have any unit, and all numbers must be finite.
-- The steps of the energies need not be equal, and the two curves can have different energies.
+For ``cleed_rfactor``, each curve needs
 
-Otherwise the functions return an error.
+- two or more points, with increasing energies from 0 to 1,000,000 eV,
+- finite intensities up to 1e30. Measured curves can have any unit.
+
+The steps of the energies need not be equal, and the two curves can have different energies.
+
+Theoretical intensities below 1e-10 at the beginning of a curve are left out, as in ``crfac``, because a beam has no
+intensity before it appears. Use the intensities as :ref:`cleed_nsym` writes them, relative to the incident beam.
+
+``cleed_curve_read`` sorts the points by their energy. It also accepts a file with a single point or with equal energies,
+which ``cleed_rfactor`` then refuses. Otherwise the functions return an error.
+
+Who frees the memory
+====================
+
+Each curve from ``cleed_curve_read``, ``cleed_curve_alloc`` or ``cleed_curve_copy`` needs one ``cleed_curve_free``, also
+before you use the same variable for another file. ``b = a`` copies only the pointers, so use ``cleed_curve_copy`` for a
+second curve. If your program has the arrays already, no copy is necessary:
+
+.. code-block:: c
+
+   double energy[] = {50, 52, 54}, intensity[] = {0.1, 0.4, 0.2};
+   cleed_curve curve = {3, energy, intensity};      /* do not call cleed_curve_free for this one */
+
+Older and newer versions
+========================
+
+``CLEED_CORE_ABI`` in the header is the number of the interface, and ``cleed_core_abi()`` gives the number of the library
+which your program really uses. If both are equal, a newer library works with your program without compiling it again. New
+functions do not change the number. Shared libraries for Linux and macOS have the number in their file name too.
 
 .. list-table:: Return values
    :header-rows: 1

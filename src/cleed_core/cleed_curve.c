@@ -35,6 +35,11 @@ const char *cleed_core_version(void)
   return CLEED_CORE_VERSION;
 }
 
+int cleed_core_abi(void)
+{
+  return CLEED_CORE_ABI;
+}
+
 int cleed_curve_alloc(cleed_curve *curve, size_t n)
 {
   if (curve == NULL) return CLEED_ERROR_ARGUMENT;
@@ -95,7 +100,11 @@ static int read_points(FILE *file, point **points, size_t *n)
     const char *text = line;
     point next;
 
-    if (strlen(line) == sizeof(line) - 1 && line[sizeof(line) - 2] != '\n') return CLEED_ERROR_FILE; /* too long */
+    if (strlen(line) == sizeof(line) - 1 && line[sizeof(line) - 2] != '\n')      /* skip the rest of a long line */
+    {
+      int c;
+      do c = getc(file); while (c != '\n' && c != EOF);
+    }
     if (line[0] == '#' || line[strspn(line, " \t\r\n")] == '\0') continue;
     text = read_number(text, " \t", &next.energy);
     if (text == NULL || read_number(text, " \t\r\n#,;", &next.intensity) == NULL) return CLEED_ERROR_FILE;
