@@ -26,6 +26,10 @@
                = Set l_max equal to v_par->l_max for T_NOND.
 
 *********************************************************************/
+/**
+ * @file lmscomplnd.c
+ * @brief Multiple scattering: diffraction matrices of a composite layer.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -55,91 +59,78 @@
 /*======================================================================*/
 
 
+/**
+ * @brief Calculate the diffraction matrices of a layer with several atoms per unit
+ * cell (combined space method).
+ *
+ * The layer is a set of Bravais layers i, one for each atom at @f$ \mathbf{r}_i @f$.
+ * Multiple scattering between them is calculated with spherical waves by the
+ * inversion of one large matrix. The result is transformed into plane waves. The
+ * elements for the scattering of the beam k (column) into the beam k' (row) are
+ *
+ * @f[ M_{\mathbf{k}'\mathbf{k}} = F \left[ - \frac{16 \pi^2 i}{A k'_z}
+ *     \sum_{j lm, i l'm'} Y_{lm}(\bar{\mathbf{k}}') e^{-i \mathbf{k}' \mathbf{r}_j} \,
+ *     \left[ (1 - \tau G)^{-1} \right]_{j lm, i l'm'} \, \tau_i \,
+ *     Y^*_{l'm'}(\bar{\mathbf{k}}) e^{+i \mathbf{k} \mathbf{r}_i} +
+ *     \delta_{\mathbf{k}'\mathbf{k}} \right]
+ *     \;\; (\delta \mbox{ only for transmission}) @f]
+ *
+ * - @f$ \bar{\mathbf{k}} @f$ is k with the opposite sign of the z component. The
+ *   direction of z is opposite to that of Van Hove and Tong, and so the lattice sums
+ *   between the layers are those of the mirrored layer.
+ * - @f$ \tau_i @f$ is the scattering matrix of the Bravais layer i from
+ *   leed_ms_tmat_ii() or leed_ms_tmat_nd_ii() times @f$ -1/(2k) @f$ with
+ *   @f$ k = \sqrt{2 (E_r + i E_i)} @f$. It is calculated once for each type of atom.
+ * - @f$ - \tau_i G_{ij} @f$ is calculated with leed_ms_tmat_ij() from the lattice
+ *   sums of leed_ms_lsum_ij().
+ * - The large matrix has natoms * (l_max+1)^2 rows. It is inverted with
+ *   ms_partinv(). This is faster if many atoms are in the same plane. Therefore the
+ *   atoms of the plane with the most atoms are the first ones.
+ * - l_max is reduced to the largest l for which an element of the scattering factors
+ *   is at least epsilon. This is not done for non-diagonal matrices.
+ * - F moves the origin of the waves: @f$ \mathbf{r}_1 = (0, 0, z_{min}) @f$ below the
+ *   layer and @f$ \mathbf{r}_N = (0, 0, z_{max}) @f$ above it. z_min and z_max are the
+ *   positions of the lowest and of the highest atom.
+ *
+ * | Matrix | Incoming beam | Outgoing beam | F                                |
+ * |--------|---------------|---------------|----------------------------------|
+ * | Tpp    | k(+)          | k(+)          | exp[i(+ k'z z_max - kz z_min)]   |
+ * | Tmm    | k(-)          | k(-)          | exp[i(- k'z z_min + kz z_max)]   |
+ * | Rpm    | k(-)          | k(+)          | exp[i(+ k'z z_max + kz z_max)]   |
+ * | Rmp    | k(+)          | k(-)          | exp[i(- k'z z_min - kz z_min)]   |
+ *
+ * "+" is a wave in the direction of +z (out of the crystal), "-" a wave in the
+ * direction of -z (into the crystal).
+ *
+ * @param[in,out] p_Tpp  Matrix Tpp (n x n for n beams). Each of the four pointers can
+ *                       point to NULL for a new matrix, or to an old matrix. The
+ *                       caller frees them with matfree().
+ * @param[in,out] p_Tmm  Matrix Tmm.
+ * @param[in,out] p_Rpm  Matrix Rpm.
+ * @param[in,out] p_Rmp  Matrix Rmp.
+ * @param[in] v_par      Parameters which change during the energy loop. Used:
+ *                       @c l_max (largest l), @c p_tl (atomic scattering matrices)
+ *                       and @c epsilon (smallest amplitude for the lattice sums and
+ *                       for the scattering factors).
+ * @param[in] layer      Layer. Used: @c natoms, @c atoms (positions in Bohr, type and
+ *                       @c t_type), @c a_lat (lattice vectors a1_x, a2_x, a1_y, a2_y
+ *                       with the index 1 to 4, in Bohr) and @c rel_area (area of the
+ *                       unit cell relative to 1x1).
+ * @param[in] beams      Beams of the current beam set, from
+ *                       leed_beam_get_selection() or leed_beam_set().
+ *
+ * @retval 1  if o.k.
+ * @retval -1 if failed (only if EXIT_ON_ERROR is not defined; otherwise the program
+ *            ends).
+ *
+ * @see leed_ms_nd() for layers with one atom per unit cell.
+ *
+ * @ingroup leed_fn_scatter
+ */
 int leed_ms_compl_nd ( mat *p_Tpp, mat *p_Tmm, mat *p_Rpm, mat *p_Rmp,
                leed_var_t *v_par, 
                leed_layer_t * layer,
                leed_beam_t * beams)
-
-/************************************************************************
- 
- Calculate scattering matrix for composite layer (combined space method)
-
- INPUT:
-
-   mat * p_Tpp, p_Tmm, p_Rpm, p_Rmp - (output) pointers to composite layer 
-              diffraction matrices in k-space.
-              Tpp  k(+) -> k(+) (transmission matrix)
-              Tmm  k(-) -> k(-) (transmission matrix)
-              Rpm  k(-) -> k(+) (reflection matrix)
-              Rmp  k(+) -> k(-) (reflection matrix)
-
-   leed_var_t v_par - (input) parameters which vary during the energy 
-              loop. Used: k_in    (parallel components of the incoming beam), 
-                          l_max   (max. l quantum number), 
-                          tl      (atomic scattering factors), 
-                          epsilon (smallesti relative wave amplitude to 
-                                   be considered).
-   
-   leed_layer_t * layer - (input) list containing all relevant 
-              information about the composite layer. Used in this function:
-
-              int natoms: number of atoms in the layer.
-              leed_atom_t * atoms: positions, and scattering properties 
-                     of all atoms.
-              real a_lat[5]: lattice vectors:
-                     a_lat[1] = a1_x, a_lat[2] = a2_x,
-                     a_lat[3] = a1_y, a_lat[4] = a2_y;
-              real rel_area: area of the unit cell relative to 1x1.
-
-   leed_beam_t * beams - (input) additional information about the k 
-              vectors involved (in this case: (A kz)^-1).
-              The order of beams must be equal to the first dimension of
-              Ykl (not checked).
-
-
- DESIGN
-
-  R/T(k'k) = pref_i * |k'><l,m|M(lm,l'm')|l'm'><k| + dkk'
-
-  Ylm =  |k'><l,m| = Ylm(k')     (k_max rows) x ((l_max+1)^2 columns)
-
-  pref_i = -i*16*PI^2 * EXP/ (A*k'z+)
-  EXP = exp[i(-k(+)r1 + k'(+)rN)] for ++
-        exp[i(-k(+)r1 - k'(-)r1)] for -+
-        exp[i(+k(-)rN - k'(-)r1)] for --
-        exp[i(+k(-)rN + k'(+)rN)] for +-
-
-  r1 = (0, 0, (atoms+0)->pos[3]).
-       Projection of the origin to the atomic subplane with the greatest
-       z coordinate (atom No. 0):
-
-  rN = (0, 0, (atoms+n_atoms-1)->pos[3]).
-       Projection of the origin to the atomic subplane with the largest
-       z coordinate (atom No. n_atoms-1):
-
- FUNCTION CALLS
-  
-  matarralloc
-  matalloc
-  matfree
-  matcheck
-  matins
-  matinv
-  matmul
-  
-  leed_ms_lsum_ii_nd
-  leed_ms_lsum_ij
-  leed_ms_tmat_ii
-  leed_ms_tmat_ij
-
-  ms_partinv
-  
- RETURN VALUES:
-
-  1 if o.k.
- -1 if not.
-
-*************************************************************************/
 {
 int iaux;
 int off_row, off_col;

@@ -9,27 +9,30 @@
   GH/23.01.95 - diagonal matrices are implemented.
 
 *********************************************************************/
+/**
+ * @file matcol.c
+ * @brief Matrix: extract one column.
+ */
 #include <math.h>  
 #include <stdio.h>
 #include <stdlib.h>
 #include "mat.h"
 
+/**
+ * @brief Copy one column of a matrix.
+ *
+ * @param[in,out] col  Matrix for the result, or NULL.
+ * @param[in] M        Matrix (can be diagonal).
+ * @param[in] col_num  Number of the column, from 1 to M->cols.
+ *
+ * @return Column with M->rows rows. It is not necessarily equal to the first
+ *         argument: use the returned value.
+ * @retval NULL if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *              program ends).
+ *
+ * @ingroup matrix_fn_basic
+ */
 mat matcol(mat col, mat M, int col_num)
-
-/* 
-  Extract a single column (col_num) from a matrix M.
-
-  parameters:
-  col - (output) pointer to the output column, will be created, if NULL.
-  M - input matrix.
-  col_num - (input) number of column.
-
-  RETURN VALUE:  
-  
-    col
-    NULL         if failed (and EXIT_ON_ERROR is not defined)
-*/
-
 {
 real *ptr_r, *ptr_M, *ptr_end;
   

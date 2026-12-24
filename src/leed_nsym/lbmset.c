@@ -5,6 +5,10 @@
   leed_beam_set
 
 *********************************************************************/
+/**
+ * @file lbmset.c
+ * @brief Beams: one beam set.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -17,33 +21,25 @@
 
 /*======================================================================*/
 
+/**
+ * @brief Copy the beams which belong to one beam set into a new list.
+ *
+ * The bulk does not couple beams of different sets. Therefore its reflection matrix
+ * is calculated for each set separately.
+ *
+ * @param[in,out] p_beams_out  List of the beams of the set. NULL is allowed;
+ *                          otherwise the memory of the old list is used again. The
+ *                          list ends with an element with
+ *                          @c k_par = F_END_OF_LIST.
+ * @param[in] beams_in      List of beams with the same end mark, for example from
+ *                          leed_beam_get_selection().
+ * @param[in] set           Number of the beam set.
+ *
+ * @return Number of beams in the new list. The program ends if there is no memory.
+ *
+ * @ingroup leed_fn_beams
+ */
 int leed_beam_set(leed_beam_t ** p_beams_out, leed_beam_t * beams_in, int set)
-
-/************************************************************************
-
- Find the beams belonging to a certain beam set ("set") and write them to a
- list.
- 
- INPUT:
-
-  leed_beam_t ** p_beams_out - (output) 
-                Pointer to the list of beams included in the beam set.
-                The list will be terminated by "F_END_OF_LIST" in the 
-                structure element "k_par".
-
-  leed_beam_t * beams_in - (input)
-                List of all beams used throughout the energy
-                loop. The list must be terminated by "F_END_OF_LIST" in the 
-                structure element "k_par".
-
-  int set       (input) set for which the beams are extracted.
-
- RETURN VALUE:
-
-  int i_beams_out - number of beams in the list pointed to by p_beams.
-  -1            if failed (not implemented)
-
-*************************************************************************/
 {
 int i_beams_in, i_beams_out;
 int n_beams_out;

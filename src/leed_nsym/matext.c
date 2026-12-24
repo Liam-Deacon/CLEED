@@ -9,6 +9,10 @@ GH/04.08.95 - Creation (copy from matins)
 GH/07.09.95 - bug fix: free Maux.
   
 *********************************************************************/
+/**
+ * @file matext.c
+ * @brief Matrix: extract a part of a larger matrix.
+ */
 
 #include <stdio.h>
 #include <string.h>
@@ -18,26 +22,30 @@ GH/07.09.95 - bug fix: free Maux.
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Copy a rectangular part of a larger matrix.
+ *
+ * All indices start with 1. The last row and the last column are included.
+ *
+ * @param[in,out] Msm  Matrix for the result, or NULL.
+ * @param[in] Mbg      Larger matrix. Diagonal matrices (MAT_DIAG) are not
+ *                     implemented.
+ * @param[in] off_row  Row of @p Mbg which contains element (1,1) of the result.
+ * @param[in] end_row  Row of @p Mbg which contains the last row of the result.
+ * @param[in] off_col  Column of @p Mbg which contains element (1,1) of the result.
+ * @param[in] end_col  Column of @p Mbg which contains the last column of the result.
+ *
+ * @return Matrix with (end_row - off_row + 1) rows and (end_col - off_col + 1)
+ *         columns. It is not necessarily equal to the first argument: use the
+ *         returned value.
+ * @retval NULL if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *              program ends).
+ *
+ * @ingroup matrix_fn_basic
+ */
 mat matext(mat Msm, mat Mbg, 
            int off_row, int end_row, 
            int off_col, int end_col)
-/*********************************************************************
-
-  Transpose a matrix
-  
-  INPUT
-    mat Mbg  - (output) pointer to the result
-    mat Msm  - input matrix
-    int off_row, off_col position of the (1,1) element of matrix Msm in
-               Mbg.
-    int end_row, end_col position of the (n,m) (lower right) element
-               of matrix Msm in Mbg.
-
-  RETURN VALUE: 
-    Msm: pointer to the matrix (mat) (if successful)
-    NULL if failed (and EXIT_ON_ERROR is not defined)
-
-*********************************************************************/
 {
 int size;
 register real *ptr_bg, *ptr_sm;

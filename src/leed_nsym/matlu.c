@@ -17,6 +17,10 @@
   magnitude. Without this comparison, as in the libraries LAPACK and GSL,
   the inverse can be completely wrong.
 *********************************************************************/
+/**
+ * @file matlu.c
+ * @brief Matrix: LU decomposition and inversion of a complex matrix.
+ */
 
 #include <float.h>
 #include <math.h>
@@ -202,22 +206,32 @@ static int decompose(part a, int total, int first, int n, real *scale, int *orde
   }
 }
 
+/**
+ * @brief Inverse of the complex matrix a_r + i a_i.
+ *
+ * With a permutation P of the rows, A is the product of a lower and an upper
+ * triangular matrix: P A = L U, where the diagonal elements of L are 1. Then
+ * U X = L^-1 gives the inverse A^-1 = X P. Both steps split the matrix into halves
+ * until a few columns or rows are left (S. Toledo, SIAM J. Matrix Anal. Appl. 18
+ * (1997) 1065).
+ *
+ * The pivot of a column is the largest element compared with the size of its row in
+ * A. This is necessary because the size of the rows differs by many orders of
+ * magnitude in LEED.
+ *
+ * @param[out] inv_r    Real part of the inverse. It must not overlap with a.
+ * @param[out] inv_i    Imaginary part of the inverse.
+ * @param[in,out] a_r   Real part of the matrix with n rows and columns, stored by
+ *                      rows (the first index is 0). It is overwritten.
+ * @param[in,out] a_i   Imaginary part of the matrix. It is overwritten.
+ * @param[in] n         Number of rows and columns.
+ *
+ * @retval 1 if o.k. (also for n = 0).
+ * @retval 0 if the matrix is singular or if there is not enough memory.
+ *
+ * @ingroup matrix_fn_arith
+ */
 int mat_inverse(real *inv_r, real *inv_i, real *a_r, real *a_i, int n)
-
-/*********************************************************************
-  Inverse of the matrix a_r + i a_i.
-
-  parameters:
-  inv_r, inv_i - output: inverse matrix. It must not overlap with a.
-  a_r, a_i     - input: matrix with n rows and columns, stored by rows
-                 (the first index is 0). It is overwritten.
-  n            - number of rows and columns.
-
-  return value:
-     1 if o.k. (also for n = 0)
-     0 if the matrix is singular or if there is not enough memory.
-*********************************************************************/
-
 {
   part a, x;
   real *scale = (real *)malloc((size_t)n * sizeof(real));

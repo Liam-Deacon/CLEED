@@ -15,6 +15,10 @@ GH/05.07.03
  GH/05.07.03 - bug fix: update all "old" values at the end of function.
 
 *********************************************************************/
+/**
+ * @file lmsbravlnd.c
+ * @brief Multiple scattering: diffraction matrices of a Bravais layer.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -29,72 +33,64 @@ GH/05.07.03
 
 /*======================================================================*/
 
+/**
+ * @brief Calculate the diffraction matrices of a layer with one atom per unit cell
+ * (Bravais layer).
+ *
+ * The elements for the scattering of the beam k (column) into the beam k' (row) are
+ *
+ * @f[ M_{\mathbf{k}'\mathbf{k}} = \frac{8 \pi^2 i}{k A k'_z}
+ *     \sum_{lm, l'm'} Y_{lm}(\mathbf{k}') \, \tau_{lm,l'm'} \,
+ *     Y^*_{l'm'}(\mathbf{k}) \; + \; \delta_{\mathbf{k}'\mathbf{k}}
+ *     \;\; (\delta \mbox{ only for transmission}) @f]
+ *
+ * where @f$ \tau @f$ is the matrix for the scattering within the layer
+ * (leed_ms_tmat_ii() or leed_ms_tmat_nd_ii()), A the area of the unit cell and
+ * @f$ k = \sqrt{2 (E_r + i E_i)} @f$. The origin is the centre of the atom.
+ *
+ * | Matrix | Incoming beam | Outgoing beam |              |
+ * |--------|---------------|---------------|--------------|
+ * | Tpp    | k(+)          | k(+)          | transmission |
+ * | Tmm    | k(-)          | k(-)          | transmission |
+ * | Rpm    | k(-)          | k(+)          | reflection   |
+ * | Rmp    | k(+)          | k(-)          | reflection   |
+ *
+ * "+" is a wave in the direction of +z (out of the crystal), "-" a wave in the
+ * direction of -z (into the crystal).
+ *
+ * The lattice sum, @f$ \tau @f$ and the spherical harmonics are kept until the next
+ * call (separately for each thread). They are used again if the energy, the beam set,
+ * the number of beams and l_max are the same.
+ *
+ * @param[in,out] p_Tpp  Matrix Tpp (n x n for n beams). Each of the four pointers can
+ *                       point to NULL for a new matrix, or to an old matrix. The
+ *                       caller frees them with matfree().
+ * @param[in,out] p_Tmm  Matrix Tmm.
+ * @param[in,out] p_Rpm  Matrix Rpm.
+ * @param[in,out] p_Rmp  Matrix Rmp.
+ * @param[in] v_par      Parameters which change during the energy loop. Used:
+ *                       @c eng_v, @c eng_r, @c eng_i, @c l_max (largest l),
+ *                       @c p_tl (atomic scattering matrices, either diagonal or not)
+ *                       and @c epsilon (smallest amplitude for the lattice sum).
+ * @param[in] layer      Layer. Used: type and @c t_type (T_DIAG or T_NOND) of the
+ *                       first atom, @c a_lat (lattice vectors
+ *                       a1_x, a2_x, a1_y, a2_y with the index 1 to 4, in Bohr) and
+ *                       @c rel_area (area of the unit cell relative to 1x1).
+ * @param[in] beams      Beams of the current beam set, from
+ *                       leed_beam_get_selection() or leed_beam_set().
+ *
+ * @retval 1  if o.k.
+ * @retval 0  if @c t_type is wrong (only if EXIT_ON_ERROR is not defined; otherwise
+ *            the program ends).
+ *
+ * @see leed_ms_compl_nd() for layers with several atoms per unit cell.
+ *
+ * @ingroup leed_fn_scatter
+ */
 int leed_ms_nd ( mat *p_Tpp, mat *p_Tmm, mat *p_Rpm, mat *p_Rmp,
                  leed_var_t *v_par,
                  leed_layer_t * layer,
                  leed_beam_t * beams)
-
-/************************************************************************
-
-  Calculate scattering matrix for Bravais layer.
-
- INPUT:
-
-   mat * p_Tpp, p_Tmm, p_Rpm p_Rmp - (output) pointers to Bravais layer 
-              diffraction matrices in k-space:
-              Tpp  k(+) -> k(+) (transmission matrix)
-              Tmm  k(-) -> k(-) (transmission matrix)
-              Rpm  k(-) -> k(+) (reflection matrix)
-              Rmp  k(+) -> k(-) (reflection matrix)
-
-   leed_var_t v_par - (input) parameters which vary during the energy
-              loop. Used: k_in    (parallel components of the incoming beam),
-                          l_max   (max. l quantum number),
-                          tl      (atomic scattering factors: either diagonal
-                                  (t_type = T_DIAG) or non-diagonal
-                                  (t_type = T_NOND)),
-                          epsilon (smallest relative wave amplitude to
-                                   be considered).
-
-   leed_layer_t * layer - (input) list containing all relevant
-              information about the Bravais layer. Used in this function:
-
-              leed_atom_t * atoms: scattering properties of the atoms.
-              real a_lat[5]: lattice vectors:
-                     a_lat[1] = a1_x, a_lat[2] = a2_x,
-                     a_lat[3] = a1_y, a_lat[4] = a2_y;
-              real rel_area: area of the unit cell relative to 1x1.
-
-   leed_beam_t * beams - (input) additional information about the k
-              vectors involved.
-              Used: k_r, k_i: wave vectors,
-                    set:      current beam set,
-
-
- DESIGN
-
-  R/T(k'k) = pref_i * |k'><l,m|M(lm,l'm')|l'm'><k| + dkk'
-
-  Ylm =  |k'><l,m| = Ylm(k')     (k_max rows) x ((l_max+1)^2 columns)
-
- FUNCTION CALLS
-
-  leed_ms_lsum_ii
-  leed_ms_tmat_ii
-  leed_ms_tmat_nd_ii
-
-  leed_ms_ymat
-  leed_ms_yp_ym
-  leed_ms_yp_yxp
-  leed_ms_yp_yxm
-
-  matmul
-
- RETURN VALUES:
-
-  1  upon successful completion
-
-*************************************************************************/
 {
 
 static LEED_THREAD_LOCAL int old_set  = I_END_OF_LIST;

@@ -14,6 +14,10 @@ GH/20.09.95 - optional variable vi (structure var_str has changed).
             - use leed_par_mktl_nd
 
 *********************************************************************/
+/**
+ * @file lpcupdatend.c
+ * @brief Parameters: update for a new energy.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -28,53 +32,43 @@ GH/20.09.95 - optional variable vi (structure var_str has changed).
 
 
 
+/**
+ * @brief Update all parameters which change during the energy loop.
+ *
+ * <b>Energy:</b> the real part inside the crystal is
+ *
+ * @f[ E_r = E_{vac} - V_r @f]
+ *
+ * (@f$ V_r < 0 @f$). The imaginary part is that of the optical potential:
+ *
+ * @f[ E_i = V_i \quad (E_r < E_0), \qquad
+ *     E_i = V_i \left( \frac{E_r}{E_0} \right)^{x} \quad (E_r \ge E_0) @f]
+ *
+ * with @f$ V_i @f$ = v_par->vi_pre, x = v_par->vi_exp and
+ * @f$ E_0 @f$ = VI_START (100 eV).
+ *
+ * <b>Incoming beam:</b> the parallel component is the same inside and outside the
+ * crystal. It is calculated from the energy in vacuum:
+ *
+ * @f[ k_{in} = \sin \theta \sqrt{2 E_{vac}}, \quad
+ *     k_{in,x} = k_{in} \cos \phi, \quad k_{in,y} = k_{in} \sin \phi @f]
+ *
+ * <b>Atomic scattering matrices:</b> v_par->p_tl is updated with
+ * leed_par_mktl_nd().
+ *
+ * @param[in,out] v_par   Parameters which change during the energy loop. The
+ *                        structure must exist and contain valid values, see
+ *                        leed_inp_leed_read_par(). Changed: @c eng_v, @c eng_r,
+ *                        @c eng_i, @c k_in[0] to @c k_in[2] and @c p_tl.
+ * @param[in] phs_shifts  List of phase shifts.
+ * @param[in] energy      New energy in vacuum (Hartree).
+ *
+ * @return Always 1.
+ *
+ * @ingroup leed_fn_param
+ */
 int leed_par_update_nd(leed_var_t *v_par, 
               leed_phs_t *phs_shifts, real energy)
-
-/************************************************************************
-
- Update all parameters, that change during the energy loop. The 
- 
- INPUT:
-
-  leed_var_t *v_par - all parameters that change during the 
-                energy loop (for details see "leed_def.h").
-                The parameter structure must exist and must be preset already.
-  leed_phs_t *phs_shifts - phase shifts (will be handed to function
-                leed_par_mktl_nd)
-  real energy - new energy (vacuum energy)
-
- RETURN VALUES:
-
-  leed_var_t *v_par
-  (The function returns its first argument.)
-
- DESIGN:
-
-*Energy*
-
- Real part of energy (v_par->eng_r) is set to 
-  E = (vacuum energy) - (real part of opt. potential)
-
- Imag. part of energy (v_par->eng_i is set to imag. part of opt. potential
- which is defined as:
-
- v_par->eng_r <  VI_START : prefactor
- v_par->eng_r >= VI_START : prefactor * (E / VI_START) ^ (exponent)
-
- prefactor = v_par->vi_pre,
- exponent  = v_par->vi_exp.
-
-*k_in*
- 
- |k_in|   = sin(theta_in) * sqrt( 2*(vacuum energy) )
-  k_in(x) = cos(phi_in) * |k_in|
-  k_in(y) = sin(phi_in) * |k_in|
-  
- FUNCTION CALLS:
-  leed_par_mktl_nd
-
-*************************************************************************/
 {
 real faux_r;
 

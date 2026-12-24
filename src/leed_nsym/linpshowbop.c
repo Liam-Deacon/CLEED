@@ -11,6 +11,10 @@ GH/03.05.00 - add t_type
 GH/05.10.00 - changes in phase shift display
 
 *********************************************************************/
+/**
+ * @file linpshowbop.c
+ * @brief Input: show the parameters of bulk and overlayer.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -21,22 +25,24 @@ GH/05.10.00 - changes in phase shift display
 
 /********************************************************************/
 
+/**
+ * @brief Print all parameters which were read by leed_inp_read_bul_nd() and
+ * leed_read_overlayer_nd().
+ *
+ * The output goes to STDOUT. Lengths are in Angstrom, energies
+ * in eV.
+ *
+ * @param[in] bulk_par    Bulk parameters.
+ * @param[in] over_par    Overlayer parameters.
+ * @param[in] phs_shifts  List of phase shifts.
+ *
+ * @return Always 1.
+ *
+ * @ingroup leed_fn_input
+ */
 int leed_inp_show_beam_op(leed_cryst_t *bulk_par, 
                 leed_cryst_t *over_par,
                 leed_phs_t *phs_shifts)
-/*********************************************************************
-  show all the parameters read by leed_inp_read_bul, leed_read_overlayer.
-
-  DESIGN
-
-  FUNCTION CALLS
-
-  RETURN VALUES
-
-    1 if ok.
-   -1 if failed (and EXIT_ON_ERROR is not defined)
-
-*********************************************************************/
 {
 int i,j;                      /* counter variables */
 

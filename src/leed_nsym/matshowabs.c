@@ -6,6 +6,10 @@
   Changes:
   
 *********************************************************************/
+/**
+ * @file matshowabs.c
+ * @brief Matrix: print the moduli of the elements.
+ */
 #include <math.h>  
 #include <stdio.h>
 
@@ -22,16 +26,16 @@
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Print the moduli of the elements of a matrix to STDOUT (for tests).
+ *
+ * @param[in] M  Matrix.
+ *
+ * @return 1 if o.k., 0 if failed.
+ *
+ * @ingroup matrix_fn_io
+ */
 int matshowabs(mat M)
-/*********************************************************************
-
- Show the modulus of the elements of a matrix (STDOUT).
-
- RETURN VALUES: 
-   1, if o.k.
-   0, if failed.
-
-*********************************************************************/
 {
 int i_r, i_c;
 int maxcol;

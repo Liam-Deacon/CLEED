@@ -11,6 +11,10 @@ CHANGES:
 GH/18.09.00 - Creation
 
 *********************************************************************/
+/**
+ * @file lpcmkms.c
+ * @brief Parameters: matrices of the direction cosines for anisotropic vibrations.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -23,39 +27,43 @@ GH/18.09.00 - Creation
 #define SQRT_4PI3 2.0466534158929771    /* sqrt(4*PI / 3) */
 #define SQRT_2_1  0.7071067811865475    /* 1 / sqrt(2)    */
 
+/**
+ * @brief Calculate the matrices of the unit vector (x,y,z)/r between spherical
+ * harmonics.
+ *
+ * They are needed for the cumulant expansion of leed_par_cumulative_tl(), see
+ * P. de Andres and D. A. King, Anisotropic and Anharmonic effects through the
+ * t-matrix for Low-Energy Electron Diffraction (TMAT V1.1), Comp. Phys. Comm.,
+ * section 2.4, equations 30 to 32, and the paper of V. Fritzsche which is cited
+ * there. The elements are
+ *
+ * @f[ M_x = i^{l_3 - l_1} \langle l_1 m_1 | \sin\theta \cos\phi | l_3 m_3 \rangle,
+ *     \quad
+ *     M_y = - i^{l_3 - l_1} \langle l_1 m_1 | \sin\theta \sin\phi | l_3 m_3 \rangle,
+ *     \quad
+ *     M_z = i^{l_3 - l_1} \langle l_1 m_1 | \cos\theta | l_3 m_3 \rangle @f]
+ *
+ * The sign of @f$ M_y @f$ has no influence, because the matrix is always used twice.
+ * The function checks that the sum of the three squares is the unit matrix. This is
+ * not possible for l = l_max, because l_max + 1 is missing.
+ *
+ * All matrices are complex and have (l_max+1)^2 rows and columns in the natural
+ * order of (l,m). Each pointer can point to NULL; the matrix is then allocated.
+ *
+ * @param[in,out] p_Mx    Matrix M_x.
+ * @param[in,out] p_My    Matrix M_y.
+ * @param[in,out] p_Mz    Matrix M_z.
+ * @param[in,out] p_MxMx  Square of M_x.
+ * @param[in,out] p_MyMy  Square of M_y.
+ * @param[in,out] p_MzMz  Square of M_z.
+ * @param[in] l_max       Largest quantum number l.
+ *
+ * @return 1 if o.k.; otherwise the negative number of wrong elements in the check.
+ *
+ * @ingroup leed_fn_param
+ */
 int pc_mk_ms(mat *p_Mx,   mat *p_My,   mat *p_Mz, 
              mat *p_MxMx, mat *p_MyMy, mat *p_MzMz, int l_max)
-
-/************************************************************************
-
- Calculate non-diagonal temperature dependent atomic scattering matrix
- according to the cumulants expansion (P. de Andres / V. Fritzsche).
- 
- INPUT:
-
-  mat * p_Mx, p_My, p_Mz (input/output) 
-           The function writes the output matrices into these pointers.
-           If tmat is NULL, the mat structure will be created.
-
-  mat * p_Mx, p_My, p_Mz (input/output) 
-           The function writes the output matrices into these pointers.
-           If tmat is NULL, the mat structure will be created.
-
-  int l_max - (input) max required l quantum number of output matrix.
-
- RETURN VALUES:
-
-  1 if ok
-  - number of violations if erreneous matrix elements have been detected.
-
- DESIGN:
-
- see: P. de Andres, D. A. King, "Anisotropic and Anharmonic effects through
-      the t-matrix for Low-Energy Electron Diffraction (TMAT V1.1)",
-      Comp. Phys. Comm., sect. 2.4. the equation numbers (30 - 32) 
-      refer to this paper.
-
-*************************************************************************/
 {
 
 int l1, l3, m1, m3;

@@ -4,6 +4,29 @@ GH/10.02.94
 functions for matrix operations
 *********************************************************************/
 
+/**
+ * @file mat_func.h
+ * @brief Functions for matrices.
+ */
+
+/**
+ * @defgroup matrix_fn_basic Allocate, Copy and Take Apart
+ * @ingroup matrix_ops
+ * @brief Memory of matrices, copies, rows, columns and parts of matrices.
+ */
+
+/**
+ * @defgroup matrix_fn_arith Matrix Arithmetic
+ * @ingroup matrix_ops
+ * @brief Products, inversion, transposition and similar operations.
+ */
+
+/**
+ * @defgroup matrix_fn_io Print, Write and Read
+ * @ingroup matrix_ops
+ * @brief Output of matrices for tests, and binary files.
+ */
+
 #ifdef __cplusplus /* If this is a C++ compiler, use C linkage */
 extern "C" {
 #endif

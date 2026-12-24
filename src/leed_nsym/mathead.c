@@ -7,15 +7,28 @@
                    NULL else.
 
 *********************************************************************/
+/**
+ * @file mathead.c
+ * @brief Matrix: older function which allocates a matrix (not part of the programs).
+ */
 
 #include <stdio.h>
 #include "mat.h"
 
 
+/**
+ * @brief Allocate only the header of a matrix (not part of the programs).
+ *
+ * There is no memory for elements, and the magic number is not set. Use matalloc()
+ * instead.
+ *
+ * @param[in] cols      Number of columns.
+ * @param[in] rows      Number of rows.
+ * @param[in] num_type  Type of the elements.
+ *
+ * @return New matrix header.
+ */
 mat mathead(int cols, int rows, int num_type)
-/* 
-  allocate memory for a matrix
-*/
 {
 mat M;
 

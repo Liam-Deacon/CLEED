@@ -26,6 +26,10 @@ GH/03.09.97 - return type of show_cg_coef() is void.
 GH/22.09.00 - add gaunt and blm
 
 *********************************************************************/
+/**
+ * @file qmcgc.c
+ * @brief Clebsch-Gordan coefficients (integrals over three spherical harmonics).
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -52,65 +56,51 @@ static int st_fac2    = UNUSED;
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Calculate all coefficients which cg() needs and store them in a table.
+ *
+ * The table contains C(l1,m1; l2,m2; l3,m3) for 0 <= l1 <= 2*l_max and
+ * 0 <= l2,l3 <= l_max. Nothing is done if the table is already large enough.
+ *
+ * <b>Storage:</b> the address of a coefficient for m1 >= 0 is
+ *
+ * @code
+ * cg_coef + (l1 * (l1 + 1)/2 + m1) * st_fac1
+ *         + (l2 * (l2 + 1)   + m2) * st_fac2
+ *         + l3/2
+ * @endcode
+ *
+ * - C(l1,m1; l2,m2; l3,m3) = C(l1,-m1; l2,-m2; l3,-m3). Therefore only the
+ *   coefficients for m1 >= 0 are stored (m2 can be positive or negative).
+ * - Only coefficients with l1 + l2 + l3 = even are not zero. Therefore only every
+ *   second l3 is stored (offset 0: l3 = 0 or 1; offset 1: l3 = 2 or 3, etc.).
+ * - m1 = m2 + m3. Therefore each pair (m1,m2) has only one m3.
+ *
+ * Memory for the table:
+ * (2*l_max+1)*(2*l_max+2)/2 * (l_max+1)^2 * (l_max/2+1) * sizeof(double)
+ *
+ * | l_max | bytes      |
+ * |-------|------------|
+ * |  6    |    142,688 |
+ * |  8    |    495,720 |
+ * | 10    |  1,341,648 |
+ * | 12    |  3,075,800 |
+ * | 14    |  6,264,000 |
+ * | 16    | 11,673,288 |
+ *
+ * @param[in] l_max  Largest l2 and l3 of the table. l1 goes up to 2*l_max.
+ *
+ * @retval 0  if the coefficients had already been calculated.
+ * @retval 1  if they were calculated in this call.
+ * @retval -1 if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *            program ends).
+ *
+ * @warning Threads share the table. Therefore cleed_nsym calculates it for 2*l_max
+ *          before the energy loop starts.
+ *
+ * @ingroup leed_fn_qm
+ */
 int mk_cg_coef(int l_max)
-
-/************************************************************************
-
- DESCRIPTION:
-
- Calculate all Clebsh Gordan coefficients 
-   C( l1, m1, l2, m2, l3, m3) 
- for 0 <= l1 <= 2*l_max, 0 <= l2,l3 <= l_max.
- 
- INPUT: 
-
-   int l_max - max angular momentum for output.
-
- DESIGN:
-
-   * Storage Scheme *
-
-   The storage scheme is:
-
-   C(l1,m1,l2,m2,l3,m3) -> cg_coef + (l1 * (l1 + 1)/2 + m1pm) * st_fac1 +
-                                     (l2 * (l2 + 1)   + m2pm) * st_fac2 + 
-                                      l3/2;
-
-   Since C(l1,m1,l2,m2,l3,m3) = C(l1,-m1,l2,-m2,l3,-m3) only the coefficients
-   for positive values of m1 are stored (m2 can be positive of negative). 
-   The coefficients of -m1 and m2 are the same as for m1 and -m2.
-
-   Because of the condition
-     l1 + l2 + l3 = even   
-   Only half of the possible values of l3 lead to nonzero C.G.-C's. Only
-   these are stored (offset 0: l3 = 0/1, 1: l3 = 2/3 etc.)
-   Because of 
-     m1 = m2 + m3 
-   Only one valid value of m3 exists per (m1,m2)-pair.
-
-   The ranges of l1,l2,l3 are:
-     0 <=   l1  <= 2*l_max,  0 <= m1 <= l1;
-     0 <= l2,l3 <= l_max,  -l2 <= m2 <= l2;
-
-   Memory requirements for the static array cg_coef:
-
-   (2*l_max+1)*(2*l_max+2)/2 * (l_max+1)^2 * (l_max/2+1) * sizeof(double)
-  
-      l_max =  6 :    142,688 bytes
-      l_max =  8 :    495,720 bytes
-      l_max = 10 :  1,341,648 bytes
-      l_max = 12 :  3,075,800 bytes
-      l_max = 14 :  6,264,000 bytes
-      l_max = 16 : 11,673,288 bytes
-
- Return values:
-
-   -1  if an error occured (and if EXIT_ON_ERROR is not defined).
-    0  if C.G. had been calculated before (l_max_coef >= l_max)
-    1  if C.G. were calculated in this call of mk_cg_coef (l_max_coef == l_max)
-   >1  number of warnings accounted.
-
-*************************************************************************/
 {
 int l1, l2, l3;          /* angular momentum quantum numbers */
 int m1, m2, m3;
@@ -365,21 +355,14 @@ double sign;
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Print all coefficients of the table (for tests).
+ *
+ * The output for l2 and l3 up to the smaller one of l1 and l_max goes to STDOUT.
+ *
+ * @ingroup leed_fn_qm
+ */
 void show_cg_coef()
-
-/************************************************************************
-
- DESCRIPTION:
-
- Show all Clebsh Gordan coefficients in the list cg_coef.
-   C( l1, m1, l2, m2, l3, m3)
- for l1 <= 2*l_max_coef, l2,l3 <= l_max_coef.
-
- INPUT:
-
- DESIGN:
-
-*************************************************************************/
 {
 int l1, l2, l3;               /* angular momentum quantum numbers */
 int m1, m2, m3;
@@ -428,29 +411,32 @@ int i_st;
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Return a Clebsch-Gordan coefficient C(l1,m1; l2,m2; l3,m3).
+ *
+ * This is the integral over three spherical harmonics as it is used by Pendry and
+ * by Van Hove and Tong:
+ *
+ * @f[ C(l_1 m_1; l_2 m_2; l_3 m_3) = (-1)^{m_1}
+ *     \int Y^*_{l_1 m_1} Y_{l_2 m_2} Y_{l_3 m_3} \, d\Omega @f]
+ *
+ * It is 0 if m1 is not equal to m2 + m3 or if l1 + l2 + l3 is odd.
+ *
+ * @param[in] l1  Quantum number l1, up to twice the l_max of mk_cg_coef().
+ * @param[in] m1  Quantum number m1.
+ * @param[in] l2  Quantum number l2, up to the l_max of mk_cg_coef().
+ * @param[in] m2  Quantum number m2.
+ * @param[in] l3  Quantum number l3, up to the l_max of mk_cg_coef().
+ * @param[in] m3  Quantum number m3.
+ *
+ * @return Value of the coefficient.
+ *
+ * @warning The function does not check if the quantum numbers are within the limits
+ *          of the table. Call mk_cg_coef() first, or check them with cg_info().
+ *
+ * @ingroup leed_fn_qm
+ */
 double cg (int l1, int m1, int l2, int m2, int l3, int m3)
-
-/************************************************************************
-
- DESCRIPTION:
-
- Returns the Clebsh Gordan coefficient
-   C( l1, m1, l2, m2, l3, m3)
- for l1 <= 2* l_max_coef, l2/l3 <= l_max_coef
-
- INPUT:
-
- int l1, l2, l3, m1, m2, m3 -  angular momentum quantum numbers
-
- DESIGN:
-
- Reverse operation to the storage scheme used in mk_cg_coef.
- 
- The function does not check if the quantum numbers are within the limits
- given by l_max_coef. This has to be checked outside the function using 
- cg_info.
-
-*************************************************************************/
 {
 int i_st;
 
@@ -489,31 +475,24 @@ int i_st;
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Return information about the storage of the coefficients.
+ *
+ * @param[in]  l1     Quantum number l1.
+ * @param[in]  m1     Quantum number m1, must not be negative.
+ * @param[in]  l2     Quantum number l2.
+ * @param[in]  m2     Quantum number m2.
+ * @param[out] l_max  l_max for which coefficients are stored.
+ * @param[out] inc1   Increment of the address when m1 increases by 1.
+ * @param[out] inc2   Increment of the address when m2 increases by 1.
+ *
+ * @return Address of C(l1,m1; l2,m2; l3,m1-m2) for the lowest l3 (0 or 1). The next
+ *         element belongs to l3 + 2. For the storage see mk_cg_coef().
+ *
+ * @ingroup leed_fn_qm
+ */
 double * cg_info (int l1, int m1, int l2, int m2, 
                   int* l_max, int* inc1, int* inc2)
-
-/************************************************************************
-
- Returns relevant storage information about the array cg_coef
-
- input:
- 
- l1,m1,l2,m2 - quantum numbers for which the offset will be returned.
-               ( C( l1, m1, l2, m2, 0/1, m2) )
- 
- Output:
- 
- int* l_max - l_max for which C.G. coefficients are stored.
- int* inc1  - increment, when increasing m1 by 1.
- int* inc2  - increment, when increasing m2 by 1.
-
- Return value:
- 
- Address of C( l1, m1, l2, m2, 0/1, m2) =
-            cg_coef + (l1 * (l1 + 1)/2 + m1) * st_fac1 + 
-                      (l2 * (l2 + 1) + m2) * st_fac2
-
-*************************************************************************/
 {
   *l_max = l_max_coef;
   *inc1  = st_fac1;
@@ -527,30 +506,25 @@ double * cg_info (int l1, int m1, int l2, int m2,
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Return the same value as Pendry's function BLM.
+ *
+ * @f[ BLM(l_1 m_1, l_2 m_2, l_3 m_3) =
+ *     \int Y_{l_1 m_1} Y_{l_2 m_2} Y_{l_3 m_3} \, d\Omega
+ *     = C(l_2, -m_2; l_1 m_1; l_3 m_3) @f]
+ *
+ * @param[in] l1  Quantum number l1, up to the l_max of mk_cg_coef().
+ * @param[in] m1  Quantum number m1.
+ * @param[in] l2  Quantum number l2, up to twice the l_max of mk_cg_coef().
+ * @param[in] m2  Quantum number m2.
+ * @param[in] l3  Quantum number l3, up to the l_max of mk_cg_coef().
+ * @param[in] m3  Quantum number m3.
+ *
+ * @return Value of the integral, see cg().
+ *
+ * @ingroup leed_fn_qm
+ */
 double blm (int l1, int m1, int l2, int m2, int l3, int m3)
-
-/************************************************************************
-
- DESCRIPTION:
-
- Returns the same value as Pendry's function BLM:
-
- BLM(l1,m1,l2,m2,l3,m3) = S Y(l1,m1) * Y(l2,m2) * Y(l3,m3)
-                        = (-1)^m3 S Y(l1,m1) * Y(l2,m2) * Y*(l3,-m3)
-
-                        = cg(l2,-m2,l1,m1,l3,m3)
- 
- for l2 <= 2* l_max_coef, l1/l3 <= l_max_coef
-
- INPUT:
-
- int l1, l2, l3, m1, m2, m3 -  angular momentum quantum numbers
-
- DESIGN:
-
- call function cg
-
-*************************************************************************/
 {
 double faux;
 
@@ -562,27 +536,24 @@ return(faux);
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Return Gaunt's integral.
+ *
+ * @f[ (-1)^{m_3} \int Y_{l_1 m_1} Y_{l_2 m_2} Y^*_{l_3 m_3} \, d\Omega
+ *     = C(l_2 m_2; l_1, -m_1; l_3 m_3) @f]
+ *
+ * @param[in] l1  Quantum number l1, up to the l_max of mk_cg_coef().
+ * @param[in] m1  Quantum number m1.
+ * @param[in] l2  Quantum number l2, up to twice the l_max of mk_cg_coef().
+ * @param[in] m2  Quantum number m2.
+ * @param[in] l3  Quantum number l3, up to the l_max of mk_cg_coef().
+ * @param[in] m3  Quantum number m3.
+ *
+ * @return Value of the integral, see cg().
+ *
+ * @ingroup leed_fn_qm
+ */
 double gaunt (int l1, int m1, int l2, int m2, int l3, int m3)
-
-/************************************************************************
-
- DESCRIPTION:
-
- Returns Gaunt's integral:
-
- (-1)^m3 S Y(l1,m1) * Y(l2,m2) * Y*(l3,m3) = cg(l2,m2,l1,-m1,l3,m3)
-
- for l2 <= 2* l_max_coef, l1/l3 <= l_max_coef
-
- INPUT:
-
- int l1, l2, l3, m1, m2, m3 -  angular momentum quantum numbers
-
- DESIGN:
-
- call function cg
-
-*************************************************************************/
 {
 double faux;
 
