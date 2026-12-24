@@ -137,6 +137,30 @@ static int test_lattice_read_parses_commands(void)
     return 0;
 }
 
+static int test_lattice_read_superstructure_of_vectors_with_z(void)
+{
+    lattice_read_fixture_t fixture = {.path = "test_lattice_read_z.latt"};
+    const char *contents =
+        "a1: 1 0 1\n"
+        "a2: 0 1 0.5\n"
+        "a3: 0 0 5\n"
+        "m1: 2 1\n"
+        "m2: -1 1\n"
+        "pb: Ca 0 0 0\n";
+
+    CLEED_TEST_ASSERT(lattice_read_fixture_run(&fixture, contents) == 0);
+
+    CLEED_TEST_ASSERT_NEAR(fixture.a1.x, 2.0, 1e-12);
+    CLEED_TEST_ASSERT_NEAR(fixture.a1.y, 1.0, 1e-12);
+    CLEED_TEST_ASSERT_NEAR(fixture.a1.z, 2.5, 1e-12);
+    CLEED_TEST_ASSERT_NEAR(fixture.a2.x, -1.0, 1e-12);
+    CLEED_TEST_ASSERT_NEAR(fixture.a2.y, 1.0, 1e-12);
+    CLEED_TEST_ASSERT_NEAR(fixture.a2.z, -0.5, 1e-12);
+
+    lattice_read_fixture_free(&fixture);
+    return 0;
+}
+
 static int test_lattice_read_sets_max_layers_from_overlayer(void)
 {
     const char *path = "test_lattice_read_overlayer.latt";
@@ -182,6 +206,9 @@ int main(void)
     ctr_stream = stderr;
 
     if (test_lattice_read_parses_commands() != 0) {
+        return 1;
+    }
+    if (test_lattice_read_superstructure_of_vectors_with_z() != 0) {
         return 1;
     }
     if (test_lattice_read_sets_max_layers_from_overlayer() != 0) {

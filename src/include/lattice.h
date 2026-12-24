@@ -28,6 +28,7 @@ extern "C" {
 #define  NAMSZ 128
 
 #define TOLERANCE (1E-2)
+#define LATT_ANGLE_TOLERANCE 1.e-3 /* for a right angle (radian), as ANGLE_TOLERANCE in leed_def.h */
 #define IMAGE_LEN 30.
 
 #ifndef MAX_INP_ATOMS

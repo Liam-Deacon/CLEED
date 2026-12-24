@@ -13,9 +13,11 @@ CHANGES
  02.06.2013 - [LD] --version option added
  29.04.2014 - [LD] Moved preprocessor information into header "latt.h"
  
-Format of output file will be:
-     <atom_name>  <x> <y> <z>
-Lines beginning with '#' are interpreted as comments.
+Format of output file will be XYZ:
+     <number of atoms>
+     # [<script> #] (<h>;<k>;<l>)
+     <element>  <x> <y> <z>
+     ...
 
 ****************************************************************************/
 
@@ -97,7 +99,8 @@ static int find_unit_cell(const coord_t *a1, const coord_t *a2, const coord_t *a
           if (fabs(v.z) < TOLERANCE)
           {
             if ( (len > TOLERANCE) && (len < length[step] - EPSILON) &&
-                 ( (step == 0) || (fabs(v.x*b1->y - v.y*b1->x) > TOLERANCE) ) )
+                 ( (step == 0) || (fabs(v.x*b1->y - v.y*b1->x) >
+                                   LATT_ANGLE_TOLERANCE * len * length[0]) ) )
               i = step;
           }
           else if ( (step == 0) && (v.z < 0.) && (len < max_len) &&
@@ -412,9 +415,12 @@ int main(int argc, char *argv[])
 /********************************************************
  Make sure, < b1,b2 is  greater than 90deg
  cos must be <= 0, if not, replace b2 by b2-b1.
+ A right angle may be a little smaller, because the numbers in a file are
+ rounded. The limit is an angle, so it is the same for small and large cells.
 ********************************************************/
 
-  if( (b1->x*b2->x + b1->y*b2->y) > TOLERANCE )
+  if( (b1->x*b2->x + b1->y*b2->y) >
+      LATT_ANGLE_TOLERANCE * hypot(b1->x, b1->y) * hypot(b2->x, b2->y) )
   {
     b2->x -= b1->x;
     b2->y -= b1->y;

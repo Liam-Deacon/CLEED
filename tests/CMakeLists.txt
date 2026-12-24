@@ -213,6 +213,8 @@ set_tests_properties(latt.minimal_fixture PROPERTIES
 )
 
 # The input file must stay, and an incomplete output is an error.
+add_test(NAME latt.options COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:latt>
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_latt_options.cmake")
 add_test(NAME latt.same_file COMMAND ${CMAKE_COMMAND} "-DLATT=$<TARGET_FILE:latt>"
     "-DINPUT=${PROJECT_SOURCE_DIR}/examples/models/nicu/Ni111_Cu.bul" "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/latt same file"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_latt_same_file.cmake")

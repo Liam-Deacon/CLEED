@@ -40,6 +40,17 @@ Symptoms: runs succeed but results look wrong or ignore expected settings.
   depends on the parameter.
 - If a parameter is missing, CLEED may fall back to an internal default.
 
+latt stops with an error
+========================
+
+Symptoms: ``*** error (latt): ...`` with options or files which former versions accepted.
+
+- "unknown option": write the full name of the option, as in :ref:`latt_options`. The value is a separate
+  argument: ``-a 3.52``, not ``-a3.52``.
+- "wrong values ... in line": a number is missing, or has a comma instead of a point. Former versions
+  ignored such a line, so an atom was missing in the result.
+- "no unit cell found": use a larger value for ``-d``.
+
 mkiv stops with an error
 ========================
 

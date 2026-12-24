@@ -7,6 +7,8 @@
 // cppcheck-suppress missingIncludeSystem
 #include <stdbool.h>
 // cppcheck-suppress missingIncludeSystem
+#include <ctype.h>
+// cppcheck-suppress missingIncludeSystem
 #include <string.h>
 #include "lattice.h"
 
@@ -64,20 +66,22 @@ static bool lattice_handle_po(lattice_read_ctx_t *ctx, const char *payload);
 static bool lattice_handle_il(lattice_read_ctx_t *ctx, const char *payload);
 static bool lattice_handle_nl(lattice_read_ctx_t *ctx, const char *payload);
 static bool lattice_handle_uc(lattice_read_ctx_t *ctx, const char *payload);
-static bool lattice_dispatch_prefixed(lattice_read_ctx_t *ctx,
-                                      const char *line,
-                                      size_t line_len);
 
 typedef enum lattice_line_result
 {
   LATTICE_LINE_CONTINUE = 0,
-  LATTICE_LINE_STOP = 1
+  LATTICE_LINE_STOP = 1,
+  LATTICE_LINE_ERROR = 2
 } lattice_line_result_t;
+
+static lattice_line_result_t lattice_dispatch_prefixed(lattice_read_ctx_t *ctx,
+                                                       const char *line,
+                                                       size_t line_len);
 
 static lattice_line_result_t lattice_process_input_line(lattice_read_ctx_t *ctx,
                                                         const char *line);
-static void lattice_read_input_stream(lattice_read_ctx_t *ctx, FILE *stream,
-                                      char *line_buffer);
+static int lattice_read_input_stream(lattice_read_ctx_t *ctx, FILE *stream,
+                                     char *line_buffer);
 
 /**
  * @brief Resize the basis buffers used by @ref lattice_read.
@@ -209,14 +213,18 @@ static void lattice_apply_superstructure(coord_t *a1, coord_t *a2,
   coord_t b1, b2;
   b1.x = R[0][0] * a1->x + R[0][1] * a2->x;
   b1.y = R[0][0] * a1->y + R[0][1] * a2->y;
+  b1.z = R[0][0] * a1->z + R[0][1] * a2->z;
 
   b2.x = R[1][0] * a1->x + R[1][1] * a2->x;
   b2.y = R[1][0] * a1->y + R[1][1] * a2->y;
+  b2.z = R[1][0] * a1->z + R[1][1] * a2->z;
 
   a1->x = b1.x;
   a1->y = b1.y;
+  a1->z = b1.z;
   a2->x = b2.x;
   a2->y = b2.y;
+  a2->z = b2.z;
 
   #if DEBUG > 0
   fprintf(stderr, "** debug (lattice_read): update basis vectors\n");
@@ -229,6 +237,18 @@ static void lattice_apply_superstructure(coord_t *a1, coord_t *a2,
   fprintf(stderr, "b2 = ");
   coord_printf(stderr, &b2);
   #endif
+}
+
+/**
+ * @brief True if the three vectors are a cell with a volume, not missing or in
+ * one plane.
+ */
+static bool lattice_is_cell(const coord_t *a1, const coord_t *a2, const coord_t *a3)
+{
+  double volume = a1->x * (a2->y * a3->z - a2->z * a3->y) +
+                  a1->y * (a2->z * a3->x - a2->x * a3->z) +
+                  a1->z * (a2->x * a3->y - a2->y * a3->x);
+  return fabs(volume) > 1e-6 * COORD_MAGNITUDE(a1) * COORD_MAGNITUDE(a2) * COORD_MAGNITUDE(a3);
 }
 
 static void lattice_update_constants(lattice_t *lat, const coord_t *a1,
@@ -409,23 +429,81 @@ static lattice_line_result_t lattice_process_input_line(lattice_read_ctx_t *ctx,
     return LATTICE_LINE_CONTINUE;
   }
 
-  (void) lattice_dispatch_prefixed(ctx, line, line_len);
-  return LATTICE_LINE_CONTINUE;
+  return lattice_dispatch_prefixed(ctx, line, line_len);
 }
 
-static void lattice_read_input_stream(lattice_read_ctx_t *ctx, FILE *stream,
-                                      char *line_buffer)
+/**
+ * @brief Read all lines of the input.
+ * @return 0 on success, -1 after an error message if a line is wrong.
+ */
+static int lattice_read_input_stream(lattice_read_ctx_t *ctx, FILE *stream,
+                                     char *line_buffer)
 {
-  while ((fgets(line_buffer, STRSZ, stream) != NULL) &&
-         (*ctx->i_bas < *ctx->n_bas))
+  while (fgets(line_buffer, STRSZ, stream) != NULL)
   {
     lattice_log_line(line_buffer);
 
-    if (lattice_process_input_line(ctx, line_buffer) == LATTICE_LINE_STOP)
+    lattice_line_result_t result = lattice_process_input_line(ctx, line_buffer);
+    if (result == LATTICE_LINE_STOP)
     {
       break;
     }
+    if (result == LATTICE_LINE_ERROR)
+    {
+      fprintf(stderr, "*** error (lattice_read): wrong values, or more than %d atoms, "
+              "in line: %s\n", MAX_INP_ATOMS, line_buffer);
+      return -1;
+    }
   }
+  return 0;
+}
+
+/**
+ * @brief Read numbers which are separated by blanks.
+ *
+ * A number must end at a blank or at the end of the line. Text behind the
+ * last number is ignored.
+ */
+static bool lattice_parse_numbers(const char *text, double *values, int n)
+{
+  for (int i = 0; i < n; ++i)
+  {
+    char *end = NULL;
+    values[i] = strtod(text, &end);
+    if (end == text || !isfinite(values[i]) ||
+        (*end != '\0' && !isspace((unsigned char)*end)))
+    {
+      return false;
+    }
+    text = end;
+  }
+  return true;
+}
+
+static bool lattice_parse_vector(const char *payload, coord_t *vector)
+{
+  double v[3];
+  if (!lattice_parse_numbers(payload, v, 3))
+  {
+    return false;
+  }
+  coord_set(vector, v[0], v[1], v[2]);
+  return true;
+}
+
+/**
+ * @brief Read an integer which is not negative.
+ */
+static bool lattice_parse_count(const char *payload, size_t *count)
+{
+  double value = 0.;
+  if (!lattice_parse_numbers(payload, &value, 1) || value < 0. ||
+      value > INT_MAX || value != floor(value))
+  {
+    return false;
+  }
+  *count = (size_t)value;
+  return true;
 }
 
 /**
@@ -433,13 +511,7 @@ static void lattice_read_input_stream(lattice_read_ctx_t *ctx, FILE *stream,
  */
 static bool lattice_handle_a1(lattice_read_ctx_t *ctx, const char *payload)
 {
-  double x = 0., y = 0., z = 0.;
-  if (sscanf(payload, "%lf %lf %lf", &x, &y, &z) != 3)
-  {
-    return false;
-  }
-  coord_set(ctx->a1, x, y, z);
-  return true;
+  return lattice_parse_vector(payload, ctx->a1);
 }
 
 /**
@@ -447,13 +519,7 @@ static bool lattice_handle_a1(lattice_read_ctx_t *ctx, const char *payload)
  */
 static bool lattice_handle_a2(lattice_read_ctx_t *ctx, const char *payload)
 {
-  double x = 0., y = 0., z = 0.;
-  if (sscanf(payload, "%lf %lf %lf", &x, &y, &z) != 3)
-  {
-    return false;
-  }
-  coord_set(ctx->a2, x, y, z);
-  return true;
+  return lattice_parse_vector(payload, ctx->a2);
 }
 
 /**
@@ -461,13 +527,7 @@ static bool lattice_handle_a2(lattice_read_ctx_t *ctx, const char *payload)
  */
 static bool lattice_handle_a3(lattice_read_ctx_t *ctx, const char *payload)
 {
-  double x = 0., y = 0., z = 0.;
-  if (sscanf(payload, "%lf %lf %lf", &x, &y, &z) != 3)
-  {
-    return false;
-  }
-  coord_set(ctx->a3, x, y, z);
-  return true;
+  return lattice_parse_vector(payload, ctx->a3);
 }
 
 /**
@@ -475,7 +535,7 @@ static bool lattice_handle_a3(lattice_read_ctx_t *ctx, const char *payload)
  */
 static bool lattice_handle_m1(lattice_read_ctx_t *ctx, const char *payload)
 {
-  return sscanf(payload, "%lf %lf", &ctx->R[0][0], &ctx->R[0][1]) == 2;
+  return lattice_parse_numbers(payload, ctx->R[0], 2);
 }
 
 /**
@@ -483,7 +543,7 @@ static bool lattice_handle_m1(lattice_read_ctx_t *ctx, const char *payload)
  */
 static bool lattice_handle_m2(lattice_read_ctx_t *ctx, const char *payload)
 {
-  return sscanf(payload, "%lf %lf", &ctx->R[1][0], &ctx->R[1][1]) == 2;
+  return lattice_parse_numbers(payload, ctx->R[1], 2);
 }
 
 /**
@@ -495,8 +555,12 @@ static bool lattice_parse_atom_payload(const char *payload, char *name, coord_t 
   {
     return false;
   }
-  return sscanf(payload, " %255s %lf %lf %lf", name,
-                &position->x, &position->y, &position->z) == 4;
+  int length = 0;
+  if (sscanf(payload, " %255s%n", name, &length) != 1)
+  {
+    return false;
+  }
+  return lattice_parse_vector(payload + length, position);
 }
 
 /**
@@ -549,9 +613,8 @@ static bool lattice_handle_po(lattice_read_ctx_t *ctx, const char *payload)
  */
 static bool lattice_handle_il(lattice_read_ctx_t *ctx, const char *payload)
 {
-  char *endptr = NULL;
-  double result = strtod(payload, &endptr);
-  if (endptr == payload)
+  double result = 0.;
+  if (!lattice_parse_numbers(payload, &result, 1) || result <= 0.)
   {
     return false;
   }
@@ -564,14 +627,7 @@ static bool lattice_handle_il(lattice_read_ctx_t *ctx, const char *payload)
  */
 static bool lattice_handle_nl(lattice_read_ctx_t *ctx, const char *payload)
 {
-  char *endptr = NULL;
-  unsigned long long result = strtoull(payload, &endptr, 10);
-  if (endptr == payload)
-  {
-    return false;
-  }
-  ctx->lat->max_layers = (size_t)result;
-  return true;
+  return lattice_parse_count(payload, &ctx->lat->max_layers);
 }
 
 /**
@@ -579,14 +635,7 @@ static bool lattice_handle_nl(lattice_read_ctx_t *ctx, const char *payload)
  */
 static bool lattice_handle_uc(lattice_read_ctx_t *ctx, const char *payload)
 {
-  char *endptr = NULL;
-  unsigned long long result = strtoull(payload, &endptr, 10);
-  if (endptr == payload)
-  {
-    return false;
-  }
-  ctx->lat->max_cells = (size_t)result;
-  return true;
+  return lattice_parse_count(payload, &ctx->lat->max_cells);
 }
 
 /**
@@ -594,18 +643,21 @@ static bool lattice_handle_uc(lattice_read_ctx_t *ctx, const char *payload)
  *
  * The dispatch is table-driven to keep parsing logic readable and maintainable
  * while meeting static analysis complexity thresholds.
+ *
+ * @return LATTICE_LINE_CONTINUE, also for lines without a known key, or
+ *         LATTICE_LINE_ERROR if the values behind a known key are wrong.
  */
-static bool lattice_dispatch_prefixed(lattice_read_ctx_t *ctx,
-                                      const char *line,
-                                      size_t line_len)
+static lattice_line_result_t lattice_dispatch_prefixed(lattice_read_ctx_t *ctx,
+                                                       const char *line,
+                                                       size_t line_len)
 {
   if (!ctx || !line)
   {
-    return false;
+    return LATTICE_LINE_ERROR;
   }
   if (line_len == STRSZ || line_len < 3)
   {
-    return false;
+    return LATTICE_LINE_CONTINUE;
   }
 
   typedef struct lattice_command_spec
@@ -631,11 +683,12 @@ static bool lattice_dispatch_prefixed(lattice_read_ctx_t *ctx,
   {
     if (memcmp(line, commands[index].token, 3) == 0)
     {
-      return commands[index].handler(ctx, line + 3);
+      return commands[index].handler(ctx, line + 3) ? LATTICE_LINE_CONTINUE
+                                                    : LATTICE_LINE_ERROR;
     }
   }
 
-  return false;
+  return LATTICE_LINE_CONTINUE;
 }
 
 void lattice_debug(const lattice_t *lat)
@@ -656,44 +709,58 @@ void lattice_debug(const lattice_t *lat)
 /********************************************************
  Write list of atoms to output file
 ********************************************************/
+
+/*
+  Second line of the output, the only comment line of the XYZ format:
+  '# (h;k;l)', or '#<script> # (h;k;l)'. Text behind '#' is a comment for the
+  scripts of Jmol.
+*/
+static void lattice_print_comment(FILE *output, const lattice_t *lat)
+{
+  const char *text = lat->script;
+
+  fputc('#', output);
+  if (*text == '#') text ++;
+  if (*text != '\0')
+  {
+    for ( ; *text != '\0'; text ++)
+    {
+      fputc((*text == '\n' || *text == '\r') ? ' ' : *text, output);
+    }
+    fprintf(output, " #");
+  }
+  fprintf(output, " (%.0f;%.0f;%.0f)\n", lat->vec_h, lat->vec_k, lat->vec_l);
+}
+
+/*
+  Length of the element symbol in the name of an atom. In the files of CLEED
+  the name is that of the phase shifts, e.g. Ni_BVH, which other programs do
+  not know.
+*/
+static int lattice_symbol_length(const char *name)
+{
+  int n = 0;
+
+  while (isalpha((unsigned char)name[n])) n ++;
+  return (n > 0) ? n : (int)strlen(name);
+}
+
 void lattice_printf(FILE *output, const lattice_t *lat)
 {
   size_t i_atom;
-  char padding[2];
   
   /* first line: number of atoms */
   fprintf(output, "%zu\n", lat->n_atoms);
 
-  /* second line: script */
-  if(strlen(lat->script) > 0) 
-  {
-    if (lat->script[0] != '#') fprintf(output, "#");
-	fprintf(output, "%s #\n", lat->script);
-  }
-  
+  /* second line: script, Miller indices */
+  lattice_print_comment(output, lat);
 
-  /****
-  for( i_atom = 0; i_atom < latt->n_atoms; i_atom ++ )
-  {
-    fprintf(out_stream, "# %s", latt->atoms[i_atom].element);
-  }
-  */
-  fprintf(output, "# (%.0f;%.0f;%.0f)\n", 
-          lat->vec_h, lat->vec_k, lat->vec_l);
-  
   /* list of atoms */
   for(i_atom = 0; i_atom < lat->n_atoms; i_atom ++)
   {
-      if (strlen(lat->atoms[i_atom].element) == 1)
-      {
-        strcpy(padding, " ");
-      }
-      else 
-      {
-        strcpy(padding, "");
-      }
-      fprintf(output, "%s%s %7.3f %7.3f %7.3f\n", 
-             lat->atoms[i_atom].element, padding,
+      fprintf(output, "%-2.*s %7.3f %7.3f %7.3f\n", 
+             lattice_symbol_length(lat->atoms[i_atom].element),
+             lat->atoms[i_atom].element,
              lat->atoms[i_atom].x, 
              lat->atoms[i_atom].y, 
              lat->atoms[i_atom].z);
@@ -1289,11 +1356,24 @@ int lattice_read(lattice_t *lat, coord_t *a1, coord_t *a2, coord_t *a3,
                             .i_bas = &i_bas,
                             .R = R};
 
-  lattice_read_input_stream(&ctx, inp_stream, line_buffer);
+  int status = lattice_read_input_stream(&ctx, inp_stream, line_buffer);
   if (should_close) fclose(inp_stream);
+  if (status != 0) return status;
+
+  if (i_bas == 0)
+  {
+    fprintf(stderr, "*** error (lattice_read): no atoms (pb: or po:) in the input\n");
+    return -1;
+  }
 
   *n_bas = i_bas;
   lattice_apply_superstructure(a1, a2, R);
+  if (!lattice_is_cell(a1, a2, a3))
+  {
+    fprintf(stderr, "*** error (lattice_read): a1:, a2: and a3: (with m1:, m2:) are missing "
+            "or in one plane\n");
+    return -1;
+  }
   lattice_update_constants(lat, a1, a2, a3);
   lattice_update_nearest_neighbour(lat);
   lattice_normalize_basis(*bas, *n_bas);
