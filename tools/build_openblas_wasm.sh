@@ -5,7 +5,7 @@
 #
 # Then configure CLEED with
 #
-#   emcmake cmake -S . -B build -DWITH_BLAS=ON -DBLAS_LIBRARIES=<folder>/lib/libopenblas.a
+#   emcmake cmake -S . -B build -DWITH_BLAS=ON -DBLAS_LIBRARIES=$PWD/<folder>/lib/libopenblas.a
 #
 # Needs emcc (Emscripten), make, curl and a C compiler for this computer.
 set -eu
@@ -25,7 +25,7 @@ tar -xzf "$work/source.tar.gz" -C "$work"
 run_make() {
     make -C "$work/OpenBLAS-$VERSION" "$@" CC=emcc AR=emar RANLIB=emranlib HOSTCC="${HOSTCC:-cc}" \
         TARGET=WASM128_GENERIC NOFORTRAN=1 NO_LAPACK=1 NO_LAPACKE=1 NO_SHARED=1 \
-        USE_THREAD=0 USE_OPENMP=0 PREFIX="$target" > "$work/log" 2>&1 ||
+        USE_THREAD=0 USE_OPENMP=0 MAKE_NB_JOBS=-1 PREFIX="$target" > "$work/log" 2>&1 ||
         { tail -n 30 "$work/log" >&2; exit 1; }
 }
 run_make -j "$(getconf _NPROCESSORS_ONLN)" libs
