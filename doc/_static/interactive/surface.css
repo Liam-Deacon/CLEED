@@ -1,0 +1,11 @@
+#cleed-interactive { background: #fff; border: 1px solid #e7e7e7; border-radius: 6px; padding: 16px; margin-bottom: 24px; }
+#cleed-interactive .cleed-row { display: flex; flex-wrap: wrap; gap: 12px; }
+#cleed-interactive svg { font-family: inherit; max-width: 100%; }
+#cleed-interactive .cleed-model { flex: 1 1 180px; max-width: 230px; }
+#cleed-interactive .cleed-curves { flex: 3 1 320px; }
+#cleed-interactive .cleed-minimum { display: block; width: 100%; }
+#cleed-interactive label { display: block; font-weight: bold; margin: 12px 0 4px; }
+#cleed-interactive output { font-variant-numeric: tabular-nums; }
+#cleed-interactive input { width: 100%; box-sizing: border-box; height: 28px; accent-color: #257de0; }
+#cleed-interactive .cleed-result { margin: 4px 0 12px; font-variant-numeric: tabular-nums; }
+#cleed-interactive button { padding: 6px 12px; }

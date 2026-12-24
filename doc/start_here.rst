@@ -157,6 +157,22 @@ Is copper really at 6.09 Å? Change its height to 6.19 Å and calculate again:
 A little better. Do the same with 5.99 Å: :math:`R_P` becomes 0.89. A tenth of an
 Å makes a large difference. This is why LEED can measure positions so precisely.
 
+Move the slider to try other heights here. The curves were calculated with the
+same programs. The two nickel layers are at their best positions, therefore the R
+factors differ a little from those above. The movement of the copper atoms is drawn three
+times larger than it is.
+
+.. raw:: html
+
+   <link rel="stylesheet" href="_static/interactive/surface.css">
+   <div id="cleed-interactive"><noscript>This figure needs JavaScript. The page works without it.</noscript></div>
+   <script src="_static/interactive/nicu_data.js"></script>
+   <script src="_static/interactive/surface.js"></script>
+
+Can you find the best height? And do you see the second minimum near 5.84 Å? A search which
+starts there ends in the wrong structure. Its R factor of more than 0.5 shows that
+something is wrong.
+
 5. Let the computer search
 ==========================
 
