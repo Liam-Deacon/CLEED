@@ -41,6 +41,11 @@ The programs are in `~/cleed/bin`, the phase shifts in `~/cleed/phase` and the e
     export PATH="$HOME/cleed/bin:$PATH"
     export CLEED_PHASE="$HOME/cleed/phase"
 
+In the PowerShell of Windows:
+
+    $env:PATH = "$HOME\cleed\bin;$env:PATH"
+    $env:CLEED_PHASE = "$HOME\cleed\phase"
+
 
 Getting Started
 ---------------
