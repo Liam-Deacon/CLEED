@@ -9,6 +9,10 @@
   GH/20.01.95 - Create
 
 *********************************************************************/
+/**
+ * @file matarrfree.c
+ * @brief Matrix: free an array of matrices.
+ */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,18 +22,20 @@
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Free an array of matrices which was created by matarralloc().
+ *
+ * @param[in] M  Array of matrices. Its last element has the block type BLK_END.
+ *
+ * @return 1 if o.k., 0 if @p M is not a matrix.
+ *
+ * @warning Not used by the programs. The function calls matfree() for each matrix of
+ *          the array, which also frees the header. But only the first header is the
+ *          start of a block of memory.
+ *
+ * @ingroup matrix_fn_basic
+ */
 int matarrfree(mat M)
-/*********************************************************************
-
-  Free a complete array of matrices previously allocated by matarralloc.
-  
-  INPUT
-    mat M - pointer to a matrix array (terminated by blk_type = BLK_END).
-
-  RETURN VALUE: 
-    return value: 1 if successful, 0 if failed.
-
-*********************************************************************/
 {
 int i_mat;
 

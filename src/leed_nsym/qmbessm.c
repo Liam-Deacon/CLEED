@@ -8,6 +8,10 @@
        a given complex argument (using Miller's algorithm).
 
 *********************************************************************/
+/**
+ * @file qmbessm.c
+ * @brief Spherical Bessel functions for complex arguments.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -27,63 +31,44 @@
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Calculate the spherical Bessel functions j_l of a complex argument z for
+ * all l up to l_max.
+ *
+ * The first two are
+ *
+ * @f[ j_0(z) = \frac{\sin z}{z}, \quad
+ *     j_1(z) = \frac{\sin z}{z^2} - \frac{\cos z}{z} @f]
+ *
+ * with
+ *
+ * @f[ \sin z = \sin z_r \cosh z_i + i \cos z_r \sinh z_i, \quad
+ *     \cos z = \cos z_r \cosh z_i - i \sin z_r \sinh z_i. @f]
+ *
+ * If z is mainly real, the functions for l up to |z| are calculated with the
+ * recurrence formula
+ *
+ * @f[ j_l(z) = \frac{2l-1}{z} j_{l-1}(z) - j_{l-2}(z). @f]
+ *
+ * This is not accurate for the other values of l and for a z which is mainly
+ * imaginary. There, the recurrence is used in the direction of decreasing l
+ * (Miller's algorithm, Abramowitz and Stegun, "Handbook of Mathematical Functions",
+ * p. 452). It starts with any values at a sufficiently large l, which depends on
+ * l_max, |z| and the accuracy ACC (40 for double precision), and the result is
+ * scaled so that it agrees with j_0 or j_1.
+ *
+ * @param[in,out] Jl  Matrix for the result, or NULL.
+ * @param[in] z_r     Real part of the argument.
+ * @param[in] z_i     Imaginary part of the argument.
+ * @param[in] l_max   Largest l.
+ *
+ * @return Column with the functions; the index of j_l is l + 1. It has at least two
+ *         elements. The matrix is not necessarily equal to the first argument: use
+ *         the returned value.
+ *
+ * @ingroup leed_fn_qm
+ */
 mat c_bess ( mat Jl, real z_r, real z_i, int l_max )
-
-/************************************************************************
-
- Calculate all orders of the spherical Bessel function J_l up to l = l_max 
- for a given complex argument z (z_r + i*z_i) using Miller's device.
- 
- INPUT: 
-
- mat Jl    - output: Bessel function in natural order (l = 0,1, ..., 
-             see below)
- real z_r, z_i - real and imaginary part of the argument.
- int l_max - max angular momentum for output.
-
- DESIGN:
-
- The spherical Bessel functions J_l ( 0 <= l <= l_max) are calculated 
- using the recurrence formula:
-
-  J_l (z) = (2*l-1)/z J_(l-1)(z) - J_(l-2)(z)
-
- for l < |z|, if z is mainly real. And an approximation (Miller's device cf. Abramowitz and 
- Stegun p. 452) for the remaining l_max > l > |z|. In any case, the first
- two Jl are calculated exactly:
-  
-  J_0(z) = sin(z)/z * (i);
-  J_1(z) = sin(z)/z^2 - cos(z)/z;
-
- whereby
-  
-  sin(z) = -i/2 ( exp(iz) - exp(-iz) ) 
-         = sin(z_r)*cosh(z_i) + i*cos(z_r)*sinh(z_i)
-  cos(z) =  1/2 ( exp(iz) + exp(-iz) )
-         = cos(z_r)*cosh(z_i) - i*sin(z_r)*sinh(z_i)
-
- Miller's device is described in some detail in the "Handbook of
- Mathematical Functions" by Abramowitz and Stegun (p. 452). The start index
- is chosen as
-
-  l_start =  l_max + (int) R_sqrt(ACC*l_max)
-
- Where ACC determines the accuracy of the approximation (typical value: 40.0
- for double precision).
- 
- RETURN VALUE:
-
- NULL, if failed
-
- Jl (may be different from input parameter). The storage scheme for Jl
- is in the natural order:
-
- l      0  1  2  3  4  ...
- index  1  2  3  4  5  ...
-
- I.e. index(l) = l + 1. 
-
-*************************************************************************/
 {
 int i, l, l_int, l_start;                   /* quantum number l */
 
