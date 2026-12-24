@@ -10,6 +10,10 @@ Changes:
   LD/28.03.14 - removed MIN_DIST redefinition
   
 *********************************************************************/
+/**
+ * @file linpovllayer.c
+ * @brief Input: put the overlayer atoms into layers.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -22,41 +26,43 @@ Changes:
 #include "leed_def.h"
 
 
+/**
+ * @brief Decide which overlayer atoms belong to which layer.
+ *
+ * The function
+ * - puts atoms into a composite layer if the vertical distance to the previous atom of
+ *   the list is too small for layer doubling (not greater than MIN_DIST = 1.5 Bohr,
+ *   file leed_def.h), and
+ * - determines the vectors between the layers.
+ *
+ * The layers are stored in par->layers, the lowest one first (index 0). They have
+ * the unit cell @c b of the superstructure and are not periodic
+ * (@c periodic = 0). For the lowest layer, @c vec_from_last is its position
+ * relative to the origin of the coordinates; for the topmost layer,
+ * @c vec_to_next is 0.
+ *
+ * In a layer with one atom, the position of the atom is 0. In a composite layer, the
+ * atoms keep x and y, and z is relative to the first (lowest) atom. A lattice vector
+ * with the coefficients -1, 0 or 1 is added to each vector between the layers if this
+ * makes it shorter.
+ *
+ * @param[in,out] par    Overlayer parameters. Used: the number of atoms @c natoms in
+ *                       the list (at least 1), the unit cell @c b and
+ *                       @c rel_area_sup. Set: @c nlayers and @c layers. The layers
+ *                       and their lists of atoms are allocated here.
+ * @param[in,out] atom_list  Atoms to be grouped, ordered by z with the SMALLEST z
+ *                       first (positions in Bohr). The list must have space for
+ *                       one more element. It is modified.
+ *
+ * @return Number of layers.
+ * @retval -1 if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *            program ends).
+ *
+ * @see leed_inp_bul_layer()
+ *
+ * @ingroup leed_fn_input
+ */
 int leed_inp_overlayer(leed_cryst_t *par, leed_atom_t * atom_list)
-
-/************************************************************************
-
- Decide which atoms belong to which layer:
- - group atoms to composite layers if necessary;
- - determine inter layer vectors;
-
- 
- input parameters:
-
- leed_cryst_t *par (input, output)
-     structure that contains all geometrical and nongeometrical 
-     parameters of the bulk except atom positions and types.
-     Output will be written to structure element layers.
-
- leed_atom_t *atom_list (input)
-     structure that contains all geometrical and nongeometrical
-     parameters of the atoms to be grouped (see "leed_def.h").
-     (The list of atoms must be ordered according to their z coordinate,
-     SMALLEST z first.) It will be modified during the execution
-     of this function.
-
- return value:
-     number of layers (i_layer)   if o.k.
-
- DESIGN:
-
- 
- NOTE:
- The function cannot handle the case when all layer distances are smaller
- than MIN_DIST. In this case the bulk must be modelled as one composite 
- layer.
- 
-*************************************************************************/
 {
 int i; 
 int i_c, i_d;

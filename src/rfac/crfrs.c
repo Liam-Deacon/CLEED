@@ -194,7 +194,7 @@ real cr_rs(const real *eng, const real *e_int, const real *t_int, real vi)
   }
 
   if (!cr_rs_alloc_arrays(&arrays, n_eng)) {
-    return F_FAIL;
+    return F_NO_MEMORY;
   }
 
   cr_rs_derivatives(eng, e_int, n_eng, arrays.e_d1, arrays.e_d2);

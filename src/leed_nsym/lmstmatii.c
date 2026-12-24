@@ -8,6 +8,11 @@
     scatterers.
 
 *********************************************************************/
+/**
+ * @file lmstmatii.c
+ * @brief Multiple scattering: scattering matrix of a periodic plane of atoms (isotropic
+ * vibrations).
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -21,68 +26,37 @@
 
 /*======================================================================*/
 
+/**
+ * @brief Calculate the scattering matrix of a periodic plane of atoms for spherical
+ * waves.
+ *
+ * @f[ T_{l_1 m_1, l_2 m_2} = i^{l_1 - l_2}
+ *     \left[ (1 - t G)^{-1} \right]_{l_1 m_1, l_2 m_2} t_{l_2} @f]
+ * @f[ G_{l_1 m_1, l_2 m_2} = i \sum_{l_3} (-1)^{(l_1 - l_2 - l_3)/2 - m_2} \,
+ *     C(l_3, m_1 - m_2; \, l_1 m_1; \, l_2, -m_2) \, L_{l_3, m_2 - m_1} @f]
+ *
+ * with the coefficients C of cg() and the lattice sum L of leed_ms_lsum_ii().
+ *
+ * G does not couple even and odd l + m. Therefore the inverse is calculated
+ * separately for the two blocks.
+ *
+ * @param[in,out] Tii  Matrix for the result, or NULL.
+ * @param[in] Llm      Lattice sum from leed_ms_lsum_ii() for l up to 2 * l_max.
+ * @param[in] Tl       Scattering factors of the atoms,
+ *                     @f$ t_l = \sin \delta_l \, e^{i \delta_l} @f$, as a column
+ *                     (index l + 1).
+ * @param[in] l_max    Largest quantum number l of the result.
+ *
+ * @return Square matrix with (l_max+1)^2 rows in the natural order of (l,m). It is
+ *         not necessarily equal to the first argument: use the returned value.
+ *
+ * @note leed_ms_nd() and leed_ms_compl_nd() use the transposed matrix.
+ *
+ * @see leed_ms_tmat_nd_ii() for anisotropic vibrations.
+ *
+ * @ingroup leed_fn_scatter
+ */
 mat leed_ms_tmat_ii ( mat Tii, mat Llm, mat Tl, int l_max /* arguments */ )
-
-/************************************************************************
-
- DESCRIPTION
- 
-   Create the multiple scattering Matrix [(1 - Tl*Giilm)^-1]*Tl for a
-   periodic plane of scatterers.
-
- INPUT:
-
-   mat Tii  - output: multiple scattering matrix in (l,m)-space.
-   mat Llm  - input: lattice sum: 
-
-              Llm =  (-1)^m * 4 PI * Ylm (cos(theta) = 0, phi = 0) * 
-                     * sum(R) [ H(1)l(k*|R|) * exp( i(-kin*R + m*phi(R)) ) ]
-
-              (in natural order: (l,m) = (0,0); (-1,1); (0,1); (1,1); ...)
-
-   mat Tl   - (input) Atomic scattering matrix 
-              
-              Tl = sin(dl) * exp(idl)
-
-              (in natural order: l = 0, 1, 2, ...)
-
-   int l_max - max angular momentum quantum number.
-
- DESIGN:
-
-   * General *
-
- First create:
-
-  Gii(l1,m1; l2,m2) = 
-       S[ (-1)^((l1-l2-l3_min)/2 - m2) * L(l3,m3) * C(l3,m3,l1,m1,l2,m2)]
-
-    L(l3,m3) = lattice sum
-    C(l3,m3,l1,m1,l2,m2) = C.G. coefficients.
-
-  - Gii separates in two blocks with even (l1+m1), (l2+m2) and odd
-    (l1+m1), (l2+m2) which are stored in Gev and God, respectively.
-  - Gii(l1,m1; l2,m2)  is symmetric under exchange of (l1,m1) and (l2,m2),
-    therefore only (l2,m2) <= (l1,m1) is calculated.
-
- Multiply Gev and God with Tl from the l.h.s. (in the same loop).
-
- Add the identity matrix: (1 - Gev/od * T) and invert the result:
-   Tii =  (1 - Gev/od * T)^-1
-
- Copy (1 - T*Gev)^-1 and (1 - T*God)^-1 into Tii in the natural order 
- and multiply with Tl (atomic scattering factors) from the r.h.s: 
-   Tii = (1 - T*Gii)^-1(l1,m1,l2,m2)*T(l2)
-
-   - distribute the matrix elements of Gev and God over Gii
-   - multiply with Tl * i^(l1-l2).
-
-
- RETURN VALUE:
-
-Tii = [(1 - Tl*Giilm)^-1]*Tl 
-
-*************************************************************************/
 {
 int iaux;
 int l1,m1, l2,m2;

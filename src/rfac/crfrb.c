@@ -37,7 +37,7 @@ DESIGN:
 
 RETURN VALUE:
                R2-factor, if successful.
-               F_FAIL, if failed.
+               F_FAIL, if one of the curves is 0.
 
 ********************************************************************/
 {
@@ -62,7 +62,8 @@ real rf_sum;
    the_sq_sum += SQUARE(t_int[i_eng]);
  }
 
- rf_sum /= R_sqrt(the_sq_sum * exp_sq_sum);
+ if(the_sq_sum == 0. || exp_sq_sum == 0.) return(F_FAIL);
+ rf_sum /= R_sqrt(the_sq_sum) * R_sqrt(exp_sq_sum);
 
 #ifdef CONTROL
   fprintf(STDCTR,"(cr_rb): rf_sum: %f,", rf_sum);

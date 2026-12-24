@@ -460,6 +460,7 @@ nitpick_ignore = [
     ("cpp:identifier", "sr_optimizer_run_fn"),
     ("cpp:identifier", "sratom_str"),
     ("cpp:identifier", "search_str"),
+    ("cpp:identifier", "leed_energies_state"),
     # Project macros (defined in headers)
     ("cpp:identifier", "STRSZ"),
     ("cpp:identifier", "STRSIZE"),
