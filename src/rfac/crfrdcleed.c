@@ -349,9 +349,7 @@ return value: pointer to the IV curve (struct crelist). The
 /************************************************
  Increment i_eng if integrated intensity is non-zero
 ************************************************/
-      int_sum += list[i_eng].intens;
-
-      if( int_sum > ZERO_TOLERANCE)
+      if( cr_beam_exists(&int_sum, list[i_eng].intens) )
       {
         /* check if list is sorted */
         if( (i_eng > 0) && (list[i_eng].energy < list[i_eng-1].energy) )
@@ -372,11 +370,7 @@ return value: pointer to the IV curve (struct crelist). The
         }
         i_eng++;
  
-      }  /* if int_sum > ZERO_TOLERANCE */
-      else 
-      {
-        int_sum = 0.;
-      }
+      }  /* if beam exists */
       
     }  /* if *linebuffer != '#' */
     
