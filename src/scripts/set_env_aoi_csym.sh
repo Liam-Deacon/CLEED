@@ -15,8 +15,7 @@ elif [ -n "${BASH_VERSION:-}" ]; then
     ! (return 0 2>/dev/null) || _cleed_source=yes
 else
     # other shells do not know the name of the file which they read
-    [ -f "$0" ] || _cleed_file="$(command -v "$0" 2>/dev/null)"
-    grep -q '_cleed_source=no' "$_cleed_file" 2>/dev/null || _cleed_source=no
+    grep -q '_cleed_source=no' "$0" 2>/dev/null || _cleed_source=no
 fi
 case $_cleed_source in
     yes)
