@@ -23,7 +23,12 @@ int calcspotpos(
         float *radius,          /* calculated screen radius in pixels */
         float energy,           /* Beam energy in eV */
         float ratio,            /* ratio of screen radius to distance */
-        float k_10              /* par value of (1,0)-beam */
+        float k_10,             /* par value of (1,0)-beam */
+        Vector *scale,          /* integration area, see getint.c */
+        float angle,
+        float verh,
+        float acci,
+        float accb
     )
 
 /*************************************************************************
@@ -131,7 +136,10 @@ int calcspotpos(
 	      if ( spot[k].y0 < 0 || spot[k].y0 >= rows ) continue;
 	      if ( spot[k].x0 < 0 || spot[k].x0 >= cols ) continue;
 	      pos = (int)spot[k].y0 * cols + (int)spot[k].x0;
-	      if ( imask && !im[pos] ) continue;
+/* a small hole of the mask at the calculated position does not matter */
+	      if ( imask && !im[pos] &&
+		   !spot_visible(spot[k].x0, spot[k].y0, imask, scale, angle,
+				 verh, acci, accb) ) continue;
 	      len = PYTH(rposx,rposy);
 	      if ( !imask && (len<rinner || len>router) ) continue;
 

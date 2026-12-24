@@ -24,6 +24,7 @@ int readtif (tifvalues *tifimage, char *v_input)
     unsigned long row;
     long imagelength, scanlinesize;
     uint32_t width = 0, length = 0, rowsperstrip = 0;
+    uint16_t samples = 1, format = SAMPLEFORMAT_UINT;
   
    
     /* Check tifimage and allocate memory */
@@ -33,7 +34,6 @@ int readtif (tifvalues *tifimage, char *v_input)
         exit(1);
     }
     else {
-        fprintf(stderr, "(v_readtif) free buffer\n");
         free(tifimage->buf);
         tifimage->buf = NULL;
     }
@@ -70,6 +70,14 @@ int readtif (tifvalues *tifimage, char *v_input)
     TIFFGetField (tifimage->tif_in, TIFFTAG_YRESOLUTION, &tifimage->yresolution);
     TIFFGetFieldDefaulted (tifimage->tif_in, TIFFTAG_PLANARCONFIG, &tifimage->planarconfiguration);
     TIFFGetFieldDefaulted (tifimage->tif_in, TIFFTAG_RESOLUTIONUNIT, &tifimage->resolutionunit);
+    TIFFGetFieldDefaulted (tifimage->tif_in, TIFFTAG_SAMPLESPERPIXEL, &samples);
+    TIFFGetFieldDefaulted (tifimage->tif_in, TIFFTAG_SAMPLEFORMAT, &format);
+
+    /* the values of other images are not the intensities */
+    if (samples != 1 || (format != SAMPLEFORMAT_UINT && format != SAMPLEFORMAT_VOID) ||
+        (tifimage->photometricinterpretation != PHOTOMETRIC_MINISBLACK &&
+         tifimage->photometricinterpretation != PHOTOMETRIC_MINISWHITE))
+        mkiv_error("'%s' is not a grey image", v_input);
 
 /*********************************************
   Allocate buffer for image data:
@@ -109,6 +117,13 @@ int readtif (tifvalues *tifimage, char *v_input)
           "(v_readtif): length = %ld, width = %ld, scanlinesize = %ld, buffersize = %ld\n", 
           imagelength, tifimage->imagewidth, scanlinesize, imagelength * scanlinesize);
 
+  if (imagelength < 1 || scanlinesize != (long)tifimage->imagewidth * tifimage->bitspersample / 8)
+    mkiv_error("wrong size of the image '%s'", v_input);
+
+  if ((double)imagelength * tifimage->imagewidth > PIXELS_MAX)
+    mkiv_error("the image '%s' is too large or damaged: %lu x %ld pixels", v_input,
+               tifimage->imagewidth, imagelength);
+
   tifimage->buf = (char *)malloc(imagelength * scanlinesize);
   if(tifimage->buf == NULL) 
   {
@@ -118,9 +133,10 @@ int readtif (tifvalues *tifimage, char *v_input)
 
   for (row = 0; row < tifimage->imagelength; row++)
   {
-    TIFFReadScanline( tifimage->tif_in, 
-                      tifimage->buf+row * scanlinesize,
-                      row, scanlinesize );
+    if (TIFFReadScanline( tifimage->tif_in, 
+                          tifimage->buf+row * scanlinesize,
+                          row, 0 ) != 1)
+      mkiv_error("cannot read line %lu of the image '%s'", row, v_input);
   }
 
 #ifdef CONTROL

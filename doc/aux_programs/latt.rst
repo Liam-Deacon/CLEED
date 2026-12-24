@@ -36,15 +36,11 @@ Options
    * - ``-t``, ``--lattice``
      - ``fcc``, ``bcc``, ``hcp``, ``dia``
      - ``fcc``
-     - Type of the lattice. Another value gives a message and is ignored.
+     - Type of the lattice. Another value is an error.
    * - ``-a``
      - number in Å
      - 1.0
      - Lattice constant a.
-   * - ``-b``
-     - number in Å
-     - 0
-     - Accepted, but not needed for any of the four types.
    * - ``-c``
      - number in Å
      - 0
@@ -56,13 +52,13 @@ Options
    * - ``-n``, ``--atom``
      - text
      - ``C``
-     - Name of the atoms.
+     - Name of the atoms. It must start with the symbol of an element, for example ``Ni`` or ``Ni_BVH``.
+       ``X`` is an unknown atom. Another name, for example ``Nickel``, is an error.
    * - ``-i``, ``--input``
      - file
      - none
-     - Read the lattice from a file, see :ref:`latt_input`. ``-a``, ``-c`` and ``-n`` are not used then. The Miller
-       indices refer to ``a1``, ``a2`` and ``a3`` of the file. Do not add ``-t``: the file is ignored if it is behind
-       ``-i``.
+     - Read the lattice from a file, see :ref:`latt_input`. ``-a``, ``-c`` and ``-n`` are not used then, but wrong
+       values are still an error. ``-t`` and ``-b`` are ignored with a warning, before and behind ``-i``.
    * - ``--max-layers``
      - integer
      - 20
@@ -79,18 +75,20 @@ Options
    * - ``-d``, ``--max-displacement``
      - number
      - 10
-     - Length of the longest lattice vector which is tried, in units of the shortest
+     - Longest vector of the surface cell which is accepted, in units of the shortest lattice
        vector. Values less than 10 have no effect. Use a larger value after the error
        "no unit cell found".
    * - ``-s``, ``--script``
      - text
      - none
-     - Additional comment line in the output.
+     - Text for the comment line of the output, for example a script for Jmol: ``-s "jmolscript: spacefill 50%"``.
+       The end of a line is replaced by a blank.
    * - ``-o``, ``--output``
      - file
      - standard output
      - File for the list of atoms. The control output is then also written to
-       :file:`<file>.inf`.
+       :file:`<file>.inf`. Old files with these names are replaced. If the input is wrong, the old list of atoms
+       stays.
    * - ``--help``
      - none
      -
@@ -100,9 +98,12 @@ Options
      -
      - Print the version and stop.
 
-Without any argument the program reads the lattice from the standard input. Unknown
-options are ignored without a message. The values of ``nl:`` and ``uc:`` in the input
-file have priority over ``--max-layers`` and ``--max-cells``.
+Without any argument the program reads the lattice from the standard input. The values of ``nl:`` and
+``uc:`` in the input file have priority over ``--max-layers`` and ``--max-cells``.
+
+The names of the options must be complete. An unknown option, or a value which is not a valid number, is an
+error with the exit status 1. This includes ``-b`` without ``-i``: none of the four types has a second constant b,
+use an input file.
 
 .. _latt_input:
 
@@ -113,6 +114,8 @@ The program can read :file:`*.bul`, :file:`*.inp` and :file:`*.pmin` files of CL
 own files, usually :file:`*.latt`. The file must contain ``a1``, ``a2`` and ``a3``. Most :file:`*.inp` files have no
 ``a3`` and :file:`*.pmin` files have no lattice at all: add the lines. The keys must be at the start of the line, without a
 blank before them, in small letters. All other lines are ignored without a message, except lines which start with ``q``.
+If the values behind a key are missing or not numbers, the program stops with an error. A ``;`` or ``#`` may stand
+directly behind the last number.
 
 .. list-table::
    :header-rows: 1
@@ -134,7 +137,8 @@ blank before them, in small letters. All other lines are ignored without a messa
      - name x y z, in Å
      - at least one
      - Position of an atom. Text behind z is ignored. The two keys have the same meaning
-       here. At most 256 atoms.
+       here. More than 256 atoms are an error. A name which does not start with the symbol of an element
+       gives a warning, because other programs may not read the output.
    * - ``nl:``
      - integer
      - 20
@@ -146,14 +150,15 @@ blank before them, in small letters. All other lines are ignored without a messa
    * - ``il:``
      - number in Å
      - 30
-     - Length of the image. Atoms outside are left out, for all values of ``uc``.
+     - Length of the image, greater than 0. Atoms outside are left out, for all values of ``uc``.
    * - ``q``
      - none
      -
      - End of the input. Each line which starts with this letter ends it.
 
 All atoms of the file together are the content of one unit cell. The cell is repeated with
-``b1``, ``b2`` (from ``a1``, ``a2``, ``m1``, ``m2``) and, for more than one layer, with ``a3``.
+``b1`` and ``b2`` and, for more than one layer, with ``b3``. These are the vectors of the surface cell, see
+:ref:`latt_output`. For the surface (0 0 1), ``b3`` is ``a3`` plus or minus vectors parallel to the surface.
 This is also true for the overlayer atoms ``po:``. So use ``nl: 1`` for an overlayer, and give
 all atoms of the larger cell.
 
@@ -173,13 +178,75 @@ A complete example, a p(2×2) layer of oxygen on one layer of Ni(111)::
     nl: 1
     uc: 1
 
+.. _latt_miller:
+
+Miller indices
+^^^^^^^^^^^^^^
+
+For the four lattice types, the Miller indices refer to the usual cell: the cube, or for ``hcp`` the hexagonal
+cell. With an input file they refer to ``a1``, ``a2`` and ``a3`` after ``m1`` and ``m2`` were applied. The same
+indices are therefore another surface if the cell is larger. For example, the surface (1 1 0) of a cell with
+the lengths 3, 4, 6 Å contains the vector ``a2`` - ``a1`` with the length 5.0 Å. With ``m1: 2 0`` it contains
+``a2`` - 2 ``a1`` with the length 7.2 Å.
+
+The normal of the surface is h (``a2`` × ``a3``) + k (``a3`` × ``a1``) + l (``a1`` × ``a2``), and it points to
+the vacuum. So (0 0 1) always has ``a1`` × ``a2`` on top. If ``a1``, ``a2`` and ``a3`` are a left-handed system, for example
+because ``a3`` points down, this is opposite to the reciprocal lattice vector: (h k l) is then the side of the
+crystal which is usually called (-h -k -l). This is important only for crystals whose two sides are
+different, for example GaAs(111).
+
+.. _latt_output:
+
 Output
 ------
 
-The first line of the file of ``-o`` is the number of atoms, the second line contains the
-Miller indices, and each other line an atom: name, x, y, z in Å. This is the XYZ format.
-With ``-s`` there is one more comment line, which some programs do not accept. Without
-``-o`` the control output is mixed with the atoms.
+The first line of the file of ``-o`` is the number of atoms, the second line is a comment, and each
+other line an atom: element, x, y, z in Å. This is the XYZ format, which has exactly one line of comment::
+
+    10
+    #jmolscript: spacefill 50% # (1;1;1)
+    Ni   0.000   0.000   0.000
+    ...
+
+The comment contains the text of ``-s``, if there is one, and the Miller indices. The element is the name of the
+atom up to the first character which is not a letter, for example ``Ni`` for ``Ni_BVH``, because other programs do not
+know the names of the phase shift files. The full names are in the control output.
+
+Without ``-o`` the standard output contains only the atoms, and the control output is on the standard error. So
+``latt ... > out.xyz`` is a valid file, too.
+
+ASE reads the file with ``ase.io.read("out.xyz", format="xyz")``. Without ``format``, ASE looks for words such as
+``Properties=`` or ``Lattice=`` in the comment and uses them. This is only important if the text of ``-s`` contains
+such words.
+
+The highest atom of the cell, measured along the normal of the surface, is at the origin, and z is negative
+below it. The order of the atoms in the input file has no influence. If no atom of the cell is above the origin of the input
+file, the atoms are not moved.
+
+The control output contains the vectors of the unit cell of the surface:
+
+- ``b1`` is the shortest vector parallel to the surface and is parallel to x. ``b2`` is the next one in another
+  direction. Seen from the vacuum, ``b1`` and ``b2`` are a right-handed system with an angle of 90 degrees or more. If
+  the angle of the two shortest vectors is smaller, ``b2`` - ``b1`` is used instead of ``b2``. So ``b2`` can be longer than
+  necessary: for bcc (1 -1 0) with a = 2.87 Å the two shortest vectors have the length 2.485 Å and an angle of
+  70.5 degrees, and ``b2`` in the output has the length 2.870 Å. Both are cells of the same lattice with the same area.
+  A right angle may be up to 0.057 degrees (0.001 radian) smaller, because the numbers in the files are rounded. The
+  other programs of CLEED use the same limit, see :ref:`file_format_conventions`.
+- ``b3`` is the shortest vector to the next lattice plane below.
+- The numbers in square brackets are the indices with respect to ``a1``, ``a2`` and ``a3`` at the beginning of the control
+  output. For ``fcc`` and ``bcc`` they are instead the coordinates along the edges of the cube in units of a/2.
+- The shortest and the longest distance of two layers of atoms are at the end, if there is more than one layer.
+
+.. note::
+
+   Versions before January 2027 wrote the text of ``-s`` into an additional line, which other programs did not accept. They
+   also used a limit in Å\ :sup:`2` for the angle. For large cells whose right angle was rounded, ``b2`` was then
+   the vector with an angle of 135 degrees or similar.
+
+   They looked for the highest atom along z of the input file and not along the normal, and did not look at the
+   first atom. For surfaces of an input file with more than one atom, other than (0 0 1), the same crystal can therefore
+   be shifted now. If the image is filled (``--max-cells 0``), other atoms are then at its edges. The control output
+   was mixed with the atoms on the standard output if there was no ``-o``.
 
 .. _latt_examples:
 
