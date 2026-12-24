@@ -394,9 +394,9 @@ Lines which the programs did not use
        2. A tab in front of a keyword.
        3. Keywords with a typing error, for example ``pp:`` for ``po:``.
    * - Effect
-     - The line was not used: an atom was missing, or a parameter had its default value (normal incidence, the largest
-       angular momentum of the phase shifts). For capital letters there was no message. For a tab and for some wrong
-       keywords there was the warning "could not interpret line", which is also normal for lines of other programs.
+     - The line was not used: an atom was missing, or a parameter had its default value, for example normal incidence.
+       For capital letters there was no message, except for ``LM`` ("l_max = 0"). For a tab and for some wrong keywords
+       there was the warning "could not interpret line", which is also normal for lines of other programs.
    * - Size
      - ``Ni111_Cu`` with ``cleed_nsym``: 103 % for ``IT: 10`` (the result is the one for normal incidence), 29 % for
        ``VE: 0.25``, 27 % for ``LM: 5``, and 22 % for a bulk atom behind a tab.
@@ -404,7 +404,7 @@ Lines which the programs did not use
      - 2014
    * - In your files
      - Capital letters, tabs and unknown words in front of the colon in :file:`*.bul` and :file:`*.inp`. The result file
-       lists the angles (``#it``, ``#ip``) and energies (``#en``) which were used.
+       shows only the energies which were used (``#en``), not the angles.
    * - What to do
      - Start the same input again. Capital letters and tabs are read now, and there is a warning "unknown keyword" for
        other lines. If the result changes, use the new one.
