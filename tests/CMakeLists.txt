@@ -584,3 +584,11 @@ add_test(
         -DMESSAGE_ON_STDOUT=1
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_missing_value.cmake
 )
+
+add_test(
+    NAME install
+    COMMAND ${CMAKE_COMMAND}
+        -DBUILD=${CMAKE_BINARY_DIR}
+        -DCONFIG=$<CONFIG>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_install.cmake
+)
