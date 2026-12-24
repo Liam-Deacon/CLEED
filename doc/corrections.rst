@@ -41,6 +41,12 @@ Look for the features which you have used.
    * - ``dr1`` or ``dr3`` with a value above 0
      - always, often more than 10 %
      - :ref:`correction_displacements`
+   * - Atoms whose heights differ by 0.79 to 1.5 Å, for example (110) surfaces, oxides, or light atoms near the surface
+     - often, up to more than 10 %
+     - :ref:`correction_close_layers`
+   * - Several atoms in one layer
+     - 0.1 to 3 %, depends on ``ep:``
+     - :ref:`correction_partial_waves`
    * - ``nd3``
      - always, no usable result
      - :ref:`correction_nd3`
@@ -80,7 +86,10 @@ Look for the features which you have used.
    * - ``csearch -s powell``
      - versions from December 2025 on
      - :ref:`correction_search`
-   * - ``mkiv``, ``ftsmooth``, ``latt``, ``debye``, ``patt-gui``
+   * - ``mkiv``
+     - always, a few percent for single spots
+     - :ref:`correction_tools`
+   * - ``ftsmooth``, ``latt``, ``debye``, ``patt-gui``
      - some options
      - :ref:`correction_tools`
    * - None of these, only intensities without vibrations or with ``dmt``
@@ -124,6 +133,63 @@ Vibrations with ``dr1`` and ``dr3``
        Displacements which were measured or taken from the literature stay as they are. See :ref:`displacements`.
    * - Corrected
      - 24 December 2026, pull request `#93`_
+
+.. _correction_close_layers:
+
+Atoms in close layers
+---------------------
+
+.. list-table::
+   :widths: 18 82
+
+   * - Programs
+     - ``cleed_sym``, ``cleed_nsym``
+   * - Input
+     - Two layers with a distance between 0.79 Å and 1.5 Å, in the bulk, in the overlayer or between them.
+   * - Effect
+     - The two layers were calculated separately and combined with plane waves (layer doubling). This is not accurate for
+       small distances, and a smaller ``ep`` does not always help. Such atoms are now in one composite layer.
+   * - Size
+     - For 50 to 300 eV, ``ep: 1.e-3`` and ``lm: 8``: 0.4 % for Ni(110), 1 % for Cu(110), 3 % for Pt(110), 11 % for
+       Re(10-10) with distances of 0.80 and 1.59 Å, and 3 % for oxygen 0.77 Å above Ni(100). Single beams differ more.
+   * - Since
+     - 2014 (``MIN_DIST`` in ``leed_def.h``). The manual says 1.1 Å. Before 28 March 2014 the files had their own value, which
+       is not known for certain.
+   * - In your files
+     - The heights of the atoms in :file:`*.bul` and :file:`*.inp`.
+   * - What to do
+     - Calculate again. The program does not combine atoms of the bulk file with atoms of the overlayer file. It gives a
+       warning if they are too close. Follow :ref:`close_layers`: for (110) surfaces, copy some layers of the crystal to the
+       overlayer file.
+   * - Corrected
+     - DATE108, pull request `#108`_
+
+.. _correction_partial_waves:
+
+Weak partial waves in layers with several atoms
+-----------------------------------------------
+
+.. list-table::
+   :widths: 18 82
+
+   * - Programs
+     - ``cleed_sym``, ``cleed_nsym``. Not for atoms with ``nd3``.
+   * - Input
+     - Several atoms in one layer (composite layers).
+   * - Effect
+     - Partial waves with a scattering factor below ``ep:`` were left out in these layers. ``ep:`` was meant for the lattice
+       sums.
+   * - Size
+     - ``ep: 1.e-3``, ``lm: 8``: 0.1 % for Ni, Cu and O on Ni, 0.2 % for Pt, 3 % for Re with short distances.
+       ``ep: 1.e-2``: about 1 %, Re 6 %.
+   * - Since
+     - 2014. A note in the source for this part of the program is from 7 August 1995.
+   * - In your files
+     - ``ep:`` in :file:`*.bul`. The output of the program lists the layers and their atoms.
+   * - What to do
+     - Calculate again if you used ``ep: 1.e-2``, or strongly scattering atoms like Re.
+   * - Corrected
+     - DATE108, pull request `#108`_
 
 .. _correction_stacking:
 
@@ -524,6 +590,27 @@ All entries are in the version of 2014.
    * - :ref:`mkiv`
      - The energy of the reference image was read as 0 eV. The beam current of ``-b`` was ignored.
      - `#87`_
+   * - :ref:`mkiv`
+     - Background subtraction (``BACKGROUND`` 2, the default) with ``VERH`` above 1: only four parts of the ring around the spot were
+       used. For 13,140 calculated spots and ``VERH`` 1.5 the intensities were 2.5 % too low on average, single spots
+       between 19 % too low and 8 % too high.
+     - `#107`_
+   * - :ref:`mkiv`
+     - The areas were centred on whole pixels. The mean error of calculated spots was 4.9 % and
+       is 2.6 % now, the largest one was 50 % and is 26 %.
+     - `#107`_
+   * - :ref:`mkiv`
+     - Without a beam current (``-b``) the program always used 100, without a message, so the intensities were not
+       divided by the current.
+     - `#107`_
+   * - :ref:`mkiv`
+     - A mask with the name :file:`ima.byte` was replaced by the image with the marked spots, and the next run was wrong.
+       The line behind the list of ``NDESIRE`` was skipped, and ``-P`` had no effect.
+     - `#107`_
+   * - :ref:`latt`
+     - ``-i <file>`` was ignored if ``-t`` came behind it. A line like ``pb: O 0 0,5 1`` was dropped, so an atom was missing.
+       The order of the atoms in the file could change the top layer of the surface.
+     - `#107`_
    * - :ref:`ftsmooth`
      - ``-y`` moved the energies instead of the intensities, ``-d`` did not remove negative points, the ranges of
        ``-r`` were wrong, and ``-i`` and ``-o`` had no effect.
@@ -539,7 +626,8 @@ All entries are in the version of 2014.
      - Domains missing for large cells, some labels with the wrong sign.
      - `#63`_
 
-Repeat the evaluation if you have used one of these options. The sizes were not measured.
+Evaluate images again if you used the background subtraction of ``mkiv``. For the others, repeat the evaluation if you have
+used one of these options. Sizes which are not in the table were not measured.
 
 Faults which could not give a wrong result
 ==========================================
@@ -703,15 +791,9 @@ Known faults which are not corrected
 
 Corrections for these are being prepared. They get an entry above when they are included:
 
-- **Layers which are closer than 1.5 Å** but not closer than 0.79 Å: the intensities are wrong by some percent, and
-  by more than 10 % for strong scatterers or distances near 1 Å.
-- ``ep:`` also removes weak partial waves in layers with several atoms. With ``ep: 1.e-3`` the error is 0.1 to 0.2 % for
-  Ni, Cu and Pt, and 3 % for Re with short distances. With ``ep: 1.e-2`` it is about 1 % and 6 %.
 - ``csearch -s sa`` (simulated annealing) rarely finds the minimum. Use the simplex method.
 - ``csearch``: atoms on a second rotation axis of the cell leave this axis during the search. The lines ``rft:`` and
   ``rfr:`` have no effect.
-- ``mkiv``: the background is taken from only a part of the ring around the spot, and the intensities are not
-  divided by the beam current.
 
 Others:
 
@@ -723,8 +805,7 @@ Others:
 - A search for the angle of incidence stops if a beam disappears.
 - Powell's method can stop too early in a narrow valley, see :ref:`algorithm-powell`.
 - ``ftsmooth -m s`` averages values which are already smoothed.
-- ``mkiv`` does not read the energy and the current from the header of an image, and centres the area of a spot on whole
-  pixels.
+- ``mkiv`` does not read the energy and the beam current from the header of an image.
 - Above 19 keV the Bessel functions overflow. LEED does not use such energies.
 
 Limits of this page
@@ -758,3 +839,5 @@ If you find a wrong result, please open an issue: https://github.com/Liam-Deacon
 .. _#103: https://github.com/Liam-Deacon/CLEED/pull/103
 .. _#104: https://github.com/Liam-Deacon/CLEED/pull/104
 .. _#106: https://github.com/Liam-Deacon/CLEED/pull/106
+.. _#107: https://github.com/Liam-Deacon/CLEED/pull/107
+.. _#108: https://github.com/Liam-Deacon/CLEED/pull/108
