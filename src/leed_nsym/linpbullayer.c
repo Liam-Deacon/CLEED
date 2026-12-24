@@ -16,6 +16,10 @@ Changes:
   LD/28.03.14 - removed MIN_DIST redefinition
   
 *********************************************************************/
+/**
+ * @file linpbullayer.c
+ * @brief Input: put the bulk atoms into layers.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -27,45 +31,44 @@ Changes:
 #include "leed.h"
 
 
+/**
+ * @brief Decide which bulk atoms belong to which layer.
+ *
+ * The function
+ * - puts atoms into a composite layer if their vertical distance is too small for
+ *   layer doubling (not greater than MIN_DIST = 1.5 Bohr, file leed_def.h), and
+ * - determines the vectors between the layers.
+ *
+ * The layers are stored in par->layers, the deepest one first (index 0). All
+ * layers get the area of the (1x1) unit cell (@c rel_area = 1). If the distance
+ * between the topmost layer and the lowest layer of the next unit cell is too
+ * small, both are put together and the topmost layer of the crystal is not
+ * periodic (@c periodic = 0). For the topmost layer, @c vec_to_next points to the
+ * origin of the coordinates.
+ *
+ * @param[in,out] par    Bulk parameters. Used: the unit cell @c a. The elements
+ *                       @c natoms, @c nlayers and @c layers are set; the layers
+ *                       and their lists of atoms are allocated here.
+ * @param[in,out] atom_list  Atoms to be grouped, ordered by z with the LARGEST z
+ *                       first (positions in Bohr). The list must have space for
+ *                       one more element. It is modified.
+ * @param[in] a3         Third basis vector of the bulk unit cell in Bohr (x = 1,
+ *                       y = 2, z = 3).
+ *
+ * @return Number of layers.
+ * @retval -1 if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *            program ends).
+ *
+ * @note The function cannot handle the case that all distances between layers are
+ *       smaller than MIN_DIST. The bulk must then be modelled as one composite
+ *       layer.
+ *
+ * @see leed_inp_overlayer()
+ *
+ * @ingroup leed_fn_input
+ */
 int leed_inp_bul_layer(leed_cryst_t *par, 
                   leed_atom_t * atom_list, real *a3)
-
-/************************************************************************
-
- Decide which atoms belong to which layer:
- - group atoms to composite layers if necessary;
- - determine inter layer vectors;
-
- 
- INPUT PARAMETERS:
-
- leed_cryst_t *par (input, output)
-     structure that contains all geometrical and nongeometrical 
-     parameters of the bulk except atom positions and types.
-     Output will be written to structure element layers.
-
- leed_atom_t *atom_list (input)
-     structure that contains all geometrical and nongeometrical
-     parameters of the atoms to be grouped (see "leed_def.h").
-     (The list of atoms must be ordered according to their z coordinate,
-     LARGEST z first.) It will be modified during the execution
-     of this function.
-
- real *a3
-     3rd basis vector of the bulk unit cell.
-       
- return value:
-     number of layers (i_layer)   if o.k.
-
- DESIGN:
-
-
- NOTE:
- The function cannot handle the case when all layer distances are smaller
- than MIN_DIST. In this case the bulk must be modelled as one composite 
- layer.
- 
-*************************************************************************/
 {
 leed_atom_t *atoms_new = NULL;
 int i,j;

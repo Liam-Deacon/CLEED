@@ -1,6 +1,10 @@
 /*********************************************************************
   GH/09.06.94
 *********************************************************************/
+/**
+ * @file matcgau.c
+ * @brief Matrix: older function for the inversion of complex matrices.
+ */
 
 #include <math.h>
 #include <stdio.h>
@@ -13,34 +17,20 @@
 #define CABSRI(a,b)  sqrt( (a)*(a) + (b)*(b) )
 
 
+/**
+ * @brief Invert a complex matrix by Gaussian elimination (not used by the programs).
+ *
+ * Use matinv() instead. The former comment of this function was the head of a Fortran
+ * routine for the inversion of real matrices (GH/07.03.90).
+ *
+ * @param[in,out] A  Square complex matrix. It is overwritten.
+ *
+ * @return New matrix with the inverse.
+ * @retval NULL if the matrix is not square or singular, or if there is no memory.
+ *
+ * @ingroup matrix_fn_arith
+ */
 mat matgausinv(mat A)
-	 
-/*
-C  GH/07.03.90
-C	  FUNCTIONAL DESCRIPTION:	
-C	  
-C	     MATRIX INVERSION (REAL)
-C	  
-C	  DUMMY ARGUMENTS:
-C	  
-C	     A   INPUT AND OUTPUT, INVERTED MATRIX (OVERWRITTEN)
-C            X   WORKING SPACE (MODIFIED DURING INVERSION)
-C	     ND  DIMENSION OF MATRICES
-C            NFLAG .LT.0: ERROR HAPPENED
-C
-C	     H   FOR INTEMEDIATE STORAGE (FOR ND .LE.100 ) 
-C	  
-C	    [specification_statement]...
-
-
-	REAL A,X,H,AH,ONE,ZERO
-	DIMENSION A(ND,ND), X(ND,ND)
-	DIMENSION H(100)
-	PARAMETER (ONE=1.0)
-	PARAMETER (ZERO=0.0)
-
-	NFLAG = 1
-*/
 {
 int n;
 int i_r, i_c, i_i;

@@ -12,6 +12,11 @@ GH/18.07.95 - temperature dependent phase shifts.
 GH/03.05.00 - read non-diagonal t-matrix
 
 *********************************************************************/
+/**
+ * @file lpcmktlnd_read.c
+ * @brief Parameters: older variant of lpcmktlnd.c which reads matrices from files (not
+ * part of the programs).
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -23,37 +28,28 @@ GH/03.05.00 - read non-diagonal t-matrix
 #include "leed.h"
 
 
+/**
+ * @brief Calculate the atomic scattering matrices of all types of atoms for a new
+ * energy (variant which is not part of the programs).
+ *
+ * As leed_par_mktl_nd() in lpcmktlnd.c, but for @c t_type = T_NOND the matrix is
+ * calculated by an external program: the function writes the input file
+ * cumulants.inp, starts the program and reads its matrix with leed_inp_mat_lm().
+ * For @c t_type = T_DIAG the matrix is diagonal and calculated from the phase
+ * shifts.
+ *
+ * @param[in,out] p_tl    Array of matrices, one for each set of phase shifts. If it
+ *                        is NULL, the array is allocated.
+ * @param[in] phs_shifts  List of phase shifts. It ends with
+ *                        @c lmax = I_END_OF_LIST.
+ * @param[in] l_max       Largest quantum number l of the result.
+ * @param[in] energy      Energy in the crystal, real part (Hartree).
+ *
+ * @return The array of the matrices.
+ * @retval NULL if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *              program ends).
+ */
 mat * leed_par_mktl_nd(mat *p_tl, leed_phs_t *phs_shifts, int l_max, real energy)
-
-/************************************************************************
-
- Update matrix tl containing the atomic scattering factors for all types
- of atoms used in the calculation.
-
- if phs_shifts->t_type is equal to T_DIAG, a diagonal t-matrix is produced,
- if phs_shifts->t_type is equal to T_NOND, a non-diagonal t-matrix is produced.
- 
- INPUT:
-
-  mat *p_tl - (input) Array of scattering factor matrices. The function 
-           returns its first argument. If tl is NULL, the structure will 
-           be created.
-  leed_phs_t *phs_shifts  -  phase shifts.
-  real energy - new energy (real part)
-
- RETURN VALUES:
-
-  mat *p_tl - new set of scattering factors
-  NULL  if any error occured (and EXIT_ON_ERROR is not defined)
-
- DESIGN:
-
- FUNCTION CALLS:
-
-  - leed_par_temp_tl
-  - inp_tmat_nd
-
-*************************************************************************/
 {
 
 int l, l_set_1;

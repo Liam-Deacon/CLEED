@@ -4,6 +4,17 @@ GH/23.08.94
 functions for complex operations
 *********************************************************************/
 
+/**
+ * @file cpl_func.h
+ * @brief Functions for complex numbers.
+ */
+
+/**
+ * @defgroup leed_fn_complex Complex Numbers
+ * @ingroup leed_core
+ * @brief Operations with complex numbers which are stored as two real numbers.
+ */
+
 #ifdef __cplusplus /* If this is a C++ compiler, use C linkage */
 extern "C" {
 #endif

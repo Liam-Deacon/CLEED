@@ -1,23 +1,32 @@
 /*********************************************************************
   GH/05.06.94
 *********************************************************************/
+/**
+ * @file matrm.c
+ * @brief Matrix: product of real square matrices in simple arrays.
+ */
 
 #include <math.h>
 #include "mat.h"
 
+/**
+ * @brief Product of two real square matrices which are stored in arrays:
+ * res = a1 * a2.
+ *
+ * The elements are stored by rows. As in the type mat, the first element has the
+ * index 1.
+ *
+ * @param[out] res  Result, n * n + 1 numbers. It must not be the same array as the
+ *                  factors.
+ * @param[in]  a1   First factor.
+ * @param[in]  a2   Second factor.
+ * @param[in]  n    Number of rows and columns.
+ *
+ * @return @p res
+ *
+ * @ingroup matrix_fn_arith
+ */
 real * r_sqmul( real * res, real * a1, real * a2, int n)
-
-/*
-  Perform matrix multiplication for square matrices.
-  
-  parameters
-  a1, a2 - input factors
-  res    - result (enough space must be allocated)
-
-  return value:
-  res
-*/
-
 {
 long int nn;
 long int i_r1, i_c2;

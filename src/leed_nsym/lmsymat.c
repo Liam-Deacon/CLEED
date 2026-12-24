@@ -7,6 +7,10 @@
      into k-space: Ylm(k).
 
 *********************************************************************/
+/**
+ * @file lmsymat.c
+ * @brief Multiple scattering: spherical harmonics of all beams.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -21,38 +25,31 @@
 
 static LEED_THREAD_LOCAL mat Ylm = NULL;
 
+/**
+ * @brief Calculate the matrix which transforms spherical waves into plane waves:
+ * @f$ Y_{lm}(\mathbf{k}^+) @f$ for all beams.
+ *
+ * Each row belongs to a beam, each column to a pair (l,m) in the natural order, see
+ * c_ylm():
+ *
+ * | k / (l,m) | (0,0)   | (1,-1)    | (1,0)    | (1,1)    | (2,-2)   | ... |
+ * |-----------|---------|-----------|----------|----------|----------|-----|
+ * | k1        | Y00(k1) | Y1-1(k1)  | Y10(k1)  | Y11(k1)  | Y2-2(k1) | ... |
+ * | k2        | Y00(k2) | Y1-1(k2)  | Y10(k2)  | Y11(k2)  | Y2-2(k2) | ... |
+ * | ...       |         |           |          |          |          |     |
+ *
+ * @param[in,out] Ymat  Matrix for the result, or NULL.
+ * @param[in] l_max     Largest quantum number l.
+ * @param[in] beams     List of beams. Used: @c cth_r, @c cth_i (cosine of the angle
+ *                      from the z axis, complex) and @c phi.
+ * @param[in] n_beams   Number of beams.
+ *
+ * @return Matrix with n_beams rows and (l_max+1)^2 columns. It is not necessarily
+ *         equal to the first argument: use the returned value.
+ *
+ * @ingroup leed_fn_scatter
+ */
 mat leed_ms_ymat ( mat Ymat, int l_max, leed_beam_t *beams, int n_beams)
-
-/************************************************************************
-
- Create the transformation matrix Ymat from angular momentum space into
- k-space: Ylm(k).
-
- INPUT:
-
-   mat Ymat - (output) transformation matrix.
-   int l_max - max l quantum number spanning up the (l,m)-space.
-   leed_beam_t *beams - beams spanning up the k-space.
-   n_beams - number of beams in list beams.
-
- RETURN VALUES:
-
-   NULL if failed (and EXIT_ON_ERROR is not defined)
-
-   Ymat (may be different from input parameter).
-
-   The order of Ymat is:
-
-   k / (l,m) (0,0)     (-1,1)    (0,1)   (1,1)   (-2,2) ....
-
-   k1       Y00(k1)   Y-11(k1)  Y01(k1) 
-   k2       Y00(k2)   Y-11(k2)  Y01(k2) 
-   k3       Y00(k3) 
-   ...                                     Y(l,m)(ki) 
-
-   
-
-*************************************************************************/
 {
 int ll_max;                    /* total number of (l,m) pairs */
 int off;                       /* offset in the arrays Ylm and Llm */

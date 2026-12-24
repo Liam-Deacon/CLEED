@@ -12,6 +12,10 @@ Changes:
                 (removed again: it was incomplete and crashed)
   
 *********************************************************************/
+/**
+ * @file matmul.c
+ * @brief Matrix: product of two matrices.
+ */
 #include <math.h>   
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,21 +27,26 @@ Changes:
 #endif
 
 
+/**
+ * @brief Matrix product Mr = M1 * M2.
+ *
+ * The result is real if both matrices are real, otherwise complex. For the product
+ * of two complex matrices, the function uses mat_blas_product() (large matrices with
+ * the CMake option WITH_BLAS) or mat_add_rows().
+ *
+ * @param[in,out] Mr  Matrix for the result, or NULL. It can be the same as @p M1 or
+ *                    @p M2.
+ * @param[in] M1      First matrix. Diagonal matrices (MAT_DIAG) are not implemented.
+ * @param[in] M2      Second matrix with as many rows as @p M1 has columns.
+ *
+ * @return Product. It is not necessarily equal to the first argument: use the
+ *         returned value.
+ * @retval NULL if failed (only if EXIT_ON_ERROR is not defined; otherwise the
+ *              program ends).
+ *
+ * @ingroup matrix_fn_arith
+ */
 mat matmul( mat Mr, mat M1, mat M2 )
-
-/*********************************************************************
-  Multiply two matrices: Mr = M1*M2
-
-  parameters:
-  Mr - pointer to the matrix containing the result of the multiplication.
-       If NULL, the pointer will be created and returned.
-
-  M1, M2 - pointers to the matrices to multiply.
-
-  return value: Mr
-
-*********************************************************************/
-
 {
 
 long int i_c2, i_r1;

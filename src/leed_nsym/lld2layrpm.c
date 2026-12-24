@@ -10,6 +10,10 @@ Changes:
  GH/26.01.95 - Creation: copied from leed_ld_2lay and modified
 
 *********************************************************************/
+/**
+ * @file lld2layrpm.c
+ * @brief Layer doubling: only the reflection matrix of a stack of two layers.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -21,47 +25,42 @@ Changes:
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Calculate only the reflection matrix (+-) of a stack of two layers "a"
+ * and "b" by layer doubling.
+ *
+ * Layer "a" can be the complete bulk. It lies below layer "b", z(a) < z(b).
+ * Therefore @p vec_ab[3] must be greater than 0, otherwise there is no
+ * convergence.
+ *
+ * @f[ R_{ab}^{+-} = R_b^{+-} + T_b^{++} P^+ R_a^{+-} P^-
+ *     \left( I - R_b^{-+} P^+ R_a^{+-} P^- \right)^{-1} T_b^{--} @f]
+ *
+ * This is all which is needed to add a layer on top of the crystal, because no
+ * wave comes from below. For the signs, the propagators @f$ P^\pm @f$ and the
+ * order of the matrix elements see leed_ld_2lay().
+ *
+ * @param[out] Rpm_ab  Reflection matrix (+-) of the stack "ab". It can be NULL
+ *                     or the same as one of the input matrices.
+ * @param[in]  Rpm_a   Reflection matrix (+-) of the lower layer "a".
+ * @param[in]  Tpp_b   Transmission matrix (++) of the upper layer "b".
+ * @param[in]  Tmm_b   Transmission matrix (`--`) of the upper layer "b".
+ * @param[in]  Rpm_b   Reflection matrix (+-) of the upper layer "b".
+ * @param[in]  Rmp_b   Reflection matrix (-+) of the upper layer "b".
+ * @param[in]  beams   Beams of the matrices, in the same order. Only @c k_r and
+ *                     @c k_i are used (in 1/Bohr).
+ * @param[in]  vec_ab  Vector from the origin of layer "a" to the origin of layer
+ *                     "b" in Bohr; x = 1, y = 2, z = 3.
+ *
+ * @return Reflection matrix (+-) of the stack "ab". It is not necessarily equal
+ *         to the first argument: use the returned value.
+ *
+ * @ingroup leed_fn_doubling
+ */
 mat leed_ld_2lay_rpm ( mat Rpm_ab,
                 mat Rpm_a,
                 mat Tpp_b,  mat Tmm_b,  mat Rpm_b,  mat Rmp_b,
                 leed_beam_t *beams, real *vec_ab )
-
-/************************************************************************
-
-   Calculate only the reflection matrix R+- for a stack of two (super) layers
-   "a" (can be the complete bulk) and "b" (z(a) < z(b)) by layer doubling:
-
- INPUT:
-
-   mat Rpm_ab - (output) reflection matrix (+-) of the stack "ab".
-
-   mat Rpm_a - (input) reflection matrix (+-) of the "lower" layer "a".
-
-   mat Tpp_b - (input) transmission matrix (++) of the "upper" layer "b".
-   mat Tmm_b - (input) transmission matrix (--) of the "upper" layer "b".
-   mat Rpm_b - (input) reflection matrix (+-) of the "upper" layer "b".
-   mat Rmp_b - (input) reflection matrix (-+) of the "upper" layer "b".
-
-   beam_str *beams - (input) information about beams.
-                  used: k_r, k_i.
-   real *vec_ab - (input) vector pointing from the origin of layer a to
-                  the origin of layer b. The usual convention for vectors is 
-                  used (x = 1, y = 2, z = 3).
-
- DESIGN:
-
-   z(a) < z(b) => vec_ab[3] > 0 (otherwise no convergence!)
-
-   Rab+- = Rb+- + (Tb++ P+ Ra+- P-) * (I - Rb-+ P+ Ra+- P-)^(-1) * Tb--
-
-   
-
- RETURN VALUES:
-
-   mat Rpm_ab - reflection matrix (+-) of the stack "ab" (not necessarily 
-                equal to the first argument).
-
-*************************************************************************/
 {
 int k;
 int n_beams, nn_beams;             /* total number of beams */

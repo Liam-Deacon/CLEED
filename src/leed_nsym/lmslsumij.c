@@ -13,6 +13,10 @@ GH/18.09.02 - change summation boundaries for n1 and n2 so that they comply
               with the general case of dij != 0.
 
 *********************************************************************/
+/**
+ * @file lmslsumij.c
+ * @brief Multiple scattering: lattice sums between two periodic planes of atoms.
+ */
 
 #include <math.h>
 #include <malloc.h>
@@ -32,122 +36,86 @@ GH/18.09.02 - change summation boundaries for n1 and n2 so that they comply
 /*======================================================================*/
 /*======================================================================*/
 
+/**
+ * @brief Calculate the lattice sums L(l,m) between two periodic planes of atoms.
+ *
+ * leed_ms_tmat_ij() multiplies them with Clebsch-Gordan coefficients. This gives the
+ * Green's functions between the planes (Van Hove and Tong,
+ * "Surface Crystallography by LEED", p. 50, with changes). The prefactor is not the same as in
+ * leed_ms_lsum_ii().
+ *
+ * @f[ L^+_{lm} = - 8 \pi k \, i^{l+1} \sum_{\mathbf{P}} (-1)^{l+m} \,
+ *     h_l(k |\mathbf{d} + \mathbf{P}|) \, Y_{lm}(\mathbf{d} + \mathbf{P}) \,
+ *     e^{- i \mathbf{k}_{in} \mathbf{P}} @f]
+ * @f[ L^-_{lm} = - 8 \pi k \, i^{l+1} \sum_{\mathbf{P}} (-1)^m \,
+ *     h_l(k |\mathbf{d} + \mathbf{P}|) \, Y_{lm}(\mathbf{d} + \mathbf{P}) \,
+ *     e^{+ i \mathbf{k}_{in} \mathbf{P}} @f]
+ *
+ * with d = @p d_ij, the lattice vectors P, the spherical Hankel functions of the
+ * first kind @f$ h_l @f$ and the complex k = k_r + i k_i.
+ *
+ * @f$ L^- @f$ is the sum for -d. If P is a lattice vector, -P is one too. Therefore
+ * both sums are calculated in the same loop with
+ *
+ * - @f$ Y_{lm}(-\mathbf{d} - \mathbf{P}) = (-1)^l Y_{lm}(\mathbf{d} + \mathbf{P}) @f$
+ * - @f$ h_l(k |-\mathbf{d} - \mathbf{P}|) = h_l(k |\mathbf{d} + \mathbf{P}|) @f$
+ *
+ * <b>Radius of the summation:</b> The sum ends where the amplitude of the waves is
+ * smaller than epsilon: @f$ r_m = - \ln(\epsilon) / k_i @f$. All points
+ * @f$ \mathbf{d} + n_1 \mathbf{a}_1 + n_2 \mathbf{a}_2 @f$ up to this radius fulfil
+ *
+ * @f[ r_m^2 \ge n_1^2 f_1 + n_2^2 f_2 + 2 n_1 n_2 f_{12} + 2 n_1 f_{1d} +
+ *     2 n_2 f_{2d} + f_d @f]
+ * @f[ f_1 = |\mathbf{a}_1|^2, \; f_2 = |\mathbf{a}_2|^2, \;
+ *     f_{12} = \mathbf{a}_1 \mathbf{a}_2, \; f_{1d} = \mathbf{a}_1 \mathbf{d}, \;
+ *     f_{2d} = \mathbf{a}_2 \mathbf{d}, \; f_d = |\mathbf{d}|^2 @f]
+ *
+ * The solution of this quadratic equation gives the limits for @f$ n_2 @f$:
+ *
+ * @f[ n_2 = \frac{ - (n_1 f_{12} + f_{2d}) \pm
+ *     \sqrt{ (n_1 f_{12} + f_{2d})^2 - f_2 (n_1^2 f_1 + 2 n_1 f_{1d} + f_d - r_m^2) } }
+ *     {f_2} @f]
+ *
+ * The argument of the square root must be positive, which gives the limits for
+ * @f$ n_1 @f$:
+ *
+ * @f[ n_1 = \frac{ - f_b \pm \sqrt{f_b^2 - f_a f_c} }{f_a}, \quad
+ *     f_a = f_{12}^2 - f_1 f_2, \; f_b = f_{12} f_{2d} - f_{1d} f_2, \;
+ *     f_c = f_{2d}^2 - f_d f_2 + r_m^2 f_2 @f]
+ *
+ * A point with d + P = 0 is left out.
+ *
+ * @param[in,out] p_Llm_p  Lattice sum @f$ L^+ @f$ for +d_ij: column with (l_max+1)^2
+ *                         elements in the natural order, i.e.
+ *                         index(l,m) = l*(l+1) + m + 1, see c_ylm(). The pointer can
+ *                         point to NULL for a new matrix, or to an old matrix.
+ * @param[in,out] p_Llm_m  Lattice sum @f$ L^- @f$ for -d_ij, in the same way.
+ * @param[in] k_r          Real part of k in 1/Bohr.
+ * @param[in] k_i          Imaginary part of k (damping) in 1/Bohr, must be positive.
+ * @param[in] k_in         Parallel component of the beam: k_in[1] = x, k_in[2] = y.
+ *                         It must be the same as in leed_ms_lsum_ii().
+ * @param[in] a            Lattice vectors of the planes in Bohr: a[1] = a1_x,
+ *                         a[2] = a2_x, a[3] = a1_y, a[4] = a2_y.
+ * @param[in] d_ij         Vector between the origins of the two planes in Bohr;
+ *                         x = 1, y = 2, z = 3. leed_ms_compl_nd() uses
+ *                         @f$ \mathbf{r}_j - \mathbf{r}_i @f$: @f$ L^+ @f$ is then
+ *                         for the waves from plane i to plane j, @f$ L^- @f$ for those
+ *                         from j to i.
+ * @param[in] l_max        Largest l of the lattice sums. This is twice the largest l
+ *                         of the scattering matrix.
+ * @param[in] epsilon      If less than 1: smallest amplitude of the waves, see above.
+ *                         Otherwise: radius of the summation in Bohr.
+ *
+ * @retval 1 if o.k.
+ * @retval 0 if k_i is not positive (only if EXIT_ON_ERROR is not defined; otherwise
+ *           the program ends).
+ *
+ * @ingroup leed_fn_scatter
+ */
 int leed_ms_lsum_ij ( mat *p_Llm_p, mat *p_Llm_m, 
                  real k_r, real k_i, real *k_in, 
                  real *a, real *d_ij, 
                  int l_max, real epsilon )
-
-/************************************************************************
-
- Calculate the lattice sum Llm used for the Greens function between two
- periodic planes of scatterers "i" and "j".
- Different prefactor from leed_ms_lsum_ii !
-
- INPUT:
-
-   mat *p_Llm_p, *p_Llm_m - (pointer to output) lattice sums for +/- d_ij 
-               (see below).
-   real k_r, k_i - (input) real and imag.part of |k|.
-   real k_in   - (input) Incident k-vector: k_in[1] = k_in_x, k_in[2] = k_in_y.
-   real *a[5]  - (input) Basis vectors of the real 2-dim unit cell:
-               a[1] = a1_x, a[2] = a2_x, a[3] = a1_y, a[4] = a2_y;
-   real *d_ij[4] - (input) vector pointing from the origin of lattice "j" to
-               the origin of lattice "i".
-   int l_max    - (input) max l quantum number.
-   real epsilon - (input) defines the radius of summation:
-               if epsilon < 1. : cut off value for the amplitude of the
-                                 wave function.
-               if epsilon >= 1.: radius.
-
- DESIGN:
-
-   * General *
-
-   Calculate the lattice sums Llm_p and Llm_m which are to be multiplied 
-   with the Clebsh-Gordan coefficients in order to get the matrix elements 
-   of the Greens functions Gij and Gji, resp., for two periodic planes of 
-   scatterers (according to p. 50 VHT with modifications).
-
-     Llm_p = -8 PI * kin * i^(l+1) * 
-           sum(P) [ Ylm (rj-ri+P) * H(1)l(k*|P + d_ij|) * exp( i(-kin*P)]
-     Llm_m = -8 PI * kin * i^(l+1) *
-           sum(P) [ Ylm (ri-rj+P) * H(1)l(k*|P - d_ij|) * exp( i(-kin*P)]
-
-     k =     k_r (length of the electron wave vector) +
-           i*k_i (damping constant, must be > 0.).
-     kin = k-vector of the incoming wave.
-     H(1)l Hankel function of the first kind.
-     P =   lattice vector (runs over all positions in the plane, 
-           i.e. Rz = 0.).
-
-     d_ij = ri - rj = vector between the origins of the two layers "i" 
-           and "j".
-
-   If P is a lattice point, -P is automatically also a lattice point; 
-   because -(P + d_ij) = -P + -d_ij, the lattice sum Llm_m for -d_ij can
-   therefore be evaluated as sum over (-P) along with Llm_p without much 
-   additional work using the following identities:
-     
-     Ylm (-P -d_ij) = Ylm(-cos(theta), phi+PI) = (-1)^l Ylm(P + d_ij);
-     H(1)l(k*|-P -d_ij|) = H(1)l(k*|P + d_ij|); 
-     exp( i(-kin*(-P)) = exp( i(kin*P) = exp( i(-kin*P)*; 
-
-
-
-   * Radius of the Summation (for two layers) *
-   
-   The radius up to which the lattice points are summed up is determined
-   from the damping constant k_i and a lower boundary for the modulus
-   of the Hankle function epsilon:
-
-     r_m = - ln(epsilon) / k_i or epsilon (see above)
-
-   r_max be the square of the maximum radius r_m, then for all lattice 
-   points within this radius the equation holds:
-  
-     r_max > (d_x + n1*a1_x + n2*a2_x)^2 + (d_y + n1*a1_y + n2*a2_y)^2 + d_z^2 =
-             n1^2 * f1 + n2^2 * f2 + 
-             2n1*n2 * f12 + 2n1 * f1d + 2n2 * f2d + fd
-
-   where
-
-     f1  = (a1_x^2 + a1_y^2);
-     f2  = (a2_x^2 + a2_y^2);
-     f12 = (a1_x*a2_x + a1_y*a2_y);
-     f1d = (a1_x*d_x + a1_y*d_y);
-     f2d = (a2_x*d_x + a2_y*d_y);
-     fd  = (d_x^2 + d_y^2 + d_z^2);
-
-   The solution of the quadratic equation for n2 is:
- 
-     n2_max/min = -(n1*f12 + f2d)/f2 +/- 
-              sqrt( (n1*f12 - f2d)^2 - f2*(n1^2*f1 + 2n1*f1d + fd - r_max) )/f2 
-
-   The boundaries for n1 are given by the condition that the argument of
-   the square root must be positive:
-     
-     n1_max/min = -fb/fa +/- sqrt( fb^2 - 4fafc)/fa
-
-     fa = (f12^2 - f1*f2)
-     fb = (f12*f2d - f1d*f2)
-     fc = (f2d^2 - fd*f2 + r_max*f2)
-
- RETURN VALUES:
-
-   0 if failed (and EXIT_ON_ERROR is not defined)
-   1 if o.k.
-
-   Llm_p/m (may be different from input parameter). The storage scheme for 
-   Llm_p/m is in the natural order:
-
-   l      0  1  1  1  2  2  2  2  2  3  3  3  3  3  3  3  4  4 ...
-   m      0 -1  0  1 -2 -1  0  1  2 -3 -2 -1  0  1  2  3 -4 -3 ...
-   index  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 ...
- 
-   I.e. index(l,m) = l*(l+1) + m + 1. Note that, like usually for matrices,
-   the first array element Llm_p/m[0] is not occupied.
-
-*************************************************************************/
 {
 int l,m;                       /* quantum numbers l,m */
 int off;                       /* offset in the arrays Ylm and Llm */
