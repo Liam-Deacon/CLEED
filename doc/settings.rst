@@ -17,6 +17,8 @@ This page says where each setting of CLEED is made. If you are new to CLEED, rea
 If an option and an environment variable exist for the same setting, the option
 has priority. See :ref:`environment` for the details.
 
+Some settings gave wrong results in older versions, see :ref:`corrections`.
+
 Where do I set ...?
 ===================
 

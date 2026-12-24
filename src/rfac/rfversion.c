@@ -48,7 +48,8 @@ LD/03.04.14 - Added OpenMP support for multi-threaded calculations
             - 
 
 *********************************************************************/
-#define RF_VERSION     "RFAC Version 1.3 - LD/03.04.14 (Development)"
+#include "cleed_revision.h"
+#define RF_VERSION     "RFAC Version 1.3 - LD/03.04.14, revision " CLEED_REVISION
 
 #include <string.h>
 #include <strings.h>
