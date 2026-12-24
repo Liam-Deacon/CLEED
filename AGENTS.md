@@ -1,14 +1,16 @@
 # Agent / Contributor Guidance (CLEED)
 
 This repository expects changes to remain **small, testable, and reviewable**.
-Use this document as the single authoritative guide for how contributions are handled.
+Use this document as the authoritative guide for how contributions are handled, for both
+humans and coding agents. [CONTRIBUTING.md](CONTRIBUTING.md) explains the first steps, and
+[doc/AGENTS.md](doc/AGENTS.md) adds rules for the documentation.
 
 ## Core commitments
 
 1. **Work in git worktrees.** Every task or issue must live inside its own worktree/branch so that work remains isolated and reviewable.
 2. **Always run `pre-commit`.** Before pushing, run the hook suite to format/validate changes alongside the rest of the workflow.
 3. **Test the affected surface area.** After pre-commit, execute relevant unit, integration, or system tests for the modified functionality (pre-commit + tests = required).
-4. **Prefer root-cause fixes**; avoid shortcuts and keep changes focused on solving the underlying problem.
+4. **Prefer root-cause fixes**; avoid shortcuts and keep changes minimal and focused on the underlying problem.
 5. **Keep generated artifacts out of commits** (no `build/`, `CMakeFiles/`, `config.log`, etc.).
 6. **Document decisions in the PR.** Reference issues and permalinks so reviewers understand the context.
 
@@ -29,7 +31,7 @@ Suggested branch prefixes:
 
 ### 2) Make commits (Conventional Commits)
 
-Stick to **Conventional Commits** that include a meaningful scope:
+Use **Conventional Commits** with a scope where it adds clarity:
 
 ```
 <type>(<scope>): <summary>
@@ -54,11 +56,8 @@ Run `pre-commit` (requires `.pre-commit-config.yaml`) before the rest:
 python3 -m pre_commit run --all-files
 ```
 
-Then run the targeted tests (unit, integration, system) so that each change touches:
-- formatting/validation hooks (pre-commit)
-- the functionality implied by the diff (project tests)
-
-Out-of-source builds are preferred:
+Then run the smallest set of tests (unit, integration, system) which covers the changed
+functionality:
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -66,13 +65,15 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
+Out-of-source builds are preferred. `ctest --test-dir` needs CMake 3.20 or newer.
+
 For packaging-impacting changes:
 
 ```bash
 cmake --install build
 ```
 
-If tests don't exist where necessary, add deterministic coverage when practical.
+If tests don't exist for a modified area, add them when feasible and keep them deterministic.
 
 ### 4) Open a PR via `gh` (required)
 
@@ -93,7 +94,7 @@ PR descriptions must cover:
 - **Problem statement** + motivation
 - **Solution summary**
 - **Testing performed** (commands + platforms)
-- **Links**: related issues and GitHub **permalinks**
+- **Links**: related issues, and GitHub **permalinks** for key code references
 - **Follow-ups** (if any) as checkboxes
 
 #### Multi-line `gh` bodies (avoid literal `\\n`)
@@ -128,8 +129,8 @@ Include these in issues:
 
 ## Repository hygiene
 
-- Avoid committing build directories (`build/`, `CMakeFiles/`) or configure outputs (`config.status`, `config.log`).
-- Prefer adding missing ignores instead of generated content.
+- Do not commit build directories (`build/`, `CMakeFiles/`) or configure outputs (`config.status`, `config.log`).
+- Prefer adding missing ignores over checking in generated content.
 - Keep formatting aligned with adjacent code; avoid sweeping refactors in one PR.
 
 ## Documentation (reStructuredText)
