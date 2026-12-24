@@ -34,6 +34,7 @@ extern "C" {
 #define PATT_RADIUS_GS 10.        /*!< radius of the substrate spots for a pattern with radius 1 */
 #define PATT_RADIUS_SS 5.         /*!< radius of the superstructure spots for a pattern with radius 1 */
 #define PATT_LINE_WIDTH 2.        /*!< width of the lines around the spots */
+#define PATT_DEFAULT_Y 1.e10      /*!< title and header: above the titles of the input files */
 #define PATT_SCREEN_WIDTH 5.      /*!< width of the edge of the screen */
 
 /*! \brief Font of a text. */

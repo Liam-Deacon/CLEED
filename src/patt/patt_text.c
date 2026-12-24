@@ -111,6 +111,14 @@ unsigned long patt_next_character(const char **text)
     }
     c = (c << 6) | (byte[i] & 0x3F);
   }
+  /* no UTF-8 either: longer than necessary, surrogates, beyond the last character. U+FFFE and U+FFFF are no
+     characters, XML does not allow them. */
+  if ((n == 2 && c < 0x800) || (n == 3 && c < 0x10000) || (c >= 0xD800 && c < 0xE000) || c > 0x10FFFF ||
+      c == 0xFFFE || c == 0xFFFF)
+  {
+    n = 0;
+    c = byte[0];
+  }
   *text += n + 1;
   return( (c < 0x20 || (c >= 0x7F && c < 0xA0)) ? ' ' : c );
 }

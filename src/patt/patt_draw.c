@@ -28,6 +28,8 @@
 #define TITLE_Y 235.          /* the last one, above the indices of the spots */
 #define TITLE_STEP 25.
 #define TITLE_SIZE 20.
+#define MAIN_TITLE_Y 350.     /* title and header of the arguments, higher if there are many titles below */
+#define HEADER_Y 400.
 #define COMMENT_SIZE 200
 #define MARGIN 1.             /* around the figure, the circles of Ghostscript are not exact */
 
@@ -99,7 +101,8 @@ static void box_text(patt_canvas_t *canvas, double x, double y, double size, pat
   {
     if (c < 0x7F && strchr("mwMW%@&", (int)c) != NULL) width += 1.;
     else if (c < 0x7F && strchr(" ijlt.,:;'!|()[]-/", (int)c) != NULL) width += 0.36;
-    else if ((c >= 'A' && c <= 'Z') || c >= 0x7F) width += 0.8;
+    else if (c >= 'A' && c <= 'Z') width += 0.8;
+    else if (c >= 0x7F) width += 1.;
     else width += 0.58;
   }
   extend(canvas, x, y - 0.25 * size, x + width * size, y + 0.95 * size);
@@ -368,11 +371,20 @@ static int draw_text(patt_canvas_t *canvas, const patt_text_t *text, patt_font_t
   return(0);
 }
 
+/* The text at its default place, which is at least "distance" above the text below it */
+static patt_text_t above(patt_text_t text, double y, double below, double distance)
+{
+  if (text.y == PATT_DEFAULT_Y) text.y = fmax(y, below + distance);
+  return(text);
+}
+
 /* Draw everything. Returns 0, or 1 if there is not enough memory. */
 static int draw_figure(patt_canvas_t *canvas, const patt_drawing_t *drawing, const layer_t *layers, int n_layers)
 {
   const char *name = drawing->title.text;
+  patt_text_t main_title, header;
   size_t n_titles = 0, i;
+  double top;
   int i_file, indices, error = 0;
   char *title;
 
@@ -381,6 +393,12 @@ static int draw_figure(patt_canvas_t *canvas, const patt_drawing_t *drawing, con
     n_titles += layers[i_file].pat->n_titles;
     if (name == NULL && layers[i_file].pat->n_titles > 0) name = layers[i_file].pat->titles[0];
   }
+  top = TITLE_Y + TITLE_STEP * ((double)n_titles - 1.);
+  main_title = above(drawing->title, MAIN_TITLE_Y, top, 30.);
+  if (drawing->title.y == PATT_DEFAULT_Y && main_title.text != NULL && main_title.text[0] != '\0')
+    top = main_title.y + 5.;
+  header = above(drawing->header, HEADER_Y, top, 25.);
+
   title = patt_substitute((name != NULL) ? name : "LEED pattern");
   if (title == NULL) return(1);
   canvas->format->begin(canvas, title, canvas->box);
@@ -431,8 +449,8 @@ static int draw_figure(patt_canvas_t *canvas, const patt_drawing_t *drawing, con
     }
   }
   canvas->color = PATT_BLACK;
-  error |= draw_text(canvas, &drawing->title, PATT_BOLD);
-  error |= draw_text(canvas, &drawing->header, PATT_ROMAN);
+  error |= draw_text(canvas, &main_title, PATT_BOLD);
+  error |= draw_text(canvas, &header, PATT_ROMAN);
   error |= draw_text(canvas, &drawing->footer, PATT_ROMAN);
   error |= draw_text(canvas, &drawing->energy, PATT_BOLD_ITALIC);
 
