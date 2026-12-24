@@ -118,7 +118,7 @@ int sr_amebsa(real **p, real *y, int ndim, real *pb, real *yb,
  * @param iter Output number of iterations.
  * @param fret Output best function value.
  * @param func Objective function.
- * @return 0 if the search has found a minimum, SR_POWELL_MAX_EVALS or SR_POWELL_MAX_ITERS if it has stopped
+ * @return 0 if the last iteration has improved the value by less than ftol / 2, SR_POWELL_MAX_EVALS or SR_POWELL_MAX_ITERS if it has stopped
  *         at a limit, or a negative number for an error (also if the function had no value anywhere).
  */
 int sr_powell(real *p, real **xi, int n, real ftol, int *iter, real *fret,
