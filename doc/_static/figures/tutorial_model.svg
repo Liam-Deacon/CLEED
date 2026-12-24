@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" role="img" aria-label="Side view of copper on nickel (111): which file describes which layer" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919">
+  <rect width="760" height="400" fill="#ffffff"/>
+  <text x="20" y="26" font-weight="bold">Side view of the example: one layer of copper on Ni(111)</text>
+  <g fill="#f47230" stroke="#a8461a"><circle cx="70" cy="80" r="17"/><circle cx="145" cy="80" r="17"/><circle cx="220" cy="80" r="17"/><circle cx="295" cy="80" r="17"/></g>
+  <g fill="#9dc8f7" stroke="#1757ac">
+    <circle cx="95" cy="137" r="17"/><circle cx="170" cy="137" r="17"/><circle cx="245" cy="137" r="17"/><circle cx="320" cy="137" r="17"/>
+    <circle cx="120" cy="194" r="17"/><circle cx="195" cy="194" r="17"/><circle cx="270" cy="194" r="17"/><circle cx="345" cy="194" r="17"/>
+  </g>
+  <g fill="#e7e7e7" stroke="#666666">
+    <circle cx="70" cy="251" r="17"/><circle cx="145" cy="251" r="17"/><circle cx="220" cy="251" r="17"/><circle cx="295" cy="251" r="17"/>
+    <circle cx="95" cy="308" r="17"/><circle cx="170" cy="308" r="17"/><circle cx="245" cy="308" r="17"/><circle cx="320" cy="308" r="17"/>
+    <circle cx="120" cy="365" r="17"/><circle cx="195" cy="365" r="17"/><circle cx="270" cy="365" r="17"/><circle cx="345" cy="365" r="17"/>
+  </g>
+  <g font-size="13" text-anchor="middle"><text x="220" y="85">Cu</text><text x="245" y="142">Ni</text><text x="270" y="199">Ni</text><text x="220" y="256">Ni</text><text x="245" y="313">Ni</text><text x="270" y="370">Ni</text></g>
+  <g fill="none" stroke="#666666" stroke-width="1.5"><path d="M385 65h12v144h-12"/><path d="M385 236h12v144h-12"/></g>
+  <text x="410" y="112" font-weight="bold">Ni111_Cu.inp: the overlayer</text>
+  <text x="410" y="133">po: Cu_BVH  0.000  0.000  6.090</text>
+  <text x="410" y="154" fill="#666666">Atoms which the search may move.</text>
+  <text x="410" y="175" fill="#666666">z is the height above the bulk (in Å).</text>
+  <text x="410" y="283" font-weight="bold">Ni111_Cu.bul: the bulk</text>
+  <text x="410" y="304">pb: Ni_BVH  0.000  0.000  0.000</text>
+  <text x="410" y="325" fill="#666666">Fixed layers, repeated downwards without end,</text>
+  <text x="410" y="346" fill="#666666">together with energies and temperatures.</text>
+</svg>
