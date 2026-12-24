@@ -141,8 +141,8 @@ jobs:
           -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all" \
           -DWITH_QT=OFF -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
         cmake --build build-asan --parallel 4 --target test_cleed_core test_cleed_core_cpp test_cleed_core_memory \
-          library_example_c library_example_cpp
-        ctest --test-dir build-asan -R "^core\.memory|^doc\.library" --output-on-failure
+          library_example_c library_example_cpp test_leed_matrix test_leed_potstep
+        ctest --test-dir build-asan -R "^core\.memory|^doc\.library|^leed\.(matrix|potential_step)" --output-on-failure
         for test in test_cleed_core test_cleed_core_cpp; do
           cmake -DTEST="$PWD/build-asan/tests/$test" -DNSYM="$PWD/build/src/leed_nsym/cleed_nsym" \
             -DCRFAC="$PWD/build/src/rfac/crfac" -DEXAMPLE="$PWD/examples/models/nicu" -DPHASE="$PWD/data/phase" \
