@@ -10,6 +10,7 @@
 #include <strings.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "mkiv.h"
 #include "variables.h"
 #include "file_functs.h"
@@ -28,7 +29,8 @@ int readvar(int verb, char *var_path, char *param_path,
 
  Purpose:
   readvar reads some necessary data statements from the file mkiv.var
-  if variables don't occur in the input file, defaults are taken instead
+  if variables don't occur in the input file, defaults are taken instead.
+  Wrong input: an error message, and the program stops.
 
 ****************************************************************************/
 
@@ -80,43 +82,53 @@ int readvar(int verb, char *var_path, char *param_path,
     /* Read data */
     while ( (fgets(buf, STRSZ, fvar) != NULL) && (*buf != '.') ) 
     {
-        if ( ispunct(*buf) )  continue;
-        sscanf(buf, "%s", var);
+        if ( ispunct((unsigned char)*buf) )  continue;
+        if ( sscanf(buf, "%s", var) != 1 ) continue;      /* empty line */
+        buf[strcspn(buf, "\r\n")] = '\0';
 
         for ( i=0; i<VAR_MAX; i++)
             if ( ! strncasecmp( var, VAR[i], VAR_LEN ) ) break;
 
         switch (i+1) 
         {
-            case  1 :  sscanf( buf, "%s %f", var, cos_min);	break;
-            case  2 :  sscanf( buf, "%s %f", var, cos_max);	break;
-            case  3 :  sscanf( buf, "%s %f", var, verh); break;
-            case  4 :  sscanf( buf, "%s %f", var, acci); break;
-            case  5 :  sscanf( buf, "%s %f", var, accb); break;
-            case  6 :  sscanf( buf, "%s %d", var, distance); break;
-            case  7 :  sscanf( buf, "%s %d", var, update); break;
-            case  8 :  sscanf( buf, "%s %d", var, step); break;
-            case  9 :  sscanf( buf, "%s %d", var, trip_max); break;
-            case 10 :  sscanf( buf, "%s %f", var, scale_min); break;
-            case 11 :  sscanf( buf, "%s %f", var, range_min); break;
-            case 12 :  sscanf( buf, "%s %f", var, s2n_good); break;
-            case 13 :  sscanf( buf, "%s %f", var, s2n_bad); break;
-            case 14 :  sscanf( buf, "%s %d", var, ref_min); break;
-            case 15 :  sscanf( buf, "%s %f", var, sec_range); break;
-            case 16 :  sscanf( buf, "%s %f", var, s2n_ref); break;
-            case 17 :  sscanf( buf, "%s %f", var, ref_dev); break;
-            case 18 :  sscanf( buf, "%s %f", var, bas_rat); break;
-            case 19 :  sscanf( buf, "%s %f", var, range); break;
-            case 20 :  sscanf( buf, "%s %f", var, &(scale->xx)); break;
-            case 21 :  sscanf( buf, "%s %f", var, &(scale->yy)); break;
-            case 22 :  sscanf( buf, "%s %f", var, angle); break;
-            case 23 :  sscanf( buf, "%s %f", var, ratio); break;
+            case  1 :  *cos_min = line_value(var_path, buf);	break;
+            case  2 :  *cos_max = line_value(var_path, buf);	break;
+            case  3 :  *verh = line_value(var_path, buf); break;
+            case  4 :  *acci = line_value(var_path, buf); break;
+            case  5 :  *accb = line_value(var_path, buf); break;
+            case  6 :  *distance = line_integer(var_path, buf); break;
+            case  7 :  *update = line_integer(var_path, buf); break;
+            case  8 :  *step = line_integer(var_path, buf); break;
+            case  9 :  *trip_max = line_integer(var_path, buf); break;
+            case 10 :  *scale_min = line_value(var_path, buf); break;
+            case 11 :  *range_min = line_value(var_path, buf); break;
+            case 12 :  *s2n_good = line_value(var_path, buf); break;
+            case 13 :  *s2n_bad = line_value(var_path, buf); break;
+            case 14 :  *ref_min = line_integer(var_path, buf); break;
+            case 15 :  *sec_range = line_value(var_path, buf); break;
+            case 16 :  *s2n_ref = line_value(var_path, buf); break;
+            case 17 :  *ref_dev = line_value(var_path, buf); break;
+            case 18 :  *bas_rat = line_value(var_path, buf); break;
+            case 19 :  *range = line_value(var_path, buf); break;
+            case 20 :  scale->xx = line_value(var_path, buf); break;
+            case 21 :  scale->yy = line_value(var_path, buf); break;
+            case 22 :  *angle = line_value(var_path, buf); break;
+            case 23 :  *ratio = line_value(var_path, buf); break;
 
-            default :  fprintf(stderr, "***error (readvar): "
-                               "wrong argument '%s'\n", var); 
+            default :  mkiv_error("%s: wrong arguments in line '%s'", var_path, buf);
         }
     }
     fclose(fvar);
+
+    /* Check the data */
+    if (*step < 1 || *update < 1 || *trip_max < 1)
+        mkiv_error("%s: STEP, UPDATE and TRIP_MAX must be at least 1", var_path);
+    if (*verh <= 1.) mkiv_error("%s: VERH must be greater than 1", var_path);
+    if (*sec_range <= 0. || scale->xx <= 0. || scale->yy <= 0.)
+        mkiv_error("%s: SEC_RANGE, SCALE_A and SCALE_B must be greater than 0", var_path);
+    if (*distance < 0 || *range < 0. || *range_min < 0. || *scale_min < 0. || *ratio < 0.)
+        mkiv_error("%s: DISTANCE, RANGE, RANGE_MIN, SCALE_MIN and RATIO must not be negative", 
+                   var_path);
 
     fparam = fopen(param_path,"a");
     if (fparam == NULL) 
@@ -150,10 +162,11 @@ int readvar(int verb, char *var_path, char *param_path,
         fprintf(fparam,"scale_b = %.3f \n",scale->yy);
         fprintf(fparam,"angle = %.1f \n",*angle);
         fprintf(fparam,"ratio = %.2f \n",*ratio);
-        fclose(fparam);
+        if (fclose(fparam) != 0) mkiv_error("cannot write '%s'", param_path);
         QQ {
             char *param_content = file_content(param_path); 
-            printf("%s:\n%s\n", param_path, param_content);
+            if (param_content != NULL) printf("%s:\n%s\n", param_path, param_content);
+            free(param_content);
         }
     }
     

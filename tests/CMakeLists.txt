@@ -280,6 +280,14 @@ add_test(
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_mkiv.cmake
 )
 
+add_executable(mkiv_image mkiv_image.c)
+add_test(
+    NAME mkiv.cases
+    COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:mkiv>
+        -DIMAGE=$<TARGET_FILE:mkiv_image>
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_mkiv_cases.cmake
+)
 add_test(
     NAME mkiv.version
     COMMAND $<TARGET_FILE:mkiv> -V
@@ -570,7 +578,7 @@ add_debye_test(wrong_temperature "error" "-T|-5|-D|343|-M|63.546")
 # An option without its value must give an error message, not a crash.
 # (PASS_REGULAR_EXPRESSION alone would ignore the exit status.)
 if (BUILD_MKIV)
-    set(mkiv_options mkiv:-i mkiv:-o)
+    set(mkiv_options mkiv:-b mkiv:-B mkiv:-i mkiv:-m mkiv:-o mkiv:-p mkiv:-P)
 endif()
 foreach(option ${mkiv_options}
     cleed_sym:-b cleed_sym:-i cleed_sym:-o cleed_sym:-r cleed_sym:-w

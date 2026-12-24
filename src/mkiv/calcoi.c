@@ -34,8 +34,8 @@ int calcoi(
 ***************************************************************************/
 
 {
-   register int i,v,h,val,pos,        /* auxiliaries */
-            hsum,vsum,valsum,v0,h0;
+   register int i,v,h,pos,v0,h0;      /* auxiliaries */
+   double val,hsum,vsum,valsum;
    int lowh,high,lowv,higv;           /* boundaries of area */
 
    unsigned short *im = (unsigned short *)image->imagedata;
@@ -83,8 +83,8 @@ int calcoi(
 /* calculate the center of gravity according to the formula :
 	   mean(x) = sum(val * x) / sum(val)                    */
 
-      spot[i].xx = h0 + (float)hsum/(float)valsum;
-      spot[i].yy = v0 + (float)vsum/(float)valsum;
+      spot[i].xx = h0 + hsum/valsum;
+      spot[i].yy = v0 + vsum/valsum;
    }
    
    return 0;

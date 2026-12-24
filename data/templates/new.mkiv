@@ -11,7 +11,7 @@
 #        * comments starting with '>' are ignored if all values 
 #          are previously stated on input line
 #
-REF_NAME	/path/to/ref_image 	> name of the reference image
+REF_NAME	/path/to/image.100	> name of the reference image, with its energy
 MASK_NAME	/path/to/mask.byte	> name of file containing mask (visible screen)
 NSTART		100		> number of first leed image
 NSTOP		105		> number of last leed image
@@ -20,12 +20,12 @@ H_CENTER	360		> horiz. component of center of LEED-screen
 V_CENTER	285		> vertical component of center of LEED-screen
 ROUTER		225		> radius of screen in pixels
 RINNER		40	    > radius of electron gun shade
-BACKGROUND	2		> background substraction (YES|NO = 2|1)
-SMOOTH	   -1	    > smooth beam current (YES|NO = 1|-1)
+BACKGROUND	2		> background substraction (YES|NO = 2|3)
+SMOOTH	   -1	    > beam current if > 0 (or use option -b)
 KP_LEN_10	1.3000	> length of k-parallel(1,0) for surface
 NDOM		1		> number of domains
 DOMAIN		1 0 0 1 > overlayer matrix
-NDESIRE		61		> number of reflexes
+NDESIRE		62		> number of reflexes
 
 # Begin complicated spot indexing:
 r -1.00   0.00   (d_par: 0.70   k_r: -0.54, -0.45,  0.00)
@@ -91,22 +91,22 @@ r  3.00  -1.00   (d_par: 1.67   k_r:  1.61,  0.45,  0.00)
   -5.00   4.00   (d_par: 3.00   k_r: -2.68,  1.36,  0.00)
    5.00  -4.00   (d_par: 3.00   k_r:  2.68, -1.36,  0.00)
 
-# Alternatively use simple indexing:
-r  0.000 -1.000  ( 13.1) > The 'r' designates reference spot:
-r  0.000  1.000  ( 13.1) > each ref. spot's position must be
-r -1.000  0.000  ( 13.1) > specified in the *.pos file
-r  1.000  0.000  ( 13.1)
-r -1.000  1.000  ( 13.1)
-r  1.000 -1.000  ( 13.1)
-   1.000  1.000  ( 39.4) > the brackets indicates energy?
-  -1.000 -1.000  ( 39.4)
-   1.000 -2.000  ( 39.4)
-  -1.000  2.000  ( 39.4)
-  -2.000  1.000  ( 39.4)
-   2.000 -1.000  ( 39.4)
-   0.000  2.000  ( 52.6)
-  -2.000  0.000  ( 52.6)
-   2.000  0.000  ( 52.6)
-   0.000 -2.000  ( 52.6)
-  -2.000  2.000  ( 52.6)
-   2.000 -2.000  ( 52.6)
+# Alternatively use simple indexing (NDESIRE 18, without the '#'):
+#r  0.000 -1.000  ( 13.1) > The 'r' designates reference spot:
+#r  0.000  1.000  ( 13.1) > each ref. spot's position must be
+#r -1.000  0.000  ( 13.1) > specified in the *.pos file
+#r  1.000  0.000  ( 13.1)
+#r -1.000  1.000  ( 13.1)
+#r  1.000 -1.000  ( 13.1)
+#   1.000  1.000  ( 39.4) > the brackets indicates energy?
+#  -1.000 -1.000  ( 39.4)
+#   1.000 -2.000  ( 39.4)
+#  -1.000  2.000  ( 39.4)
+#  -2.000  1.000  ( 39.4)
+#   2.000 -1.000  ( 39.4)
+#   0.000  2.000  ( 52.6)
+#  -2.000  0.000  ( 52.6)
+#   2.000  0.000  ( 52.6)
+#   0.000 -2.000  ( 52.6)
+#  -2.000  2.000  ( 52.6)
+#   2.000 -2.000  ( 52.6)

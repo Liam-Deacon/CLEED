@@ -4,8 +4,6 @@
 #include "mkiv_def.h"
 #include "file_functs.h"
 
-float b_smooth(float *int_norm, int numb, int nstart, int nstep, int width);
-
 int calca(float *kappa, float *en_old, float energy,
       Vector a[], float *range, float range_min, float rel_range, 
       Vector *scale, float scale_min, Vector rel_scale);
@@ -33,13 +31,13 @@ int drawell(int nspot, Spot spot[], ImageMatrix *image,
 
 int drawgrid(ImageMatrix *image, int write, char *fname);
 
-char *filename(char *fname, int n);
+char *filename(char *name, size_t size, const char *ref_name, int n);
 
 int fimax4(int nspot, Spot spot[], int step, float range, ImageMatrix *image);
 
-int getdomain (char *buffer, struct domain *superlat);
+int getdomain (const char *path, const char *buffer, struct domain *superlat);
 
-int getindices(FILE *fp, char *buffer, int *ndesi, struct lindex desi[], 
+int getindices(FILE *fp, const char *path, int ndesi, struct lindex desi[], 
                int *nref, struct lindex ref[], int *nexcl, 
                struct lindex excl[]);
 
@@ -47,22 +45,24 @@ int get_int(int nspot, Spot spot[], ImageMatrix *image, ImageMatrix *imask, Vect
             float angle, float use_cur, int bg, float mins2n, int verb,
             float verh, float acci, float accb);
                
-int ito3a(int n, char *s);
+int line_integer(const char *path, const char *line);
+
+double line_value(const char *path, const char *line);
 
 int mark_reflex(int nspot, Spot spot[], ImageMatrix *image, float thick, float radius, 
                 int color, int ind, char *fname);
 
-int mkmask(ImageMatrix *image, Coord *center, 
-           float router, float rinner, int write, char *mask_path);
+void mkiv_error(const char *format, ...);
+
+int mkmask(ImageMatrix *mask, const ImageMatrix *image, const Coord *center,
+           float router, float rinner);
 
 int out_tif(ImageMatrix *image, char *filename);
 
 int plot_indices(ImageMatrix *image, int nspot, struct spot * spot);
 
-void quicksort(struct spot *low_ptr, struct spot *up_ptr);
-
 int readinp(int verb, char *inp_path, char *param_path, char *ref_name, 
-            char *mask_name, int *nstart, int *nstop, float *e_step, 
+            char *mask_name, int *nstart, int *nstop, int *n_step, 
             struct coord *cen, float *router, float *rinner, int *bg, 
             int *smooth, float *kpl_10, int *ndom, struct domain superlat[], 
             int *ndesi, struct lindex desi[], int *nref, struct lindex ref[], 
@@ -79,15 +79,15 @@ int readvar(int verb, char *var_path, char *param_path,
             float *angle, float *ratio);
 
 #define REF_MAX 100    /* max. number of reference spots */
-int ref_inp(int *naux, struct spot *aux, int verb);
-
-char *reverse(char *s);
+int ref_inp(int *naux, struct spot *aux, int verb, const char *pos_path);
 
 int setcontrol(int nspot, Spot spot[], int ndesi, Lindex desi[], 
                int nref, Lindex ref[]);
 
 int sign(ImageMatrix *image, unsigned char chr, int xx, int yy, unsigned short value);
                
+void sort_spots(struct spot spot[], int nspot);
+
 const char *timestamp();
 
 int writetif (tifvalues *tifimage, char *v_output);
