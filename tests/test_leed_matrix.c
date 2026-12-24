@@ -151,11 +151,13 @@ static int inverse_of_special_matrices(void)
         if (mat_inverse(x_r, x_i, a_r, a_i, 3) != 0) failed += check("singular", 3, 3, k, 1., 0.);
     }
 
+    if (mat_inverse(x_r, x_i, a_r, a_i, 0) != 1) failed += check("nothing to do", 0, 0, 0, 1., 0.);
+
     /* not a number in the matrix must not become a number in the inverse */
     for (i = 0; i < 9; i++) { a_r[i] = (i % 4 == 0) ? 2. : 0.5; a_i[i] = 0.; }
     a_r[4] = NAN;
     if (mat_inverse(x_r, x_i, a_r, a_i, 3) != 0) {
-        for (i = 0, k = 0; i < 9; i++) if (x_r[i] != x_r[i]) k++;
+        for (i = 0, k = 0; i < 9; i++) if (isnan(x_r[i])) k++;
         failed += check("not a number", 3, 3, 3, k == 0, 0.);
     }
 

@@ -214,7 +214,7 @@ int mat_inverse(real *inv_r, real *inv_i, real *a_r, real *a_i, int n)
   n            - number of rows and columns.
 
   return value:
-     1 if o.k.
+     1 if o.k. (also for n = 0)
      0 if the matrix is singular or if there is not enough memory.
 *********************************************************************/
 
@@ -223,10 +223,10 @@ int mat_inverse(real *inv_r, real *inv_i, real *a_r, real *a_i, int n)
   real *scale = (real *)malloc((size_t)n * sizeof(real));
   int *order = (int *)malloc((size_t)n * sizeof(int));
   real *work = (real *)calloc(2 * (size_t)n * n, sizeof(real));
-  int row, col, ok = (scale != NULL) && (order != NULL) && (work != NULL);
+  int row, col, ok = (n > 0) && (scale != NULL) && (order != NULL) && (work != NULL);
 
-  a.r = a_r;  a.i = a_i;                   a.cols = n;
-  x.r = work; x.i = work + (size_t)n * n;  x.cols = n;
+  a.r = a_r;  a.i = a_i;                             a.cols = n;
+  x.r = work; x.i = ok ? work + (size_t)n * n : NULL; x.cols = n;
 
   for(row = 0; ok && row < n; row ++)
   {
@@ -263,5 +263,5 @@ int mat_inverse(real *inv_r, real *inv_i, real *a_r, real *a_i, int n)
   free(scale);
   free(order);
   free(work);
-  return(ok);
+  return(ok || (n == 0));
 }
