@@ -85,10 +85,10 @@ Settings of the search
    * - ``sr:``
      - n x y
      - ``1 0 0``
-     - Rotation axis: *n* is 2, 3 or 4, x and y are its position in Å. Atoms which are equivalent by
-       this axis are moved together. Atoms on the axis are only moved along z. All equivalent
+     - Rotation axis: *n* is 1 (no axis), 2, 3, 4 or 6, x and y are its position in Å. Atoms which are equivalent by
+       this axis are moved together. Atoms on an axis are only moved along z. This is also true for the other axes of
+       the cell, for example the twofold axis in the middle between two fourfold axes. All equivalent
        atoms must be in the file, otherwise the program stops: "number of atoms does not match with symmetry".
-       ``n = 6`` stops with the same message if there are six equivalent atoms.
    * - ``sm:``
      - four numbers
      - none
