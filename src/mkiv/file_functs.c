@@ -5,12 +5,13 @@
 **************************************************************************/
 
 #include <time.h>
+#include <stdarg.h>
+#include <string.h>
 #include <strings.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "cleed_string.h"
-#include "cleed_cstring.h"
 #include <ctype.h>
 #include <sys/stat.h>
 
@@ -21,6 +22,19 @@
    provide simple cross-platform file functions to replace system calls.
 
 ************************************************************************/
+
+/* print an error message, like printf, and stop */
+void mkiv_error(const char *format, ...)
+{
+    va_list arguments;
+
+    fprintf(stderr, "*** error (mkiv): ");
+    va_start(arguments, format);
+    vfprintf(stderr, format, arguments);
+    va_end(arguments);
+    fprintf(stderr, "\n");
+    exit(1);
+}
 
 /* return timestamp in format YYYY-mm-dd_HHMM */
 const char *timestamp()
@@ -48,27 +62,29 @@ int file_copy(const char *src_path, const char *dst_path)
 {
     FILE *p,*q;
     /* char src_path, dst_path; */
-    int ch;
+    int ch, failed;
 
-    p=fopen(src_path,"r");
+    p=fopen(src_path,"rb");
     if(p==NULL){
       fprintf(stderr, "cannot open: %s\n", src_path);
       return (-1);
     }
     
-    q=fopen(dst_path,"w");
+    q=fopen(dst_path,"wb");
     if(q==NULL){
       fprintf(stderr, "cannot open: %s\n", dst_path);
+      fclose(p);
       return (-1);
     }
     while((ch=getc(p))!=EOF)
         putc(ch,q);
     
     /* tidy up */
+    failed = ferror(p) || ferror(q);
     fclose(p);
-    fclose(q);
+    if (fclose(q) != 0) failed = 1;
     
-    return 0;
+    return failed ? -1 : 0;
 } 
 
 /* convenience function for moving files */
@@ -79,18 +95,26 @@ int file_move(const char *src_path, const char *dst_path)
     return abs(ret) + abs(remove(src_path));
 }
 
-/* convenience function for backing up files */
+/* Copy an existing file (not a device) to <file>.bak_<date>_<time>, before the file is overwritten.
+   A former backup of the same minute is kept, the next one gets a number. */
 int file_backup(const char *filepath)
 {
-    if (file_exists(filepath)) {
+    struct stat status;
+
+    if (stat(filepath, &status) == 0 && (status.st_mode & S_IFMT) == S_IFREG) {
         const char *stamp = timestamp();
-        char *backup = (char *)malloc(cleed_strnlen(filepath, 4096) +
-                    cleed_strnlen(stamp, 80) + sizeof(".bak_"));
-        strcpy(backup, filepath);
-        strcat(backup, ".bak");
-        strcat(backup, "_");
-        strcat(backup, stamp);
-        return file_copy(filepath, backup);
+        size_t size = strlen(filepath) + strlen(stamp) + 32;
+        char *backup = (char *)malloc(size);
+        int n;
+
+        if (backup == NULL) mkiv_error("no memory for the backup of '%s'", filepath);
+        snprintf(backup, size, "%s.bak_%s", filepath, stamp);
+        for (n = 2; file_exists(backup); n++)
+            snprintf(backup, size, "%s.bak_%s_%d", filepath, stamp, n);
+        if (file_copy(filepath, backup) != 0)
+            mkiv_error("cannot make a backup of '%s'", filepath);
+        free(backup);
+        free((char *)stamp);
     }
     
     return 0;

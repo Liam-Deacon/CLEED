@@ -40,3 +40,26 @@ Symptoms: runs succeed but results look wrong or ignore expected settings.
   depends on the parameter.
 - If a parameter is missing, CLEED may fall back to an internal default.
 
+mkiv stops with an error
+========================
+
+Symptoms: ``*** error (mkiv): ...`` and the exit status 1, also with input files which former
+versions accepted.
+
+- "wrong arguments in line": the name in this line of :file:`mkiv.inp` or :file:`mkiv.var` is not
+  known. Former versions printed this message and went on with the default.
+- "more spots than NDESIRE": count the lines with spots. Former versions ignored the line after
+  the last spot.
+- "there is no mask": write ``H_CENTER``, ``V_CENTER`` and ``ROUTER`` into the
+  input file, or give the name of a mask.
+- "is not a grey image": convert the image to grey, without a colour table, 8 or 16 bit.
+- "do not give two basis vectors": choose reference spots which are not in one line, and not close
+  to each other.
+
+All intensities of mkiv have a wrong factor
+===========================================
+
+Symptoms: ``***warning: no beam current (-b or SMOOTH), 100 is used for all images``.
+
+- TIFF images do not contain the beam current. Give it with ``-b``. If the current was the same
+  for all images, only a common factor of all intensities is wrong.

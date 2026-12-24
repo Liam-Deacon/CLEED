@@ -6,6 +6,8 @@
 /***************************************************************************/
 #include "mkiv.h"
 #include <stdlib.h>
+
+#define S2N_NO_NOISE 1000.   /* signal to noise ratio of a spot without noise */
 /***************************************************************************/
 
 int get_int(int nspot,              /* number of spots */
@@ -39,11 +41,15 @@ int get_int(int nspot,              /* number of spots */
 
 ****************************************************************************/
 {
-    register int i, j, k, val, pos;
+    register int i, j, k, x, y, pos;
+    double val;
     int a_back;
     int e_counter=0, *e_count;        /* no.of pixels within spot area      */
     int b_counter=0, *b_count;        /* no.of pixels within background area*/
-    float x_fac, y_fac, xy_fac, ellipse, b_norm;
+    double *e_sum;                    /* sum of the spot                    */
+    double *b_sum, *b_square;         /* sum of the background, of its squares*/
+    double variance, b_norm, back;
+    float x_fac, y_fac, xy_fac, ellipse;
     float sgma, sgmb;
     register int cols = image->rows,        /* define image size */
                  rows = image->cols;
@@ -54,10 +60,14 @@ int get_int(int nspot,              /* number of spots */
 
 /***************************************************************************/
 
-    /* Allocate memory for e_count, b_count */
+    /* Allocate memory for the numbers of pixels and for the sums */
     e_count = (int *)calloc( nspot, sizeof(int) );
     b_count = (int *)calloc( nspot, sizeof(int) );
-    if ( e_count == NULL || b_count == NULL ) 
+    e_sum = (double *)calloc( nspot, sizeof(double) );
+    b_sum = (double *)calloc( nspot, sizeof(double) );
+    b_square = (double *)calloc( nspot, sizeof(double) );
+    if ( nspot > 0 && (e_count == NULL || b_count == NULL || e_sum == NULL ||
+                       b_sum == NULL || b_square == NULL) ) 
         ERR_EXIT(getint : Memory allocation failed)
 
     /* Initialize */
@@ -87,8 +97,9 @@ int get_int(int nspot,              /* number of spots */
   The ellipsis equation (1) then transforms as:
                 x*x* x_fac + y*y* y_fac + x*y * xy_fac <= 1.  (3)
   
-  spot.s2u is temporarily used as background.  
-  spot.s2n is temporarily used as SQUARE(background)
+  e_sum is the sum of the spot, b_sum the sum of the background, and b_square
+  the sum of SQUARE(background). They are double, because the intensity is the
+  small difference of large sums.
 
 ****************************************************************************/
 
@@ -108,10 +119,12 @@ int get_int(int nspot,              /* number of spots */
                 if( spot[k].control & SPOT_GOOD_S2N )
                     continue; /*already done*/
                     
-                pos =((int)spot[k].yy+j)*cols +(int)spot[k].xx+i;
+                x = (int)spot[k].xx+i;
+                y = (int)spot[k].yy+j;
                 
-                if ( pos < 0 || pos >= cols*rows )
+                if ( x < 0 || x >= cols || y < 0 || y >= rows )
                     continue; /* out of frame */
+                pos = y*cols + x;
                     
                 if ( imask && !mask[pos] ) 
                     continue; /* outside masked area */
@@ -119,12 +132,12 @@ int get_int(int nspot,              /* number of spots */
 
                 if (ellipse>1.) {
                     b_count[k]++;
-                    spot[k].s2u += val;
-                    spot[k].s2n += SQUARE(val); 
+                    b_sum[k] += val;
+                    b_square[k] += SQUARE(val); 
                 }
                 else {
                     e_count[k]++;
-                    spot[k].intensity += val; 
+                    e_sum[k] += val; 
                 }
             }
         }  
@@ -135,7 +148,8 @@ int get_int(int nspot,              /* number of spots */
     for (k = 0; k < nspot; k++) {
         if( spot[k].control & SPOT_GOOD_S2N ) continue;
         if ( (float)e_count[k]/(float)e_counter < acci ||
-             (float)b_count[k]/(float)b_counter < accb   ) {
+             (float)b_count[k]/(float)b_counter < accb ||
+             e_count[k] == 0 || b_count[k] == 0 ) {
             
             spot[k].control |= SPOT_OUT;
             spot[k].intensity = INT_OUT;
@@ -144,26 +158,22 @@ int get_int(int nspot,              /* number of spots */
             continue;
         }
 	
-        b_norm = (float)e_count[k] / (float)b_count[k];
-        if ( b_norm < TOLERANCE || b_norm > 1./TOLERANCE ) continue;
+        b_norm = (double)e_count[k] / (double)b_count[k];
 
-        sgma =sqrt( spot[k].s2n -SQUARE(spot[k].s2u)/b_count[k] )/b_count[k];
-        sgmb =spot[k].intensity/e_count[k] -spot[k].s2u/b_count[k];
-        spot[k].s2n = sqrt( spot[k].s2n*b_count[k] - SQUARE(spot[k].s2u) );
-        spot[k].s2n /= spot[k].s2u;
+        /* never negative, except by rounding errors */
+        variance = MAX( b_square[k]*b_count[k] - SQUARE(b_sum[k]), 0. );
+        sgma =sqrt( variance/b_count[k] )/b_count[k];
+        sgmb =e_sum[k]/e_count[k] -b_sum[k]/b_count[k];
 
-        if ( bg == BG_YES ) {
-           spot[k].s2u *= b_norm;
-           spot[k].intensity -= spot[k].s2u;
-           spot[k].s2u = spot[k].intensity / spot[k].s2u;
-           spot[k].intensity /= use_cur;
-        }
-        else {
-           spot[k].s2u *= b_norm;
-           spot[k].s2u = spot[k].intensity / spot[k].s2u - 1.;
-           spot[k].intensity /= use_cur;
-        }
-        spot[k].s2n = spot[k].s2u / spot[k].s2n;
+        back = b_sum[k] * b_norm;
+        spot[k].s2u = (e_sum[k] - back) / MAX( back, 1. );
+
+        /* a uniform background has no noise: any spot is good, but not nothing */
+        if ( variance > 0. )
+            spot[k].s2n = (e_sum[k] - back) / (b_norm * sqrt( variance ));
+        else
+            spot[k].s2n = ( e_sum[k] > back ) ? S2N_NO_NOISE : 0.;
+        spot[k].intensity = ( (bg == BG_YES) ? e_sum[k] - back : e_sum[k] ) / use_cur;
         QQ {  
             printf(" (%5.2f,%5.2f)", spot[k].lind1, spot[k].lind2);
             printf("  %3.0f|%3.0f", spot[k].xx, spot[k].yy);
@@ -180,6 +190,9 @@ int get_int(int nspot,              /* number of spots */
     }
     free( e_count );
     free( b_count );
+    free( e_sum );
+    free( b_sum );
+    free( b_square );
     
     return 0;
 }

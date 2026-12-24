@@ -55,9 +55,12 @@ At least one option is necessary. Without any argument the program prints an err
 The program asks for the indices and the positions of three or more spots in the reference
 image, and then for the energy of this image:
 
-1. the number of spots, or ``r`` to read the spots of the last run from :file:`mkiv.pos`,
+1. the number of spots, or ``r`` to read the spots of the last run from the position file,
 2. for each spot the two indices, then the horizontal and vertical position in pixels,
 3. the energy of the reference image in eV.
+
+The spots must not all be in one line, and three of them must have a distance of at least a
+quarter of ``DISTANCE`` from each other. Otherwise the program stops with an error.
 
 The answers can also come from a file: ``mkiv -b 5 < answers.txt``.
 
@@ -77,14 +80,13 @@ Options
    * - ``-b``, ``--current``
      - number > 0
      - from ``SMOOTH``
-     - Beam current. All intensities are divided by it. It must start with a digit.
-       Without this option the value of ``SMOOTH`` is used if it is greater than 0,
-       otherwise 100.
+     - Beam current. All intensities are divided by it. Without this option the value of
+       ``SMOOTH`` is used if it is greater than 0, otherwise 100, with a warning.
    * - ``-i``, ``--input``
      - prefix
      - ``mkiv``
-     - Read :file:`<prefix>.inp` and :file:`<prefix>.var`. The file
-       :file:`<prefix>.pos` must also exist, but it is not used.
+     - Read :file:`<prefix>.inp` and :file:`<prefix>.var`. The position file is
+       :file:`<prefix>.pos`.
    * - ``-o``, ``--output``
      - file
      - :file:`mkiv.ivdat`
@@ -96,28 +98,31 @@ Options
    * - ``-P``, ``--pos``
      - file
      - :file:`mkiv.pos`
-     - Has no effect at present: the positions are always read from and written to
-       :file:`mkiv.pos` in the current directory.
+     - The :ref:`position file <mkiv_position_file>`. This option is stronger than ``-i``.
    * - ``-m``, ``--mask``
      - file
      - none
-     - Mask, see ``MASK_NAME``. If the input file contains ``MASK_NAME``, that name is
-       used instead.
+     - Mask. This option is stronger than ``MASK_NAME`` in the input file.
    * - ``-M``, ``--make-mask``
      - none
      - off
-     - Write a mask to the file of the mask: a ring between ``RINNER`` and ``ROUTER``.
-       **The file is overwritten.** It must exist before, because it is read first. The new
-       mask is used in the next run.
+     - Make a mask from ``H_CENTER``, ``V_CENTER``, ``ROUTER`` and ``RINNER``, use it, and
+       write it to the file of ``-m`` or ``MASK_NAME``, otherwise to :file:`mask.byte`. An old
+       mask is not read, its file is kept with another name.
+   * - ``-B``, ``--beam``
+     - prefix
+     - ``beam``
+     - Write the beam current to :file:`<prefix>.raw` and :file:`<prefix>.smo`.
    * - ``-s``, ``--save-images``
      - none
      - off
-     - Also write each image to :file:`<image name>.byte`. The name is that of the reference image, so
-       only the last image remains.
+     - Write each image with the marked spots to :file:`<image name>.byte`, for example
+       :file:`spot.100.byte`. Without this option all images are written to
+       :file:`ima.byte`, and only the last one remains.
    * - ``-q``, ``--quiet``, ``--quick``
      - none
      - off
-     - Print less. The spots are read from :file:`mkiv.pos` without a question. The first line of
+     - Print less. The spots are read from the position file without a question. The first line of
        the standard input is ignored, the energy of the reference image follows in the
        second line.
    * - ``-v``, ``--verbose``
@@ -133,9 +138,9 @@ Options
      -
      - Print the version and stop.
 
-Any other option is an error ("wrong arguments"). This includes ``-B`` and ``--beam``, which are
-in the help text: the files for the beam current are always :file:`beam.raw` and
-:file:`beam.smo`. The value is always a separate argument.
+Any other option is an error ("wrong argument"). The value is always a separate argument.
+
+Wrong or incomplete input gives a message on the standard error output and the exit status 1.
 
 .. _mkiv_files:
 
@@ -159,12 +164,14 @@ Input files
 :file:`<mask_file>`
   A black and white image masking the areas that should be ignored
   in black. This file must be of the same dimensions (width :math:`\times`
-  height) and format as the LEED image files (TIFF, 8 or 16 bit). It is mandatory at
-  present, see ``MASK_NAME``.
+  height) as the LEED image files (TIFF, 8 or 16 bit). Without a mask, a ring between
+  ``RINNER`` and ``ROUTER`` is used.
 :file:`<LEED_image_files>`
   The sequence of experimental images used for extracting the IV data.
-  They must be grey TIFF images with 8 or 16 bit. The ending of the name is the energy in eV
-  with three digits, for example :file:`spot.100`.
+  They must be grey TIFF images with 8 or 16 bit, all with the same size. Black may be zero or
+  the highest value. Colour images are refused. The ending of the name is the energy in eV
+  with at least as many digits as the ending of ``REF_NAME``, for example :file:`spot.090`
+  and :file:`spot.100`. The program does not read an energy or a beam current from the image.
 
 .. _mkiv_output_files:
 
@@ -175,17 +182,17 @@ Output files
   section for more details.
 :file:`*.param`
   The parameter file used as a log of the variables used for the data extraction.
-:file:`beam.raw`
-  Current of the electron beam for each energy. At present always 100.
-:file:`beam.smo`
-  Current which was used to normalise the intensities: the value of ``-b`` or ``SMOOTH``, or 100.
+:file:`beam.raw`, :file:`beam.smo`
+  Energy, and the beam current which was used to normalise the intensities: the value of ``-b`` or
+  ``SMOOTH``, or 100. The LEED images do not contain the current, so both files are the same.
 :file:`ima.byte`
   The last image with the boundaries of the screen, the spots and the integration areas (TIFF).
+  With ``-s`` one file :file:`<image name>.byte` for each image.
 :file:`mkiv.pos`
   The spots which were typed in, for the next run.
 
-Old files :file:`mkiv.ivdat`, :file:`beam.raw` and :file:`beam.smo` are kept with the
-ending :file:`.bak_<date>_<time>`. A file with another name, given with ``-o``, is overwritten.
+Old files with I(V) data (also those of ``-o``), beam currents, spots and masks are kept with the
+ending :file:`.bak_<date>_<time>`. The lists of parameters and the marked images are overwritten.
 
 .. _mkiv_input_file:
 
@@ -196,11 +203,9 @@ by blanks. Text behind the value is ignored. Rules:
 
 - Capital and small letters are the same. Only the first seven characters of a name are
   compared.
-- Lines which start with a punctuation mark (``#``, ``>``, ``*``, ...) are comments. A line which
-  starts with ``.`` ends the input.
-- An unknown name gives the message "wrong arguments in line ..." on the standard error
-  output. The program continues with the default. Look at this message and at
-  :file:`mkiv.param`, because a spelling mistake does not stop the program.
+- Empty lines and lines which start with a punctuation mark (``#``, ``>``, ``*``, ...) are
+  comments. A line which starts with ``.`` ends the input.
+- An unknown name, or a value which is not a number, stops the program with an error.
 
 .. list-table::
    :header-rows: 1
@@ -217,16 +222,17 @@ by blanks. Text behind the value is ignored. Rules:
        :file:`spot.100`. The positions of the spots in this image are asked at the start or
        are read from the :ref:`position file <mkiv_position_file>`, its energy is asked at
        the start. The name without its ending also serves for the other LEED images: the
-       ending is replaced by the number of the image (three digits).
+       ending is replaced by the number of the image. It must have an ending.
    * - ``MASK_NAME``
      - file
-     - mandatory
+     - none
      - Part of the LEED image is covered by the electron gun and the support. This and the
        outer boundaries are excluded from the calculation by the mask, a TIFF image of the
        same size: the value 0 indicates covered areas, 255 the visible screen. The file might
        be produced by illuminating the LEED screen from the back and taking a picture like a
-       regular LEED image. The mask can also be given with ``-m``. Without a mask the program
-       stops: "cannot read tiff file ''".
+       regular LEED image. The mask can also be given with ``-m``. Without a mask the ring between
+       ``RINNER`` and ``ROUTER`` is used. Then ``H_CENTER``, ``V_CENTER`` and ``ROUTER`` are
+       mandatory.
    * - ``NSTART``
      - integer
      - 40
@@ -239,8 +245,8 @@ by blanks. Text behind the value is ignored. Rules:
    * - ``NSTEP``
      - integer
      - 1
-     - Step from image to image. It may be negative when calculating from high to low energies. If it is 0 or has the
-       wrong sign, the program ends without a message and without data.
+     - Step from image to image. It may be negative when calculating from high to low energies. It is
+       an error if it is 0 or has the wrong sign.
    * - ``H_CENTER``, ``V_CENTER``
      - integer, pixels
      - 250, 250
@@ -248,20 +254,19 @@ by blanks. Text behind the value is ignored. Rules:
    * - ``ROUTER``, ``RINNER``
      - number, pixels
      - 230, 0
-     - Radius of the LEED screen and of the electron gun. Only used to make a mask with ``-M``. With a mask they, and the
-       centre, have no effect on the result.
+     - Radius of the LEED screen and of the electron gun. Used if there is no mask, and to make a
+       mask with ``-M``. With a mask they, and the centre, have no effect on the result.
    * - ``BACKGROUND``
      - 2 or 3
      - 2
-     - 2: subtract the background. 3 or more: do not subtract it. 1 or less: the program stops with
-       "no more implemented background".
+     - 2: subtract the background. 3 or more: do not subtract it. 1 or less is an error.
    * - ``SMOOTH``
      - integer
      - -1
      - Beam current if there is no option ``-b``. Greater than 0: this value is used for all
-       energies. 0 and -1: the value 100 is used. (In former versions 0 stood for the current in the
-       header of the image, and -1 for its average over ten images. The present program does not
-       read the header.)
+       energies. 0 and -1: the value 100 is used, with a warning. (In former versions 0 stood for the
+       current in the header of the image, and -1 for its average over ten images. TIFF images have no
+       such header.)
    * - ``KP_LEN_10``
      - number, Å\ :sup:`-1`
      - 2.6771
@@ -270,7 +275,8 @@ by blanks. Text behind the value is ignored. Rules:
    * - ``NDOM``
      - integer
      - 0
-     - Number of superstructure domains, at most 20.
+     - Number of superstructure domains, at most 20. It must be the number of the lines with
+       ``DOMAIN``.
    * - ``DOMAIN``
      - four numbers
      - none
@@ -280,8 +286,9 @@ by blanks. Text behind the value is ignored. Rules:
      - 0
      - Number of the spots in the output, at most 2048, followed by one line for each spot with its indices
        h and k. The letter ``r`` before the indices: the spot is used as a reference for the
-       calculation of the basis. The letter ``i``: the spot is left out, its column contains -999. Text behind the indices is ignored. **Put this at the end
-       of the file:** the line after the last spot is skipped.
+       calculation of the basis. The letter ``i`` or ``e``: the spot is left out, its column
+       contains -999. Text behind the indices is ignored. Between the spots, empty lines and lines
+       with ``#`` are comments. It is an error if fewer or more spots than ``NDESIRE`` follow.
 
 .. _mkiv_variable_file:
 
@@ -386,7 +393,7 @@ The meaning of the parameters is:
 ``VERH``
   The ratio of the axes of the underground-area to the integration-area.
   ``VERH`` = 1.4 indicates disks or elliptical areas with almost the same
-  area of underground and signal.
+  area of underground and signal. It must be greater than 1.
 
 ``ACCI``
 
@@ -489,8 +496,8 @@ Position file (input)
 ^^^^^^^^^^^^^^^^^^^^^
 The positions of the reference spots in the reference image, which are used to calculate the
 reciprocal lattice. The program writes this file when the spots are typed in, and reads it if the
-answer is ``r`` or with ``-q``. The name is always :file:`mkiv.pos`, in the current directory. The
-format is:
+answer is ``r`` or with ``-q``. The name is :file:`mkiv.pos` in the current directory, or that of
+``-P`` or ``-i``. The format is:
 
 - first line: number of spots, at least 3 (at most 100),
 - then two lines for each spot: the indices h and k, and the horizontal and vertical position in
@@ -528,7 +535,7 @@ The names of files are relative to the current directory, or full paths. ``~`` i
     ROUTER      225     > radius of screen in pixels
     RINNER      40      > electron gun shade radius
     BACKGROUND  2       > background subtraction YES|NO = 2|3
-    SMOOTH     -1       > smooth of beam current
+    SMOOTH     -1       > beam current if greater than 0
     KP_LEN_10   1.3000  > k_parallel(1,0) for Pt{531}
     NDOM        1       > number of domains
     DOMAIN      1 0 0 1 > overlayer matrix
@@ -598,6 +605,12 @@ is taken. If it doesn't occur at all and a sensible value can be preset,
 the program takes such values. Be careful with that option because
 the program will not mention if you forget a value and it is preset by
 its own value. The used parameter values are in :file:`mkiv.param`.
+
+Changes of the results: in former versions the area of the background was not the whole ring
+between the integration area and ``VERH`` times this area, but only four parts of it at the
+corners of a square. If the background is not even, the intensities and the signal to noise
+ratios are different now. Spots which are only some pixels away from the left or right edge of the
+image also took pixels from the other edge.
 
 .. _mkiv_references:
 
