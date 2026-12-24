@@ -78,6 +78,7 @@ private slots:
 
     void loadFile(const QString &fileName);
     void saveFile(const QString &fileName);
+    bool savePicture(const QString &fileName);
 
 
     void calculateGS();
