@@ -113,6 +113,12 @@ static real undefined(const real *x)
     return record(x, (x[1] == 0.0 || x[1] > 0.05) ? NAN : 0.1 + 5. * d * d);
 }
 
+/* Lower and lower values without an end. */
+static real falling(const real *x)
+{
+    return record(x, 1. / (1. + fabs(x[1])) - (x[1] > 0. ? 0.1 : 0.));
+}
+
 static real no_value(const real *x)
 {
     return record(x, NAN);
@@ -153,20 +159,21 @@ static int test_limit_of_evaluations(void)
 {
     real result;
     int iter = 0;
-    real (*const functions[])(const real *) = {rounded, waves};
+    real (*const functions[])(const real *) = {rounded, waves, valley};
 
-    for (int k = 0; k < 2; k++) {
+    for (int k = 0; k < 3; k++) {
+        const int n = (k == 2) ? 2 : 3;
         set_centre(0.013, -0.021, 0.13);
-        CLEED_TEST_ASSERT(powell(functions[k], 3, 0, &result, &iter) == 0);
+        CLEED_TEST_ASSERT(powell(functions[k], n, 0, &result, &iter) == 0);
         const int needed = calls;
         CLEED_TEST_ASSERT(needed > 10 && needed < 120);
 
         /* the limit is exact, and the result is the best of all evaluations */
         for (int limit = 1; limit < needed; limit++) {
-            CLEED_TEST_ASSERT(powell(functions[k], 3, limit, &result, &iter) == SR_POWELL_MAX_EVALS);
+            CLEED_TEST_ASSERT(powell(functions[k], n, limit, &result, &iter) == SR_POWELL_MAX_EVALS);
             CLEED_TEST_ASSERT(calls == limit);
         }
-        CLEED_TEST_ASSERT(powell(functions[k], 3, needed + 1, &result, &iter) == 0);
+        CLEED_TEST_ASSERT(powell(functions[k], n, needed + 1, &result, &iter) == 0);
         CLEED_TEST_ASSERT(calls == needed);
     }
     return 0;
@@ -232,8 +239,14 @@ static int test_unusual_functions(void)
     CLEED_TEST_ASSERT_NEAR(result, 0.1, 1e-3);
     CLEED_TEST_ASSERT_NEAR(best_p[1], -0.13, 0.01);
 
-    CLEED_TEST_ASSERT(powell(no_value, 2, 0, &result, &iter) == 0);
+    CLEED_TEST_ASSERT(powell(no_value, 2, 0, &result, &iter) < 0);
     CLEED_TEST_ASSERT(calls < 10);
+
+    /* no minimum: an error, but not if the search was stopped by the limit */
+    CLEED_TEST_ASSERT(powell(falling, 1, 0, &result, &iter) < 0);
+    for (int limit = calls - 3; limit <= calls; limit++) {
+        CLEED_TEST_ASSERT(powell(falling, 1, limit, &result, &iter) == SR_POWELL_MAX_EVALS);
+    }
     return 0;
 }
 

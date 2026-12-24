@@ -133,18 +133,19 @@ In CLEED
      - Meaning
    * - ``-d``
      - 0.1 Å
-     - First step along each direction. The program first looks one step forward and one step back, and then goes
-       on in larger and larger steps until the R factor rises again.
+     - First step along each direction. The program first looks one step forward and, if the R factor is not lower
+       there, one step back. Then it goes on downhill in larger and larger steps until the R factor rises again. If
+       the R factor is the same at all three places, the parameter is not changed.
    * - Accuracy on a line
      - 2 % of the step
-     - A line search ends if the position of the minimum is known so accurately (0.002 Å for ``-d 0.1``), or if the best
-       three points have the same R factor.
+     - A line search ends if the position of the minimum is known so accurately (0.002 Å for ``-d 0.1``, or 2 % of the
+       way if this is longer than one step), or if the best three points have the same R factor.
    * - Tolerance of the R factor
      - 0.00025
      - The search ends if one iteration (all directions) improves the R factor by less than this.
    * - ``--max-iters``
      - 100
-     - Largest number of iterations. One iteration needs about 4 to 8 calculated structures for each parameter.
+     - Largest number of iterations. One iteration needs about 5 or 6 calculated structures for each parameter.
    * - ``--max-evals``
      - no limit
      - Largest number of calculated structures.

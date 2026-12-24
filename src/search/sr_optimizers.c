@@ -247,7 +247,7 @@ static int sr_optimizer_read_real_env(const char *name, real *out_value)
   if (!raw || !out_value) return 0;
   errno = 0;
   parsed = strtod(raw, &end);
-  if (end == raw || errno == ERANGE || parsed <= 0.0) return 0;
+  if (end == raw || errno == ERANGE || !(parsed > 0.0 && parsed <= 1.e30)) return 0;
   *out_value = (real)parsed;
   return 1;
 }
@@ -516,7 +516,7 @@ int sr_parse_real_arg(const char *val, real *out)
   if (!val || !out) return 0;
   errno = 0;
   parsed = strtod(val, &end);
-  if (end == val || errno == ERANGE || parsed <= 0.0) return 0;
+  if (end == val || errno == ERANGE || !(parsed > 0.0 && parsed <= 1.e30)) return 0;
   *out = (real)parsed;
   return 1;
 }
