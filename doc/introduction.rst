@@ -50,12 +50,14 @@ Compile the programs, test them, and install them into a folder of your choice:
 
 The programs are in ``~/cleed/bin``, the phase shifts in ``~/cleed/phase`` and the
 examples in ``~/cleed/examples``. The programs need to know where the phase shifts
-are:
+are, and ``csearch`` which programs it should use:
 
 .. code-block:: console
 
    $ export PATH="$HOME/cleed/bin:$PATH"
    $ export CLEED_PHASE="$HOME/cleed/phase"
+   $ export CSEARCH_LEED="$HOME/cleed/bin/cleed_nsym"
+   $ export CSEARCH_RFAC="$HOME/cleed/bin/crfac"
 
 Getting Started
 ---------------
