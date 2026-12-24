@@ -3,7 +3,7 @@ GH/15.08.95
 
  file contains function:
 
-  struct crivcur *cr_input( char *ctr_file, char *the_file)
+  struct crivcur *cr_input( char *ctr_file, char *the_file, const char *out_file)
 
  Read all inputs from theoretical and experimental data files
 
@@ -29,6 +29,7 @@ Changes:
 #include "cleed_string.h"
 #include "crfac.h"
 #include "read_number.h"
+#include "same_file.h"
 
 /*
 #define CONTROL
@@ -37,7 +38,17 @@ Changes:
 
 #define ERROR
 
-struct crivcur *cr_input( char *ctr_file, char *the_file)
+/* Stop if the file for the output is also this input file */
+static void check_output(const char *out_file, const char *in_file)
+{
+ if((out_file == NULL) || !same_file(out_file, in_file)) return;
+#ifdef ERROR
+ fprintf(STDERR,"*** error (cr_input): the output file \"%s\" is also the input file \"%s\"\n", out_file, in_file);
+#endif
+ exit(1);
+}
+
+struct crivcur *cr_input( char *ctr_file, char *the_file, const char *out_file)
 
 /*
 
@@ -45,6 +56,8 @@ General input routine:
 
 Read all inputs from theoretical and experimental data files according
 to commands given in the control file (input, see command line).
+The program stops if out_file, the file for the output (or NULL), is one
+of them.
 The following symbols can be used to specify the files to be read
 from:
 	e0: energy of beam appearance.
@@ -98,6 +111,8 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
 #ifdef CONTROL
  fprintf(STDCTR,"(cr_input): read theoretical data from \"%s\"\n", the_file);
 #endif
+ check_output(out_file, the_file);
+ check_output(out_file, ctr_file);
  the_buffer = file2buffer(the_file);
  
 
@@ -188,6 +203,7 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
                    (line_buffer[i] != ':'); j++, i++) 
          { exp_file[j] = line_buffer[i]; }
          exp_file[j] = '\0';
+         check_output(out_file, exp_file);
          
   /* 
      Read experimental IV curve from file and store to exp_list.  

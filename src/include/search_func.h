@@ -346,6 +346,9 @@ real sr_ckgeo(const real *);
 int  sr_ckrot(struct sratom_str *, struct search_str *);
 /* Stop if two atoms of the same type are at the same place */
 void sr_ckdouble(const struct sratom_str *, const struct search_str *);
+/* Shortest vectors of a lattice, and the shortest difference of two points and their images (srckrot.c) */
+void sr_reduce_lattice(const real *, real *);
+real sr_nearest_image(real *, real *, const real *);
 
 /**
  * @brief Evaluate R-factor for current geometry.

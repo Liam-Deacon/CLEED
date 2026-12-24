@@ -30,63 +30,141 @@ GH/27.09.95 - More comments
 /*
   Largest distance in A between an atom and the position where a rotation puts
   its partner. It is large enough for coordinates, axis and lattice vectors with
-  two decimals: their rounding moves the two positions against each other by
-  0.030 A at most (random structures, partners up to one cell away, 240000 pairs).
+  three decimals, and for most (1x1) structures with two decimals.
 */
 #define ROT_TOLERANCE  0.03
+#define ROUND_ERROR    1.e-9             /* so that a distance of exactly 0.03 A is allowed */
 
-/* Distance between two points of the surface plane with the difference (dx, dy), without the lattice vectors
-   between them. If there is an image closer than the tolerance, it is this one (another one can only be nearer if
-   the distance is about half of a unit cell). b: (b1x, b2x, b1y, b2y), b_inv: the inverse matrix */
-static real sr_image_distance(real dx, real dy, const real *b, const real *b_inv)
+/*
+  Largest error of a lattice vector after a rotation, relative to its length. Lattice vectors a1 and a2 with two
+  decimals have errors of up to 0.9 % (2.46 A, sixfold axis), also if the superstructure is large.
+*/
+#define LATTICE_TOLERANCE 0.01
+
+void sr_reduce_lattice(const real *b, real *b_red)
+
+/***********************************************************************
+ Find the shortest vectors b_red of the lattice b, both (b1x, b2x, b1y, b2y).
+***********************************************************************/
 {
- const real n1 = R_nint(b_inv[1]*dx + b_inv[2]*dy);
- const real n2 = R_nint(b_inv[3]*dx + b_inv[4]*dy);
+ int i, i_step;
 
- return( R_hypot(dx - n1*b[1] - n2*b[2], dy - n1*b[3] - n2*b[4]) );
-}
-
-/* Inverse matrix of the lattice vectors */
-static void sr_invert_lattice(const real *b, real *b_inv)
-{
- const real det = b[1]*b[4] - b[2]*b[3];
-
- if( !(R_fabs(det) > GEO_TOLERANCE) )
+ if( !(R_fabs(b[1]*b[4] - b[2]*b[3]) > GEO_TOLERANCE) )
  {
-   fprintf(STDERR, "*** error (sr_ckrot): the lattice vectors (%.4f, %.4f) and (%.4f, %.4f) are parallel\n",
+   fprintf(STDERR, "*** error (sr_reduce_lattice): the lattice vectors (%.4f, %.4f) and (%.4f, %.4f) are parallel\n",
            b[1], b[3], b[2], b[4]);
    exit(1);
  }
- b_inv[1] =  b[4] / det;
- b_inv[2] = -b[2] / det;
- b_inv[3] = -b[3] / det;
- b_inv[4] =  b[1] / det;
+ for(i = 1; i <= 4; i ++) b_red[i] = b[i];
+
+/* Subtract the shorter vector from the longer one, until this does not help any more. */
+ for(i_step = 0; i_step < 100; i_step ++)
+ {
+   const int i_short = (SQUARE(b_red[1]) + SQUARE(b_red[3]) > SQUARE(b_red[2]) + SQUARE(b_red[4])) ? 2 : 1;
+   const int i_long = 3 - i_short;
+   const real n = R_nint( (b_red[1]*b_red[2] + b_red[3]*b_red[4]) /
+                          (SQUARE(b_red[i_short]) + SQUARE(b_red[i_short + 2])) );
+   if(R_fabs(n) < 0.5) break;
+   b_red[i_long]     -= n * b_red[i_short];
+   b_red[i_long + 2] -= n * b_red[i_short + 2];
+ }
+}
+
+real sr_nearest_image(real *dx, real *dy, const real *b_red)
+
+/***********************************************************************
+ Move the difference (dx, dy) of two points by lattice vectors, so that it is
+ as short as possible. b_red: vectors from sr_reduce_lattice.
+ Return value: the length.
+***********************************************************************/
+{
+ const real det = b_red[1]*b_red[4] - b_red[2]*b_red[3];
+ const real n1 = R_nint( (b_red[4]*(*dx) - b_red[2]*(*dy)) / det );
+ const real n2 = R_nint( (b_red[1]*(*dy) - b_red[3]*(*dx)) / det );
+ const real x = *dx - n1*b_red[1] - n2*b_red[2];
+ const real y = *dy - n1*b_red[3] - n2*b_red[4];
+ real length = R_hypot(x, y);
+ int i1, i2;
+
+ *dx = x;
+ *dy = y;
+ for(i1 = -1; i1 <= 1; i1 ++)
+ for(i2 = -1; i2 <= 1; i2 ++)
+ {
+   const real x_i = x + i1*b_red[1] + i2*b_red[2];
+   const real y_i = y + i1*b_red[3] + i2*b_red[4];
+   if(R_hypot(x_i, y_i) < length)
+   {
+     length = R_hypot(x_i, y_i);
+     *dx = x_i;
+     *dy = y_i;
+   }
+ }
+ return(length);
+}
+
+/* The atom with the name and the height of atom i which is not further away from (x, y) than the tolerance, or
+   I_END_OF_LIST. There is only one, because sr_ckdouble has refused atoms which are closer together. */
+static int sr_atom_at(const struct sratom_str *atoms, int i, real x, real y, const real *b_red)
+{
+ int j;
+
+ for(j = 0; (atoms + j)->type != I_END_OF_LIST; j ++)
+ {
+   real dx = (atoms + j)->x - x, dy = (atoms + j)->y - y;
+
+   if( (fabs( (atoms + i)->z - (atoms + j)->z ) < GEO_TOLERANCE) &&
+       (strcmp((atoms + i)->name, (atoms + j)->name) == 0) &&
+       (sr_nearest_image(&dx, &dy, b_red) <= ROT_TOLERANCE + ROUND_ERROR) ) return(j);
+ }
+ return(I_END_OF_LIST);
+}
+
+/* Stop if the rotation R does not put the lattice on itself */
+static void sr_cklattice(const real *R, int rot_deg, const real *b_red)
+{
+ int i;
+
+ for(i = 1; i <= 2; i ++)
+ {
+   const real x = b_red[i], y = b_red[i + 2], length = R_hypot(x, y);
+   const real limit = MAX(ROT_TOLERANCE, LATTICE_TOLERANCE * length);
+   real dx = R[1]*x + R[2]*y, dy = R[3]*x + R[4]*y;
+
+   if( sr_nearest_image(&dx, &dy, b_red) > limit + ROUND_ERROR )
+   {
+     fprintf(STDERR, "*** error (sr_ckrot): the lattice of the superstructure has no rotation axis %d: it puts the "
+             "vector (%.3f, %.3f) at (%.3f, %.3f), which is no lattice vector. Are there at least three decimals "
+             "for a1 and a2?\n", rot_deg, x, y, R[1]*x + R[2]*y, R[3]*x + R[4]*y);
+     exit(1);
+   }
+ }
 }
 
 void sr_ckdouble(const struct sratom_str *atoms, const struct search_str *search)
 
 /***********************************************************************
  Stop the program if two atoms of the same type are at the same place, that is
- closer together than twice the tolerance of the rotations. With such atoms a
- missing partner would not be noticed, and there is no such structure.
+ closer together than three times the tolerance of the rotations. Then one
+ rotation after another always leads to the same atom as both together. There
+ is no such structure, usually an atom was written twice.
 ***********************************************************************/
 {
- real b_inv[5];
+ real b_red[5];
  int i, j;
 
- sr_invert_lattice(search->b_lat, b_inv);
+ sr_reduce_lattice(search->b_lat, b_red);
 
  for(i = 0; (atoms + i)->type != I_END_OF_LIST; i ++)
  {
    for(j = i + 1; (atoms + j)->type != I_END_OF_LIST; j ++)
    {
+     real dx = (atoms + i)->x - (atoms + j)->x, dy = (atoms + i)->y - (atoms + j)->y;
      real distance;
 
      if( strcmp((atoms + i)->name, (atoms + j)->name) != 0 ) continue;
-     distance = sr_image_distance((atoms + i)->x - (atoms + j)->x, (atoms + i)->y - (atoms + j)->y,
-                                  search->b_lat, b_inv);
-     distance = R_hypot(distance, (atoms + i)->z - (atoms + j)->z);
-     if(distance < 2.*ROT_TOLERANCE)
+     distance = R_hypot(sr_nearest_image(&dx, &dy, b_red), (atoms + i)->z - (atoms + j)->z);
+     if(distance < 3.*ROT_TOLERANCE - ROUND_ERROR)
      {
        fprintf(STDERR, "*** error (sr_ckdouble): the atoms %d and %d (\"%s\", counted from 0) are at the same "
                "place (distance %.3f A)\n", i, j, (atoms + i)->name, distance);
@@ -141,13 +219,12 @@ DESIGN:
   ( 3: sin(phi)  4:  cos(phi) )
 
  The distance between xi and the position on the right side must not be larger
- than ROT_TOLERANCE. For each rotation the atom of the same type and height
- at this place is taken, and each atom only once.
+ than ROT_TOLERANCE. This is checked for each atom and each rotation, so the
+ sequence of the atoms does not matter. The rotation must also put the lattice
+ on itself.
 
- The rotations which put an atom on its own place form a group: if the
- rotation n is one of them, then all multiples of the greatest common divisor
- of n and n_rot are. So one rotation inside the tolerance is enough. Such an
- atom is on an axis, and only n_rot / (order of the group) atoms are equivalent.
+ If one of the rotations puts an atom on its own place, the atom is on an axis
+ and only moves along z.
  
  
 RETURN VALUE:
@@ -162,10 +239,8 @@ int i_atoms, j_atoms, n_atoms;
 int i_rot;
 int i_par, n_par;
 
-int n_orbit;                     /* No of atoms which are equivalent to atom i, with itself */
-
 real R_1[5], R_2[5], R_3[5], R_4[5], R_5[5];
-real B_1[5];
+real b_red[5];                   /* shortest lattice vectors */
 real *R_n[7];                    /* max degree of rot. symmetry is 6 */
 
 real xi, yi;                     /* position of atom i relative to the axis */
@@ -200,9 +275,6 @@ real faux;
  else
  {
    
-
-/* Create B^-1 (used for all rotations) */
-   sr_invert_lattice(search->b_lat, B_1);
 
 /* 
    Create rot. matries R_n 
@@ -304,6 +376,9 @@ real faux;
      }
    }  /* switch */
 
+   sr_reduce_lattice(search->b_lat, b_red);
+   sr_cklattice(R_1, search->rot_deg, b_red);
+
 /* 
    Scan through all rotations and atoms and 
    find symmetry related atoms
@@ -311,79 +386,53 @@ real faux;
 
    for(i_atoms = 0; i_atoms < n_atoms; i_atoms ++)
    {
-     if( (atoms + i_atoms)->ref == I_END_OF_LIST )
+     const int first = ( (atoms + i_atoms)->ref == I_END_OF_LIST );
+     int on_axis = 0;
+
+     if(first)
      {
 /* First occurence of atom i => reference to itself */
        (atoms + i_atoms)->ref  = i_atoms;
        (atoms + i_atoms)->nref = 1;
+     }
   
-       xi = (atoms + i_atoms)->x - search->rot_axis[1];
-       yi = (atoms + i_atoms)->y - search->rot_axis[2];
+     xi = (atoms + i_atoms)->x - search->rot_axis[1];
+     yi = (atoms + i_atoms)->y - search->rot_axis[2];
 
-/* First find the rotations which put atom i on its own place */
-       n_orbit = search->rot_deg;
-       for(i_rot = 1; R_n[i_rot] != NULL; i_rot ++)
+     for(i_rot = 1; R_n[i_rot] != NULL; i_rot ++)
+     {
+       xr = search->rot_axis[1] + R_n[i_rot][1]*xi + R_n[i_rot][2]*yi;
+       yr = search->rot_axis[2] + R_n[i_rot][3]*xi + R_n[i_rot][4]*yi;
+       j_atoms = sr_atom_at(atoms, i_atoms, xr, yr, b_red);
+
+       if(j_atoms == i_atoms) on_axis = 1;
+       else if( first && (j_atoms != I_END_OF_LIST) && ((atoms + j_atoms)->ref == I_END_OF_LIST) )
        {
-         xr = R_n[i_rot][1]*xi + R_n[i_rot][2]*yi;
-         yr = R_n[i_rot][3]*xi + R_n[i_rot][4]*yi;
-         if( sr_image_distance(xr - xi, yr - yi, search->b_lat, B_1) <= ROT_TOLERANCE )
-         {
-           int divisor = i_rot;          /* greatest common divisor */
-           while(n_orbit % divisor != 0)
-           {
-             const int rest = n_orbit % divisor;
-             n_orbit = divisor;
-             divisor = rest;
-           }
-           n_orbit = divisor;
-         }
-       } /* for i_rot */
-
-/* Each of the other rotations needs its own atom. Only one atom can be there, because sr_ckdouble has refused
-   atoms which are closer together. */
-       for(i_rot = 1; i_rot < n_orbit; i_rot ++)
-       {
-         int j_near = I_END_OF_LIST;
-
-         xr = search->rot_axis[1] + R_n[i_rot][1]*xi + R_n[i_rot][2]*yi;
-         yr = search->rot_axis[2] + R_n[i_rot][3]*xi + R_n[i_rot][4]*yi;
-
-         for(j_atoms = i_atoms+1; j_atoms < n_atoms; j_atoms ++)
-         {
-           if( ( (atoms + j_atoms)->ref == I_END_OF_LIST ) &&
-               ( fabs( (atoms + i_atoms)->z - (atoms + j_atoms)->z )
-                 < GEO_TOLERANCE) &&
-               ( strcmp((atoms + i_atoms)->name, (atoms + j_atoms)->name)
-                 == 0) &&
-               ( sr_image_distance((atoms + j_atoms)->x - xr, (atoms + j_atoms)->y - yr,
-                                   search->b_lat, B_1) <= ROT_TOLERANCE )  )
-             j_near = j_atoms;
-         } /* for j_atoms */
-
-/* All equivalent atoms must be in the list, also if atom i is on an axis */
-         if(j_near == I_END_OF_LIST)
-         {
-#ifdef ERROR
-           fprintf(STDERR,
-"*** error (sr_ckrot): number of atoms does not match with symmetry (%d): the rotation axis %d puts this atom "
-"(counted from 0) at (%.3f, %.3f, %.3f), and there is no other \"%s\" within %.2f A\n",
-                   i_atoms, search->rot_deg, xr, yr, (atoms + i_atoms)->z, (atoms + i_atoms)->name, ROT_TOLERANCE);
-#endif
-           exit(1);
-         }
-
          /*
             Copy reference of atom i into j 
             increment nref(i) (number of atoms which are equivalent to i)
             set nref(j) to i_rot;
          */
-         (atoms + j_near)->ref = (atoms + i_atoms)->ref;
-         (atoms + j_near)->nref = i_rot;
+         (atoms + j_atoms)->ref = i_atoms;
+         (atoms + j_atoms)->nref = i_rot;
          (atoms + i_atoms)->nref ++;
-       } /* for i_rot */
+       }
 
-       if(n_orbit < search->rot_deg) (atoms + i_atoms)->nref = 0;
-     } /* if (atoms + i_atoms)->ref == I_END_OF_LIST */
+/* All equivalent atoms must be in the list, also if atom i is on an axis */
+       if( (j_atoms == I_END_OF_LIST) || ((atoms + j_atoms)->ref != (atoms + i_atoms)->ref) )
+       {
+#ifdef ERROR
+         fprintf(STDERR,
+"*** error (sr_ckrot): number of atoms does not match with symmetry (%d): the rotation axis %d puts this atom "
+"(counted from 0) at (%.3f, %.3f, %.3f), and there is no equivalent \"%s\" within %.2f A. Is an atom missing, or are "
+"there less than three decimals for a1, a2 and the positions?\n",
+                 i_atoms, search->rot_deg, xr, yr, (atoms + i_atoms)->z, (atoms + i_atoms)->name, ROT_TOLERANCE);
+#endif
+         exit(1);
+       }
+     } /* for i_rot */
+
+     if(first && on_axis) (atoms + i_atoms)->nref = 0;
    } /* for i_atoms */
  }  /* search->rot_deg > 1 */
 

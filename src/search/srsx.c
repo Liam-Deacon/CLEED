@@ -138,6 +138,9 @@ void sr_sx(int ndim, real dpos, const char *bak_file, const char *log_file)
     }
   }
 
+  /* the search can already be continued from here */
+  if (sr_sx_evals == b.mpar) (void)sr_write_vertex_file((const real **)b.p, b.y, ndim);
+
   /***********************************************************************
     Enter amoeba
   ***********************************************************************/

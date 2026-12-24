@@ -108,7 +108,7 @@ struct search_str
  real rf_range;        /**< Shift range for R factor (eV) */
 
 /* result */
- real rgeo_min;        /**< Penalty of the best structure (sr_evalrf), see sr_ckgeo. Also a structure which was not calculated because of its penalty */
+ real rgeo_min;        /**< Penalty of the best calculated structure (*.pmin, *.rmin), see sr_ckgeo and sr_evalrf */
 };
 
 /** @} */ /* end of search_config group */
@@ -231,6 +231,7 @@ struct search_str
 
 #define FAC_THETA       5.      /* factor for displacement in theta */
 #define FAC_PHI         50.     /* factor for displacement in phi */
+#define MAX_THETA       89.995  /* theta must be smaller, it is written with two decimals and 90.00 is not possible */
 
 /* 
   R-factor parameters  (used in sr_evalrf)
