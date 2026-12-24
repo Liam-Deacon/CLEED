@@ -142,7 +142,7 @@ Include these in issues:
 
 ## Suggested escalation path
 
-For large initiatives (QT6 migration, NR removal, packaging automation), split work into:
+For large initiatives (Qt6 migration, NR removal, packaging automation), split work into:
 
 ```
 investigation → tests (lock behavior) → refactor/replace → CI verification → packaging/release
