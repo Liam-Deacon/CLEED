@@ -24,7 +24,7 @@ format:
 
 BUGS
 	Please report any bugs (with a description on how to reproduce
-the problem) to liam.deacon@diamond.ac.uk
+the problem) to https://github.com/Liam-Deacon/CLEED/issues
 
 AUTHORS
 	Georg Held <g.held@reading.ac.uk>

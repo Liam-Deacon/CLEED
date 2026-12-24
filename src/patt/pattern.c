@@ -22,7 +22,7 @@ format:
 
 BUGS
 	Please report any bugs (with a description on how to reproduce
-the problem) to liam.deacon@diamond.ac.uk
+the problem) to https://github.com/Liam-Deacon/CLEED/issues
 
 AUTHOR(S)
 	Liam Deacon <liam.deacon@diamond.ac.uk>

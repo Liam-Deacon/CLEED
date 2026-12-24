@@ -19,7 +19,7 @@ Changes:
 #define PROG_LICENSE ""
 #define PROG_VERSION "2014.04.27 "
 #define PROG_AUTHOR "Georg Held (g.held@reading.ac.uk)"
-#define PROG_MAINTAINER "Liam Deacon (liam.deacon@diamond.ac.uk)" 
+#define PROG_MAINTAINER "https://github.com/Liam-Deacon/CLEED/issues" 
 #define PROG_SHORTDESC "Generate LEED patterns"
 
 /* platform information */
