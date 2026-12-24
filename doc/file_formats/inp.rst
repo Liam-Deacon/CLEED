@@ -143,11 +143,11 @@ the :ref:`options <csearch_options>`.
 Accuracy of the positions
 -------------------------
 
-With ``sr:`` the program rotates each atom and looks for the nearest atom with the same name and the same z (to 0.001 Å).
-This one may be 0.03 Å away from the exact position. The same limit decides if an atom is on an axis. So two decimals are
-enough for the positions and the lattice vectors: for these the distance was at most 0.0304 Å in a test with 240000 pairs
-of equivalent atoms, in more than 99.9 % of the cases less than 0.025 Å. If the superstructure matrix has large numbers,
-the rounding errors of ``a1`` and ``a2`` are multiplied by them. Then write more decimals.
+With ``sr:`` the program rotates each atom and looks for an atom with the same name and the same z (to 0.001 Å) at this
+place. It may be 0.03 Å away from the exact position. If a rotation moves an atom by 0.03 Å or less, the atom is on an
+axis. So two decimals are enough for the positions and the lattice vectors: in a test with 240000 pairs of equivalent
+atoms the distance was less than 0.025 Å in more than 99.9 % of the cases, and 0.0304 Å at most. If the superstructure
+matrix has large numbers, the rounding errors of ``a1`` and ``a2`` are multiplied by them. Then write more decimals.
 
 The search moves equivalent atoms by exactly equivalent steps. It does not correct the start positions, so better values
 in the file are also better for the result.
