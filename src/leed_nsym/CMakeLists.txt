@@ -46,7 +46,7 @@ SET (MATOBJ
     ${cleed_nsym_SOURCE_DIR}/matarrfree.c
     ${cleed_nsym_SOURCE_DIR}/matcgau.c
     ${cleed_nsym_SOURCE_DIR}/matcheck.c
-    ${cleed_nsym_SOURCE_DIR}/matclu.c
+    ${cleed_nsym_SOURCE_DIR}/matlu.c
     ${cleed_nsym_SOURCE_DIR}/matcol.c
     ${cleed_nsym_SOURCE_DIR}/matconj.c
     ${cleed_nsym_SOURCE_DIR}/matcop.c
@@ -59,7 +59,6 @@ SET (MATOBJ
     ${cleed_nsym_SOURCE_DIR}/matmul.c
     ${cleed_nsym_SOURCE_DIR}/matnattovht.c
     ${cleed_nsym_SOURCE_DIR}/matread.c
-    ${cleed_nsym_SOURCE_DIR}/matrlu.c
     ${cleed_nsym_SOURCE_DIR}/matrow.c
     ${cleed_nsym_SOURCE_DIR}/matrm.c
     ${cleed_nsym_SOURCE_DIR}/matscal.c
