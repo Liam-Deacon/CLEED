@@ -109,7 +109,8 @@ void mat_blas_product(real *c_r, real *c_i, const real *a_r, const real *a_i,
  * @brief C = C - A * B with the BLAS library, for parts of larger matrices.
  *
  * mat_inverse() calls this function if each dimension is at least MAT_BLAS_MIN. The
- * elements are stored by rows. C must not overlap with A and B.
+ * elements are stored by rows. C must not overlap with A and B. The library adds the
+ * products in another order than the loops of mat_inverse(), so the last digits differ.
  *
  * @param[in,out] c_r    Real part of C (rows x cols).
  * @param[in,out] c_i    Imaginary part of C.
