@@ -20,8 +20,8 @@ The simplex method and Powell's method stop by themselves, often long before --e
 again and again until all structures are used: first from the same start as the other methods, then from other places near
 this start (up to --move for each height).
 
-"scan" first calculates --scan-points rough structures, up to --move away from the start. A rough structure needs only a
-part of the time of an exact one. It counts as this part (--scan-cost), so that all methods get about the same time. The
+"scan" first calculates up to --scan-points rough structures, up to --move away from the start (0.4 Å if --move is 0). A
+rough structure needs only a part of the time of an exact one. It counts as this part (--scan-cost), so that all methods get about the same time. The
 part depends on the structure: measure it, because a value which is too small is not fair to the other methods. These
 structures are null in searches.json. "scan" and "repeated" know how large --move is, the other methods only know --step.
 

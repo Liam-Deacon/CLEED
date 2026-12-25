@@ -249,9 +249,8 @@ void sr_scan(int ndim, real dpos, const char *bak_file, const char *log_file)
   cfg.seed = sr_optimizer_get_seed();
 
   log_stream = scan_open_log(log_file);
-  fprintf(log_stream, "=> SCAN: up to %d rough structures (lm: %d, ep: %g), span %.3f, "
-                      "then up to %d simplex searches with %d calculations\n\n",
-          cfg.points, SCAN_LM, SCAN_EP, cfg.span, cfg.max_searches, cfg.max_evals);
+  fprintf(log_stream, "=> SCAN: up to %d rough structures, span %.3f, then up to %d simplex searches with %d calculations\n\n",
+          cfg.points, cfg.span, cfg.max_searches, cfg.max_evals);
   fclose(log_stream);
 
   code = sr_scan_optimize(&cfg, ndim, sr_evalrf_rough, sr_evalrf, log_file, best, &best_val, &evals);

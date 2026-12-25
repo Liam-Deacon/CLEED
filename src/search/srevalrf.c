@@ -125,7 +125,9 @@ static real calculate(const char *par_file, const char *log_file, real *shift)
 
 /* The curves of the structure before, which can be a rough one, must never count for this one. */
  (void)snprintf(line_buffer, sizeof(line_buffer), "%s.res", sr_project);
- (void)remove(line_buffer);
+ io_stream = fopen(line_buffer, "w");
+ if (io_stream == NULL) { OPEN_ERROR(line_buffer); exit(1); }
+ fclose(io_stream);
 
 /* Added quotation for filepath safety. On Windows, wrap the whole command in cmd /S /C ""..."" so redirection is parsed correctly. */
 #ifdef _WIN32
