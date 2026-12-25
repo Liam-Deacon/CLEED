@@ -855,6 +855,20 @@ add_test(
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_start_here.cmake
 )
 
+add_test(
+    NAME doc.manual_examples
+    COMMAND ${CMAKE_COMMAND}
+        -DMANUAL=${PROJECT_SOURCE_DIR}/doc/manual
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -DSIER=${PROJECT_SOURCE_DIR}/examples/models/sier
+        -DCLEED_NSYM=$<TARGET_FILE:cleed_nsym>
+        -DCLEED_SYM=$<TARGET_FILE:cleed_sym>
+        -DCRFAC=$<TARGET_FILE:crfac>
+        -DCSEARCH=$<TARGET_FILE:csearch>
+        "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/manual examples"
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_manual_examples.cmake
+)
+
 set(contact_programs)
 foreach(program cleed cleed_nsym cleed_sym crfac csearch latt ftsmooth caoi_leed caoi_rfac mkiv)
     if(TARGET ${program})

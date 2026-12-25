@@ -1,6 +1,16 @@
 Chapter 21: Plot Geometry - Structure Visualization
 ====================================================
 
+.. note::
+   The program ``plot_geometry`` is **not part of this repository**, and the printed manual contains only the title of
+   this chapter. The options and the configuration file in sections 21.2 to 21.5 could not be compared with a program.
+   They are kept as history.
+
+   Today use :ref:`latt`. It reads ``*.bul`` files, and other files with the lattice vectors ``a1``, ``a2`` and ``a3`` and
+   atoms. It writes the positions of the atoms as a list (XYZ format), which the programs of section 21.6 can show::
+
+       latt -i examples/models/nicu/Ni111_Cu.bul -o ni.xyz
+
 The ``plot_geometry`` utility visualizes surface atomic structures,
 providing graphical representations of the models used in LEED calculations.
 
