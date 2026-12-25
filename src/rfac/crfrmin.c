@@ -29,6 +29,18 @@ GH/12.09.95 - Output of IV curves for the best overlap
 
 #define SHIFT_DE
 
+/** Open a file of the option -w, or stop. */
+static FILE *cr_open_iv_file(const char *name)
+{
+  FILE *file = fopen(name, "w");
+
+  if (file == NULL) {
+    fprintf(STDERR, "*** error (cr_rmin): could not write the file \"%s\"\n", name);
+    exit(1);
+  }
+  return file;
+}
+
 /**
  * Format output filenames for individual IV curves.
  */
@@ -293,7 +305,7 @@ static void cr_write_iv_curves(const struct crivcur *iv_cur, int n_list,
 
       cr_format_iv_filename(linebuffer, sizeof(linebuffer),
                             args->iv_file, i_list, 't');
-      out_stream = fopen(linebuffer, "w");
+      out_stream = cr_open_iv_file(linebuffer);
 #ifdef CONTROL
       fprintf(STDCTR, "(cr_rmin): write to file %s\n", linebuffer);
 #endif
@@ -323,7 +335,7 @@ static void cr_write_iv_curves(const struct crivcur *iv_cur, int n_list,
 
       cr_format_iv_filename(linebuffer, sizeof(linebuffer),
                             args->iv_file, i_list, 'e');
-      out_stream = fopen(linebuffer, "w");
+      out_stream = cr_open_iv_file(linebuffer);
 #ifdef CONTROL
       fprintf(STDCTR, "(cr_rmin): write to file %s\n", linebuffer);
 #endif

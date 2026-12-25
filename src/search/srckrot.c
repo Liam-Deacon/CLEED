@@ -121,31 +121,28 @@ static int sr_atom_at(const struct sratom_str *atoms, int i, real x, real y, con
 }
 
 /* The atom which is equivalent to atom i by the rotation R about the axis of the search, or I_END_OF_LIST. (*xr, *yr) is
-   the position where it should be.
-   The position relative to the axis is moved to the shortest one before the rotation. Otherwise the small error of a
-   lattice vector with three decimals would be multiplied by the number of cells between the atom and the axis. */
-static int sr_partner(const struct sratom_str *atoms, int i, const real *R, const real *axis, const real *b_red,
+   the position where it should be. near: rotate the image of the atom which is next to the axis. */
+static int sr_partner(const struct sratom_str *atoms, int i, const real *R, const real *axis, const real *b_red, int near,
                       real *xr, real *yr)
 {
- const real x = (atoms + i)->x - axis[1], y = (atoms + i)->y - axis[2];
- const real longest = MAX(R_hypot(b_red[1], b_red[3]), R_hypot(b_red[2], b_red[4]));
- const real limit = MAX(ROT_TOLERANCE, LATTICE_TOLERANCE * longest);
- real x_near = x, y_near = y, dx, dy;
- int j;
+ real x = (atoms + i)->x - axis[1], y = (atoms + i)->y - axis[2];
 
- (void)sr_nearest_image(&x_near, &y_near, b_red);
- *xr = axis[1] + R[1]*x_near + R[2]*y_near;
- *yr = axis[2] + R[3]*x_near + R[4]*y_near;
- j = sr_atom_at(atoms, i, *xr, *yr, b_red);
- if(j != I_END_OF_LIST) return(j);
-
-/* The position as it is written, if the error of the vector between both is still that of a lattice vector */
- dx = R[1]*(x - x_near) + R[2]*(y - y_near);
- dy = R[3]*(x - x_near) + R[4]*(y - y_near);
- if( sr_nearest_image(&dx, &dy, b_red) > limit + ROUND_ERROR ) return(j);
+ if(near) (void)sr_nearest_image(&x, &y, b_red);
  *xr = axis[1] + R[1]*x + R[2]*y;
  *yr = axis[2] + R[3]*x + R[4]*y;
  return( sr_atom_at(atoms, i, *xr, *yr, b_red) );
+}
+
+/* Do all atoms have an equivalent one for each rotation? */
+static int sr_has_partners(const struct sratom_str *atoms, real *const *R_n, const real *axis, const real *b_red, int near)
+{
+ real xr, yr;
+ int i, i_rot;
+
+ for(i = 0; (atoms + i)->type != I_END_OF_LIST; i ++)
+ for(i_rot = 1; R_n[i_rot] != NULL; i_rot ++)
+   if(sr_partner(atoms, i, R_n[i_rot], axis, b_red, near, &xr, &yr) == I_END_OF_LIST) return(0);
+ return(1);
 }
 
 /* Stop if the rotation R does not put the lattice on itself */
@@ -272,6 +269,7 @@ real b_red[5];                   /* shortest lattice vectors */
 real *R_n[7];                    /* max degree of rot. symmetry is 6 */
 
 real xr, yr;                     /* position after the rotation */
+int near;                        /* use the images of the atoms next to the axis */
 real faux;
 
 /***********************************************************************
@@ -406,6 +404,13 @@ real faux;
    sr_reduce_lattice(search->b_lat, b_red);
    sr_cklattice(R_1, search->rot_deg, b_red);
 
+/*
+   If an atom is written many cells away from the axis, the small error of a lattice vector with three decimals is
+   multiplied by the number of cells. Then the images next to the axis can fit where the atoms as written do not.
+*/
+   near = !sr_has_partners(atoms, R_n, search->rot_axis, b_red, 0) &&
+           sr_has_partners(atoms, R_n, search->rot_axis, b_red, 1);
+
 /* 
    Scan through all rotations and atoms and 
    find symmetry related atoms
@@ -425,7 +430,7 @@ real faux;
   
      for(i_rot = 1; R_n[i_rot] != NULL; i_rot ++)
      {
-       j_atoms = sr_partner(atoms, i_atoms, R_n[i_rot], search->rot_axis, b_red, &xr, &yr);
+       j_atoms = sr_partner(atoms, i_atoms, R_n[i_rot], search->rot_axis, b_red, near, &xr, &yr);
 
        if(j_atoms == i_atoms) on_axis = 1;
        else if( first && (j_atoms != I_END_OF_LIST) && ((atoms + j_atoms)->ref == I_END_OF_LIST) )

@@ -35,7 +35,7 @@ int n_joined = 0, n_different = 0;
    for(k = i+1; (k < leng) && !(list[k].energy > list[i].energy); k++)
    {
      sum += list[k].intens;
-     different = different || !IS_EQUAL_REAL(list[k].intens, list[i].intens);
+     different = different || (list[k].intens < list[i].intens) || (list[k].intens > list[i].intens);
    }
    n_joined += k - i - 1;
    n_different += different;

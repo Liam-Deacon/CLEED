@@ -428,7 +428,7 @@ Lines which the programs did not use
      - Start the same input again. Capital letters and tabs are read now, and there is a warning for the other lines
        ("unknown keyword" or "is not used"). If the result changes, use the new one.
    * - Corrected
-     - 25 December 2026, pull request `#113`_
+     - 25 December 2026, pull request `#113`_. ``vi:`` and ``vr:`` in the overlayer file give a warning since `#116`_.
 
 Three inputs are an error since `#113`_:
 
@@ -665,7 +665,8 @@ All entries are in the version of 2014.
      - Until `#89`_, such a curve was not smoothed if its first two energies were equal (message "e_step is too small").
        For ``Ni111_Cu`` with each first point twice, the R factor was 0.299 at -5.5 eV instead of 0.304 at -7 eV. With a
        second sweep of 1.2 times the intensity it was 0.72. Since `#89`_ such points only had a wrong weight in the
-       smoothing: 0.250 instead of 0.248. Now there is a warning, and the average of such points counts.
+       smoothing and in the interpolation: 0.250 instead of 0.248. Now there is a warning, and the average of such points
+       counts.
      - `#116`_
 
 If your control file has one of these forms, calculate the R factors again. See :ref:`control_file`.
@@ -771,10 +772,16 @@ come in addition:
      - It had one decimal, but the step is 0.25 eV: 0.25 was written as 0.2, and 4.75 as 4.8. If you have corrected
        ``vr:`` with this number, take the third number of :file:`.dum` or of ``crfac``.
      - 2014 to 25 December 2026, `#116`_
-   * - ``--max-iters 1`` with ``sa`` and three or more parameters
-     - The search ended before the last temperatures, with 30 parameters before the first one. The structure in
+   * - ``--max-iters`` with ``sa``
+     - The structures were not divided equally among the temperatures. With ``--max-iters 1`` and three or more parameters
+       the search ended before the last temperatures, with 30 parameters before the first one. The structure in
        :file:`.pmin` was the best one so far.
      - 25 December 2026 (`#115`_, `#116`_)
+   * - Start geometry outside of the limits (``zr:``, ``rm:``)
+     - In rare cases the search could end at a geometry which was not calculated. Its ``rmin`` in the :file:`.log` file is
+       only an estimate, without a message. The files :file:`.pmin` and :file:`.rmin` are right. Before `#112`_ the search
+       stopped with an error then.
+     - 24 to 25 December 2026 (`#112`_, `#116`_)
 
 .. _correction_search_input:
 
@@ -975,6 +982,9 @@ These ended with a message, a crash or an empty file. They are listed here to ex
    * - ``crfac``
      - A step of 0 in ``-s`` did not end.
      - `#89`_
+   * - ``crfac``
+     - Crash of ``-w`` if the files could not be written, for example into a folder which does not exist.
+     - `#116`_
    * - C functions
      - ``matcol``, ``matrow``, ``matscal`` and ``leed_ld_potstep`` were wrong for some arguments. The programs do not
        use them in this way.

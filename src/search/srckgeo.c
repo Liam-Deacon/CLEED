@@ -27,7 +27,7 @@ SRP/01.04.03 - Modified the code for the angle search (n_par_geo)
 #define MIN_LIMIT 0.01               /* smaller limits of z (in A) are no scale
                                         for the penalty, then it is 1 A */
 
-#define MAX_CELLS 20.                /* limit for very large radii */
+#define MAX_CELLS 1000.              /* only a limit for the time with absurd radii */
 
 /***********************************************************************/
 

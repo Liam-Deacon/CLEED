@@ -129,15 +129,16 @@ static void super_lattice(real *b, const real *m, const real *a1, const real *a2
 static int is_same_lattice(const real *b, const real *other)
 {
  const real area = R_fabs(b[1]*b[4] - b[2]*b[3]), other_area = R_fabs(other[1]*other[4] - other[2]*other[3]);
- real b_red[5];
+ real b_short[5], b_red[5];
  int i;
 
  if( !(R_fabs(area - other_area) <= SAME_LATTICE * other_area) ) return(0);
+ sr_reduce_lattice(b, b_short);              /* the error is compared with the length */
  sr_reduce_lattice(other, b_red);
  for(i = 1; i <= 2; i ++)
  {
-   const real length = R_hypot(b[i], b[i+2]);
-   real x = b[i], y = b[i+2];
+   const real length = R_hypot(b_short[i], b_short[i+2]);
+   real x = b_short[i], y = b_short[i+2];
 
    if( sr_nearest_image(&x, &y, b_red) > SAME_LATTICE * length ) return(0);
  }
@@ -261,6 +262,7 @@ real temp;
 real a1[4], a2[4];
 real m_super[5];
 real bul_lat[5];             /* superstructure lattice of the bulk file */
+int is_one_file;             /* both inputs are in the same file */
 
 real faux;                   /* dummy variable */
 real vaux[4];                /* dummy vector */
@@ -333,6 +335,7 @@ struct type_str *types;      /* this vector of structure type_str is
  sr_search->z_min = sr_search->z_max = 0.;
  sr_search->rgeo_min = 0.;
  sr_search->rtot_min = HUGE_VAL;
+ sr_search->rest_min = HUGE_VAL;
  sr_search->par_min = NULL;
  sr_search->z_only = 0;
  sr_search->rot_deg = 1;
@@ -363,6 +366,7 @@ struct type_str *types;      /* this vector of structure type_str is
 
  sprintf(buf,"%s.bul", sr_project);
  check_input_files(buf, inp_file, BUFSZ);
+ is_one_file = !strcmp(buf, inp_file) || same_file(buf, inp_file);
  #ifdef CONTROL_X
    fprintf(STDERR,"(sr_rdinp): open file \"%s\" \n", buf);
  #endif
@@ -394,7 +398,7 @@ struct type_str *types;      /* this vector of structure type_str is
 /* find first non blank character */
    i_str = 0;
    check_input_line(buf+i_str);
-   sr_rdinp_check_bulk(buf+i_str);
+   if(!is_one_file) sr_rdinp_check_bulk(buf+i_str);
 
 /***********************************
 a1 a2:  (*.bul)
