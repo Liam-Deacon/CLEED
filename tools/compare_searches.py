@@ -12,8 +12,8 @@ structure must be in one folder, without folders in it. It writes searches.json 
 
 The value of a structure is what csearch minimises: R factor + penalty (rt in the .log file). The table says for each
 method how many searches have come to the best value of all (within --tolerance), the median and the largest of the final
-values, how many structures the successful searches needed until then (median), and how many structures all searches have
-used (mean). A structure with a penalty above 1 cannot be the result. csearch calculates it only as one of the first two.
+values, how many structures the successful searches needed until then (median), and how many structures the searches with
+a result have used (mean). A structure with a penalty above 1 cannot be the result. csearch calculates it only as one of the first two.
 It also counts as used, and is null in searches.json.
 
 The simplex method and Powell's method stop by themselves, often long before --evaluations. "repeated" is the simplex method
@@ -61,10 +61,12 @@ def evaluations(log: Path) -> list[float | None]:
 def moved(start: cleed.InputFile, move: float, random: np.random.Generator) -> cleed.InputFile:
     """Another structure, each height changed by up to `move`. Atoms with the same name and height stay together."""
     result = start.copy()
-    changes = list(random.uniform(-move, move, len(start.atoms)))
-    for index, atom in enumerate(start.atoms):
-        same = (i for i, other in enumerate(start.atoms) if other.name == atom.name and abs(other.z - atom.z) < 0.01)
-        changes[index] = changes[next(same)]  # the first of these atoms, or the atom itself
+    changes = random.uniform(-move, move, len(start.atoms))
+    order = sorted(range(len(start.atoms)), key=lambda index: (start.atoms[index].name, start.atoms[index].z))
+    for number, index in enumerate(order):
+        atom, below = start.atoms[index], order[number - 1]
+        if number and start.atoms[below].name == atom.name and atom.z - start.atoms[below].z < 0.01:
+            changes[index] = changes[below]
         result.move(index, atom.x, atom.y, atom.z + changes[index])
     return result
 
@@ -77,14 +79,18 @@ def one_search(structure: Path, start: list[cleed.InputFile], method: str, optio
         for path in structure.parent.iterdir():
             if path.is_file():
                 shutil.copy(path, folder)
-        for file, name in zip(start, (structure.name, structure.with_suffix(".bul").name)):
+        project = structure.name.split(".")[0]
+        for file, name in zip(start, (structure.name, project + ".bul")):
             file.write(Path(folder, name))
-        log = Path(folder, structure.name.split(".")[0] + ".log")
+        log = Path(folder, project + ".log")
         log.unlink(missing_ok=True)
         best = error = None
         try:
             result = cleed.search(Path(folder, structure.name), method=method, options=options)
             best = [result.surface, result.bulk]
+            for key in ("it", "ip"):  # angles in this file replace those of the bulk file
+                if key in result.surface and key in result.bulk:
+                    result.surface[key] = result.bulk[key]
         except cleed.CleedError as exception:
             error = exception
         return evaluations(log) if log.exists() else [], best, error
@@ -105,7 +111,8 @@ def search(structure: Path, method: str, seed: int, limit: int, move: float, ste
         if len(new) > left:  # a swarm always calculates all its structures once, the simplex method its first ones
             if method != "repeated":
                 raise cleed.CleedError(f"{method} needs at least {len(new)} structures for this example")
-            new, end = new[:left], None
+            end = end if numbers(new).argmin() < left else None
+            new = new[:left]
         # a repeated search can end with an error if only a few structures are left, or if its start is outside of zr:
         if not new or (error and n_searches == 0):
             raise cleed.CleedError(f"{method}, start {seed}: {error or 'no structure in the .log file'}")

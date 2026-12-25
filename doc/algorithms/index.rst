@@ -26,17 +26,18 @@ Which method?
 1. **Start with the simplex method.** One search needs the smallest number of calculated structures, and you see soon if
    the input files are right.
 2. **Do not trust one search.** It ends in the first minimum which it finds, and this is often not the best one. There are
-   two good ways to go on. In the comparison below only these two were among the best three in each column, and we could
-   not see a clear difference between them:
+   two good ways to go on. In the comparison below only these two found the minimum in two thirds of the searches or more
+   in each column, and we could not see a clear difference between them:
 
    * **Repeat the simplex method** from other start structures, see :ref:`algorithms-repeat`.
    * **Differential evolution and then the simplex method** from its best structure, with a small first step
      (``-d 0.05``). With 500 structures or less, the evolution alone often stopped near the minimum, but not in it. With
-     its default limit of 2000 structures it can come into the minimum without the second search.
+     its default limit of 2000 structures it did not need the second search in our test.
 
 3. **Compare the results.** If searches from different places or with different methods end in the same structure with the
-   lowest R factor, this is a good sign, but no proof.
-4. **Refine the best structure** with the simplex method, a small first step (``-d 0.05``) and all energies.
+   lowest sum of R factor and penalty (``rt``), this is a good sign, but no proof.
+4. **Refine the best structure** (file :file:`.pmin`, and :file:`.bmin` if you search the angles) with the simplex method, a
+   small first step (``-d 0.05``) and all energies.
 
 No method can promise to find the best structure. Look also at the I(V) curves and at the distances between the atoms.
 
@@ -48,7 +49,8 @@ Comparison
 We compared the methods with the example :file:`examples/models/nicu`: Cu on Ni(111), where the heights of three atoms are
 searched. Each method started from the same 40 structures. Their heights were changed at random, by up to 0.2 or 0.4 Å.
 "Found" means that the smallest sum of R factor and penalty is at most 0.01 above the best one of all searches (0.031).
-A structure which :ref:`csearch` refuses without a calculation (penalty above 1) counts as used, these were up to 3 %.
+A structure which :ref:`csearch` refuses without a calculation (penalty above 1) counts as used. For the evolution these
+were up to 8 %, for the other methods less than 2 %.
 
 .. list-table:: Searches which have found the minimum, of 40
    :header-rows: 1
@@ -103,7 +105,7 @@ A structure which :ref:`csearch` refuses without a calculation (penalty above 1)
      - **33**
      - **33**
 
-One search with the simplex method or with Powell's method stopped by itself after 60 to 85 structures (mean).
+One search with the simplex method or with Powell's method usually stops by itself. It used 60 to 85 structures (mean).
 "Repeated" is the simplex method again and again from places near the same start, up to 0.2 or 0.4 Å away from it, until all
 structures are used. "+ simplex" means that the last 60 structures were kept for a simplex search from the best structure,
 with a first step of 0.05 Å. It often needed less.
@@ -122,6 +124,9 @@ What you can learn from it, and what not:
 * With 40 searches many differences can be chance. This is true for all differences between the two methods in bold
   letters. Both are clearly better than a single search with the simplex method. The particle swarm with a simplex search
   at the end was as good for the near starts, but not for the distant ones.
+* With more structures the differences get smaller. For the last column with 2000 instead of 500 structures (20 searches
+  each), the evolution alone and the repeated simplex method found the minimum in all 20 searches, the particle swarm alone
+  in 16.
 * The simplex method found the minimum more often with a first step of 0.4 Å than with 0.2 Å from the distant starts. This
   can be chance, too. For other structures, begin with a first step about as large as the error which you expect in the
   start structure, and try another one.
@@ -130,8 +135,8 @@ What you can learn from it, and what not:
 * It is one structure with three parameters. For another structure another method can be the best. We have not measured
   structures with 10 or 20 parameters, and with more parameters you need more structures.
 * There are tests with model functions on the page about :ref:`algorithm-sa`. For a function with many minima close to each
-  other, simulated annealing was much better than the repeated simplex method, for simple calculated curves the simplex
-  method was better. They have other start structures, so the numbers cannot be compared with this table.
+  other, simulated annealing was much better than the repeated simplex method. For simple calculated curves the repeated
+  simplex method was better. They have other start structures, so the numbers cannot be compared with this table.
 
 You can repeat this, or compare the methods for your own structure:
 
@@ -224,7 +229,7 @@ Parameter Bounds
 
 There are no hard limits for the parameters. The ranges in the input file (``zr:``) and too short distances (``rm:``)
 add a penalty to the R factor, for all methods. If the penalty is larger than 1, no intensities are calculated, except
-for the first two structures of a search. If the angles are searched, a polar angle of 90 degrees or more is never
+for the first two structures of a search. If the angles are searched, a polar angle of 89.995 degrees or more is never
 calculated.
 
 Convergence Criteria

@@ -61,8 +61,8 @@ used ``rf`` alone. If the line with the smallest ``rf`` in the protocol of such 
 in :file:`.pmin` has atoms which are too close, or out of the range ``zr``.
 
 The first line of :file:`.pmin` has the number of the structure: ``SEARCH No``. It counts only the structures which were
-calculated. The numbers in the :file:`.log` file also count the refused ones (lines with ``**rfmax``), so they can be
-larger. Look for the line with the smallest ``rt`` among those with ``rf`` and with ``rg`` up to 1.
+calculated, these are the lines with ``rf`` in the :file:`.log` file. The numbers in the :file:`.log` file also count the
+refused ones (lines with ``**rfmax``), so they can be larger.
 
 Calculate the best structure again with::
 
