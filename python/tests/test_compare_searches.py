@@ -127,6 +127,12 @@ def test_equivalent_atoms_stay_together():
     assert again.atoms[2].z - result.atoms[2].z == pytest.approx(0.0005)
     assert [atom.z for i, atom in enumerate(again.atoms) if i != 2] == [atom.z for i, atom in enumerate(result.atoms) if i != 2]
 
+    # csearch accepts the last two as one height, whatever the order in the file is. Another element is another height.
+    start = cleed.InputFile("".join(f"po: {name} {x} 0 {z} dr1 0.05\n" for x, (name, z) in enumerate(
+        [("Ni", 2.0), ("Ni", 2.0102), ("Ni", 2.0098), ("O", 2.0), ("Ni", 2.03)])))
+    changes = [after.z - before.z for before, after in zip(start.atoms, tool.moved(start, 0.2, tool.np.random.default_rng(1)).atoms)]
+    assert changes[1:3] == pytest.approx([changes[0]] * 2) and len({round(change, 3) for change in changes}) == 3
+
 
 class Search:
     """Instead of csearch: writes a .log file with these values, "error" stops with an error after them.
@@ -207,6 +213,36 @@ def test_too_few_structures(monkeypatch):
     monkeypatch.setattr(tool.cleed, "search", search)
     result = tool.search(NICU / "Ni111_Cu.inp", "repeated", 1, 5, 0.2, 0.1, refine=1)
     assert result["values"] == [0.9, 0.8, 0.7, 0.6, 0.5] and search.starts[2][0] == 1.0
+
+    search = Search([0.9, 0.8], [0.7, 0.6, 0.65], [0.5])  # here the best one is among those which count
+    monkeypatch.setattr(tool.cleed, "search", search)
+    tool.search(NICU / "Ni111_Cu.inp", "repeated", 1, 5, 0.2, 0.1, refine=1)
+    assert search.starts[2][0] == 2.0
+
+
+@pytest.mark.parametrize("name", ["Ni111_Cu.inp", "Ni111_Cu.v2.inp"])
+def test_refinement_starts_from_the_best_angles(name, monkeypatch, tmp_path):
+    """csearch reads the angles of the .inp file last, and the bulk file has the name up to the first dot."""
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    surface = cleed.InputFile.read(tmp_path / "Ni111_Cu.inp")
+    surface["it"], surface["ip"] = 12, 0
+    surface.write(tmp_path / name)
+    bulk = cleed.InputFile.read(tmp_path / "Ni111_Cu.bul")
+    bulk.lines = [line for line in bulk.lines if not line.startswith("ip:")]  # possible if the angle is 0
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    seen = []
+
+    def search(path, method, options):
+        bulk = cleed.InputFile.read(path.parent / "Ni111_Cu.bul")
+        seen.append((float(cleed.InputFile.read(path)["it"]), float(bulk["it"])))
+        (path.parent / "Ni111_Cu.log").write_text("# 1 par: 0.1 rf:0.5 rg:0.0 rt:0.5 ")
+        bulk["it"] = 17
+        return types.SimpleNamespace(surface=cleed.InputFile.read(path), bulk=bulk)
+
+    monkeypatch.setattr(tool.cleed, "search", search)
+    tool.search(tmp_path / name, "sa", 1, 5, 0.2, 0.1, refine=2)
+    assert seen == [(12, 0), (17, 17)]
 
 
 def test_options_of_the_program(monkeypatch, tmp_path, capsys):
