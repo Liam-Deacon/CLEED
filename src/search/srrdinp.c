@@ -1235,7 +1235,7 @@ zr:
    else if( (*(buf+i_str) != '#' ) && 
             (*(buf+i_str) != '\r') &&
             (*(buf+i_str) != '\n') &&
-            !(is_one_file && has_keyword(buf+i_str)) )      /* a line for the LEED program */
+            !(is_one_file && has_leed_keyword(buf+i_str)) )      /* a line for the LEED program */
    {
      #ifdef WARNING
        fprintf(STDWAR, "* warning (sr_rdinp):"

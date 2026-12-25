@@ -59,7 +59,8 @@ LD/30.04.14  - removed dependence on 'cp' system call, now uses
      
 #define COPY_ERROR_TO_LOG(x,y) log_stream = fopen(log_file, "a"); \
      fprintf(log_stream,"*** copying \"%s\" to \"%s\" failed ***", x, y); \
-     fclose(log_stream); exit(1)
+     fclose(log_stream); \
+     fprintf(STDERR, "*** error (sr_evalrf): could not copy \"%s\" to \"%s\"\n", x, y); exit(1)
 
 extern struct sratom_str *sr_atoms;
 extern struct search_str *sr_search;
