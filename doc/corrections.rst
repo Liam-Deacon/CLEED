@@ -781,7 +781,8 @@ come in addition:
      - The result at the end of the :file:`.log` file could be a geometry with a penalty ``rg`` above 1. Most of them were
        not calculated, and their value is only an estimate. There was no message. Use the best structure as described in the
        first line of this table. Now the last line gives the sum of R factor and penalty of the structure in :file:`.pmin`,
-       and all methods but the simplex method, which prints its last vertices, also print its parameters.
+       and all methods but the simplex method, which prints its last vertices, also print its parameters. If no geometry
+       inside the limits was found, the last line says so.
      - 2014 to 25 December 2026, `#116`_ (``sa``: `#115`_)
 
 .. _correction_search_input:
