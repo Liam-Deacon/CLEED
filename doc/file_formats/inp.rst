@@ -15,8 +15,10 @@ same file.
 
 The rules for the lines are in :ref:`keyword_rules`. :ref:`csearch` first reads the lattice and the angles from the
 :file:`*.bul` file, then this file. Values in this file have priority for the search, but
-the LEED program takes the lattice from the :file:`*.bul` file. The angles ``it`` and ``ip`` of this file are also used
-for the LEED calculation.
+the LEED program takes the lattice from the :file:`*.bul` file. So leave out the lattice here, or write the same one:
+there is a warning if the two lattices are different. The angles ``it`` and ``ip`` of this file are also used
+for the LEED calculation. The settings ``rm``, ``zr``, ``sz``, ``sa``, ``spn``, ``spp``, ``rft`` and ``rfr`` have no
+effect in the :file:`*.bul` file, there is a warning for each.
 
 Lattice and atoms
 =================
@@ -73,8 +75,8 @@ Settings of the search
        range increases the R factor by :math:`(10\, d / z_\mathrm{limit})^2 / N`, where *d* is the distance to the
        limit and *N* the number of atoms in ``po``. For limits below 0.01 Å, for example 0, 1 Å is used instead of
        :math:`z_\mathrm{limit}`. The start positions must be in the
-       range or near to it. If the search finds no geometry inside the limits, the program stops with an error,
-       see :ref:`search_files`.
+       range or near to it. If the search finds no geometry with a penalty up to 1, the program stops with an error,
+       see :ref:`search_files`. The result can be a little outside of the range, see ``rg`` in the log file.
    * - ``rm:``
      - name r, in Å
      - 0
@@ -125,7 +127,7 @@ Settings of the search
        :math:`z = z_0 + c_1 p_1 + c_2 p_2 + \ldots`. The atoms are counted from 0 in the sequence of the
        ``po:`` lines, and ``-`` means the last ``po:`` line before. The ``po:`` line of the atom must be before.
        Coordinates without a line are fixed, and coefficients which are not given are 0. More coefficients than ``spn``
-       have no effect. Other text behind the numbers is an error, except a comment with ``#``.
+       have no effect. Other text behind the numbers is an error, except a comment with ``#``, ``!`` or ``;``.
    * - ``rft:``
      - ``r1``, ``r2``, ``rb``, ``rp`` or ``rs``
      - ``rp``
@@ -155,9 +157,9 @@ an atom by 0.03 Å or less, the atom is on an axis. The rotation must also put t
 itself. Here 1 % of the length of the vectors is allowed.
 
 **Write at least three decimals** for ``a1``, ``a2``, the positions and the axis. The superstructure matrix multiplies the
-rounding errors of ``a1`` and ``a2``. In a test with random structures, 108 for each number of decimals, all were accepted
-with three and with six decimals. With two decimals, 3 of 36 (1×1) structures, 26 of 36 with small matrices and 35 of 36
-(5×5) structures were refused.
+rounding errors of ``a1`` and ``a2``. In a test with random structures, 180 for each number of decimals, the symmetry of all
+was accepted with three and with six decimals. With two decimals, 19 of 60 structures with small matrices and 48 of 60 (5×5)
+structures were refused.
 
 The search moves equivalent atoms by exactly equivalent steps. It does not correct the start positions, so better values
 in the file are also better for the result.

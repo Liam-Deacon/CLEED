@@ -57,9 +57,16 @@ LD/30.04.14  - removed dependence on 'cp' system call, now uses
      fprintf(log_stream,"*** system call \"%s\" failed ***", x); \
      fclose(log_stream); exit(1)
      
-#define COPY_ERROR_TO_LOG(x,y) log_stream = fopen(log_file, "a"); \
-     fprintf(log_stream,"*** copying \"%s\" to \"%s\" failed ***", x, y); \
-     fclose(log_stream); exit(1)
+/* If the disk is full, the log file can be out of reach, too */
+#define COPY_ERROR_TO_LOG(x,y) \
+     fprintf(STDERR, "*** error (sr_evalrf): could not copy \"%s\" to \"%s\"\n", x, y); \
+     log_stream = fopen(log_file, "a"); \
+     if(log_stream != NULL) \
+     { \
+       fprintf(log_stream,"*** copying \"%s\" to \"%s\" failed ***", x, y); \
+       fclose(log_stream); \
+     } \
+     exit(1)
 
 extern struct sratom_str *sr_atoms;
 extern struct search_str *sr_search;
@@ -398,7 +405,7 @@ FILE *io_stream, *log_stream;
   }
 
 
- fprintf(log_stream," rf:%.4f sh: %.1f rg:%.4f rt:%.4f ", 
+ fprintf(log_stream," rf:%.4f sh: %.2f rg:%.4f rt:%.4f ", 
          rfac, shift, rgeo, rfac + rgeo);
 
  t_time = time(NULL);

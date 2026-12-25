@@ -32,7 +32,9 @@ stored in ``<project>.res``. ``<project>.out`` contains the control output from 
 
 The input parameter file, the bulk file and the calculated IV curves of the current best fit geometry are
 copied to ``<project>.pmin``, ``<project>.bmin`` and ``<project>.rmin``, respectively. The best geometry is the one with
-the smallest sum ``rt``.
+the smallest sum ``rt`` of R factor and penalty, among the calculated ones with a penalty ``rg`` up to 1.
+If there is none, the search ends with an error. The files then contain one of the first two geometries which were calculated.
+They are not written if no geometry was calculated, because ``theta`` was too large.
 
 18.3 R factor files
 -------------------

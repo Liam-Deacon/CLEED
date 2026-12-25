@@ -37,7 +37,8 @@ Each line contains one keyword with a colon and its values, separated by blanks:
 - Versions until December 2026 of the LEED programs ignored ``EI``, ``EF``, ``ES``, ``EP``, ``IT``, ``IP``, ``LM`` and
   ``VE`` in capital letters without a message, and all lines beginning with a tab.
 - Lines beginning with ``#`` or ``c:`` are comments. The LEED programs print the comments with ``c:`` on the screen, but
-  not into the result file. Text behind the values is ignored.
+  not into the result file. Text behind the values is ignored. For ``spp:`` it must begin with ``#``, ``!`` or ``;``,
+  otherwise it can be a wrong number.
 - The sequence of the lines is arbitrary, with two exceptions: ``spn:`` must be before ``spp:``, and ``dmt`` without a
   temperature takes the one of the line before. If a keyword occurs several times, the last one is
   used. Atoms (``pb:``, ``po:``), mirror planes (``sm:``), radii (``rm:``) and ``spp:`` are lists:

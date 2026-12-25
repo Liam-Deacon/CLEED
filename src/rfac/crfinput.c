@@ -3,7 +3,8 @@ GH/15.08.95
 
  file contains function:
 
-  struct crivcur *cr_input( char *ctr_file, char *the_file, const char *out_file)
+  struct crivcur *cr_input( char *ctr_file, char *the_file, const char *out_file,
+                            const char *iv_file)
 
  Read all inputs from theoretical and experimental data files
 
@@ -38,8 +39,7 @@ Changes:
 
 #define ERROR
 
-/* Stop if the file for the output is also this input file */
-static void check_output(const char *out_file, const char *in_file)
+static void check_one_output(const char *out_file, const char *in_file)
 {
  if((out_file == NULL) || !same_file(out_file, in_file)) return;
 #ifdef ERROR
@@ -48,7 +48,23 @@ static void check_output(const char *out_file, const char *in_file)
  exit(1);
 }
 
-struct crivcur *cr_input( char *ctr_file, char *the_file, const char *out_file)
+/* Stop if the file for the output, or one of the files of the option -w for n_cur curves, is also this input file */
+static void check_output(const char *out_file, const char *iv_file, int n_cur, const char *in_file)
+{
+ char name[STRSZ];
+ int i;
+
+ check_one_output(out_file, in_file);
+ for(i = 0; (iv_file != NULL) && (i < n_cur); i++)
+ {
+   cr_format_iv_filename(name, sizeof(name), iv_file, i, 't');
+   check_one_output(name, in_file);
+   cr_format_iv_filename(name, sizeof(name), iv_file, i, 'e');
+   check_one_output(name, in_file);
+ }
+}
+
+struct crivcur *cr_input( char *ctr_file, char *the_file, const char *out_file, const char *iv_file)
 
 /*
 
@@ -56,8 +72,8 @@ General input routine:
 
 Read all inputs from theoretical and experimental data files according
 to commands given in the control file (input, see command line).
-The program stops if out_file, the file for the output (or NULL), is one
-of them.
+The program stops if out_file, the file for the output (or NULL), or one of
+the files iv_file.01e, iv_file.01t, ... for the curves (or NULL) is one of them.
 The following symbols can be used to specify the files to be read
 from:
 	e0: energy of beam appearance.
@@ -111,8 +127,6 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
 #ifdef CONTROL
  fprintf(STDCTR,"(cr_input): read theoretical data from \"%s\"\n", the_file);
 #endif
- check_output(out_file, the_file);
- check_output(out_file, ctr_file);
  the_buffer = file2buffer(the_file);
  
 
@@ -146,6 +160,8 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
 #endif
    exit(1);
  }
+ check_output(out_file, iv_file, n_cur, the_file);
+ check_output(out_file, iv_file, n_cur, ctr_file);
 
  /* one more element for the termination */
  cur_list = (struct crivcur *) calloc(n_cur + 1, sizeof(struct crivcur));
@@ -203,7 +219,7 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
                    (line_buffer[i] != ':'); j++, i++) 
          { exp_file[j] = line_buffer[i]; }
          exp_file[j] = '\0';
-         check_output(out_file, exp_file);
+         check_output(out_file, iv_file, n_cur, exp_file);
          
   /* 
      Read experimental IV curve from file and store to exp_list.  
