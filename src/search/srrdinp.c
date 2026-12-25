@@ -1248,8 +1248,8 @@ zr:
  if( !(R_fabs(sr_search->phi_0) <= MAX_PHI) || !(R_fabs(sr_search->theta_0) < MAX_THETA) )
  {
    fprintf(STDERR, "*** error (sr_rdinp): the angles of incidence it = %.6g and ip = %.6g are not possible: "
-           "it must be between -90 and 90 and ip between -%.0f and %.0f\n",
-           sr_search->theta_0, sr_search->phi_0, MAX_PHI, MAX_PHI);
+           "it must be between -%.3f and %.3f and ip between -%.0f and %.0f\n",
+           sr_search->theta_0, sr_search->phi_0, MAX_THETA, MAX_THETA, MAX_PHI, MAX_PHI);
    exit(1);
  }
 
