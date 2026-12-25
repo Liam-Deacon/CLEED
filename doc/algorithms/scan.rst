@@ -103,8 +103,8 @@ an ideal case this is 1, 2, 3.
      - 0.22
      - 4, 1, 21 of 100
 
-The best structure was always among the first five of the rough list. So the scan can start from the right place, although the
-rough R factors differ from the exact ones.
+The best structure was always among the first five of the rough list. So the rough order is good enough to choose the starts,
+although the rough R factors differ from the exact ones. This does not mean that one of the starts is near the best structure.
 
 How often does it find the best structure? The page :ref:`algorithms-comparison` compares all methods with the short example. With the
 complete example (40 searches each, 3 parameters, starts up to 0.4 Å away, first step 0.2 Å, time of 300 exact structures) it
@@ -113,10 +113,19 @@ was:
 - **25 of 40** searches with 200 rough structures and then simplex searches,
 - **15 of 40** searches which repeated the simplex method from random places.
 
-A difference of this size comes by chance in about 1 of 25 cases. The number of rough structures was not chosen blindly: in the
-short example we tried 50, 100 and 200, and all of them found the minimum in 34 to 38 of 40 searches. Other structures with
-more parameters can behave differently. The command for such a comparison with your own files is in
-:ref:`algorithms-comparison`.
+A difference of this size comes by chance in about 1 of 30 cases. The number of rough structures was not chosen blindly: in the
+short example we tried 50, 100 and 200, and all of them found the minimum in 34 to 38 of 40 searches.
+
+**In an example with 9 parameters we found no clear advantage.** For O on Ni(111) (16 searches each, the heights of the O atom
+and of two Ni layers changed by up to 0.3 Å, first step 0.1 Å, time of about 400 exact structures, 400 rough structures) both methods
+came to the lowest value in only **3 of 16** searches. The middle R factor + penalty was 0.33 with the scan and 0.36 without
+it, and the scan was better from 10 of the 16 starts. Such a difference can easily come by chance. This was a short test: a third
+of the searches were still improving at the end, and 400 rough structures are less than the default for 9 parameters (900).
+In all starts the sideways positions were those of the input file, and only the scan changed them before its first search. So
+the task was not exactly the same. For your own structure, start several searches from different places with both methods, and
+compare the results.
+
+The command for such a comparison with your own files is in :ref:`algorithms-comparison`.
 
 Options
 =======

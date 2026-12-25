@@ -62,7 +62,7 @@ static real sr_sx_first_eval(const real *par)
 static void sr_sx_log_final_simplex(FILE *log_stream, const sr_simplex_buffers *b, int nfunc, int n_known)
 {
   fprintf(log_stream, "\n=> No. of function evaluations in sr_amoeba: %3d\n", nfunc);
-  fprintf(log_stream, "=> Vertices and function values of final 3-d simplex:\n");
+  fprintf(log_stream, "=> Corners of the last simplex, with R factor + penalty:\n");
 
   for (int i_par = 1; i_par <= n_known; i_par++ )
   {

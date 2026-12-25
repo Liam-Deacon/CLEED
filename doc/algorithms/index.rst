@@ -30,7 +30,9 @@ Which method?
    in each column:
 
    * **The scan** (``-s scan``), see :ref:`algorithm-scan`. It calculates some hundred structures roughly and starts simplex
-     searches from the best places. This is one command, and no other method was better in any column.
+     searches from the best places. This is one command, and no other method was better in any column. (We tried different
+     numbers of rough structures, see :ref:`algorithm-scan`.) In a short test with 9 parameters, this method and the next one
+     both came to the lowest value in only 3 of 16 searches.
    * **Repeat the simplex method** from other start structures, see :ref:`algorithms-repeat`.
    * **Differential evolution and then the simplex method** from its best structure, with a small first step
      (``-d 0.05``). With 500 structures or less, the evolution alone often stopped near the minimum, but not in it. With
@@ -119,7 +121,7 @@ structures are used. "+ simplex" means that the last 60 structures were kept for
 with a first step of 0.05 Å. It often needed less.
 
 The scan calculated 100 (first column) or 200 rough structures, up to 0.2 or 0.4 Å away from the start. Each of them counts as
-0.77 structures, because it needs this part of the time in this short example. So all methods had about the same time. For
+0.77 structures, because we measured this part of the time for this short example. So all methods had about the same time. For
 larger calculations a rough structure needs a smaller part, see :ref:`algorithm-scan`.
 
 .. figure:: /_static/figures/search_methods.svg
@@ -135,7 +137,7 @@ larger calculations a rough structure needs a smaller part, see :ref:`algorithm-
 What you can learn from it, and what not:
 
 * With 40 searches many differences can be chance. This is true for the differences between the three methods in bold
-  letters in each single column, although the scan was the best one in all of them. From the distant starts, all three are
+  letters in each single column, although no method was better than the scan in any of them. From the distant starts, all three are
   clearly better than a single search with the simplex method. The particle swarm
   with a simplex search at the end was as good for the near starts, but not for the distant ones.
 * With more structures the differences get smaller. For the last column with 2000 instead of 500 structures (20 searches
@@ -146,8 +148,10 @@ What you can learn from it, and what not:
   start structure, and try another one.
 * The searches used only the energies from 70 to 170 eV, where two of the five measured curves have points, and few partial
   waves, to be fast. "Found" is not the final structure: the atoms can still be 0.1 Å away from the best places. This is why step 4 is important.
-* It is one structure with three parameters. For another structure another method can be the best. We have not measured
-  structures with 10 or 20 parameters, and with more parameters you need more structures.
+* It is one structure with three parameters. For another structure another method can be the best. For O on Ni(111) with
+  9 parameters, the scan and the repeated simplex method both came to the lowest value in only 3 of 16 searches with the time
+  of about 400 structures, and many searches were not finished. We have not measured structures with 10 or 20 parameters. With more parameters you need more structures
+  and more searches.
 * There are tests with model functions on the page about :ref:`algorithm-sa`. For a function with many minima close to each
   other, simulated annealing was much better than the repeated simplex method. For simple calculated curves the repeated
   simplex method was better. They have other start structures, so the numbers cannot be compared with this table.

@@ -1,7 +1,7 @@
 # CLEED Codebase Review (Comprehensive)
 
 Date: 2025-12-16  
-Reviewed ref: `master` @ `afe4838` (worktree base)
+Reviewed ref: `master` @ `bbbe340` (worktree base)
 
 This document is intended to be:
 - a **snapshot** of the current technical state,

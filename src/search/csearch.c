@@ -11,8 +11,6 @@ version 0.1
  LD/03.04.14 - added double quotes around pathnames to enable spaces
 ***********************************************************************/
 
-/* Driver for routine AMOEBA */
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
