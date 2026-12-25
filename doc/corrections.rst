@@ -735,7 +735,7 @@ come in addition:
        was found in 1 of 20 searches, now in 9 of 20, with the simplex method in 14 of 20 (Cu on Ni(111), three heights).
        The structure in :file:`.pmin` has the R factor of the :file:`.log` file, but it is nearly never a minimum. Search
        again from it with the simplex method. See :ref:`algorithm-sa` before you use the new annealing.
-     - 17 December 2025 (`#31`_) to 24 December 2026, `#115`_. The method of 2014 was another one and was not tested. It
+     - 17 December 2025 (`#31`_) to 25 December 2026, `#115`_. The method of 2014 was another one and was not tested. It
        also started at 3.5.
    * - ``it:`` and ``ip:`` with more than two decimals
      - ``csearch`` rounded the angles of the LEED calculation to 0.01 degrees.
