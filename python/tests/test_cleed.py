@@ -394,12 +394,19 @@ def test_search_of_the_angles(bulk, tmp_path):
         shutil.copy(path, tmp_path)
     bulk.write(tmp_path / "Ni111_Cu.bul")
     surface = cleed.InputFile.read(NICU / "Ni111_Cu.inp")
-    surface.lines += ["sa: 1", "it: 12", "ip: 33"]
+    surface.lines += ["sa: 1", "it: 0", " IT: 3", "ip: 33"]  # the last line counts
     surface.write(tmp_path / "Ni111_Cu.inp")
-    result = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "8"])
-    assert float(result.bulk["it"]) > 1
+    result = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "30", "-d", "0.1"])
+    assert float(result.bulk["it"]) == pytest.approx(3, abs=1) and float(result.bulk["it"]) != 3
+    assert "it" not in result.surface and "ip" not in result.surface
     curves = cleed.calculate(result.surface, result.bulk)
     np.testing.assert_allclose(curves[1, 0], result.curves[1, 0], rtol=1e-2, atol=1e-6)
+
+    # another search from the result starts with the best structure and the best angles
+    result.surface.write(tmp_path / "Ni111_Cu.inp")
+    result.bulk.write(tmp_path / "Ni111_Cu.bul")
+    again = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "1"])
+    assert again.r_factors[0] == pytest.approx(result.r_factor, abs=1e-3)  # 0.009 higher with the angles of the start
 
 
 @pytest.mark.parametrize("method", ["powell", "sa"])
