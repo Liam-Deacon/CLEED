@@ -65,12 +65,40 @@ static int read_first_po_z(const char *par_path, double *out_z)
     return -1;
 }
 
+/* Were the rough settings of the scan used? The LEED program copies the lines with l_max. */
+static int is_rough(const char *res_path)
+{
+    FILE *fp = fopen(res_path, "rb");
+    char line[512];
+    int rough = 0;
+
+    while (fp != NULL && fgets(line, (int)sizeof(line), fp) != NULL) {
+        if (strncmp(line, "lm:", 3) == 0) {
+            rough = strncmp(line, "lm: 4", 5) == 0;
+        }
+    }
+    if (fp != NULL) {
+        fclose(fp);
+    }
+    return rough;
+}
+
 int main(int argc, char **argv)
 {
     const char *res_path = arg_value(argc, argv, "-t");
     if (res_path == NULL) {
         fprintf(stderr, "fake_csearch_rfac: missing -t <res>\n");
         return 2;
+    }
+
+    FILE *res = fopen(res_path, "rb");
+    const int first = (res != NULL) ? fgetc(res) : EOF;
+    if (res != NULL) {
+        fclose(res);
+    }
+    if (first == EOF) {
+        fprintf(stderr, "fake_csearch_rfac: no curves in %s\n", res_path);
+        return 5;
     }
 
     char par_path[1024];
@@ -94,7 +122,8 @@ int main(int argc, char **argv)
      */
     const double target_z = 1.2;
     const double dz = z - target_z;
-    const double rfac = 0.10 + (dz * dz);
+    /* A rough value is always better than an exact one: it must never become the result. */
+    const double rfac = (is_rough(res_path) ? 0.01 : 0.10) + (dz * dz);
     const double rr = 0.25;
     const double shift = 0.25;
 

@@ -76,21 +76,23 @@ specifies the search algorithm to be used for the structure optimisation. Possib
 \&'ps' : Particle swarm optimisation
 .br
 \&'de' : Differential evolution
+.br
+\&'sc' : Rough scan, then simplex searches from the best places
 .RE
 .IP --max-evals
 .I <n>
 .RS
-limits the number of evaluations of the R factor, for all methods. An evaluation is a call of the function which is minimised. A structure with a penalty above 1, because it is outside of the limits (zr, rm), is one of them too, but it costs no LEED calculation. Only the first two structures of a search are always calculated. The default is 2000, only Powell's method has no limit. Simulated annealing uses exactly this number, or fewer with --max-iters. The simplex method and Powell's method never do more evaluations than this number. The first swarm and the first population are always calculated completely.
+limits the number of evaluations of the R factor, for all methods. An evaluation is a call of the function which is minimised. A structure with a penalty above 1, because it is outside of the limits (zr, rm), is one of them too, but it costs no LEED calculation. Only the first two structures of a search are always calculated. The default is 2000, only Powell's method has no limit. Simulated annealing uses exactly this number, or fewer with --max-iters. The simplex method and Powell's method never do more evaluations than this number. For the scan it is the number of calculations with the settings of the bulk file, without the rough ones. The first swarm and the first population are always calculated completely.
 .RE
 .IP --max-iters
 .I <n>
 .RS
-limits iterations (Powell/annealing/PSO/DE). This overrides the default iteration budget. For simulated annealing it is the largest number of evaluations at each of the 30 temperatures, after the first temperature is known (default: no limit).
+limits iterations (Powell/annealing/PSO/DE). This overrides the default iteration budget. For simulated annealing it is the largest number of evaluations at each of the 30 temperatures, after the first temperature is known (default: no limit). For the scan it is the number of simplex searches (default: 10).
 .RE
 .IP --seed
 .I <n>
 .RS
-sets a deterministic seed for stochastic optimizers (simulated annealing/PSO/DE).
+sets a deterministic seed for stochastic optimizers (simulated annealing/PSO/DE/scan).
 .RE
 .IP --pso-swarm
 .I <n>
@@ -137,12 +139,22 @@ sets the DE crossover rate.
 .RS
 sets the DE initial span.
 .RE
+.IP --scan-points
+.I <n>
+.RS
+sets the number of rough structures in the scan (default: 100 for each parameter, at least 200). They are calculated with l_max = 4 and a coarse cutoff (ep: 0.1), if the settings in the bulk file are not even coarser. They only decide where the simplex searches start and are never the result.
+.RE
+.IP --scan-span
+.I <n>
+.RS
+sets the largest change of each parameter in the scan (default: 0.4).
+.RE
 .IP -v
 .I <vertex_file> 
 .RS
 allows the search to be restarted with the current simplex, provided the simplex algorithm is used. Simulated annealing starts from the best vertex of the file. The argument 
 .I <vertex_file>
- is the *.ver file produced by the simplex algorithm.
+ is the *.ver file produced by the simplex algorithm, or by the scan for its best simplex search (if all its corners were calculated).
 .RE
 .IP -h,\ --help
 .RS
@@ -168,9 +180,9 @@ CSEARCH_RFAC: path of the
 .PP
 CSEARCH_MAX_EVALS: optional largest number of calculated structures (same as --max-evals).
 .PP
-CSEARCH_MAX_ITERS: optional iteration budget for Powell/annealing/PSO/DE searches (same as --max-iters).
+CSEARCH_MAX_ITERS: optional iteration budget for Powell/annealing/PSO/DE searches, and number of simplex searches of a scan (same as --max-iters).
 .PP
-CSEARCH_SEED: optional deterministic seed for simulated annealing/PSO/DE (same as --seed).
+CSEARCH_SEED: optional deterministic seed for simulated annealing/PSO/DE/scan (same as --seed).
 .PP
 CSEARCH_PSO_SWARM: optional PSO swarm size (same as --pso-swarm).
 .PP
@@ -189,6 +201,10 @@ CSEARCH_DE_WEIGHT: optional DE weight factor (same as --de-weight).
 CSEARCH_DE_CR: optional DE crossover rate (same as --de-cr).
 .PP
 CSEARCH_DE_SPAN: optional DE initial span (same as --de-span).
+.PP
+CSEARCH_SCAN_POINTS: optional number of rough structures in the scan (same as --scan-points).
+.PP
+CSEARCH_SCAN_SPAN: optional largest change of each parameter in the scan (same as --scan-span).
 .PP
 CLEED_PHASE: directory path of the phase shift files used in the surface and bulk models. Please refer to 
 .I phsh(1) 

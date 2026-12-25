@@ -20,6 +20,11 @@ The simplex method and Powell's method stop by themselves, often long before --e
 again and again until all structures are used: first from the same start as the other methods, then from other places near
 this start (up to --move for each height).
 
+"scan" first calculates up to --scan-points rough structures, up to --move away from the start (0.4 Å if --move is 0). A
+rough structure needs only a part of the time of an exact one. It counts as this part (--scan-cost), so that all methods get about the same time. The
+part depends on the structure: measure it, because a value which is too small is not fair to the other methods. These
+structures are null in searches.json. "scan" and "repeated" know how large --move is, the other methods only know --step.
+
 The other methods stop near a minimum, but not always in it. With --refine 60 each search leaves its last 60 structures for
 a simplex search from its best structure (and angles, if they are fitted), with a first step of 0.05 Å.
 """
@@ -28,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import shutil
@@ -49,6 +55,7 @@ METHODS = {
     "sa": "Annealing",
     "pso": "Particle swarm",
     "de": "Diff. evolution",
+    "scan": "Rough scan",
 }
 
 
@@ -93,17 +100,32 @@ def one_search(structure: Path, start: list[cleed.InputFile], method: str, optio
         return evaluations(log) if log.exists() else [], best, error
 
 
-def search(structure: Path, method: str, seed: int, limit: int, move: float, step: float, refine: int = 0) -> dict:
-    """One search, or several ones for "repeated". The last `refine` structures are for the refinement of the best one."""
+def search(
+    structure: Path,
+    method: str,
+    seed: int,
+    limit: int,
+    move: float,
+    step: float,
+    refine: int = 0,
+    scan: tuple[int, float] = (100, 0.5),
+) -> dict:
+    """One search, or several ones for "repeated". The last `refine` structures are for the refinement of the best one.
+
+    `scan` is the number of rough structures and the time of one of them, as a part of the time of an exact one."""
     random = np.random.default_rng(seed)
     first = start = moved(cleed.InputFile.read(structure), move, random)
-    values: list[float | None] = []
+    values: list[float | None] = [None] * math.ceil(scan[0] * scan[1]) if method == "scan" else []
+    if len(values) >= limit - refine:
+        raise cleed.CleedError(f"{method}: no time is left for exact structures after {scan[0]} rough ones")
     best, best_value = None, np.inf
     begin = time.monotonic()
     n_searches = 0
     while n_searches == 0 or (method == "repeated" and len(values) < limit - refine):
         left = limit - refine - len(values)
         options = ["-d", str(step), "--seed", str(seed), "--max-evals", str(left)]
+        if method == "scan":
+            options += ["--scan-points", str(scan[0])] + (["--scan-span", str(move)] if move > 0 else [])
         new, end, error = one_search(structure, [start], "simplex" if method == "repeated" else method, options)
         if len(new) > left:  # a swarm always calculates all its structures once
             raise cleed.CleedError(f"{method} needs at least {len(new) + refine} structures for this example")
@@ -214,12 +236,16 @@ def main(arguments: list[str] | None = None) -> None:
     parser.add_argument("--move", type=float, default=0.2, help="largest change of each height in Å, default %(default)s")
     parser.add_argument("--step", type=float, default=0.2, help="option -d of csearch in Å, default %(default)s")
     parser.add_argument("--refine", type=int, default=0, help="structures for the refinement, default %(default)s")
+    parser.add_argument("--scan-points", type=int, default=100, help="rough structures of the scan, default %(default)s")
+    parser.add_argument("--scan-cost", type=float, default=0.5, help="time of a rough structure, exact: 1, default %(default)s")
     parser.add_argument("--tolerance", type=float, default=0.01, help="'found' means so near to the best value")
     parser.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 2), help="searches at the same time")
     parser.add_argument("--output", type=Path, default=Path("searches"), help="files without ending, default %(default)s")
     args = parser.parse_args(arguments)
-    if min(args.starts, args.evaluations, args.jobs) < 1:
-        parser.error("--starts, --evaluations and --jobs must be at least 1")
+    if min(args.starts, args.evaluations, args.jobs, args.scan_points) < 1:
+        parser.error("--starts, --evaluations, --jobs and --scan-points must be at least 1")
+    if not 0 < args.scan_cost <= 1:
+        parser.error("--scan-cost must be greater than 0 and not above 1")
     if not 0 <= args.refine < args.evaluations:
         parser.error("--refine must be at least 0 and less than --evaluations")
 
@@ -231,7 +257,17 @@ def main(arguments: list[str] | None = None) -> None:
     tasks = [(method, seed) for seed in range(1, args.starts + 1) for method in args.methods.split(",")]
     with ThreadPoolExecutor(args.jobs) as pool:
         futures = [
-            pool.submit(search, args.structure, method, seed, args.evaluations, args.move, args.step, args.refine)
+            pool.submit(
+                search,
+                args.structure,
+                method,
+                seed,
+                args.evaluations,
+                args.move,
+                args.step,
+                args.refine,
+                (args.scan_points, args.scan_cost),
+            )
             for method, seed in tasks
         ]
         results = []

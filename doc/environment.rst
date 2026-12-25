@@ -132,18 +132,19 @@ this is an error for an option. Text behind the number of a variable is not noti
 .. envvar:: CSEARCH_MAX_EVALS
 
    Same as ``--max-evals``. Integer greater than 0. Default: 2000 for simplex (with the first simplex), simulated
-   annealing, particle swarm and differential evolution, no limit for Powell.
+   annealing, particle swarm, differential evolution and the exact structures of a scan, no limit for Powell.
 
 .. envvar:: CSEARCH_MAX_ITERS
 
    Same as ``--max-iters``. Integer greater than 0. Default: 100 for Powell, 200 for
    particle swarm and differential evolution. For simulated annealing it is the largest
-   number of evaluations at each of the 30 temperatures, default: no limit. Not used by simplex.
+   number of evaluations at each of the 30 temperatures, default: no limit. For a scan it is the largest number of
+   simplex searches, default: 10. Not used by simplex.
 
 .. envvar:: CSEARCH_SEED
 
    Same as ``--seed``. Unsigned 64-bit integer. The value 0 stands for the built-in
-   seed, which is also the default. The same seed gives the same search.
+   seed, which is also the default. The same seed gives the same search. Not used by simplex and Powell.
 
 .. envvar:: CSEARCH_PSO_SWARM
 
@@ -182,6 +183,14 @@ this is an error for an option. Text behind the number of a variable is not noti
 .. envvar:: CSEARCH_DE_SPAN
 
    Same as ``--de-span``. Greater than 0, in Å. Default: the value of ``-d``.
+
+.. envvar:: CSEARCH_SCAN_POINTS
+
+   Same as ``--scan-points``. Integer greater than 0. Default: 100 times the number of parameters, at least 200.
+
+.. envvar:: CSEARCH_SCAN_SPAN
+
+   Same as ``--scan-span``. Greater than 0, in Å. Default: 0.4.
 
 Several angles of incidence
 ===========================

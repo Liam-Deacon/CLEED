@@ -12,7 +12,8 @@ angles of incidence, but not vibrational amplitudes):
   i.e. they will find only the nearest R factor minimum,
 - simulated annealing, particle swarm optimisation and differential evolution
   should in principle provide a means of locating the global R factor minimum within
-  the given constraints, at the expense of many more search steps.
+  the given constraints, at the expense of many more search steps,
+- the :ref:`scan <algorithm-scan>` calculates many random structures roughly, and starts simplex searches from the best ones.
 
 Within each search step a set of geometrical parameters is chosen by the algorithm
 depending on the R factor values achieved previously and in accordance with
@@ -176,14 +177,15 @@ Options
      - Vertex file (:file:`*.ver`) of a former simplex search. The simplex method continues this search and
        calculates the vertices again first. Simulated annealing starts from the best vertex, with steps
        of ``-d``. The file must have the same number of parameters. With other methods the
-       option is an error.
+       option is an error. The scan writes the file for its best simplex search, continue it with the simplex method.
    * - ``--max-evals``
      - integer > 0
      - 2000, or no limit
      - Largest number of evaluations, this is of calls of the function which is minimised. The default is 2000, only
        Powell's method has no limit without this option. Simulated annealing uses exactly this number, or fewer with
        ``--max-iters``, because its temperatures are spread over it. The simplex method and Powell's method never do
-       more than this number. The first swarm and the first population are always calculated completely. A structure with a
+       more than this number. For the scan it is the number of calculations with the settings of the bulk file, the rough
+       ones are not included. The first swarm and the first population are always calculated completely. A structure with a
        penalty above 1, because it is outside of a range, is one evaluation too, but it costs no LEED calculation.
        Only the first two structures of a search are always calculated, except for ``theta`` of 89.995 degrees or more.
    * - ``--max-iters``
@@ -192,12 +194,12 @@ Options
      - Largest number of iterations. For Powell's method (100), particle swarm (200) and differential evolution
        (200). For simulated annealing it is the largest number of evaluations at each of the 30 temperatures, after the
        first steps are done and the first temperature is known. It has no limit without this option, but ``--max-evals``
-       is valid.
+       is valid. For the scan it is the number of simplex searches (10).
    * - ``--seed``
      - unsigned 64-bit integer
      - 0
-     - Start value of the random numbers for simulated annealing, particle swarm and
-       differential evolution. The same seed gives the same search. 0 stands for the
+     - Start value of the random numbers for simulated annealing, particle swarm,
+       differential evolution and the scan. The same seed gives the same search. 0 stands for the
        built-in value.
    * - ``--pso-swarm``
      - integer > 0
@@ -239,6 +241,14 @@ Options
      - number > 0, in Å
      - value of ``-d``
      - Differential evolution: the first population has values from -span to +span.
+   * - ``--scan-points``
+     - integer > 0
+     - 100 × parameters, at least 200
+     - Scan: largest number of rough structures. Structures with a penalty above 1 do not count.
+   * - ``--scan-span``
+     - number > 0, in Å
+     - 0.4
+     - Scan: the rough structures have values from -span to +span.
    * - ``-h``, ``--help``
      - none
      -
@@ -273,6 +283,9 @@ The names of the methods (capital letters are allowed):
    * - ``de``, ``differential``, ``differential-evolution``
      - :ref:`Differential evolution <csearch_de>`
      - The best R factor is less than 5e-4, ``--max-evals`` or ``--max-iters``.
+   * - ``sc``, ``scan``
+     - :ref:`Rough scan, then simplex searches <algorithm-scan>`
+     - After 10 simplex searches (``--max-iters``), after ``--max-evals`` exact calculations, or if no start is left.
    * - ``ga``, ``genetic``, ``genetic-algorithm``
      - Genetic algorithm
      - Not implemented, the program stops with an error.
@@ -282,8 +295,9 @@ annealing is, compared with the simplex method. Particle swarm and differential 
 practically always run until one of the
 limits is reached, because the R factor of real data is never less than 5e-4.
 
-If a limit has ended a simplex or Powell search, a swarm or a differential evolution, the end of the log file has the line
-``=> The search has stopped at the largest number of calculations (--max-evals)`` (or ``iterations (--max-iters)``). Then
+If a limit has ended a simplex or Powell search, a swarm, a differential evolution or a scan, the end of the log file has the line
+``=> The search has stopped at the largest number of calculations (--max-evals)`` (or ``iterations (--max-iters)``, but
+not for a scan). Then
 the result is perhaps not a minimum yet. The exit status is 0. A simplex search can be continued with ``-v`` if all
 vertices of the first simplex were calculated, that is one more than the number of parameters. With a smaller
 ``--max-evals`` there is no file :file:`.ver`.
@@ -341,8 +355,8 @@ Environment
 - :envvar:`CSEARCH_MAX_EVALS`, :envvar:`CSEARCH_MAX_ITERS`, :envvar:`CSEARCH_SEED`,
   :envvar:`CSEARCH_PSO_SWARM`, :envvar:`CSEARCH_PSO_INERTIA`,
   :envvar:`CSEARCH_PSO_C1`, :envvar:`CSEARCH_PSO_C2`, :envvar:`CSEARCH_PSO_VMAX`,
-  :envvar:`CSEARCH_DE_POP`, :envvar:`CSEARCH_DE_WEIGHT`, :envvar:`CSEARCH_DE_CR` and
-  :envvar:`CSEARCH_DE_SPAN` are the defaults of the options with the same name.
+  :envvar:`CSEARCH_DE_POP`, :envvar:`CSEARCH_DE_WEIGHT`, :envvar:`CSEARCH_DE_CR`,
+  :envvar:`CSEARCH_DE_SPAN`, :envvar:`CSEARCH_SCAN_POINTS` and :envvar:`CSEARCH_SCAN_SPAN` are the defaults of the options with the same name.
 
 .. _csearch_examples:
 
@@ -371,6 +385,10 @@ Differential evolution with 12 members and 20 generations. The first coordinates
 0.2 Å from the start geometry, later ones can be further away. This takes some minutes::
 
     csearch -i Ni111_Cu.inp -s de --de-pop 12 --max-iters 20 -d 0.2 --seed 7
+
+A scan with 100 rough structures up to 0.3 Å from the start geometry, then simplex searches with up to 200 calculations::
+
+    csearch -i Ni111_Cu.inp -s scan --scan-points 100 --scan-span 0.3 --max-evals 200
 
 Follow the search in another window::
 
@@ -403,7 +421,7 @@ Output files
 
 The search writes :file:`.log`, :file:`.par`, :file:`.bsr`, :file:`.res`,
 :file:`.out`, :file:`.dum`, :file:`.pmin`, :file:`.bmin` and :file:`.rmin`, and for
-simplex :file:`.ver` and :file:`.vbk`. See :ref:`search_files`.
+simplex and the scan :file:`.ver` and :file:`.vbk`. See :ref:`search_files`.
 
 Notes
 -----

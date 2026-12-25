@@ -96,7 +96,7 @@ Where do I set ...?
      - :ref:`bul_accuracy`, :ref:`close_layers`
    * - 13
      - Search method
-     - ``csearch -s simplex|powell|annealing|pso|de``, default ``simplex``.
+     - ``csearch -s simplex|powell|annealing|pso|de|scan``, default ``simplex``.
      - :ref:`csearch_options`
    * - 14
      - First step and length of a search

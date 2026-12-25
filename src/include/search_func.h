@@ -247,6 +247,49 @@ void sr_de_cfg_init(sr_de_cfg *cfg, int ndim, real dpos);
 int sr_de_optimize(const sr_de_cfg *cfg, int ndim, real (*func)(const real *),
                    real *best, real *best_val, int *evals);
 
+/** @brief Configuration for the scan with rough calculations. */
+typedef struct sr_scan_cfg {
+  // cppcheck-suppress unusedStructMember
+  int points;       /**< Rough structures inside the limits (default: 100*ndim, at least 200) */
+  // cppcheck-suppress unusedStructMember
+  real span;        /**< Largest change of each parameter in the scan (default: 0.4) */
+  // cppcheck-suppress unusedStructMember
+  real step;        /**< First step of the simplex searches (default: dpos) */
+  // cppcheck-suppress unusedStructMember
+  int max_searches; /**< Largest number of simplex searches (default: MAX_ITER_SCAN) */
+  // cppcheck-suppress unusedStructMember
+  int max_evals;    /**< Largest number of exact calculations (default: MAX_EVAL_SCAN) */
+  // cppcheck-suppress unusedStructMember
+  uint64_t seed;    /**< RNG seed (0 = use internal default) */
+} sr_scan_cfg;
+
+/** @brief Set the defaults. */
+void sr_scan_cfg_init(sr_scan_cfg *cfg, int ndim, real dpos);
+
+/**
+ * @brief Scan with a rough function, then simplex searches with the exact one from the best points.
+ *
+ * The starts of two searches differ by more than a quarter of the span in at least one parameter.
+ *
+ * @param cfg Configuration.
+ * @param ndim Number of parameters.
+ * @param rough Function for the scan. HUGE_VAL: the point is outside of the limits and does not count.
+ * @param func Function which is minimised.
+ * @param log_file One line for each simplex search is added to this file (may be NULL).
+ * @param best Output best point (`1..ndim`).
+ * @param best_val Output value of @p func at this point.
+ * @param evals Output number of calls of @p func.
+ * @return 0, or SR_AMOEBA_MAX_EVALS if it has stopped at the largest number of calls, or -1 on failure.
+ */
+int sr_scan_optimize(const sr_scan_cfg *cfg, int ndim, real (*rough)(const real *), real (*func)(const real *),
+                     const char *log_file, real *best, real *best_val, int *evals);
+
+/**
+ * @brief Add rough settings (lm, ep) to a bulk file, if its own ones are better.
+ * @return 0 on success, -1 if the file cannot be read or written.
+ */
+int sr_scan_rough_bulk(const char *file);
+
 /** @} */ /* end of search_algos group */
 
 /**
@@ -314,6 +357,16 @@ void sr_pso(int ndim, real dpos, const char *bak_file, const char *log_file);
 void sr_de(int ndim, real dpos, const char *bak_file, const char *log_file);
 
 /**
+ * @brief Driver of the scan with rough calculations and simplex searches.
+ * @param ndim Number of search dimensions.
+ * @param dpos First step of the simplex searches.
+ * @param bak_file Not used.
+ * @param log_file Log file path for progress output.
+ * @see sr_scan_optimize
+ */
+void sr_scan(int ndim, real dpos, const char *bak_file, const char *log_file);
+
+/**
  * @brief Error-estimation search driver.
  * @param ndim Number of search dimensions.
  * @param dpos Initial displacement for error analysis.
@@ -364,6 +417,13 @@ real sr_nearest_image(real *, real *, const real *);
  * @see Pendry1980
  */
 real sr_evalrf(const real *);
+
+/**
+ * @brief R factor + penalty with rough settings, for the scan. See sr_scan_rough_bulk.
+ * @param par Parameter vector (1-based indexing).
+ * @return HUGE_VAL if the geometry is outside of the limits. Nothing is calculated then.
+ */
+real sr_evalrf_rough(const real *par);
 
 /**
  * @brief Write input file for LEED calculation.

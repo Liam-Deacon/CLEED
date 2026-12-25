@@ -131,9 +131,16 @@ static void sr_simplex_build_vertex(sr_simplex_buffers *b, int i, real dpos)
 int sr_simplex_build_initial(sr_simplex_buffers *b, real dpos,
                              real (*func)(const real *))
 {
+  return sr_simplex_build_at(b, NULL, dpos, func);
+}
+
+int sr_simplex_build_at(sr_simplex_buffers *b, const real *start, real dpos,
+                        real (*func)(const real *))
+{
   if (b == NULL || b->p == NULL || b->y == NULL || b->x == NULL || b->ndim <= 0 || func == NULL) return -1;
 
-  sr_simplex_zero(b->p[1], b->ndim);
+  if (start == NULL) sr_simplex_zero(b->p[1], b->ndim);
+  else sr_simplex_copy_point(b->p[1], start, b->ndim);
 
   for (int i = 1; i <= b->mpar; i++) {
     sr_simplex_build_vertex(b, i, dpos);

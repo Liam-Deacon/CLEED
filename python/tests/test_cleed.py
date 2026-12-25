@@ -452,6 +452,28 @@ def test_limit_of_evaluations(method, bulk, tmp_path):
     assert len(result.r_factors) == 7
 
 
+def test_scan(bulk, tmp_path):
+    """Rough structures decide where the simplex searches start. The result is from exact calculations."""
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    options = ["--scan-points", "25", "--scan-span", "0.3", "--max-evals", "14"]
+    result = cleed.search(tmp_path / "Ni111_Cu.inp", method="scan", options=options)
+    log = (tmp_path / "Ni111_Cu.log").read_text("latin-1")
+    rough = {tuple(line.split()[2:5]): float(line.split("sum:")[1]) for line in log.splitlines() if line.startswith("scan ")}
+    exact = re.findall(r"^#.* par: (\S+) (\S+) (\S+) rf:(\S+)", log, re.M)
+    assert len(rough) == 25 and len(result.r_factors) == len(exact) == 14
+    assert min(rough, key=rough.get) == exact[0][:3]  # the first search starts from the best rough structure
+    assert float(exact[0][3]) != pytest.approx(min(rough.values()), abs=1e-3)  # and calculates it again
+
+    # the best structure, calculated with the settings of the bulk file
+    assert [result.bulk[key] for key in ("lm", "ep", "es", "ei")] == [bulk[key] for key in ("lm", "ep", "es", "ei")]
+    assert result.r_factor == result.r_factors.min()
+    curves = cleed.calculate(result.surface, bulk)
+    value = cleed.r_factor(tmp_path / "Ni111_Cu.ctr", curves).value
+    assert value == pytest.approx(result.r_factor, abs=1e-3)
+
+
 def test_first_step_of_powell(bulk, tmp_path):
     """The option -d is the first step along each parameter."""
     for path in NICU.iterdir():

@@ -158,6 +158,11 @@ else()
 endif()
 add_test(NAME search.de COMMAND test_search_de)
 
+add_executable(test_search_scan test_search_scan.c $<TARGET_OBJECTS:cleed_test_support>)
+target_include_directories(test_search_scan PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+target_link_libraries(test_search_scan PRIVATE $<IF:$<BOOL:${WIN32}>,searchStatic,search> m)
+add_test(NAME search.scan COMMAND test_search_scan)
+
 add_executable(test_search_vertex_stats
     test_search_vertex_stats.c
     $<TARGET_OBJECTS:cleed_test_support>
@@ -265,7 +270,7 @@ add_executable(fake_csearch_rfac
 )
 
 set(csearch_e2e_part 0)
-foreach(name simplex structures settings)
+foreach(name simplex structures settings scan)
     math(EXPR csearch_e2e_part "${csearch_e2e_part} + 1")
     add_test(
         NAME csearch.e2e_stub_${name}

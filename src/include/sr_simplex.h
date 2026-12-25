@@ -103,6 +103,10 @@ void sr_simplex_buffers_free(sr_simplex_buffers *b);
 int sr_simplex_build_initial(sr_simplex_buffers *b, real dpos,
                              real (*func)(const real *));
 
+/** @brief The same with vertex 1 at @p start (NULL: all zeros). */
+int sr_simplex_build_at(sr_simplex_buffers *b, const real *start, real dpos,
+                        real (*func)(const real *));
+
 /**
  * @brief Populate simplex buffers by reading a vertex file via sr_rdver().
  *

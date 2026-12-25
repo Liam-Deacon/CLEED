@@ -182,22 +182,26 @@ static int sr_rdver_parse_vertex_line(const char *line, int ndim, real *out_y, r
 static int sr_rdver_read_vertices(FILE *ver_stream, const char *ver_file,
                                   real *y, real **p, int ndim, int m_par)
 {
-  char linebuffer[STRSZ];
+  const size_t size = STRSZ + 32 * (size_t)ndim;     /* a line has one number for each parameter */
+  char *linebuffer = (char *)malloc(size);
   int i_par = 1;
+  int rc = 0;
 
-  while (fgets(linebuffer, (int)sizeof(linebuffer), ver_stream) != NULL)
+  if (linebuffer == NULL) return -1;
+  while ((rc >= 0) && (fgets(linebuffer, (int)size, ver_stream) != NULL))
   {
     if (i_par > m_par) break;
 #ifdef CONTROL_X
     fprintf(STDCTR, "(%s): %s", ver_file, linebuffer);
 #endif
 
-    int rc = sr_rdver_parse_vertex_line(linebuffer, ndim, &y[i_par], p[i_par]);
-    if (rc < 0) return -1;
+    rc = sr_rdver_parse_vertex_line(linebuffer, ndim, &y[i_par], p[i_par]);
     if (rc == 0) i_par++;
+    if ((strchr(linebuffer, '\n') == NULL) && !feof(ver_stream)) rc = -1;     /* longer than the buffer */
   }
+  free(linebuffer);
 
-  return (i_par == m_par + 1) ? 0 : -1;
+  return ((rc >= 0) && (i_par == m_par + 1)) ? 0 : -1;
 }
 
 int sr_rdver(const char * ver_file, real *y, real **p, int ndim)

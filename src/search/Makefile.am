@@ -20,6 +20,7 @@ libsearch_la_SOURCES =      \
     sr_optimizers.c         \
     srpso.c                 \
     srde.c                  \
+    srscan.c                \
     sr_vertex_stats.c       \
     sr_amoeba.c             \
     sr_annealing.c          \
