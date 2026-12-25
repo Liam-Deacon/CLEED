@@ -8,8 +8,12 @@ the first R factors are counted, so that no method may calculate more structures
 
 needs the programs (CLEED_BIN or PATH), the phase shifts (CLEED_PHASE) and the Python package in python/. It writes
 searches.json and, with matplotlib, searches.svg. The table says for each method how many searches have come to the best
-R factor of all (within --tolerance), the median and the largest of the final R factors, and how many structures the
-successful searches needed until then (median).
+R factor of all (within --tolerance), the median and the largest of the final R factors, how many structures the successful
+searches needed until then (median), and how many structures all searches have calculated (mean).
+
+The simplex method and Powell's method stop by themselves, often long before --evaluations. "repeated" is the simplex method
+again and again until all structures are used: first from the same start as the other methods, then from other places near
+this start (up to --move for each height).
 """
 
 from __future__ import annotations
@@ -29,32 +33,57 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
 import cleed  # noqa: E402
 
-METHODS = {"simplex": "Simplex", "powell": "Powell", "sa": "Annealing", "pso": "Particle swarm", "de": "Diff. evolution"}
+METHODS = {
+    "simplex": "Simplex",
+    "repeated": "Simplex, repeated",
+    "powell": "Powell",
+    "sa": "Annealing",
+    "pso": "Particle swarm",
+    "de": "Diff. evolution",
+}
 
 
 def search(structure: Path, method: str, seed: int, evaluations: int, move: float, step: float) -> dict:
-    """One search in a copy of the folder."""
-    options = ["-d", str(step), "--seed", str(seed), "--max-evals", str(evaluations)]
-    with tempfile.TemporaryDirectory(prefix="cleed_") as folder:
-        for path in structure.parent.iterdir():
-            if path.is_file():
-                shutil.copy(path, folder)
-        start = cleed.InputFile.read(structure)
-        moves = np.random.default_rng(seed).uniform(-move, move, len(start.atoms))
-        for index, (atom, dz) in enumerate(zip(start.atoms, moves)):
-            start.move(index, atom.x, atom.y, atom.z + dz)
-        start.write(Path(folder, structure.name))
-        begin = time.monotonic()
-        result = cleed.search(Path(folder, structure.name), method=method, options=options)
-        seconds = time.monotonic() - begin
-    values = [round(float(value), 4) for value in result.r_factors[:evaluations]]
-    return {"method": method, "seed": seed, "options": options, "seconds": round(seconds, 1), "r_factors": values}
+    """One search in a copy of the folder, or several ones for "repeated"."""
+    random = np.random.default_rng(seed)
+    values: list[float] = []
+    seconds = 0.0
+    n_searches = 0
+    first = 0.0  # changes of the heights at the start for all methods
+    while n_searches == 0 or (method == "repeated" and len(values) < evaluations):
+        options = ["-d", str(step), "--seed", str(seed), "--max-evals", str(evaluations - len(values))]
+        with tempfile.TemporaryDirectory(prefix="cleed_") as folder:
+            for path in structure.parent.iterdir():
+                if path.is_file():
+                    shutil.copy(path, folder)
+            start = cleed.InputFile.read(structure)
+            moves = first + random.uniform(-move, move, len(start.atoms))
+            if n_searches == 0:
+                first = moves
+            for index, (atom, dz) in enumerate(zip(start.atoms, moves)):
+                start.move(index, atom.x, atom.y, atom.z + dz)
+            start.write(Path(folder, structure.name))
+            begin = time.monotonic()
+            name = "simplex" if method == "repeated" else method
+            result = cleed.search(Path(folder, structure.name), method=name, options=options)
+            seconds += time.monotonic() - begin
+        values += [round(float(value), 4) for value in result.r_factors[: evaluations - len(values)]]
+        n_searches += 1
+    return {
+        "method": method,
+        "seed": seed,
+        "options": options,
+        "searches": n_searches,
+        "seconds": round(seconds, 1),
+        "r_factors": values,
+    }
 
 
 def table(results: list[dict], tolerance: float) -> str:
     """How often each method comes close to the best R factor of all searches."""
     best = min(min(result["r_factors"]) for result in results)
-    lines = [f"best R factor: {best:.4f}", "", f"{'method':16} {'found':>8} {'median':>8} {'worst':>8} {'structures':>11}"]
+    lines = [f"best R factor: {best:.4f}", ""]
+    lines.append(f"{'method':8} {'found':>10} {'median':>8} {'worst':>8} {'needed':>7} {'calculated':>11}")
     for method in dict.fromkeys(result["method"] for result in results):
         runs = [result["r_factors"] for result in results if result["method"] == method]
         lowest = [min(run) for run in runs]
@@ -63,7 +92,10 @@ def table(results: list[dict], tolerance: float) -> str:
         needed = [next(i for i, value in enumerate(run, 1) if value <= limit) for run in runs if min(run) <= limit]
         found = f"{len(needed)} of {len(runs)}"
         structures = f"{np.median(needed):.0f}" if needed else "-"
-        lines.append(f"{method:16} {found:>8} {np.median(lowest):8.4f} {max(lowest):8.4f} {structures:>11}")
+        calculated = np.mean([len(run) for run in runs])
+        lines.append(
+            f"{method:8} {found:>10} {np.median(lowest):8.4f} {max(lowest):8.4f} {structures:>7} {calculated:11.0f}"
+        )
     return "\n".join(lines)
 
 
@@ -72,30 +104,43 @@ def plot(results: list[dict], evaluations: int, path: Path) -> None:
     import matplotlib
 
     matplotlib.use("Agg")
-    matplotlib.rcParams.update({"svg.hashsalt": "cleed", "font.size": 9, "text.color": "#191919"})
+    matplotlib.rcParams.update({"svg.hashsalt": "cleed", "svg.fonttype": "none", "font.size": 9})
     import matplotlib.pyplot as plt
+    from matplotlib.ticker import FixedLocator, MaxNLocator, NullLocator
 
     methods = list(dict.fromkeys(result["method"] for result in results))
-    figure, axes = plt.subplots(1, len(methods), figsize=(2 * len(methods), 2.6), sharey=True, squeeze=False)
-    for axis, method in zip(axes[0], methods):
+    columns = min(3, len(methods))
+    rows = -(-len(methods) // columns)
+    figure, axes = plt.subplots(
+        rows, columns, figsize=(2.4 * columns, 2.2 * rows + 0.3), sharex=True, sharey=True, squeeze=False
+    )
+    for axis in axes.flat[len(methods) :]:
+        axis.set_visible(False)
+    for axis, method in zip(axes.flat, methods):
         runs = []
         for result in results:
             if result["method"] == method:
                 lowest = np.minimum.accumulate(result["r_factors"])
                 runs.append(np.append(lowest, np.full(evaluations - len(lowest), lowest[-1])))
-        x = np.arange(1, evaluations + 1)
-        axis.plot(x, np.transpose(runs), color="#257de0", linewidth=0.7, alpha=0.35)
-        axis.plot(x, np.median(runs, axis=0), color="#257de0", linewidth=2)
+        for run, width, alpha in [(run, 0.7, 0.35) for run in runs] + [(np.median(runs, axis=0), 2, 1)]:
+            better = np.append(np.flatnonzero(np.diff(run, prepend=np.inf)), evaluations - 1)  # only the steps
+            axis.step(better + 1, run[better], where="post", color="#257de0", linewidth=width, alpha=alpha)
         axis.set_title(METHODS.get(method, method), fontsize=9, loc="left", color="#191919")
         axis.set_xlim(0, evaluations)
+        axis.xaxis.set_major_locator(MaxNLocator(3, integer=True))
+        axis.set_yscale("log")
+        axis.yaxis.set_major_locator(FixedLocator([0.01, 0.03, 0.1, 0.3, 1]))
+        axis.yaxis.set_major_formatter("{x:g}")
+        axis.yaxis.set_minor_locator(NullLocator())
         axis.grid(color="#e7e7e7", linewidth=0.7)
         axis.set_axisbelow(True)
         axis.spines[["top", "right", "left", "bottom"]].set_visible(False)
         axis.tick_params(length=0, colors="#666666")
-    axes[0, 0].set_ylabel("lowest R factor", color="#666666")
+    figure.supylabel("lowest R factor", fontsize=9, color="#666666")
     figure.supxlabel("calculated structures", fontsize=9, color="#666666")
     figure.tight_layout()
     figure.savefig(path, metadata={"Date": None})
+    plt.close(figure)
 
 
 def main(arguments: list[str] | None = None) -> None:

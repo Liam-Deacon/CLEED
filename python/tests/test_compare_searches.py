@@ -31,8 +31,8 @@ def test_table():
     ]
     text = tool.table([{"method": method, "r_factors": values} for method, values in runs], tolerance=0.01)
     assert text.startswith("best R factor: 0.1000\n")
-    assert row(text, "simplex") == ["simplex", "2", "of", "3", "0.1080", "0.3000", "2"]
-    assert row(text, "de") == ["de", "0", "of", "1", "0.2000", "0.2000", "-"]
+    assert row(text, "simplex") == ["simplex", "2", "of", "3", "0.1080", "0.3000", "2", "3"]
+    assert row(text, "de") == ["de", "0", "of", "1", "0.2000", "0.2000", "-", "3"]
 
 
 @pytest.fixture
@@ -63,6 +63,31 @@ def test_search_methods_have_the_same_starts(structure, tmp_path, monkeypatch, c
     assert first["simplex", 1] == first["powell", 1] != first["simplex", 2] == first["powell", 2]
     assert "2" == row(capsys.readouterr().out, "de")[3]
     assert {path.name: path.read_bytes() for path in structure.parent.iterdir()} == before
+
+
+def test_repeated_search(tmp_path, monkeypatch):
+    """Again from places near the first start, until all structures are used."""
+    starts, limits, lengths = [], [], iter([6, 9, 7])
+
+    def search(path, method, options):
+        assert method == "simplex"
+        starts.append([atom.z for atom in cleed.InputFile.read(path).atoms])
+        limits.append(int(options[options.index("--max-evals") + 1]))
+        return type("Result", (), {"r_factors": [0.5] * next(lengths)})()
+
+    monkeypatch.setattr(tool.cleed, "search", search)
+    result = tool.search(NICU / "Ni111_Cu.inp", "repeated", 1, 20, 0.2, 0.1)
+    assert limits == [20, 14, 5] and result["searches"] == 3 and len(result["r_factors"]) == 20
+    zero = [atom.z for atom in cleed.InputFile.read(NICU / "Ni111_Cu.inp").atoms]
+    first = [a - b for a, b in zip(starts[0], zero)]
+    assert max(map(abs, first)) <= 0.2001 and min(map(abs, first)) > 0
+    for other in starts[1:]:  # near the first start, not near the structure in the file
+        assert 0 < max(abs(a - b) for a, b in zip(other, starts[0])) <= 0.2001
+    assert starts[1] != starts[2]
+
+    lengths = iter([6])
+    result = tool.search(NICU / "Ni111_Cu.inp", "simplex", 1, 20, 0.2, 0.1)
+    assert starts[-1] == starts[0] and result["searches"] == 1 and len(result["r_factors"]) == 6
 
 
 @pytest.mark.parametrize("options, text", [(["--methods", "simplex,ga"], "unknown method: ga"), (["--starts", "0"], "at least 1")])
