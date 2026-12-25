@@ -73,7 +73,7 @@ class SearchResult:
     """Result of ``csearch``."""
 
     r_factors: np.ndarray  #: R factor of each trial structure
-    surface: InputFile  #: the input file with the positions of the best structure, without angles (``it:``, ``ip:``)
+    surface: InputFile  #: the input file with the positions of the best structure, and with its angles if it had some
     bulk: InputFile  #: the bulk file with the angles of incidence, the best ones with ``sa: 1``
     curves: Curves  #: the calculated curves of the best structure
     r_factor: float  #: R factor of the best structure, which has the lowest sum of R factor and penalty
@@ -309,12 +309,15 @@ def search(
             raise ValueError(f"other atoms in {best}")
         for index, atom in enumerate(atoms):
             moved.move(index, atom.x, atom.y, atom.z)
-        # in the next search, the start angles in this file would replace the best ones in the bulk file
-        moved.lines = [line for line in moved.lines if not re.match(r"[ \t]*i[tp]:", line, re.I)]
+        bulk = InputFile.read(best_bulk)
+        # csearch prefers the angles in this file to those in the bulk file, so they must be the best ones too
+        others = [line for line in moved.lines if not re.match(r"[ \t]*i[tp]:", line, re.I)]
+        if len(others) < len(moved.lines):
+            moved.lines = others + [f"{key}: {bulk[key]}" for key in ("it", "ip") if key in bulk]
         result = SearchResult(
             np.array([r_factor for r_factor, _ in values], dtype=float),
             moved,
-            InputFile.read(best_bulk),
+            bulk,
             Curves.read(curves),
             *map(float, values[int(number[1]) - 1]),
         )

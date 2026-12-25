@@ -388,7 +388,8 @@ def test_examples_of_the_manual(tmp_path, monkeypatch, capsys):
     assert sum(line.startswith("RFactor(value=0.") for line in output) == 2  # of the files and of the arrays
 
 
-def test_search_of_the_angles(bulk, tmp_path):
+@pytest.mark.parametrize("both", [True, False])
+def test_search_of_the_angles(both, bulk, tmp_path):
     """The best curves need the best angles too."""
     for path in NICU.iterdir():
         shutil.copy(path, tmp_path)
@@ -398,15 +399,36 @@ def test_search_of_the_angles(bulk, tmp_path):
     surface.write(tmp_path / "Ni111_Cu.inp")
     result = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "30", "-d", "0.1"])
     assert float(result.bulk["it"]) == pytest.approx(3, abs=1) and float(result.bulk["it"]) != 3
-    assert "it" not in result.surface and "ip" not in result.surface
+    assert [result.surface[key] for key in ("it", "ip")] == [result.bulk[key] for key in ("it", "ip")]
+    result.surface["it"] = result.surface["it"]  # possible, because there is only one line
     curves = cleed.calculate(result.surface, result.bulk)
     np.testing.assert_allclose(curves[1, 0], result.curves[1, 0], rtol=1e-2, atol=1e-6)
 
     # another search from the result starts with the best structure and the best angles
     result.surface.write(tmp_path / "Ni111_Cu.inp")
-    result.bulk.write(tmp_path / "Ni111_Cu.bul")
+    if both:
+        result.bulk.write(tmp_path / "Ni111_Cu.bul")
     again = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "1"])
     assert again.r_factors[0] == pytest.approx(result.r_factor, abs=1e-3)  # 0.009 higher with the angles of the start
+
+
+@pytest.mark.parametrize("lines, angles", [(["it: -10"], (10, 180)), (["it: 10", "ip: 20"], (10, 20)), ([], None)])
+def test_angles_which_are_not_searched(lines, angles, bulk, tmp_path):
+    """csearch turns the azimuth by 180 degrees instead of a negative angle, and writes it only into the bulk file."""
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    surface = cleed.InputFile.read(NICU / "Ni111_Cu.inp")
+    surface.lines += lines
+    surface.write(tmp_path / "Ni111_Cu.inp")
+    result = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "1"])
+    if angles:
+        assert (float(result.surface["it"]), float(result.surface["ip"])) == angles
+    else:  # nothing new in a file without angles
+        assert "it" not in result.surface and "ip" not in result.surface
+    result.surface.write(tmp_path / "Ni111_Cu.inp")
+    again = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "1"])
+    assert again.r_factor == pytest.approx(result.r_factor, abs=1e-3)
 
 
 @pytest.mark.parametrize("method", ["powell", "sa"])
