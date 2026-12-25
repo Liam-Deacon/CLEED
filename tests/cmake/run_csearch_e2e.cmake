@@ -589,6 +589,19 @@ file(READ "${workdir}/tabs.bsr" used)
 if(NOT rc EQUAL 0 OR NOT used MATCHES "\nip: 30.0+\nit: 2.0+\n" OR used MATCHES "\t" OR stderr MATCHES "check_input_files")
   message(FATAL_ERROR "tabs in front of the angles (rc=${rc}): ${used} ${stderr}")
 endif()
+# A line which is longer than the buffer of 256 characters: a part of its comment must not become a line of the new file,
+# and a part of another comment is no angle.
+string(REPEAT "x" 246 long_word)
+foreach(blank "" "\t")
+  string(REGEX REPLACE "\n[ \t]*[Ii][Tt]:[^\n]*" "\nit: 0. # ${long_word}${blank}ei: 82. # text" long_bulk "${bulk}")
+  file(WRITE "${workdir}/tabs.txt" "# xxxxxxx${long_word}it: 7. # text\n${long_bulk}")
+  search(long "${text}it: 2.0\nip: 30.0\n" -s sx --max-evals 1)
+  file(READ "${workdir}/long.bsr" used)
+  string(FIND "${used}" "# xxxxxxx${long_word}it: 7. # text\n" place)
+  if(NOT rc EQUAL 0 OR NOT place EQUAL 0 OR used MATCHES "ei: 82" OR NOT used MATCHES "\nip: 30.0+\nit: 2.0+\n")
+    message(FATAL_ERROR "comment behind an angle (rc=${rc}): ${used} ${stderr}")
+  endif()
+endforeach()
 # lines without a known keyword: one warning for each, in both files
 file(WRITE "${workdir}/tabs.txt" "${bulk}\nix: 3\npo: X_test 0. 0. 1.\n")
 search(unknown "${text}pp: X_test 0. 0. 1.\npb: X_test 0. 0. 1.\n" -s sx --max-evals 1)
@@ -604,7 +617,7 @@ endif()
 set(BULK "${example}")
 
 foreach(line "ip: 1e20" "ip: -1e20" "ip: 3601" "it: 90" "it: -90" "it: 1e20")
-  expect_stop("the angles of incidence [^\n]* are not possible" "${text}${line}\n")
+  expect_stop("the angles of incidence [^\n]* are not possible: it must be between -89.995 and 89.995 " "${text}${line}\n")
 endforeach()
 # the search does not calculate structures with an angle of 90 degrees or more
 foreach(start 89.9 -89.9)

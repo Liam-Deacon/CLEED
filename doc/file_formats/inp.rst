@@ -9,7 +9,7 @@ Purpose
 
 ``.inp`` files contain the start geometry of the overlayer and the settings of the search for
 :ref:`csearch`. :ref:`cleed` can read the same file with the option ``-i``: it only uses the atoms
-(``po``) and ignores the other lines with the warning "could not interpret line". The program
+(``po``) and ignores the other lines, some of them with the warning "could not interpret line". The program
 :ref:`latt` can write the positions of the atoms, but it needs all three lattice vectors ``a1``, ``a2`` and ``a3`` in the
 same file.
 
@@ -111,7 +111,7 @@ Settings of the search
      - degrees
      - ``.bul`` file, 0
      - Angles of incidence for the LEED calculation. They replace those of the :file:`*.bul` file, also without
-       ``sa: 1``. With ``sa: 1`` they are the start values. ``it`` must be between -90 and 90,
+       ``sa: 1``. With ``sa: 1`` they are the start values. ``it`` must be between -89.995 and 89.995,
        and ``ip`` between -3600 and 3600. See :ref:`inp_angles` for the lines of the :file:`*.bul` file.
    * - ``spn:``
      - integer
