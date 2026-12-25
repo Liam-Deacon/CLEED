@@ -142,29 +142,30 @@ static inline int has_keyword(const char *line)
 }
 
 /* Read one line without the blanks in front of it. Returns NULL at the end of the file. The program stops if the line
-   is too long. Only comments and blanks at the end are cut, and "spp:", which only csearch uses (with longer lines). */
+   is too long. Only blanks and comments at the end are cut, and "spp:", which only csearch uses (with longer lines). */
 static inline char *read_input_line(char *line, int size, FILE *file)
 {
  size_t length;
  int c;
 
+ do { c = getc(file); } while ( (c == ' ') || (c == '\t') );
+ if (c == EOF) return(NULL);
+ ungetc(c, file);
  if (fgets(line, size, file) == NULL) return(NULL);
 
  length = strlen(line);
  if ( (length + 1 == (size_t)size) && (line[length-1] != '\n') )
  {
-  const char *text = line + strspn(line, " \t");
-  int more = 0;
+  int first = ' ';                          /* first character of the rest which is no blank */
 
-  while ( ((c = getc(file)) != EOF) && (c != '\n') ) { more |= !isspace(c); }
-  if ( more && (strchr(line, '#') == NULL) && (tolower((unsigned char)text[0]) != 'c') &&
-       ((size > 256) || strncasecmp(text, "spp:", 4)) )
+  while ( ((c = getc(file)) != EOF) && (c != '\n') ) { if (isspace(first)) first = c; }
+  if ( !isspace(first) && (first != '#') && (strchr(line, '#') == NULL) && (tolower((unsigned char)line[0]) != 'c') &&
+       ((size > 256) || strncasecmp(line, "spp:", 4)) )
   {
    fprintf(STDERR, "*** error (read_input_line): a line has more than %d characters: %s\n", size - 1, line);
    exit(1);
   }
  }
- memmove(line, line + strspn(line, " \t"), strlen(line + strspn(line, " \t")) + 1);
  return(line);
 }
 
@@ -201,7 +202,20 @@ static inline char *next_input_line(char *line, int size, FILE *file, const char
  return(NULL);
 }
 
-/* Give a warning for each line which no program uses because of its keyword, and for atoms in the wrong file:
+/* Does no program use this keyword in the bulk file (overlayer = 0) or in the overlayer file (1), because all of them
+   read it from the other one? "a3:" is not in the list, because latt needs it in the overlayer file. */
+static inline int is_in_wrong_file(const char *line, int overlayer)
+{
+ static const char *const keys[2] = { " po ", " pb ei ef es ep lm ve " };
+ char key[5] = "    ";
+
+ if ( (strlen(line) < 3) || (line[2] != ':') ) return(0);
+ key[1] = (char)tolower((unsigned char)line[0]);
+ key[2] = (char)tolower((unsigned char)line[1]);
+ return( strstr(keys[overlayer], key) != NULL );
+}
+
+/* Give a warning for each line which no program uses because of its keyword, or because it is in the wrong file:
    the programs use default values then, or an atom is missing. Both files can be the same.
    size: of the buffer for one line in the program, at most 1024 */
 static inline void check_input_files(const char *bulk, const char *overlayer, int size)
@@ -219,11 +233,11 @@ static inline void check_input_files(const char *bulk, const char *overlayer, in
   while (read_input_line(line, size, file) != NULL)
   {
    check_keyword(line, names[i]);
-   if ( (n_files == 2) && has_keyword(line) && (tolower((unsigned char)line[0]) == 'p') &&
-        (tolower((unsigned char)line[1]) == (i ? 'b' : 'o')) )
-    fprintf(STDWAR, "* warning (check_input_files): an atom \"%.2s:\" in the file \"%s\" of the %s "
-                    "is not used: %.*s\n", line, names[i], i ? "overlayer" : "bulk",
-            (int)strcspn(line, "\r\n"), line);
+   if ( (n_files == 2) && is_in_wrong_file(line, i) )
+    fprintf(STDWAR, "* warning (check_input_files): %s \"%.2s:\" in the file \"%s\" of the %s "
+                    "is not used: %.*s\n",
+            (tolower((unsigned char)line[0]) == 'p') ? "an atom" : "the keyword", line, names[i],
+            i ? "overlayer" : "bulk", (int)strcspn(line, "\r\n"), line);
   }
   fclose(file);
  }
