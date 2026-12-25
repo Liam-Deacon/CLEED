@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 """Compare the search methods of csearch with the same structure.
 
-Each search starts from the structure with all heights moved at random. All methods start from the same places, and only
-the first R factors are counted, so that no method may calculate more structures than the others.
+Each search starts from the structure with all heights moved at random. Atoms with the same name and height get the same
+change, because they can belong together (sr: in the input file). All methods get the same start structures, and no method
+may use more structures than the others.
 
     python3 tools/compare_searches.py examples/models/nicu/Ni111_Cu.inp
 
-needs the programs (CLEED_BIN or PATH), the phase shifts (CLEED_PHASE) and the Python package in python/. It writes
-searches.json and, with matplotlib, searches.svg. The table says for each method how many searches have come to the best
-R factor of all (within --tolerance), the median and the largest of the final R factors, how many structures the successful
-searches needed until then (median), and how many structures all searches have calculated (mean).
+needs the programs (CLEED_BIN or PATH), the phase shifts (CLEED_PHASE) and the Python package in python/. The files of the
+structure must be in one folder, without folders in it. It writes searches.json and, with matplotlib, searches.svg.
+
+The value of a structure is what csearch minimises: R factor + penalty (rt in the .log file). The table says for each
+method how many searches have come to the best value of all (within --tolerance), the median and the largest of the final
+values, how many structures the successful searches needed until then (median), and how many structures all searches have
+used (mean). A structure which csearch refuses without a calculation also counts as used. It is null in searches.json.
 
 The simplex method and Powell's method stop by themselves, often long before --evaluations. "repeated" is the simplex method
 again and again until all structures are used: first from the same start as the other methods, then from other places near
@@ -21,6 +25,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -43,64 +48,90 @@ METHODS = {
 }
 
 
-def search(structure: Path, method: str, seed: int, evaluations: int, move: float, step: float) -> dict:
+def evaluations(log: Path) -> list[float | None]:
+    """R factor + penalty of each structure in a .log file of csearch, None if it was refused without a calculation."""
+    lines = re.findall(r"^#\s*\d+ par:.*", log.read_text("latin-1"), re.M)
+    return [None if "rfmax" in line else float(line.split(" rt:")[1].split()[0]) for line in lines]
+
+
+def moved(start: cleed.InputFile, move: float, random: np.random.Generator) -> cleed.InputFile:
+    """Another structure, each height changed by up to `move`. Atoms with the same name and height stay together."""
+    result = start.copy()
+    changes: dict[tuple[str, float], float] = {}
+    for index, (atom, change) in enumerate(zip(start.atoms, random.uniform(-move, move, len(start.atoms)))):
+        result.move(index, atom.x, atom.y, atom.z + changes.setdefault((atom.name, atom.z), change))
+    return result
+
+
+def search(structure: Path, method: str, seed: int, limit: int, move: float, step: float) -> dict:
     """One search in a copy of the folder, or several ones for "repeated"."""
     random = np.random.default_rng(seed)
-    values: list[float] = []
+    first = start = moved(cleed.InputFile.read(structure), move, random)
+    values: list[float | None] = []
     seconds = 0.0
     n_searches = 0
-    first = 0.0  # changes of the heights at the start for all methods
-    while n_searches == 0 or (method == "repeated" and len(values) < evaluations):
-        options = ["-d", str(step), "--seed", str(seed), "--max-evals", str(evaluations - len(values))]
+    while n_searches == 0 or (method == "repeated" and len(values) < limit):
+        options = ["-d", str(step), "--seed", str(seed), "--max-evals", str(limit - len(values))]
         with tempfile.TemporaryDirectory(prefix="cleed_") as folder:
             for path in structure.parent.iterdir():
                 if path.is_file():
                     shutil.copy(path, folder)
-            start = cleed.InputFile.read(structure)
-            moves = first + random.uniform(-move, move, len(start.atoms))
-            if n_searches == 0:
-                first = moves
-            for index, (atom, dz) in enumerate(zip(start.atoms, moves)):
-                start.move(index, atom.x, atom.y, atom.z + dz)
             start.write(Path(folder, structure.name))
+            log = Path(folder, structure.name.split(".")[0] + ".log")
+            log.unlink(missing_ok=True)
             begin = time.monotonic()
-            name = "simplex" if method == "repeated" else method
-            result = cleed.search(Path(folder, structure.name), method=name, options=options)
+            error = None
+            try:
+                name = "simplex" if method == "repeated" else method
+                cleed.search(Path(folder, structure.name), method=name, options=options)
+            except cleed.CleedError as exception:
+                error = exception
             seconds += time.monotonic() - begin
-        values += [round(float(value), 4) for value in result.r_factors[: evaluations - len(values)]]
+            new = evaluations(log) if log.exists() else []
+        # a repeated search can end with an error if only a few structures are left, or if its start is outside of zr:
+        if not new or (error and n_searches == 0):
+            raise cleed.CleedError(f"{method}, start {seed}: {error or 'no structure in the .log file'}")
+        values += new[: limit - len(values)]  # a swarm always calculates all its structures once
         n_searches += 1
+        start = moved(first, move, random)
     return {
         "method": method,
         "seed": seed,
         "options": options,
+        "move": move,
         "searches": n_searches,
         "seconds": round(seconds, 1),
-        "r_factors": values,
+        "values": values,
     }
 
 
+def numbers(values: list[float | None]) -> np.ndarray:
+    """The values with infinity for the structures which were refused."""
+    return np.array([np.inf if value is None else value for value in values])
+
+
 def table(results: list[dict], tolerance: float) -> str:
-    """How often each method comes close to the best R factor of all searches."""
-    best = min(min(result["r_factors"]) for result in results)
-    lines = [f"best R factor: {best:.4f}", ""]
-    lines.append(f"{'method':8} {'found':>10} {'median':>8} {'worst':>8} {'needed':>7} {'calculated':>11}")
+    """How often each method comes close to the best value of all searches."""
+    best = min(numbers(result["values"]).min() for result in results)
+    lines = [f"best R factor + penalty: {best:.4f}", ""]
+    lines.append(f"{'method':8} {'found':>10} {'median':>8} {'worst':>8} {'needed':>7} {'used':>6}")
     for method in dict.fromkeys(result["method"] for result in results):
-        runs = [result["r_factors"] for result in results if result["method"] == method]
-        lowest = [min(run) for run in runs]
+        runs = [numbers(result["values"]) for result in results if result["method"] == method]
+        lowest = [run.min() for run in runs]
         # structures until a search has found the minimum, only for the searches which have found it
         limit = best + tolerance
-        needed = [next(i for i, value in enumerate(run, 1) if value <= limit) for run in runs if min(run) <= limit]
+        needed = [next(i for i, value in enumerate(run, 1) if value <= limit) for run in runs if run.min() <= limit]
         found = f"{len(needed)} of {len(runs)}"
         structures = f"{np.median(needed):.0f}" if needed else "-"
-        calculated = np.mean([len(run) for run in runs])
+        used = np.mean([len(run) for run in runs])
         lines.append(
-            f"{method:8} {found:>10} {np.median(lowest):8.4f} {max(lowest):8.4f} {structures:>7} {calculated:11.0f}"
+            f"{method:8} {found:>10} {np.median(lowest):8.4f} {max(lowest):8.4f} {structures:>7} {used:6.0f}"
         )
     return "\n".join(lines)
 
 
-def plot(results: list[dict], evaluations: int, path: Path) -> None:
-    """The lowest R factor so far: each search (thin) and the median (thick)."""
+def plot(results: list[dict], limit: int, path: Path) -> None:
+    """The lowest value so far: each search (thin) and the median (thick)."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -120,13 +151,13 @@ def plot(results: list[dict], evaluations: int, path: Path) -> None:
         runs = []
         for result in results:
             if result["method"] == method:
-                lowest = np.minimum.accumulate(result["r_factors"])
-                runs.append(np.append(lowest, np.full(evaluations - len(lowest), lowest[-1])))
+                lowest = np.minimum.accumulate(numbers(result["values"]))
+                runs.append(np.append(lowest, np.full(limit - len(lowest), lowest[-1])))
         for run, width, alpha in [(run, 0.7, 0.35) for run in runs] + [(np.median(runs, axis=0), 2, 1)]:
-            better = np.append(np.flatnonzero(np.diff(run, prepend=np.inf)), evaluations - 1)  # only the steps
+            better = np.append(np.flatnonzero(run < np.append(np.inf, run[:-1])), limit - 1)  # only the steps
             axis.step(better + 1, run[better], where="post", color="#257de0", linewidth=width, alpha=alpha)
         axis.set_title(METHODS.get(method, method), fontsize=9, loc="left", color="#191919")
-        axis.set_xlim(0, evaluations)
+        axis.set_xlim(0, limit)
         axis.xaxis.set_major_locator(MaxNLocator(3, integer=True))
         axis.set_yscale("log")
         axis.yaxis.set_major_locator(FixedLocator([0.01, 0.03, 0.1, 0.3, 1]))
@@ -136,8 +167,8 @@ def plot(results: list[dict], evaluations: int, path: Path) -> None:
         axis.set_axisbelow(True)
         axis.spines[["top", "right", "left", "bottom"]].set_visible(False)
         axis.tick_params(length=0, colors="#666666")
-    figure.supylabel("lowest R factor", fontsize=9, color="#666666")
-    figure.supxlabel("calculated structures", fontsize=9, color="#666666")
+    figure.supylabel("lowest R factor + penalty", fontsize=9, color="#666666")
+    figure.supxlabel("structures", fontsize=9, color="#666666")
     figure.tight_layout()
     figure.savefig(path, metadata={"Date": None})
     plt.close(figure)
@@ -148,10 +179,10 @@ def main(arguments: list[str] | None = None) -> None:
     parser.add_argument("structure", type=Path, help=".inp file, the .bul and .ctr files are in the same folder")
     parser.add_argument("--methods", default=",".join(METHODS), help="default: %(default)s")
     parser.add_argument("--starts", type=int, default=10, help="number of start structures, default %(default)s")
-    parser.add_argument("--evaluations", type=int, default=150, help="structures for each search, default %(default)s")
-    parser.add_argument("--move", type=float, default=0.2, help="largest change of the heights in Å, default %(default)s")
+    parser.add_argument("--evaluations", type=int, default=150, help="most structures for each search, default %(default)s")
+    parser.add_argument("--move", type=float, default=0.2, help="largest change of each height in Å, default %(default)s")
     parser.add_argument("--step", type=float, default=0.2, help="option -d of csearch in Å, default %(default)s")
-    parser.add_argument("--tolerance", type=float, default=0.01, help="'found' means so near to the best R factor")
+    parser.add_argument("--tolerance", type=float, default=0.01, help="'found' means so near to the best value")
     parser.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 2), help="searches at the same time")
     parser.add_argument("--output", type=Path, default=Path("searches"), help="files without ending, default %(default)s")
     args = parser.parse_args(arguments)
