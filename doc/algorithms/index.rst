@@ -36,8 +36,10 @@ Which method?
 
 3. **Compare the results.** If searches from different places or with different methods end in the same structure with the
    lowest sum of R factor and penalty (``rt``), this is a good sign, but no proof.
-4. **Refine the best structure** (file :file:`.pmin`, and :file:`.bmin` if you search the angles) with the simplex method, a
-   small first step (``-d 0.05``) and all energies.
+4. **Refine the best structure** with the simplex method, a small first step (``-d 0.05``) and all energies. Copy the
+   positions of the atoms from the file :file:`.pmin` into the :file:`.inp` file. If you search the angles, use :file:`.bmin`
+   as the new :file:`.bul` file, and remove ``it:`` and ``ip:`` from the :file:`.inp` file, because they replace the angles of
+   the :file:`.bul` file.
 
 No method can promise to find the best structure. Look also at the I(V) curves and at the distances between the atoms.
 
@@ -50,7 +52,7 @@ We compared the methods with the example :file:`examples/models/nicu`: Cu on Ni(
 searched. Each method started from the same 40 structures. Their heights were changed at random, by up to 0.2 or 0.4 Å.
 "Found" means that the smallest sum of R factor and penalty is at most 0.01 above the best one of all searches (0.031).
 A structure which :ref:`csearch` refuses without a calculation (penalty above 1) counts as used. For the evolution these
-were up to 8 %, for the other methods less than 2 %.
+were up to 8 % of the structures in a column, for the other methods less than 2 %.
 
 .. list-table:: Searches which have found the minimum, of 40
    :header-rows: 1
@@ -175,7 +177,7 @@ With the :ref:`Python package <python_package>`. The files of each search stay i
        if number > 0:  # the first search starts from the structure in the file
            changes = {}
            for index, atom in enumerate(start.atoms):
-               # equivalent atoms (sr:) must have exactly the same height in the file, and keep it
+               # atoms with exactly the same height keep it, they can be equivalent (sr:)
                change = changes.setdefault((atom.name, atom.z), random.uniform(-0.2, 0.2))
                start.move(index, atom.x, atom.y, atom.z + change)
            start.write(f"{folder}/Ni111_Cu.inp")
@@ -228,8 +230,8 @@ Parameter Bounds
 ----------------
 
 There are no hard limits for the parameters. The ranges in the input file (``zr:``) and too short distances (``rm:``)
-add a penalty to the R factor, for all methods. If the penalty is larger than 1, no intensities are calculated, except
-for the first two structures of a search. If the angles are searched, a polar angle of 89.995 degrees or more is never
+add a penalty to the R factor, for all methods. If the penalty is larger than 1, no intensities are calculated, unless
+the search has not yet calculated two structures. If the angles are searched, a polar angle of 89.995 degrees or more is never
 calculated.
 
 Convergence Criteria

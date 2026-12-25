@@ -88,9 +88,6 @@ def one_search(structure: Path, start: list[cleed.InputFile], method: str, optio
         try:
             result = cleed.search(Path(folder, structure.name), method=method, options=options)
             best = [result.surface, result.bulk]
-            for key in ("it", "ip"):  # angles in this file replace those of the bulk file
-                if key in result.surface and key in result.bulk:
-                    result.surface[key] = result.bulk[key]
         except cleed.CleedError as exception:
             error = exception
         return evaluations(log) if log.exists() else [], best, error

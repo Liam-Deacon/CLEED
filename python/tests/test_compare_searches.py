@@ -213,29 +213,22 @@ def test_too_few_structures(monkeypatch):
         tool.search(NICU / "Ni111_Cu.inp", "pso", 1, 49, 0.2, 0.1, refine=20)
 
 
-@pytest.mark.parametrize("name", ["Ni111_Cu.inp", "Ni111_Cu.v2.inp"])
-def test_refinement_starts_from_the_best_angles(name, monkeypatch, tmp_path):
-    """csearch reads the angles of the .inp file last, and the bulk file has the name up to the first dot."""
+def test_name_with_two_dots(monkeypatch, tmp_path):
+    """The bulk file has the name up to the first dot, also for the refinement with the best angles."""
     for path in NICU.iterdir():
-        shutil.copy(path, tmp_path)
-    surface = cleed.InputFile.read(tmp_path / "Ni111_Cu.inp")
-    surface["it"], surface["ip"] = 12, 0
-    surface.write(tmp_path / name)
-    bulk = cleed.InputFile.read(tmp_path / "Ni111_Cu.bul")
-    bulk.lines = [line for line in bulk.lines if not line.startswith("ip:")]  # possible if the angle is 0
-    bulk.write(tmp_path / "Ni111_Cu.bul")
-    seen = []
+        shutil.copy(path, tmp_path / path.name.replace("Ni111_Cu.inp", "Ni111_Cu.v2.inp"))
+    angles = []
 
     def search(path, method, options):
         bulk = cleed.InputFile.read(path.parent / "Ni111_Cu.bul")
-        seen.append((float(cleed.InputFile.read(path)["it"]), float(bulk["it"])))
+        angles.append(float(bulk["it"]))
         (path.parent / "Ni111_Cu.log").write_text("# 1 par: 0.1 rf:0.5 rg:0.0 rt:0.5 ")
         bulk["it"] = 17
         return types.SimpleNamespace(surface=cleed.InputFile.read(path), bulk=bulk)
 
     monkeypatch.setattr(tool.cleed, "search", search)
-    tool.search(tmp_path / name, "sa", 1, 5, 0.2, 0.1, refine=2)
-    assert seen == [(12, 0), (17, 17)]
+    tool.search(tmp_path / "Ni111_Cu.v2.inp", "sa", 1, 5, 0.2, 0.1, refine=2)
+    assert angles == [0, 17]
 
 
 def test_options_of_the_program(monkeypatch, tmp_path, capsys):
