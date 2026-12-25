@@ -95,6 +95,9 @@ Look for the features which you have used.
    * - ``csearch -s powell``
      - versions from December 2025 on
      - :ref:`correction_search`
+   * - ``csearch -s sa``
+     - versions from December 2025 on, nearly all searches
+     - :ref:`correction_search`
    * - ``csearch`` with ``sr: 4``, and atoms on the twofold axes of the cell
      - atoms at wrong places, except with ``sz: 1``
      - :ref:`correction_search_input`
@@ -725,6 +728,15 @@ come in addition:
      - A minimum closer to the start than one step was missed, and the last structure was not always the best one. The
        first step was always 1 Å, whatever ``-d`` said. Search again.
      - 17 December 2025 (`#31`_) to 24 December 2026, `#104`_. The method of 2014 was another one.
+   * - ``-s sa`` (simulated annealing)
+     - The search nearly never found a minimum. The simplex was only reflected and never became smaller, and the
+       temperature started at 3.5, which is far too high for R factors below 1. In 19 of 20 searches with 150 structures
+       the best one was one of the first four, which are only the start and the first step of each parameter. The minimum
+       was found in 1 of 20 searches, now in 9 of 20, with the simplex method in 14 of 20 (Cu on Ni(111), three heights).
+       The structure in :file:`.pmin` has the R factor of the :file:`.log` file, but it is nearly never a minimum. Search
+       again from it with the simplex method. See :ref:`algorithm-sa` before you use the new annealing.
+     - 17 December 2025 (`#31`_) to 25 December 2026, `#115`_. The method of 2014 was another one and was not tested. It
+       also started at 3.5.
    * - ``it:`` and ``ip:`` with more than two decimals
      - ``csearch`` rounded the angles of the LEED calculation to 0.01 degrees.
      - 2014 to 25 December 2026, `#113`_
@@ -918,6 +930,13 @@ These ended with a message, a crash or an empty file. They are listed here to ex
    * - ``csearch``
      - Crash for names with 256 characters or more in ``po:``. ``ip: 1e20`` did not end.
      - `#112`_
+   * - ``csearch -v`` with an empty vertex file
+     - The program read memory without a value. In our test it stopped with "invalid header". Now the message says that
+       the file is empty.
+     - `#115`_
+   * - ``csearch`` built with ``CMAKE_BUILD_TYPE=MinSizeRel`` (GCC, Clang)
+     - ``-d nan`` was not refused, because this build type removes the checks for numbers.
+     - `#115`_
    * - ``cleed_sym``, ``cleed_nsym``
      - Unknown options and ``cleed_sym -e`` were ignored. An old file behind ``-o`` or ``-w`` was emptied also if another
        option was wrong, and ``cleed_sym -w m -r m`` with the same name deleted the matrices.
@@ -1060,12 +1079,6 @@ available here, so nothing was measured. The notes help to judge results from th
 Known faults which are not corrected
 ====================================
 
-A correction for this one is being prepared. It gets an entry above when it is included:
-
-- ``csearch -s sa`` (simulated annealing) rarely finds the minimum. Use the simplex method.
-
-Others:
-
 - **Phase shifts with jumps** of about π from one energy to the next: values between these energies are wrong.
   Look at the file and add or subtract π.
 - ``crfac``: leading zeros are removed from the calculated curve, but not from the measured curve.
@@ -1116,3 +1129,4 @@ If you find a wrong result, please open an issue: https://github.com/Liam-Deacon
 .. _#112: https://github.com/Liam-Deacon/CLEED/pull/112
 .. _#113: https://github.com/Liam-Deacon/CLEED/pull/113
 .. _#114: https://github.com/Liam-Deacon/CLEED/pull/114
+.. _#115: https://github.com/Liam-Deacon/CLEED/pull/115

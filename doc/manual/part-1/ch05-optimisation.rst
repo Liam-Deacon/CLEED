@@ -88,10 +88,7 @@ Key parameters:
 - **Cooling schedule**: Rate of temperature decrease
 - **Final temperature**: When to terminate the search
 
-In :ref:`csearch` these values are fixed. The temperature starts at 3.5 and is multiplied by 0.75 until it is
-less than 0.0005, with up to 200 steps (``--max-iters``) at each temperature. Each step reflects the worst
-vertex of a simplex and adds a random displacement. In tests this method rarely found the minimum, see
-:ref:`corrections`. Use the simplex method or one of the methods in section 5.4.3.
+The temperatures and steps of csearch are described in :ref:`algorithm-sa`.
 
 5.4.2 Genetic Algorithm
 ^^^^^^^^^^^^^^^^^^^^^^^

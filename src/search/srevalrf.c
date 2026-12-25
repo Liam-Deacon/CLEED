@@ -251,7 +251,7 @@ FILE *io_stream, *log_stream;
          sr_project,                  /* project name for the. file */
          sr_project,                  /* project name for control file */
          sr_search->rf_type,          /* type of R factor */
-         0. - range,                  /* initial shift (no "-0.00") */
+         (range > 0.) ? -range : 0.,  /* initial shift (no "-0.00") */
          range,                       /* final shift */
          RFAC_SHIFT_STEP,             /* step of shift */
          sr_project);                 /* project name for output file */
@@ -262,7 +262,7 @@ FILE *io_stream, *log_stream;
          sr_project,                  /* project name for the. file */
          sr_project,                  /* project name for control file */
          sr_search->rf_type,          /* type of R factor */
-         0. - range,                  /* initial shift (no "-0.00") */
+         (range > 0.) ? -range : 0.,  /* initial shift (no "-0.00") */
          range,                       /* final shift */
          RFAC_SHIFT_STEP,             /* step of shift */
          sr_project);                 /* project name for output file */
@@ -366,6 +366,9 @@ FILE *io_stream, *log_stream;
 
    rtot_min = rfac + rgeo;
    sr_search->rgeo_min = rgeo;
+   sr_search->rtot_min = rtot_min;
+   for(i_par = 1; (sr_search->par_min != NULL) && (i_par <= sr_search->n_par); i_par++)
+     sr_search->par_min[i_par] = par[i_par];
 
    free(old_path);
    free(new_path);

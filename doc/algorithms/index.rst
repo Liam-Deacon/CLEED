@@ -33,7 +33,7 @@ Algorithm Selection Guide
      - Notes
    * - Initial exploration
      - DE, PSO
-     - SA
+     - SA, or several simplex searches
      - Global methods explore parameter space
    * - Near-optimal refinement
      - Simplex
@@ -79,28 +79,27 @@ experimental and theoretical LEED I(V) curves. The Pendry R-factor
 
    R_P = \frac{\int (Y_{exp} - Y_{th})^2 \, dE}{\int (Y_{exp}^2 + Y_{th}^2) \, dE}
 
-where :math:`Y = L^{-1} dL/dE` is the logarithmic derivative of the intensity,
-and :math:`L = I / (1 + V_i^2 I^{-2})` includes the imaginary part of the
-inner potential.
+with
+
+.. math::
+
+   Y = \frac{L^{-1}}{L^{-2} + V_i^2}, \qquad L = \frac{1}{I} \frac{dI}{dE}
+
+:math:`L` is the logarithmic derivative of the intensity :math:`I`, and :math:`V_i` is the imaginary part of the inner
+potential.
 
 Parameter Bounds
 ----------------
 
-All optimizers respect box constraints on parameters:
-
-.. math::
-
-   x_i^{min} \leq x_i \leq x_i^{max} \quad \forall i \in \{1, \ldots, n\}
+There are no hard limits for the parameters. The ranges in the input file (``zr:``) and too short distances (``rm:``)
+add a penalty to the R factor, for all methods. If the penalty is larger than 1, no intensities are calculated.
+Only the first two structures of a search are always calculated.
 
 Convergence Criteria
 --------------------
 
-Optimization terminates when any of these conditions is met:
-
-1. R-factor falls below target threshold
-2. Maximum iterations/evaluations reached
-3. Parameter changes fall below tolerance
-4. R-factor improvement stagnates
+Each method has its own rules, see the table of the methods in :ref:`csearch`. All of them stop after ``--max-evals``
+evaluations. For simulated annealing there is only this limit and ``--max-iters``.
 
 
 References

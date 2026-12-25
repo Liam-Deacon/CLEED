@@ -78,7 +78,7 @@ extern struct search_str *sr_search;
 /** @brief Project name/identifier for file naming. */
 extern char *sr_project;
 extern int sr_amoeba_eval_limit;
-/** @brief Largest number of evaluations for Powell's method and simulated annealing, 0: no limit. */
+/** @brief Number of evaluations for Powell's method (0: no limit) and simulated annealing (0: MAX_EVAL_SA). */
 extern int sr_eval_limit;
 extern int sr_powell_iter_limit;
 extern int sr_sa_iter_limit;
