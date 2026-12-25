@@ -72,51 +72,9 @@ extern struct sratom_str *sr_atoms;
 extern struct search_str *sr_search;
 extern char *sr_project;
 
-real sr_evalrf(const real *par)
-
-/***********************************************************************
-
- - check geometry
- - set up inputfile for IV program ( ... )
- - calculate IV curves (program "cleed")
- - calculate R-factor (program "crfac")
-
-***********************************************************************/
+/* Check whether environment variables CSEARCH_LEED and CSEARCH_RFAC exist */
+static void check_environment(void)
 {
-static real rtot_min = 0.;   /* R factor + penalty (the function which is minimised) of the best structure */
-static real rfac_max = 0.;
-static real shift = 0.;
-static int n_eval  = 0;
-static int n_calc  = 0;
-
-	int iaux;
-	int i_par;
-	int no_theta = 0;          /* no LEED calculation with this angle */
-	real rgeo = 0.;
-	real rfac = 0.;
-	real range;
-
-struct tm *l_time;
-time_t t_time;
-
-char line_buffer[4096];
-char log_file[STRSZ];
-char par_file[STRSZ];
-
-FILE *io_stream, *log_stream;
-
-/***********************************************************************
-  Set initial values
-***********************************************************************/
- iaux = 0;
- n_eval ++;
- sprintf(log_file,"%s.log", sr_project);
- sprintf(par_file,"%s.par", sr_project);
-
-/***********************************************************************
-  Check whether environment variables CSEARCH_LEED and CSEARCH_RFAC exist
-***********************************************************************/
-
  if(getenv("CSEARCH_LEED") == NULL)
  {
 #ifdef ERROR
@@ -134,6 +92,192 @@ FILE *io_stream, *log_stream;
 #endif
    exit(1);
  }
+}
+
+/* Penalty of the geometry. no_theta is set if the LEED program cannot calculate this angle. */
+static real penalty(const real *par, int *no_theta)
+{
+ real rgeo = sr_ckgeo(par);
+
+ *no_theta = 0;
+ if(sr_search->sr_angle)
+ {
+   const real theta = R_fabs(sr_search->theta_0 + par[sr_search->i_par_theta] * FAC_THETA);
+   if(theta >= MAX_THETA)
+   {
+     *no_theta = 1;
+     rgeo += 2. + theta - MAX_THETA;        /* always above 1 */
+   }
+ }
+ return(rgeo);
+}
+
+/***********************************************************************
+  IV curves and R factor of the structure in par_file and *.bsr
+***********************************************************************/
+static real calculate(const char *par_file, const char *log_file, real *shift)
+{
+ char line_buffer[4096];
+ FILE *io_stream, *log_stream;
+ real range;
+ real rfac = 0.;
+ int iaux;
+
+/* Added quotation for filepath safety. On Windows, wrap the whole command in cmd /S /C ""..."" so redirection is parsed correctly. */
+#ifdef _WIN32
+ (void)snprintf(line_buffer, sizeof(line_buffer),
+         "cmd /S /C \"\"%s\" -b \"%s.bsr\" -i \"%s\" -o \"%s.res\" > \"%s.out\"\"",
+         getenv("CSEARCH_LEED"),      /* LEED program name */
+         sr_project,                  /* project name for modified bulk file */
+         par_file,                    /* parameter file for overlayer */
+         sr_project,                  /* project name for results file */
+         sr_project);                 /* project name for output file */
+#else
+ (void)snprintf(line_buffer, sizeof(line_buffer),
+         "\"%s\" -b \"%s.bsr\" -i \"%s\" -o \"%s.res\" > \"%s.out\"",
+         getenv("CSEARCH_LEED"),      /* LEED program name */
+         sr_project,                  /* project name for modified bulk file */
+         par_file,                    /* parameter file for overlayer */
+         sr_project,                  /* project name for results file */
+         sr_project);                 /* project name for output file */
+#endif
+       
+#ifdef CONTROL
+ fprintf(STDCTR,"(sr_evalrf): calculate IV curves:\n %s\n", line_buffer);
+#endif
+
+ if (system (line_buffer)) {SYS_ERROR_TO_LOG(line_buffer);}
+
+/***********************************************************************
+  Calculate R factor
+***********************************************************************/
+
+/* changed for Sim. Ann.: range is independent of previous shift. */
+
+/* The shifts are multiples of the step, so that 0 is one of them, and not larger than the limit. */
+ range = RFAC_SHIFT_STEP * floor(sr_search->rf_range / RFAC_SHIFT_STEP + 1.e-9);
+
+#ifdef _WIN32
+ (void)snprintf(line_buffer, sizeof(line_buffer),
+         "cmd /S /C \"\"%s\" -t \"%s.res\" -c \"%s.ctr\" -r \"%s\" -s %.2f,%.2f,%.2f > \"%s.dum\"\"",
+         getenv("CSEARCH_RFAC"),      /* R factor program name */
+         sr_project,                  /* project name for the. file */
+         sr_project,                  /* project name for control file */
+         sr_search->rf_type,          /* type of R factor */
+         (range > 0.) ? -range : 0.,  /* initial shift (no "-0.00") */
+         range,                       /* final shift */
+         RFAC_SHIFT_STEP,             /* step of shift */
+         sr_project);                 /* project name for output file */
+#else
+ (void)snprintf(line_buffer, sizeof(line_buffer),
+         "\"%s\" -t \"%s.res\" -c \"%s.ctr\" -r \"%s\" -s %.2f,%.2f,%.2f > \"%s.dum\"",
+         getenv("CSEARCH_RFAC"),      /* R factor program name */
+         sr_project,                  /* project name for the. file */
+         sr_project,                  /* project name for control file */
+         sr_search->rf_type,          /* type of R factor */
+         (range > 0.) ? -range : 0.,  /* initial shift (no "-0.00") */
+         range,                       /* final shift */
+         RFAC_SHIFT_STEP,             /* step of shift */
+         sr_project);                 /* project name for output file */
+#endif
+
+#ifdef CONTROL
+ fprintf(STDCTR,"(sr_evalrf): calculate R factor:\n %s\n", line_buffer);
+#endif
+
+ if (system (line_buffer)) {SYS_ERROR_TO_LOG(line_buffer);}
+
+/* Read R factor value from output file */
+
+ sprintf(line_buffer, "%s.dum", sr_project);
+ io_stream = fopen(line_buffer, "r");
+
+ iaux = 0;
+ while( (io_stream != NULL) && (iaux != 1) && (fgets(line_buffer, STRSZ, io_stream) != NULL) )
+ {
+   real value;
+   const char *text = read_number(line_buffer, " \t", &rfac);     /* not "nan" */
+
+   if (text == NULL) continue;
+   text += strspn(text, " \t");
+   text += strcspn(text, " \t");                                   /* RR */
+   if (read_number(text, " \t\r\n", &value) == NULL) continue;
+   *shift = value;
+   iaux = 1;
+ }
+
+/* Stop with error message if reading error */
+ if( iaux != 1)
+ {
+   log_stream = fopen(log_file, "a");
+   fprintf(log_stream,"*** error while reading output from %s\n",
+           getenv("CSEARCH_RFAC"));
+   fclose(log_stream);
+   fprintf(STDERR,"*** error (sr_evalrf): no R factor in \"%s.dum\"\n", sr_project);
+   exit(1);
+ }
+
+ fclose (io_stream);
+
+#ifdef CONTROL
+ fprintf(STDCTR," rfac = %.4f\n", rfac);
+#endif
+
+ return(rfac);
+}
+
+/* Parameters of a structure in the log file, angles in degrees */
+static void log_parameters(FILE *log_stream, const real *par)
+{
+ for(int i_par = 1; i_par <= sr_search->n_par_geo; i_par++)
+   fprintf(log_stream," %.3f", par[i_par]);
+
+ if(sr_search->sr_angle)
+ {
+   fprintf(log_stream," theta:%.2f",(par[sr_search->i_par_theta]*FAC_THETA));
+   fprintf(log_stream," phi:%.2f",  (par[sr_search->i_par_phi  ]*FAC_PHI)  );
+ }
+}
+
+real sr_evalrf(const real *par)
+
+/***********************************************************************
+
+ - check geometry
+ - set up inputfile for IV program ( ... )
+ - calculate IV curves (program "cleed")
+ - calculate R-factor (program "crfac")
+
+***********************************************************************/
+{
+static real rtot_min = 0.;   /* R factor + penalty (the function which is minimised) of the best structure */
+static real rfac_max = 0.;
+static real shift = 0.;
+static int n_eval  = 0;
+static int n_calc  = 0;
+
+	int i_par;
+	int no_theta = 0;          /* no LEED calculation with this angle */
+	real rgeo = 0.;
+	real rfac = 0.;
+
+struct tm *l_time;
+time_t t_time;
+
+char log_file[STRSZ];
+char par_file[STRSZ];
+
+FILE *log_stream;
+
+/***********************************************************************
+  Set initial values
+***********************************************************************/
+ n_eval ++;
+ sprintf(log_file,"%s.log", sr_project);
+ sprintf(par_file,"%s.par", sr_project);
+
+ check_environment();
+
 /***********************************************************************
   Geometry assessment
 ***********************************************************************/
@@ -142,17 +286,7 @@ FILE *io_stream, *log_stream;
  fprintf(STDCTR,"(sr_evalrf %d) SHORTCUT:", n_eval);
 #endif
 
- rgeo = sr_ckgeo(par);
-
- if(sr_search->sr_angle)
- {
-   const real theta = R_fabs(sr_search->theta_0 + par[sr_search->i_par_theta] * FAC_THETA);
-   if(theta >= MAX_THETA)
-   {
-     no_theta = 1;
-     rgeo += 2. + theta - MAX_THETA;        /* always above 1 */
-   }
- }
+ rgeo = penalty(par, &no_theta);
 
 #ifdef CONTROL
 #ifdef SHORTCUT
@@ -216,107 +350,7 @@ FILE *io_stream, *log_stream;
 
 #else
 
-/* Added quotation for filepath safety. On Windows, wrap the whole command in cmd /S /C ""..."" so redirection is parsed correctly. */
-#ifdef _WIN32
- (void)snprintf(line_buffer, sizeof(line_buffer),
-         "cmd /S /C \"\"%s\" -b \"%s.bsr\" -i \"%s\" -o \"%s.res\" > \"%s.out\"\"",
-         getenv("CSEARCH_LEED"),      /* LEED program name */
-         sr_project,                  /* project name for modified bulk file */
-         par_file,                    /* parameter file for overlayer */
-         sr_project,                  /* project name for results file */
-         sr_project);                 /* project name for output file */
-#else
- (void)snprintf(line_buffer, sizeof(line_buffer),
-         "\"%s\" -b \"%s.bsr\" -i \"%s\" -o \"%s.res\" > \"%s.out\"",
-         getenv("CSEARCH_LEED"),      /* LEED program name */
-         sr_project,                  /* project name for modified bulk file */
-         par_file,                    /* parameter file for overlayer */
-         sr_project,                  /* project name for results file */
-         sr_project);                 /* project name for output file */
-#endif
-       
-#ifdef CONTROL
- fprintf(STDCTR,"(sr_evalrf %d): calculate IV curves:\n %s\n", 
-         n_eval, line_buffer); 
-#endif
-
- if (system (line_buffer)) {SYS_ERROR_TO_LOG(line_buffer);}
-
-/***********************************************************************
-  Calculate R factor
-***********************************************************************/
-
-/* changed for Sim. Ann.: range is independent of previous shift. */
-
-/* The shifts are multiples of the step, so that 0 is one of them, and not larger than the limit. */
- range = RFAC_SHIFT_STEP * floor(sr_search->rf_range / RFAC_SHIFT_STEP + 1.e-9);
-
-#ifdef _WIN32
- (void)snprintf(line_buffer, sizeof(line_buffer),
-         "cmd /S /C \"\"%s\" -t \"%s.res\" -c \"%s.ctr\" -r \"%s\" -s %.2f,%.2f,%.2f > \"%s.dum\"\"",
-         getenv("CSEARCH_RFAC"),      /* R factor program name */
-         sr_project,                  /* project name for the. file */
-         sr_project,                  /* project name for control file */
-         sr_search->rf_type,          /* type of R factor */
-         (range > 0.) ? -range : 0.,  /* initial shift (no "-0.00") */
-         range,                       /* final shift */
-         RFAC_SHIFT_STEP,             /* step of shift */
-         sr_project);                 /* project name for output file */
-#else
- (void)snprintf(line_buffer, sizeof(line_buffer),
-         "\"%s\" -t \"%s.res\" -c \"%s.ctr\" -r \"%s\" -s %.2f,%.2f,%.2f > \"%s.dum\"",
-         getenv("CSEARCH_RFAC"),      /* R factor program name */
-         sr_project,                  /* project name for the. file */
-         sr_project,                  /* project name for control file */
-         sr_search->rf_type,          /* type of R factor */
-         (range > 0.) ? -range : 0.,  /* initial shift (no "-0.00") */
-         range,                       /* final shift */
-         RFAC_SHIFT_STEP,             /* step of shift */
-         sr_project);                 /* project name for output file */
-#endif
-
-#ifdef CONTROL
- fprintf(STDCTR,"(sr_evalrf %d): calculate R factor:\n %s\n", 
-         n_eval, line_buffer); 
-#endif
-
- if (system (line_buffer)) {SYS_ERROR_TO_LOG(line_buffer);}
-
-/* Read R factor value from output file */
-
- sprintf(line_buffer, "%s.dum", sr_project);
- io_stream = fopen(line_buffer, "r");
-
- iaux = 0;
- while( (io_stream != NULL) && (iaux != 1) && (fgets(line_buffer, STRSZ, io_stream) != NULL) )
- {
-   real value;
-   const char *text = read_number(line_buffer, " \t", &rfac);     /* not "nan" */
-
-   if (text == NULL) continue;
-   text += strspn(text, " \t");
-   text += strcspn(text, " \t");                                   /* RR */
-   if (read_number(text, " \t\r\n", &value) == NULL) continue;
-   shift = value;
-   iaux = 1;
- }
-
-/* Stop with error message if reading error */
- if( iaux != 1)
- {
-   log_stream = fopen(log_file, "a");
-   fprintf(log_stream,"*** error while reading output from %s\n",
-           getenv("CSEARCH_RFAC"));
-   fclose(log_stream);
-   fprintf(STDERR,"*** error (sr_evalrf): no R factor in \"%s.dum\"\n", sr_project);
-   exit(1);
- }
-
- fclose (io_stream);
-
-#ifdef CONTROL
- fprintf(STDCTR," rfac = %.4f\n", rfac);
-#endif
+ rfac = calculate(par_file, log_file, &shift);
 
 /***********************************************************************
   If this is the minimum of R factor + penalty copy *.res file to *.rmin.
@@ -391,20 +425,7 @@ FILE *io_stream, *log_stream;
  log_stream = fopen(log_file, "a");
 
  fprintf(log_stream,"#%3d par:", n_eval);
- for(i_par=1; i_par <= sr_search->n_par_geo; i_par++) 
-   fprintf(log_stream," %.3f", par[i_par]);
- 
-
-/*Inserted a routine to print the angles in the 
-  log-file for the angle search: 
-*/
- if(sr_search->sr_angle)
-  { 
-  fprintf(log_stream," theta:%.2f",(par[sr_search->i_par_theta]*FAC_THETA)); 
-  fprintf(log_stream," phi:%.2f",  (par[sr_search->i_par_phi  ]*FAC_PHI)  ); 
-  }
-
-
+ log_parameters(log_stream, par);
  fprintf(log_stream," rf:%.4f sh: %.2f rg:%.4f rt:%.4f ", 
          rfac, shift, rgeo, rfac + rgeo);
 
@@ -419,4 +440,44 @@ FILE *io_stream, *log_stream;
 ***********************************************************************/
 
  return (rfac + rgeo);
+}
+
+/***********************************************************************
+  The same with rough settings, for the scan (sr_scan). Nothing is copied to *.pmin, and the line in the log file
+  does not look like the ones of sr_evalrf, because these numbers are not a result.
+***********************************************************************/
+real sr_evalrf_rough(const real *par)
+{
+ static int n_calc = 0;
+ char log_file[STRSZ], par_file[STRSZ], bulk_file[STRSZ];
+ int no_theta;
+ real shift, rfac;
+ FILE *log_stream;
+ const real rgeo = penalty(par, &no_theta);
+
+ if (rgeo > 1.) return(HUGE_VAL);
+
+ check_environment();
+ (void)snprintf(log_file, sizeof(log_file), "%s.log", sr_project);
+ (void)snprintf(par_file, sizeof(par_file), "%s.par", sr_project);
+ (void)snprintf(bulk_file, sizeof(bulk_file), "%s.bsr", sr_project);
+
+ n_calc ++;
+ sr_mkinp(par, n_calc, par_file);
+ if (sr_scan_rough_bulk(bulk_file) != 0)
+ {
+   fprintf(STDERR, "*** error (sr_evalrf_rough): could not write \"%s\"\n", bulk_file);
+   exit(1);
+ }
+ rfac = calculate(par_file, log_file, &shift);
+
+ log_stream = fopen(log_file, "a");
+ if (log_stream != NULL)
+ {
+   fprintf(log_stream, "scan %d:", n_calc);
+   log_parameters(log_stream, par);
+   fprintf(log_stream, " rough:%.4f sh: %.2f rg:%.4f sum:%.4f\n", rfac, shift, rgeo, rfac + rgeo);
+   fclose(log_stream);
+ }
+ return(rfac + rgeo);
 }

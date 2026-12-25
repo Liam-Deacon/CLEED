@@ -27,3 +27,7 @@ int sr_de_population = 0;
 real sr_de_weight = (real)0.0;
 real sr_de_crossover = (real)0.0;
 real sr_de_init_span = (real)0.0;
+int sr_scan_eval_limit = MAX_EVAL_SCAN;
+int sr_scan_iter_limit = MAX_ITER_SCAN;
+int sr_scan_points = 0;
+real sr_scan_span = (real)0.0;

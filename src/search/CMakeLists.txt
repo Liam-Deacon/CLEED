@@ -41,6 +41,7 @@ SET (searchlib_SRCS
 	    sr_simplex.c
 	    srpso.c
 	    srde.c
+	    srscan.c
 	    sr_vertex_stats.c
 	    sr_amoeba.c
 	    sr_annealing.c

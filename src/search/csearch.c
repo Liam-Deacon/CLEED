@@ -306,6 +306,22 @@ int main(int argc, char *argv[])
       continue;
     }
 
+    if (strcmp(argv[i_arg], "--scan-points") == 0) {
+      opt_cfg.scan_points = sr_parse_required_positive_int(
+          argc, argv, &i_arg,
+          "*** error (SEARCH): number of structures in the scan not given\n",
+          "*** error (SEARCH): invalid number of structures in the scan\n");
+      continue;
+    }
+
+    if (strcmp(argv[i_arg], "--scan-span") == 0) {
+      opt_cfg.scan_span = sr_parse_required_positive_real(
+          argc, argv, &i_arg,
+          "*** error (SEARCH): span of the scan not given\n",
+          "*** error (SEARCH): invalid span of the scan\n");
+      continue;
+    }
+
     /* help */
     if ((strcmp(argv[i_arg], "-h") == 0) ||
         (strcmp(argv[i_arg], "--help") == 0)) {

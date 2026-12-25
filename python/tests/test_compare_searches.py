@@ -144,7 +144,8 @@ class Search:
         self.runs, self.starts, self.angles, self.limits, self.calls = list(runs), [], [], [], []
 
     def __call__(self, path, method, options):
-        self.calls.append((method, *options[:-2]))
+        self.options = options
+        self.calls.append((method, *options[: options.index("--max-evals")]))
         self.starts.append(heights(path))
         bulk = cleed.InputFile.read(path.with_suffix(".bul"))
         self.angles.append(float(bulk["it"]))
@@ -200,6 +201,29 @@ def test_refinement(monkeypatch, capsys):
     result = tool.search(NICU / "Ni111_Cu.inp", "sa", 1, 5, 0.2, 0.1, refine=2)
     assert result["values"] == [0.9, 0.8, 0.7, 0.6] and search.calls[0][0] == "sa"
     assert "sa, start 1, refinement: no geometry" in capsys.readouterr().err
+
+
+def test_rough_structures_of_the_scan_count(monkeypatch, tmp_path, capsys):
+    """They need a part of the time of the other structures, so the scan gets fewer of those."""
+    search = Search([0.9, 0.5])
+    monkeypatch.setattr(tool.cleed, "search", search)
+    result = tool.search(NICU / "Ni111_Cu.inp", "scan", 3, 10, 0.2, 0.1, scan=(11, 0.35))
+    assert result["values"] == [None] * 4 + [0.9, 0.5] and search.limits == [6]
+    assert search.calls == [("scan", "-d", "0.1", "--seed", "3")] and "--scan-points" in search.options
+    assert search.options[-4:] == ["--scan-points", "11", "--scan-span", "0.2"]
+
+    search = Search([0.9, 0.5], [0.45])  # and some of them are for the refinement
+    monkeypatch.setattr(tool.cleed, "search", search)
+    options = ["--methods", "scan", "--starts", "1", "--evaluations", "20", "--refine", "3", "--jobs", "1"]
+    options += ["--scan-points", "10", "--scan-cost", "0.5", "--output", str(tmp_path / "x")]
+    tool.main([str(NICU / "Ni111_Cu.inp"), *options])
+    assert search.limits == [12, 3] and row(capsys.readouterr().out, "scan")[1:4] == ["1", "of", "1"]
+
+    with pytest.raises(cleed.CleedError, match="no time is left for exact structures after 10 rough ones"):
+        tool.search(NICU / "Ni111_Cu.inp", "scan", 1, 5, 0.2, 0.1, scan=(10, 0.5))
+    for wrong in (["--scan-cost", "0"], ["--scan-cost", "1.1"], ["--scan-points", "0"]):
+        with pytest.raises(SystemExit):
+            tool.main([str(NICU / "Ni111_Cu.inp"), *wrong])
 
 
 def test_too_few_structures(monkeypatch):
