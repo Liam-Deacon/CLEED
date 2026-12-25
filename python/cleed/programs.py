@@ -298,9 +298,10 @@ def search(
         )
         if any(path.stat().st_mtime_ns == time for path, time in zip(files, before)):
             raise ValueError("the files are those of an earlier search")
-        values = dict(re.findall(r"^#\s*(\d+) par:.* rf:\s*([-+.\deE]+)", log.read_text("latin-1"), re.M))
+        values = re.findall(r"^#\s*\d+ par:.* rf:\s*([-+.\deE]+)", log.read_text("latin-1"), re.M)
+        # this number does not count the structures which were refused without a calculation, other than those in the log
         number = re.search(r"SEARCH No:\s*(\d+)", best.read_text("latin-1"))
-        if number is None or number[1] not in values:
+        if number is None or not 1 <= int(number[1]) <= len(values):
             raise ValueError(f"no number of the structure in {best}")
         moved, atoms = InputFile.read(surface), InputFile.read(best).atoms
         if [atom.name for atom in atoms] != [atom.name for atom in moved.atoms]:
@@ -308,11 +309,11 @@ def search(
         for index, atom in enumerate(atoms):
             moved.move(index, atom.x, atom.y, atom.z)
         result = SearchResult(
-            np.array(list(values.values()), dtype=float),
+            np.array(values, dtype=float),
             moved,
             InputFile.read(best_bulk),
             Curves.read(curves),
-            float(values[number[1]]),
+            float(values[int(number[1]) - 1]),
         )
     except (OSError, ValueError, IndexError) as error:
         raise CleedError(f"csearch did not write a result: {error}") from error

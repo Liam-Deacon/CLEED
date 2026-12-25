@@ -319,6 +319,16 @@ def test_search_with_a_penalty(bulk, tmp_path):
     assert value == pytest.approx(result.r_factor, abs=1e-3)
     assert result.r_factor == result.r_factors[0] > 2 * result.r_factors[1]  # the second one is higher, its penalty is above 1
 
+    # structures which are refused have a number in the log file, but not in the file of the best structure
+    result = cleed.search(tmp_path / "Ni111_Cu.inp", method="pso", options=["--seed", "1", "--max-evals", "60"])
+    trials = re.findall(r"^#.* par:.*", (tmp_path / "Ni111_Cu.log").read_text("latin-1"), re.M)
+    assert len(trials) == 60 > len(result.r_factors)
+    totals = [float(line.split(" rt:")[1].split()[0]) for line in trials if "rfmax" not in line]
+    best = int(np.argmin(totals))
+    assert "rfmax" in " ".join(trials[: best + 1]) and result.r_factor == result.r_factors[best]
+    value = cleed.r_factor(tmp_path / "Ni111_Cu.ctr", result.curves).value
+    assert value == pytest.approx(result.r_factor, abs=1e-3)
+
 
 def test_search_with_another_r_factor(bulk, tmp_path):
     """The lines rft and rfr of the input file: type of the R factor and largest shift."""
