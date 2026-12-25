@@ -29,8 +29,10 @@ void search_usage(FILE *output) {
     fprintf(output, "  -s <search_type>      : can be \n");
     sr_optimizer_print_help(output);
     fprintf(output, "  --max-evals <n>       : limit objective evaluations.\n");
-    fprintf(output, "  --max-iters <n>       : limit iterations (Powell/annealing/PSO/DE).\n");
-    fprintf(output, "  --seed <n>            : seed stochastic optimizers (annealing/PSO/DE, 0=default).\n");
+    fprintf(output, "  --max-iters <n>       : limit iterations (Powell/annealing/PSO/DE),\n"
+                    "                         or the simplex searches of the scan.\n");
+    fprintf(output, "  --seed <n>            : seed stochastic optimizers (annealing/PSO/DE/scan,\n"
+                    "                         0=default).\n");
     fprintf(output, "  --pso-swarm <n>       : set PSO swarm size.\n");
     fprintf(output, "  --pso-inertia <n>     : set PSO inertia weight.\n");
     fprintf(output, "  --pso-c1 <n>          : set PSO cognitive coefficient.\n");
@@ -40,6 +42,8 @@ void search_usage(FILE *output) {
     fprintf(output, "  --de-weight <n>       : set DE weight factor.\n");
     fprintf(output, "  --de-cr <n>           : set DE crossover rate.\n");
     fprintf(output, "  --de-span <n>         : set DE initial span.\n");
+    fprintf(output, "  --scan-points <n>     : set number of rough structures in the scan.\n");
+    fprintf(output, "  --scan-span <n>       : set largest change of each parameter in the scan.\n");
     fprintf(output, "  -v <vertex_file>      : file to read vertex information if resuming search\n"
                     "                         (simplex/annealing)\n");
     fprintf(output, "  -V --version          : print version and information about this program\n");

@@ -26,7 +26,8 @@ up to its first dot. Files of an earlier search with the same name are overwritt
        file for the LEED program.
    * - :file:`<project>.bsr`
      - each calculation
-     - Copy of the :file:`.bul` file with the present angles ``it`` and ``ip``.
+     - Copy of the :file:`.bul` file with the present angles ``it`` and ``ip``. For the rough structures of a
+       :ref:`scan <algorithm-scan>` there are other settings at the end.
    * - :file:`<project>.res`
      - each calculation
      - Calculated intensities, see :ref:`result_file`.
@@ -46,10 +47,10 @@ up to its first dot. Files of an earlier search with the same name are overwritt
      - each new best geometry
      - Copy of the :file:`.res` file.
    * - :file:`<project>.ver`
-     - first simplex and each step, only simplex
+     - first simplex and each step, only simplex and scan
      - The present simplex, see below.
    * - :file:`<project>.vbk`
-     - each step, only simplex
+     - each step, only simplex and scan
      - The simplex of the step before.
 
 There are no files with the endings :file:`.vtx` and :file:`.bak`.
@@ -106,6 +107,10 @@ the files of the best structure are from an earlier search, if there are any. Th
 at the end means that no geometry with ``rg`` up to 1 was calculated, see ``zr`` and ``rm``. The exit status
 is then 1. The files remain, but they do not contain a result. Check these lines and the start positions in the
 :ref:`input file <input_file>`.
+
+The :ref:`scan <algorithm-scan>` first writes other lines, for example ``scan 12: 0.132 -0.301 0.214 rough:0.8315 sh: 3.25
+rg:0.0000 sum:0.8315``. These structures were calculated with rough settings, so ``rough`` and ``sum`` are no R factors
+of the result. They have no number ``SEARCH No`` and are never in :file:`.pmin`.
 
 The last line of a search with a result begins with ``=> Result, the best structure inside the limits:``. It gives the
 smallest sum of R factor and penalty among the calculated geometries with ``rg`` up to 1, which are in the files

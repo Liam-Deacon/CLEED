@@ -148,6 +148,9 @@ struct search_str
 
     \def SR_DIFFERENTIAL_EVOLUTION
     Search code for the differential evolution (de) method.
+
+    \def SR_SCAN
+    Search code for the rough scan with simplex searches (sc).
 */
 #define SR_SIMPLEX        1     /* enumeration of search algorithm types */
 #define SR_POWELL         2
@@ -155,6 +158,7 @@ struct search_str
 #define SR_GENETIC        4
 #define SR_PSO            5
 #define SR_DIFFERENTIAL_EVOLUTION 6
+#define SR_SCAN           7
 
 /*!
     \def SR_SX
@@ -229,6 +233,9 @@ struct search_str
 #define MAX_EVAL_PSO    2000    /* max. number of evaluations in sr_pso */
 #define MAX_ITER_DE     200     /* max. number of iterations in sr_de */
 #define MAX_EVAL_DE     2000    /* max. number of evaluations in sr_de */
+
+#define MAX_ITER_SCAN   10      /* max. number of simplex searches in sr_scan */
+#define MAX_EVAL_SCAN   2000    /* max. number of evaluations in sr_scan, without the rough ones */
 
 #define MAX_ITER_POWELL 100     /* max. number of iterations in sr_powell */
 

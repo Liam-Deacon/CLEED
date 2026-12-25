@@ -45,6 +45,10 @@ typedef struct sr_optimizer_config {
   real de_crossover;
   // cppcheck-suppress unusedStructMember
   real de_init_span;
+  // cppcheck-suppress unusedStructMember
+  int scan_points;
+  // cppcheck-suppress unusedStructMember
+  real scan_span;
 } sr_optimizer_config;
 
 typedef struct sr_optimizer_def {

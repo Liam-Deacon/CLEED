@@ -17,6 +17,7 @@
  * | Powell's Method | `po` | Direction-set method, efficient for smooth landscapes |
  * | Simulated Annealing | `sa` | Stochastic global search, escapes local minima |
  * | Genetic Algorithm | `ga` | Population-based evolutionary search |
+ * | Scan | `sc` | Many rough calculations, then simplex searches from the best places |
  *
  * ## Key Components
  *
@@ -95,6 +96,10 @@ extern int sr_de_population;
 extern real sr_de_weight;
 extern real sr_de_crossover;
 extern real sr_de_init_span;
+extern int sr_scan_eval_limit;
+extern int sr_scan_iter_limit;
+extern int sr_scan_points;
+extern real sr_scan_span;
 extern uint64_t sa_idum;
 
 /** @} */ /* end of search_core group */

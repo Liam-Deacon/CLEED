@@ -183,6 +183,14 @@ this is an error for an option. Text behind the number of a variable is not noti
 
    Same as ``--de-span``. Greater than 0, in Å. Default: the value of ``-d``.
 
+.. envvar:: CSEARCH_SCAN_POINTS
+
+   Same as ``--scan-points``. Integer greater than 0. Default: 100 times the number of parameters, at least 200.
+
+.. envvar:: CSEARCH_SCAN_SPAN
+
+   Same as ``--scan-span``. Greater than 0, in Å. Default: 0.4.
+
 Several angles of incidence
 ===========================
 

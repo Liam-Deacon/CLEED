@@ -43,6 +43,19 @@ int main(int argc, char **argv)
         }
         fclose(in);
     }
+
+    /* and l_max of the bulk file, so that the test sees which settings were used */
+    const char *bulk_path = arg_value(argc, argv, "-b");
+    in = (bulk_path != NULL) ? fopen(bulk_path, "rb") : NULL;
+    if (in != NULL) {
+        char line[512];
+        while (fgets(line, (int)sizeof(line), in) != NULL) {
+            if (strncmp(line, "lm:", 3) == 0) {
+                fputs(line, fp);
+            }
+        }
+        fclose(in);
+    }
     fclose(fp);
     return 0;
 }
