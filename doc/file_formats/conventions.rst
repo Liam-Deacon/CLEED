@@ -29,19 +29,27 @@ Each line contains one keyword with a colon and its values, separated by blanks:
     ei: 70.0
     pb: Ni_BVH  0.0000  0.0000  0.0000  dr1 0.0433
 
-- Blanks before the keyword are allowed, but no tab, and no blank between keyword and colon:
-  ``ei :`` is not recognised. (``latt`` does not even allow blanks before the keyword.)
-- Write keywords in small letters. :ref:`csearch` also accepts capital letters, the LEED programs only
-  for some keywords.
-- Lines beginning with ``#`` are comments. The LEED programs also have ``c:`` for comments. Text
-  behind the values is ignored.
+- Blanks and tabs before the keyword are allowed. The colon must follow directly: ``ei : 70`` and ``ei 70`` are errors.
+  For the settings of the search with other rules (``rm``, ``sz``, ``sa``, ``spn``, ``spp``, ``rft``, ``rfr``) a
+  missing colon gives the warning "unknown keyword", and the line has no effect.
+  Versions until December 2026 of the LEED programs also used lines without a colon.
+- Capital letters are allowed (``EI:``). Only ``latt`` needs small letters, and no blanks before the keyword.
+- Versions until December 2026 of the LEED programs ignored ``EI``, ``EF``, ``ES``, ``EP``, ``IT``, ``IP``, ``LM`` and
+  ``VE`` in capital letters without a message, and all lines beginning with a tab.
+- Lines beginning with ``#`` or ``c:`` are comments. The LEED programs print the comments with ``c:`` on the screen, but
+  not into the result file. Text behind the values is ignored.
 - The sequence of the lines is arbitrary, with two exceptions: ``spn:`` must be before ``spp:``, and ``dmt`` without a
   temperature takes the one of the line before. If a keyword occurs several times, the last one is
   used. Atoms (``pb:``, ``po:``), mirror planes (``sm:``), radii (``rm:``) and ``spp:`` are lists:
   all lines are used.
-- A line has at most 255 characters.
-- A keyword which a program does not know is ignored with the warning "could not interpret line".
-  This is normal, because the same file is read by several programs.
+- A line has at most 255 characters. Blanks at both ends and comments do not count, and ``spp:`` can have 1023
+  characters.
+- If a program does not use a line, it can give the warning "could not interpret line". This is normal, because the
+  same file is read by several programs.
+- A line without a known keyword, for example ``lx: 8`` instead of ``lm: 8``, has no effect. The
+  LEED programs and :ref:`csearch` give the warning "unknown keyword", see :ref:`unknown_keyword`. They also give a
+  warning for lines in the wrong file: ``pb:``, ``ei:``, ``ef:``, ``es:``, ``ep:``, ``lm:`` or ``ve:`` in the file of
+  ``-i``, and ``po:`` in the one of ``-b``. This is not checked if the file is a pipe or the standard input.
 - Write numbers as ``0.0001`` or ``1.e-4``. A number which is missing or not complete is an error, for example ``1.d-4``
   from a Fortran program or ``0,1`` with a comma. Versions until December 2026 used the part which they could read,
   here 1 and 0, without a message.
