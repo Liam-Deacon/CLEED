@@ -94,7 +94,6 @@ typedef struct sr_sa_state {
   real temp_end;
   int temp_from;      /* evaluations before the cooling */
   int temp_index;
-  int temp_steps;     /* evaluations at each temperature, or 0 if they depend on the limit */
   int max_iters;
   real *difference;   /* half of each of the first differences of function values */
   int n_difference;
@@ -186,8 +185,7 @@ static void sr_sa_first_temperature(sr_sa_state *s, real difference)
     const int limit = start + s->max_iters * SA_TEMPERATURES;
     if (limit < s->limit) {
       s->limit = limit;
-      s->temp_from = start;
-      s->temp_steps = s->max_iters;
+      s->temp_from = start;    /* max_iters evaluations at each temperature */
     }
   }
 }
@@ -198,7 +196,7 @@ static void sr_sa_cool(sr_sa_state *s)
   if (s->used <= s->temp_from) return;
 
   const double done = (double)(s->used - s->temp_from) / (double)(s->limit - s->temp_from);
-  int index = s->temp_steps > 0 ? (s->used - s->temp_from) / s->temp_steps : (int)(done * SA_TEMPERATURES);
+  int index = (int)(done * SA_TEMPERATURES);
   if (index > SA_TEMPERATURES - 1) index = SA_TEMPERATURES - 1;
   if (index == s->temp_index) return;
   if (s->used <= 2 * s->ndim + 1) {    /* the start and the first steps, which do not use the temperature */

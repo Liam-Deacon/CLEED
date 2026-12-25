@@ -157,9 +157,9 @@ an atom by 0.03 Å or less, the atom is on an axis. The rotation must also put t
 itself. Here 1 % of the length of the vectors is allowed.
 
 **Write at least three decimals** for ``a1``, ``a2``, the positions and the axis. The superstructure matrix multiplies the
-rounding errors of ``a1`` and ``a2``. In a test with random structures, 108 for each number of decimals, all were accepted
-with three and with six decimals. With two decimals, 3 of 36 (1×1) structures, 26 of 36 with small matrices and 35 of 36
-(5×5) structures were refused.
+rounding errors of ``a1`` and ``a2``. In a test with random structures, 180 for each number of decimals, the symmetry of all
+was accepted with three and with six decimals. With two decimals, 19 of 60 structures with small matrices and 48 of 60 (5×5)
+structures were refused.
 
 The search moves equivalent atoms by exactly equivalent steps. It does not correct the start positions, so better values
 in the file are also better for the result.
