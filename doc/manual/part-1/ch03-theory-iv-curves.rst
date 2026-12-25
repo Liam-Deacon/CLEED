@@ -113,8 +113,8 @@ one layer to the other are left out here.
 This geometric series accounts for all multiple scattering between layers.
 The algorithm is :math:`O(\log N)` in the number of layers, making it highly
 efficient for deep bulk penetration. For the bulk, the program doubles the number of layers until the
-mean modulus of the elements of the transmission matrix is not larger than :math:`10^{-4}`. The layers of the
-overlayer are then added one by one.
+mean modulus of the elements of the transmission matrix is not larger than :math:`10^{-4}`. Only before the first
+doubling it takes the sum of the moduli instead of the mean. The layers of the overlayer are then added one by one.
 
 Layer doubling needs plane waves between the layers. It is inaccurate for small distances. Atoms of the overlayer
 whose heights differ by less than 1.5 Å are therefore treated as one layer, and so are those of the bulk, unless all
@@ -134,7 +134,8 @@ direction :math:`\mathbf{k}` to :math:`\mathbf{k}'` becomes:
    \tag{3.6}
 
 where :math:`\langle r^2 \rangle = \langle x^2 \rangle + \langle y^2 \rangle +
-\langle z^2 \rangle` is the mean square displacement. The factor depends on the
+\langle z^2 \rangle` is the mean square displacement. The length of both wave vectors in this factor is
+:math:`\sqrt{2 m (E - V_r)}/\hbar`, without the imaginary part of the potential. The factor depends on the
 scattering angle, so each temperature dependent matrix element :math:`t_l` contains contributions of
 several angular momenta. The displacement is related to the Debye temperature
 :math:`\Theta_D` and sample temperature :math:`T` by:

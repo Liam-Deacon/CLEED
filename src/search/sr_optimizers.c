@@ -7,6 +7,8 @@
 // cppcheck-suppress missingIncludeSystem
 #include <limits.h>
 // cppcheck-suppress missingIncludeSystem
+#include <math.h>
+// cppcheck-suppress missingIncludeSystem
 #include <stdlib.h>
 // cppcheck-suppress missingIncludeSystem
 #include <string.h>
@@ -533,11 +535,21 @@ int sr_parse_seed_arg(const char *val, uint64_t *out)
   return 1;
 }
 
+int sr_optimizer_use_saved(int ndim, real *best, real *best_val)
+{
+  if (sr_search == NULL || sr_search->par_min == NULL) return 1;    /* no structures, but another function */
+  if (!(sr_search->rtot_min < HUGE_VAL)) return 0;
+  for (int j = 1; j <= ndim; j++) best[j] = sr_search->par_min[j];
+  *best_val = sr_search->rtot_min;
+  return 1;
+}
+
 void sr_optimizer_log_results(FILE *log_stream, const char *name, int ndim,
-                              int evals, const real *best, real best_val)
+                              int evals, real *best, real best_val)
 {
   if (!log_stream || !name || !best) return;
   fprintf(log_stream, "\n=> No. of function evaluations in %s: %3d\n", name, evals);
+  if (!sr_optimizer_use_saved(ndim, best, &best_val)) return;
   fprintf(log_stream, "=> Best parameter set:\n");
   for (int j = 1; j <= ndim; j++) {
     fprintf(log_stream, "%.6f ", (double)best[j]);

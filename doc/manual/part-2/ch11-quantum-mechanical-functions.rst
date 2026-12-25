@@ -126,8 +126,8 @@ The memory requirements of the list created by ``mk_cg_coef`` are for a given va
 
 .. math::
 
-   \frac{(2l_{\max}+1)(2l_{\max}+2)}{2} \cdot (l_{\max}+1)^2\left(\frac{l_{\max}}{2} + 1\right)
-   \cdot \mathrm{sizeof(double)}
+   \frac{(2l_{\max}+1)(2l_{\max}+2)}{2} \cdot (l_{\max}+1)^2
+   \left(\left\lfloor\frac{l_{\max}}{2}\right\rfloor + 1\right) \cdot \mathrm{sizeof(double)}
 
 .. list-table:: Memory requirements for Clebsch-Gordan coefficients
    :header-rows: 1
