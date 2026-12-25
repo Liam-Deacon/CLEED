@@ -397,6 +397,21 @@ foreach(order out_in in_out)
     message(FATAL_ERROR "best structure inside of the range, ${order} (rc=${rc}): ${best}${log_contents}\n${stderr}")
   endif()
 endforeach()
+# The search ends at a structure outside of the range which was not calculated: the log file says where the result is.
+replaced(input "zr:" "zr: 3.0 10.0")
+foreach(method sx po)
+  search(estimate "${input}" -s ${method} -d 0.1 --max-evals 60)
+  file(READ "${workdir}/estimate.pmin" best)
+  string(REGEX MATCH "=> The best structure which was calculated is in estimate.pmin: rt = (3[.][01][0-9]+)[.] A smaller value" note "${log_contents}")
+  if(NOT rc EQUAL 0 OR note STREQUAL "" OR NOT log_contents MATCHES " rf:[^\n]* rg:0[^\n]* rt:${CMAKE_MATCH_1} "
+      OR NOT stderr MATCHES "warning [^\n]*structures outside the limits")
+    message(FATAL_ERROR "note about an estimate, ${method} (rc=${rc}): ${log_contents}\n${stderr}")
+  endif()
+endforeach()
+search(estimate "${text}" -s sx --max-evals 60)
+if(NOT rc EQUAL 0 OR log_contents MATCHES "outside the limits")
+  message(FATAL_ERROR "wrong note about an estimate (rc=${rc}): ${log_contents}\n${stderr}")
+endif()
 # Simulated annealing: the best structure in the log file is the one in .pmin and .rmin, z = 1 + parameter.
 #   low: start at 4.0, steps to 3.9 and 3.8. The last one has the lowest value, but it is only an estimate.
 #   high: start at 1.0 with a penalty above 1 and the lowest sum, a step to 2.4 finds the range.
@@ -569,6 +584,11 @@ foreach(place "-0.159 -1.236" "3999.841 -1.236" "1999.841 3462.764")
   expect_parameters(3 "4. 0." "2. 3.464" "3 0 0" "X_test 1.150 0.480 1." "X_test 3.010 0.750 1." "X_test ${place} 1.")
 endforeach()
 expect_parameters(3 "12.30 0." "6.15 10.60" "3 0 0" "X_test 12.35 0.40 1." "X_test -6.52 10.50 1." "X_test -5.83 -10.90 1.")
+# The atoms as they are written come first: the nearest ones do not fit here, or they are those of another group.
+expect_parameters(3 "12.30 0." "6.15 10.60" "3 0 0" "X_test 50.350000 0.480000 1." "X_test -25.590692 43.364379 1."
+  "X_test -24.759308 -43.844379 1.")
+expect_parameters(6 "12.30 0." "6.15 10.60" "3 0 0" "X_test 25.750000 0.480000 1." "X_test -13.290692 22.060154 1."
+  "X_test -12.459308 -22.540154 1." "X_test -74.790692 -41.644071 1." "X_test 73.460169 -43.948604 1." "X_test 1.330523 85.592675 1.")
 # all rotations of all atoms count: here only one rotation of the last two atoms is 0.056 A away
 set(atoms "X_test 0.8 1.1 1.;X_test -1.324628 0.14282 1.;X_test 0.566628 -1.267069 1.")
 foreach(sequence "0;1;2" "1;2;0" "2;0;1" "2;1;0" "1;0;2" "0;2;1")
@@ -633,7 +653,8 @@ foreach(cell "4 0:0 5:3.9 0.6" "4 0:0 5:-0.1 0.6" "4 0:0 5:7.9 0.6" "4 0:0 5:-4.
   endif()
 endforeach()
 # all images of an atom count which are close enough: in an oblique cell, and more than one cell away
-foreach(cell "4 0:8 4:1.1:0 1.9:1.0331" "4 0:8 4:1.1:4 1.9:1.0331" "4 0:0 4:1.1:0 1.9:1.0331" "1 0:0 9:1.25:0 0.5:65.6331")
+foreach(cell "4 0:8 4:1.1:0 1.9:1.0331" "4 0:8 4:1.1:4 1.9:1.0331" "4 0:0 4:1.1:0 1.9:1.0331" "1 0:0 9:1.25:0 0.5:65.6331"
+    "4 0:0 100:50:0.5 0:833.5625")
   string(REGEX MATCH "(.*):(.*):(.*):(.*):(.*)" cell "${cell}")
   set(rg "${CMAKE_MATCH_5}")
   structure(input "${CMAKE_MATCH_1}" "${CMAKE_MATCH_2}" "" "X_test 0. 0. 6." "Y_test ${CMAKE_MATCH_4} 6.")
@@ -682,7 +703,7 @@ string(REGEX REPLACE "(^|\n)[abmABM][123]:[^\n]*" "" bulk "${bulk}")
 file(WRITE "${workdir}/lattice.txt" "${bulk}\na1: 4. 0. 0.\na2: 2. 3.464 0.\nm1: 1. 0.\nm2: 0. 1.\n")
 set(BULK "${workdir}/lattice.txt")
 foreach(vectors "4. 0.:2. 3.464:0" "4.00 0.:-2.00 3.46:0" "-2. 3.4641:2. 3.4641:0" "4. 0.:0. 3.464:1" "4. 0.:4. 6.928:1"
-    "8. 0.:2. 3.464:1")
+    "8. 0.:2. 3.464:1" "4. 0.:402. 3.464:0" "4. 0.:401. 3.464:1")
   string(REGEX MATCH "(.*):(.*):(.*)" vectors "${vectors}")
   set(is_wrong "${CMAKE_MATCH_3}")
   structure(input "${CMAKE_MATCH_1}" "${CMAKE_MATCH_2}" "" "X_test 1. 0. 1.")
@@ -699,6 +720,12 @@ string(REGEX MATCHALL "\"(spn|zr|rfr|sr|sm):\"[^\n]* has no effect" messages "${
 if(NOT rc EQUAL 0 OR NOT stderr MATCHES "the mirror plane .sm:. has no effect in the search" OR NOT messages STREQUAL
     "\"zr:\" in the file \"settings.bul\" has no effect;\"spn:\" in the file \"settings.bul\" has no effect;\"rfr:\" in the file \"settings.bul\" has no effect;\"sm:\" has no effect")
   message(FATAL_ERROR "settings without effect (rc=${rc}): ${messages} ${stderr}")
+endif()
+# no warning if both inputs are in one file (the search copies the bulk file to <project>.bul)
+file(WRITE "${workdir}/lattice.txt" "${bulk}\n${text}")
+search(onefile "" -i onefile.bul -s sx --max-evals 1)
+if(NOT rc EQUAL 0 OR stderr MATCHES "has no effect" OR NOT log_contents MATCHES " rf:")
+  message(FATAL_ERROR "one file for both inputs (rc=${rc}): ${log_contents} ${stderr}")
 endif()
 set(BULK "${example}")
 
@@ -831,7 +858,7 @@ foreach(method sa sx)
   file(WRITE "${workdir}/none.pmin" "an earlier search\n")
   search(none "${text}sa: 1\nit: 89.9\nip: 0\n" -s ${method} -v none.ver --max-evals 1)
   if(NOT rc EQUAL 1 OR NOT log_contents MATCHES "=> No useful result: no structure was calculated, theta was too large"
-      OR NOT stderr MATCHES "no structure was calculated, .* they are from an earlier search" OR log_contents MATCHES "rmin = inf")
+      OR NOT stderr MATCHES "no structure was calculated, .* they are from an earlier search" OR log_contents MATCHES "rmin = inf" OR (method STREQUAL sa AND log_contents MATCHES "rmin"))
     message(FATAL_ERROR "${method}, no structure calculated (rc=${rc}): ${log_contents} ${stderr}")
   endif()
 endforeach()

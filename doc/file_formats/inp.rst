@@ -127,7 +127,7 @@ Settings of the search
        :math:`z = z_0 + c_1 p_1 + c_2 p_2 + \ldots`. The atoms are counted from 0 in the sequence of the
        ``po:`` lines, and ``-`` means the last ``po:`` line before. The ``po:`` line of the atom must be before.
        Coordinates without a line are fixed, and coefficients which are not given are 0. More coefficients than ``spn``
-       have no effect. Other text behind the numbers is an error, except a comment with ``#``.
+       have no effect. Other text behind the numbers is an error, except a comment with ``#``, ``!`` or ``;``.
    * - ``rft:``
      - ``r1``, ``r2``, ``rb``, ``rp`` or ``rs``
      - ``rp``

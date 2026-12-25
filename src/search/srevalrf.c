@@ -166,6 +166,7 @@ FILE *io_stream, *log_stream;
  if( (rgeo > 1.) && ((n_calc > 1) || no_theta) )
  {
    if(n_calc == 0) sr_search->rgeo_min = rgeo;        /* no structure was calculated yet */
+   sr_search->rest_min = MIN(sr_search->rest_min, rfac_max + rgeo);
 #ifdef CONTROL
    fprintf(STDCTR," return rfac_max: %.4f rtot = %.4f\n", 
            rfac_max, rgeo + rfac_max);

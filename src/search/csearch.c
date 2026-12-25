@@ -478,6 +478,17 @@ int main(int argc, char *argv[])
     #endif
     exit(1);
   }
+  if (sr_search->rest_min < sr_search->rtot_min)
+  {
+    log_stream = fopen(log_file, "a");
+    if (log_stream == NULL) { OPEN_ERROR(log_file); }
+    fprintf(log_stream, "\n=> The best structure which was calculated is in %s.pmin: rt = %.4f. A smaller value above is only "
+            "an estimate for a structure outside the limits (zr, rm), which was not calculated\n",
+            sr_project, sr_search->rtot_min);
+    fclose(log_stream);
+    fprintf(STDWAR, "* warning (SEARCH): the search has preferred structures outside the limits (zr, rm), which were not "
+            "calculated. The best calculated structure is in \"%s.pmin\"\n", sr_project);
+  }
 
   return 0;
   

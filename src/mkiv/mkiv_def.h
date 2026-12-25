@@ -13,10 +13,10 @@ LD/28.02.14
 
 /* macros */
 #define    ARG_IS(str)     (strcmp(argv[i], str) == 0)
-#define    SQUARE(x)       ((x)*(x))   /* the brackets are necessary 
+#define    SQUARE(x)       (x)*(x)   /* the brackets are necessary 
                                         because of PYTH and the    
                                         priority of multiplication        */
-#define    PYTH2(x,y)      (SQUARE(x) + SQUARE(y))
+#define    PYTH2(x,y)      SQUARE(x) + SQUARE(y)
 #define    PYTH(x,y)       sqrt( (float) PYTH2(x,y) )
 #define    RND(x)          (int)( (x) + .5 )
 #define    RNDUP(x)        (int)( (x) + 1. )

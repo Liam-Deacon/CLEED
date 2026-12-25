@@ -159,7 +159,10 @@ static inline char *read_input_line(char *line, int size, FILE *file)
   int first = ' ';                          /* first character of the rest which is no blank */
 
   while ( ((c = getc(file)) != EOF) && (c != '\n') ) { if (isspace(first)) first = c; }
-  if ( !isspace(first) && (first != '#') && (strchr(line, '#') == NULL) && (tolower((unsigned char)line[0]) != 'c') &&
+  const char *comment = strncasecmp(line, "spp:", 4) ? "#" : "#!;";
+
+  if ( !isspace(first) && (strchr(comment, first) == NULL) && (strpbrk(line, comment) == NULL) &&
+       (tolower((unsigned char)line[0]) != 'c') &&
        ((size > 256) || strncasecmp(line, "spp:", 4)) )
   {
    fprintf(STDERR, "*** error (read_input_line): a line has more than %d characters: %s\n", size - 1, line);
@@ -206,7 +209,7 @@ static inline char *next_input_line(char *line, int size, FILE *file, const char
    read it from the other one? "a3:" is not in the list, because latt needs it in the overlayer file. */
 static inline int is_in_wrong_file(const char *line, int overlayer)
 {
- static const char *const keys[2] = { " po ", " pb ei ef es ep lm ve " };
+ static const char *const keys[2] = { " po ", " pb ei ef es ep lm ve vi vr " };
  char key[5] = "    ";
 
  if ( (strlen(line) < 3) || (line[2] != ':') ) return(0);
