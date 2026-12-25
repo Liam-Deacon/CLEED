@@ -10,8 +10,9 @@
  *
  * A simplex search only finds the minimum next to its start. The scan calculates many random structures around the
  * start with a small l_max and a coarse cutoff. This needs only a part of the time, and the order of the R factors is
- * nearly the same. All energies are calculated: with fewer ones a short curve could be missing for the R factor. The rough numbers only decide where the simplex searches start: each number of
- * the result comes from a calculation with the settings of the input file.
+ * nearly the same. All energies are calculated: with fewer ones a short curve could be missing for the R factor.
+ * The rough numbers only decide where the simplex searches start: each number of the result comes from a calculation
+ * with the settings of the input file.
  */
 
 // cppcheck-suppress missingIncludeSystem

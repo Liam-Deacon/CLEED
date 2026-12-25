@@ -33,7 +33,7 @@ up to its first dot. Files of an earlier search with the same name are overwritt
      - Calculated intensities, see :ref:`result_file`.
    * - :file:`<project>.out`
      - each calculation
-     - Standard output of the LEED program.
+     - Standard output of the LEED program, for the rough structures of a scan also its warnings and errors.
    * - :file:`<project>.dum`
      - each calculation
      - Standard output of the R factor program: R factor, RR, shift in eV, energy range in eV.
@@ -108,8 +108,8 @@ at the end means that no geometry with ``rg`` up to 1 was calculated, see ``zr``
 is then 1. The files remain, but they do not contain a result. Check these lines and the start positions in the
 :ref:`input file <input_file>`.
 
-The :ref:`scan <algorithm-scan>` first writes other lines, for example ``scan 12: 0.132 -0.301 0.214 rough:0.8315 sh: 3.25
-rg:0.0000 sum:0.8315``. These structures were calculated with rough settings, so ``rough`` and ``sum`` are no R factors
+The :ref:`scan <algorithm-scan>` first writes other lines, for example ``scan 2: -0.135 0.126 -0.008 rough:1.1680
+sh: -10.00 rg:0.0000 sum:1.1680``. These structures were calculated with rough settings, so ``rough`` and ``sum`` are no R factors
 of the result. They have their own numbers and are never in :file:`.pmin`.
 
 The last line of a search with a result begins with ``=> Result, the best structure inside the limits:``. It gives the

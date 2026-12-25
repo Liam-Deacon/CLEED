@@ -1141,6 +1141,9 @@ foreach(line IN LISTS rough)
     message(FATAL_ERROR "scan: outside of the span: ${line} in ${log_contents}")
   endif()
 endforeach()
+if(stderr MATCHES "message for a rough structure")       # there can be thousands of them
+  message(FATAL_ERROR "scan: messages for the rough structures: ${stderr}")
+endif()
 foreach(ending rmin res bmin bsr)          # l_max is only in the files of a rough structure
   file(READ "${workdir}/scan.${ending}" saved)
   if(saved MATCHES "lm:|ep:")
@@ -1263,6 +1266,16 @@ search(scan_nan "${text}" -s scan)
 unset(ENV{FAKE_CSEARCH_NAN})
 if(NOT rc EQUAL 1 OR NOT stderr MATCHES "no R factor in" OR EXISTS "${workdir}/scan_nan.pmin")
   message(FATAL_ERROR "scan with R factor nan (rc=${rc}): ${stderr}")
+endif()
+
+# If a rough calculation fails, the user must find the reason.
+set(ENV{FAKE_CSEARCH_FAIL} 1)
+search(scan_fail "${text}" -s scan)
+unset(ENV{FAKE_CSEARCH_FAIL})
+file(READ "${workdir}/scan_fail.out" messages)
+if(NOT rc EQUAL 1 OR NOT stderr MATCHES "its messages are in .scan_fail.out" OR NOT messages MATCHES "message for a rough structure"
+    OR EXISTS "${workdir}/scan_fail.pmin")
+  message(FATAL_ERROR "scan with a failed calculation (rc=${rc}): ${stderr} ${messages}")
 endif()
 
 # Curves of the structure before must never count, neither rough ones nor those of an earlier search.
