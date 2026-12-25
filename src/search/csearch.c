@@ -450,6 +450,20 @@ int main(int argc, char *argv[])
   one of these.
 ***********************************************************************/
 
+  if (!(sr_search->rtot_min < HUGE_VAL))
+  {
+    log_stream = fopen(log_file, "a");
+    if (log_stream == NULL) { OPEN_ERROR(log_file); }
+    fprintf(log_stream, "\n=> No useful result: no structure was calculated, theta was too large\n");
+    fclose(log_stream);
+    #ifdef ERROR
+    fprintf(STDERR,
+           "*** error (SEARCH): no structure was calculated, because theta was never below %.3f degrees. "
+           "If there are files \"%s.pmin\", \"%s.bmin\" and \"%s.rmin\", they are from an earlier search\n",
+           MAX_THETA, sr_project, sr_project, sr_project);
+    #endif
+    exit(1);
+  }
   if (sr_search->rgeo_min > 1.)
   {
     log_stream = fopen(log_file, "a");

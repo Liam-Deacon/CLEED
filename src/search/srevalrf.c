@@ -398,7 +398,7 @@ FILE *io_stream, *log_stream;
   }
 
 
- fprintf(log_stream," rf:%.4f sh: %.1f rg:%.4f rt:%.4f ", 
+ fprintf(log_stream," rf:%.4f sh: %.2f rg:%.4f rt:%.4f ", 
          rfac, shift, rgeo, rfac + rgeo);
 
  t_time = time(NULL);

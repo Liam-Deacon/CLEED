@@ -120,6 +120,34 @@ static int sr_atom_at(const struct sratom_str *atoms, int i, real x, real y, con
  return(I_END_OF_LIST);
 }
 
+/* The atom which is equivalent to atom i by the rotation R about the axis of the search, or I_END_OF_LIST. (*xr, *yr) is
+   the position where it should be.
+   The position relative to the axis is moved to the shortest one before the rotation. Otherwise the small error of a
+   lattice vector with three decimals would be multiplied by the number of cells between the atom and the axis. */
+static int sr_partner(const struct sratom_str *atoms, int i, const real *R, const real *axis, const real *b_red,
+                      real *xr, real *yr)
+{
+ const real x = (atoms + i)->x - axis[1], y = (atoms + i)->y - axis[2];
+ const real longest = MAX(R_hypot(b_red[1], b_red[3]), R_hypot(b_red[2], b_red[4]));
+ const real limit = MAX(ROT_TOLERANCE, LATTICE_TOLERANCE * longest);
+ real x_near = x, y_near = y, dx, dy;
+ int j;
+
+ (void)sr_nearest_image(&x_near, &y_near, b_red);
+ *xr = axis[1] + R[1]*x_near + R[2]*y_near;
+ *yr = axis[2] + R[3]*x_near + R[4]*y_near;
+ j = sr_atom_at(atoms, i, *xr, *yr, b_red);
+ if(j != I_END_OF_LIST) return(j);
+
+/* The position as it is written, if the error of the vector between both is still that of a lattice vector */
+ dx = R[1]*(x - x_near) + R[2]*(y - y_near);
+ dy = R[3]*(x - x_near) + R[4]*(y - y_near);
+ if( sr_nearest_image(&dx, &dy, b_red) > limit + ROUND_ERROR ) return(j);
+ *xr = axis[1] + R[1]*x + R[2]*y;
+ *yr = axis[2] + R[3]*x + R[4]*y;
+ return( sr_atom_at(atoms, i, *xr, *yr, b_red) );
+}
+
 /* Stop if the rotation R does not put the lattice on itself */
 static void sr_cklattice(const real *R, int rot_deg, const real *b_red)
 {
@@ -243,7 +271,6 @@ real R_1[5], R_2[5], R_3[5], R_4[5], R_5[5];
 real b_red[5];                   /* shortest lattice vectors */
 real *R_n[7];                    /* max degree of rot. symmetry is 6 */
 
-real xi, yi;                     /* position of atom i relative to the axis */
 real xr, yr;                     /* position after the rotation */
 real faux;
 
@@ -396,14 +423,9 @@ real faux;
        (atoms + i_atoms)->nref = 1;
      }
   
-     xi = (atoms + i_atoms)->x - search->rot_axis[1];
-     yi = (atoms + i_atoms)->y - search->rot_axis[2];
-
      for(i_rot = 1; R_n[i_rot] != NULL; i_rot ++)
      {
-       xr = search->rot_axis[1] + R_n[i_rot][1]*xi + R_n[i_rot][2]*yi;
-       yr = search->rot_axis[2] + R_n[i_rot][3]*xi + R_n[i_rot][4]*yi;
-       j_atoms = sr_atom_at(atoms, i_atoms, xr, yr, b_red);
+       j_atoms = sr_partner(atoms, i_atoms, R_n[i_rot], search->rot_axis, b_red, &xr, &yr);
 
        if(j_atoms == i_atoms) on_axis = 1;
        else if( first && (j_atoms != I_END_OF_LIST) && ((atoms + j_atoms)->ref == I_END_OF_LIST) )
