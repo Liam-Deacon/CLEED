@@ -244,7 +244,7 @@ Options
    * - ``--scan-points``
      - integer > 0
      - 100 × parameters, at least 200
-     - Scan: number of rough structures. Structures with a penalty above 1 do not count.
+     - Scan: largest number of rough structures. Structures with a penalty above 1 do not count.
    * - ``--scan-span``
      - number > 0, in Å
      - 0.4

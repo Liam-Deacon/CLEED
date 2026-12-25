@@ -197,6 +197,7 @@ static int sr_rdver_read_vertices(FILE *ver_stream, const char *ver_file,
 
     rc = sr_rdver_parse_vertex_line(linebuffer, ndim, &y[i_par], p[i_par]);
     if (rc == 0) i_par++;
+    if ((strchr(linebuffer, '\n') == NULL) && !feof(ver_stream)) rc = -1;     /* longer than the buffer */
   }
   free(linebuffer);
 
