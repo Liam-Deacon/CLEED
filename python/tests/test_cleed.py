@@ -318,6 +318,8 @@ def test_search_with_a_penalty(bulk, tmp_path):
     value = cleed.r_factor(tmp_path / "Ni111_Cu.ctr", result.curves).value
     assert value == pytest.approx(result.r_factor, abs=1e-3)
     assert result.r_factor == result.r_factors[0] > 2 * result.r_factors[1]  # the second one is higher, its penalty is above 1
+    trials = re.findall(r"^#.* par:.* rg:(\S+)", (tmp_path / "Ni111_Cu.log").read_text("latin-1"), re.M)
+    assert result.penalty == float(trials[0]) > 0 and float(trials[1]) > 1
 
     # structures which are refused have a number in the log file, but not in the file of the best structure
     result = cleed.search(tmp_path / "Ni111_Cu.inp", method="pso", options=["--seed", "1", "--max-evals", "60"])
@@ -326,6 +328,7 @@ def test_search_with_a_penalty(bulk, tmp_path):
     totals = [float(line.split(" rt:")[1].split()[0]) for line in trials if "rfmax" not in line]
     best = int(np.argmin(totals))
     assert "rfmax" in " ".join(trials[: best + 1]) and result.r_factor == result.r_factors[best]
+    assert result.r_factor + result.penalty == pytest.approx(min(totals), abs=1.1e-4)
     value = cleed.r_factor(tmp_path / "Ni111_Cu.ctr", result.curves).value
     assert value == pytest.approx(result.r_factor, abs=1e-3)
 
