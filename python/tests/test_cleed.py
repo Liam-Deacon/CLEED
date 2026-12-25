@@ -431,6 +431,18 @@ def test_angles_which_are_not_searched(lines, angles, bulk, tmp_path):
     assert again.r_factor == pytest.approx(result.r_factor, abs=1e-3)
 
 
+def test_bulk_file_without_angles(bulk, tmp_path):
+    """Possible if the angles are 0."""
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.lines = [line for line in bulk.lines if not line.startswith(("it:", "ip:"))]
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    with open(tmp_path / "Ni111_Cu.inp", "a") as file:
+        file.write("\nit: 0\n")
+    result = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "1"])
+    assert "it" not in result.surface and "it" not in result.bulk
+
+
 @pytest.mark.parametrize("method", ["powell", "sa"])
 def test_limit_of_evaluations(method, bulk, tmp_path):
     for path in NICU.iterdir():
