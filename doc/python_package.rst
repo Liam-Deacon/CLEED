@@ -71,7 +71,7 @@ Find the best structure (this takes a minute, and writes files in the folder):
 .. code-block:: python
 
    result = cleed.search("Ni111_Cu.inp")
-   print(result.r_factors.min(), result.surface.atoms)
+   print(result.r_factor, result.surface.atoms)
 
 Several calculations can run at the same time in threads, because each one is a program
 of its own:
@@ -241,7 +241,7 @@ Reference
    :members: beams, file, energy, experiment, theory
 
 .. autoclass:: cleed.SearchResult
-   :members: r_factors, surface, bulk, curves
+   :members: r_factors, surface, bulk, curves, r_factor
 
 .. autoexception:: cleed.CleedError
 

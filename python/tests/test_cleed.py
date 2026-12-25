@@ -304,6 +304,20 @@ def test_search(bulk, tmp_path):
     np.testing.assert_allclose(curves[1, 0], result.curves[1, 0], rtol=1e-2, atol=1e-6)
     value = cleed.r_factor(tmp_path / "Ni111_Cu.ctr", result.curves).value
     assert value == pytest.approx(result.r_factors.min(), abs=1e-3)
+    assert value == pytest.approx(result.r_factor, abs=1e-3)
+
+
+def test_search_with_a_penalty(bulk, tmp_path):
+    """The lowest R factor can belong to a structure with a penalty. It is not the best one then."""
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    text = (tmp_path / "Ni111_Cu.inp").read_text("latin-1")
+    (tmp_path / "Ni111_Cu.inp").write_text(re.sub("(?m)^zr:.*$", "zr: 1.60 5.25", text), "latin-1")
+    result = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "2"])
+    value = cleed.r_factor(tmp_path / "Ni111_Cu.ctr", result.curves).value
+    assert value == pytest.approx(result.r_factor, abs=1e-3)
+    assert result.r_factor == result.r_factors[0] > 2 * result.r_factors[1]  # the second one is higher, its penalty is above 1
 
 
 def test_search_with_another_r_factor(bulk, tmp_path):
