@@ -234,7 +234,7 @@ struct search_str
 
 #define FAC_THETA       5.      /* factor for displacement in theta */
 #define FAC_PHI         50.     /* factor for displacement in phi */
-#define MAX_THETA       89.995  /* theta must be smaller, it is written with two decimals and 90.00 is not possible */
+#define MAX_THETA       89.995  /* theta must be smaller: with 90 degrees no wave goes into the crystal */
 
 /* 
   R-factor parameters  (used in sr_evalrf)
