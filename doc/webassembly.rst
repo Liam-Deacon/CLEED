@@ -80,11 +80,11 @@ It is slower there than without a library, when CLEED uses its own products. Sec
    * - native
      - 0.7
      - 3.5
-     - 10.7
+     - 10.6
    * - native, Accelerate
      - 0.3
      - 1.7
-     - 3.8
+     - 3.7
    * - native, OpenBLAS 0.3
      - 0.6
      - 2.9
