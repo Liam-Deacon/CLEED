@@ -10,7 +10,8 @@
   Both steps split the matrix into halves until a few columns or rows are
   left (S. Toledo, SIAM J. Matrix Anal. Appl. 18 (1997) 1065). Nearly all
   operations are therefore products of matrices, for which matrows.c has
-  fast loops.
+  fast loops. With the CMake option WITH_BLAS, a library calculates the
+  large ones.
 
   The pivot of a column is the largest element compared with the size of
   its row in A. In LEED, the size of the rows differs by many orders of
@@ -28,6 +29,12 @@
 
 #include "mat.h"
 #include "matrows.h"
+/* In WebAssembly, the loops of matrows.c are faster than a library (OpenBLAS 0.3.34:
+   factor 1.6 for products, 2.7 for the inverse). */
+#if defined(USE_BLAS) && ! defined(__EMSCRIPTEN__)
+#define BLAS_PRODUCTS
+#include "matblas.h"
+#endif
 
 /* columns or rows which are not split any more */
 #define SMALL 8
@@ -54,6 +61,14 @@ static real size(real re, real im) { return R_hypot(re, im); }
 static void subtract_product(part c, part a, part b, int rows, int len, int n)
 {
   int row, k;
+
+#ifdef BLAS_PRODUCTS
+  if( (rows >= MAT_BLAS_MIN) && (len >= MAT_BLAS_MIN) && (n >= MAT_BLAS_MIN) )
+  {
+    mat_blas_subtract(c.r, c.i, c.cols, a.r, a.i, a.cols, b.r, b.i, b.cols, rows, len, n);
+    return;
+  }
+#endif
 
   for(k = 0; k < len; k += MAT_BLOCK)
   {
@@ -228,7 +243,9 @@ static int decompose(part a, int total, int first, int n, real *scale, int *orde
  * @param[in] n         Number of rows and columns.
  *
  * @retval 1 if o.k. (also for n = 0).
- * @retval 0 if the matrix is singular or if there is not enough memory.
+ * @retval 0 if a pivot or a row is 0 (or below about 1e-308), or if there is not enough
+ *           memory. Rounding can hide that a matrix is singular, then the numbers of the
+ *           inverse are very large.
  *
  * @ingroup matrix_fn_arith
  */

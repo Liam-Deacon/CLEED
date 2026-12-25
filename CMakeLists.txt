@@ -136,7 +136,7 @@ OPTION(WITH_QT "Set to ON to build Qt app frontends" OFF)
 OPTION(INSTALL_DOC "Set to OFF to skip build/install Documentation" ON)
 OPTION(PACK_SOURCE "Set to ON to install and pack the source code too" OFF)
 OPTION(WITH_GSL "Set to ON to use the GNU Scientific Library in csearch (not complete, does not compile yet)" OFF)
-OPTION(WITH_BLAS "Set to ON to use a BLAS library (Accelerate, OpenBLAS) for products of large matrices" OFF)
+OPTION(WITH_BLAS "Set to ON to use a BLAS library (Accelerate, OpenBLAS) for products and inverses of large matrices" OFF)
 IF (EMSCRIPTEN)
     OPTION(BUILD_MKIV "Build mkiv (needs libtiff)" OFF)
 ELSE ()
@@ -522,7 +522,7 @@ else (Fortran_COMPILER_NAME MATCHES "gfortran*")
   set (CMAKE_Fortran_FLAGS_DEBUG   "-O0 -g")
 endif (Fortran_COMPILER_NAME MATCHES "gfortran*")
 
-# BLAS library for products of large matrices
+# BLAS library for products and inverses of large matrices
 IF (WITH_BLAS)
     IF (DEFINED BLA_SIZEOF_INTEGER AND NOT BLA_SIZEOF_INTEGER EQUAL 4)
         MESSAGE(FATAL_ERROR "WITH_BLAS: CLEED needs a BLAS library with integers of 4 bytes")
@@ -569,6 +569,7 @@ IF (WITH_BLAS)
             "If that is a library of its own, use -DBLAS_LIBRARIES=\"<path of libcblas>;<path of libblas>\". "
             "The reason is in ${CMAKE_BINARY_DIR}/CMakeFiles (CMakeConfigureLog.yaml or CMakeError.log).")
     ENDIF ()
+    MESSAGE(STATUS "BLAS library: ${BLAS_LIBRARIES}")      # may be another one than expected
 ENDIF ()
 
 # OpenMP: only the library leed uses the flags. In CMAKE_EXE_LINKER_FLAGS they would also go to
