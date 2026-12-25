@@ -78,7 +78,8 @@ Options
        :file:`<prefix>.01t` (theory) for the first line of the control file,
        :file:`<prefix>.02e` for the second, and so on. The curves are
        smoothed and normalised. Both have the same evenly spaced energies in the common range, on the scale of the
-       experiment, and the theory is shown with the best shift.
+       experiment, and the theory is shown with the best shift. The program stops if one of these files is also a file
+       which it reads.
    * - ``-a``, ``--print``
      - ``average``, ``all``
      - ``average``

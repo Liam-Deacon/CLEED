@@ -52,7 +52,7 @@ static void write_groups(FILE *output, const struct crivcur *iv_cur, const struc
    n_used = cr_best_shift(group, &one_shift, NULL, &r_group, &s_group, &e_range);
    if(n_used < 0) no_memory_left();
    if(n_used == 0)
-     fprintf(STDWAR, "* warning (crfac): no curves to compare in the group id=%d for shift %.1f eV\n", id, shift);
+     fprintf(STDWAR, "* warning (crfac): no curves to compare in the group id=%d for shift %.2f eV\n", id, shift);
    else
      fprintf(output, "%.6f %.6f %.2f %.2f\t\t#  %s of the group id=%d\n",
              r_group, R_sqrt(args->vi * 8. / e_range), s_group, e_range, name, id);
@@ -102,7 +102,7 @@ struct crargs  args;              /* program parameters from argument list */
   Read data from files 
 **********************************************************************/
  if (args.outfile != NULL && (!strcmp(args.outfile, "-") || !strcmp(args.outfile, "stdout"))) args.outfile = NULL;
- iv_cur = cr_input(args.ctrfile, args.thefile, args.outfile);
+ iv_cur = cr_input(args.ctrfile, args.thefile, args.outfile, args.iv_file);
 
 #ifdef CONTROL
  fprintf(STDCTR,"crfac: after cr_input\n");

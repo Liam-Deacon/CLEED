@@ -351,8 +351,8 @@ return value: pointer to the IV curve (struct crelist). The
 ************************************************/
       if( cr_beam_exists(&int_sum, list[i_eng].intens) )
       {
-        /* check if list is sorted */
-        if( (i_eng > 0) && (list[i_eng].energy < list[i_eng-1].energy) )
+        /* check if list is sorted; cr_sort also joins points with the same energy */
+        if( (i_eng > 0) && !(list[i_eng].energy > list[i_eng-1].energy) )
          iv_cur->the_sort = 0;
 
         /* check equidistance */
