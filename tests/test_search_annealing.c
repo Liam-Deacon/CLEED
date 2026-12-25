@@ -684,7 +684,7 @@ static int number_of_changes(const real *a, const real *b)
 static int test_same_number_at_each_temperature(void)
 {
     const int numbers[] = {1, 2, 3, 5};
-    for (int k = 0; k < 8; k++) {
+    for (int k = 0; k < 12; k++) {
         const int number = numbers[k % 4], first = k < 4 ? 7 : 21;    /* 2 * dims + 1 */
         int from_best = 0, from_last = 0;
         dims = k < 4 ? 3 : 10;
@@ -694,6 +694,7 @@ static int test_same_number_at_each_temperature(void)
             int used = 0, best = 0;
             sr_sa_cfg_init(&cfg, 0.1);
             cfg.max_iters = number;
+            if (k >= 8) cfg.max_evals = first + 30 * number;    /* both limits are the same */
             cfg.temp_end = 1e6;
             cfg.seed = (uint64_t)seed;
             move_centre(seed, 0.3);

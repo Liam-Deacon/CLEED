@@ -24,6 +24,7 @@ version 0.1
 #include "search.h"
 #include "cleed_revision.h"
 #include "search_optimizer.h"
+#include "sr_alloc.h"
 
 /**********************************************************************/
 
@@ -435,6 +436,14 @@ int main(int argc, char *argv[])
   if (!optimizer) {
     optimizer = sr_optimizer_by_type(SR_SIMPLEX);
   }
+  sr_search->par_min = sr_alloc_vector((size_t)ndim);
+  if (sr_search->par_min == NULL)
+  {
+    #ifdef ERROR
+    fprintf(STDERR, "*** error (SEARCH): allocation failure\n");
+    #endif
+    exit(1);
+  }
   if (sr_optimizer_run(optimizer, &opt_cfg, ndim, delta, bak_file, log_file) != 0)
   {
     #ifdef ERROR
@@ -478,17 +487,14 @@ int main(int argc, char *argv[])
     #endif
     exit(1);
   }
-  if (sr_search->rest_min < sr_search->rtot_min)
-  {
-    log_stream = fopen(log_file, "a");
-    if (log_stream == NULL) { OPEN_ERROR(log_file); }
-    fprintf(log_stream, "\n=> The best structure inside the limits is in %s.pmin: rt = %.4f. A smaller value above "
-            "belongs to a structure outside the limits (zr, rm), in most cases it is only an estimate\n",
-            sr_project, sr_search->rtot_min);
-    fclose(log_stream);
-    fprintf(STDWAR, "* warning (SEARCH): the search has preferred structures outside the limits (zr, rm). The best "
-            "structure inside the limits is in \"%s.pmin\"\n", sr_project);
-  }
+
+/* The same line for all methods. The simplex method also prints values of structures outside the limits. */
+  log_stream = fopen(log_file, "a");
+  if (log_stream == NULL) { OPEN_ERROR(log_file); }
+  fprintf(log_stream, "\n=> Result, the best structure inside the limits: R factor + penalty = %.4f, "
+          "files %s.pmin, %s.bmin and %s.rmin\n", sr_search->rtot_min, sr_project, sr_project, sr_project);
+  fclose(log_stream);
+  sr_free_vector(sr_search->par_min);
 
   return 0;
   

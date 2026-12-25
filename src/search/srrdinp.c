@@ -335,7 +335,6 @@ struct type_str *types;      /* this vector of structure type_str is
  sr_search->z_min = sr_search->z_max = 0.;
  sr_search->rgeo_min = 0.;
  sr_search->rtot_min = HUGE_VAL;
- sr_search->rest_min = HUGE_VAL;
  sr_search->par_min = NULL;
  sr_search->z_only = 0;
  sr_search->rot_deg = 1;
@@ -1235,7 +1234,8 @@ zr:
 ***********************************************************************/
    else if( (*(buf+i_str) != '#' ) && 
             (*(buf+i_str) != '\r') &&
-            (*(buf+i_str) != '\n')  )
+            (*(buf+i_str) != '\n') &&
+            !(is_one_file && has_keyword(buf+i_str)) )      /* a line for the LEED program */
    {
      #ifdef WARNING
        fprintf(STDWAR, "* warning (sr_rdinp):"

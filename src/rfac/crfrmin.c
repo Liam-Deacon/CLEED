@@ -41,6 +41,17 @@ static FILE *cr_open_iv_file(const char *name)
   return file;
 }
 
+/** Close it, or stop if something could not be written, for example because the disk is full. */
+static void cr_close_iv_file(FILE *file, const char *name)
+{
+  const int failed = ferror(file);
+
+  if (fclose(file) != 0 || failed) {
+    fprintf(STDERR, "*** error (cr_rmin): could not write the file \"%s\"\n", name);
+    exit(1);
+  }
+}
+
 /**
  * Format output filenames for individual IV curves.
  */
@@ -321,7 +332,7 @@ static void cr_write_iv_curves(const struct crivcur *iv_cur, int n_list,
       for (int i_leng = 0; i_leng < n_leng; i_leng++)
         fprintf(out_stream, "%f %e\n", eng[i_leng], t_int[i_leng]);
 
-      fclose(out_stream);
+      cr_close_iv_file(out_stream, linebuffer);
 
       {
         real exp_sum = 0.0;
@@ -350,7 +361,7 @@ static void cr_write_iv_curves(const struct crivcur *iv_cur, int n_list,
       for (int i_leng = 0; i_leng < n_leng; i_leng++)
         fprintf(out_stream, "%f %e\n", eng[i_leng], e_int[i_leng] * the_sum);
 
-      fclose(out_stream);
+      cr_close_iv_file(out_stream, linebuffer);
     }
   }
 }
