@@ -122,13 +122,9 @@ static inline void check_input_line(const char *line)
  }
 }
 
-/* Does the line begin with a keyword and a colon, or is it a comment ("c: ...")? Keywords of all programs which read
-   these files are known. "lx: 8", "po; Ni 0. 0. 2." and other text have no keyword. */
-static inline int has_keyword(const char *line)
+/* Does the line begin with one of the known keywords and a colon, or is it a comment ("c: ...")? */
+static inline int begins_with_keyword(const char *line, const char *known)
 {
- static const char known[] = " c a1 a2 a3 b1 b2 m1 m2 pb po vr vi ve ei ef es ep it ip lm sr sm"  /* LEED programs */
-                             " rm zr sz sa spn spp rft rfr"                                       /* csearch */
-                             " ipt il nl uc ";                                                    /* caoi_leed, latt */
  const size_t length = strcspn(line, ": \t\r\n");
  char key[6] = " ";
  size_t i;
@@ -139,6 +135,21 @@ static inline int has_keyword(const char *line)
  for (i = 0; i < length; i++) key[i+1] = (char)tolower((unsigned char)line[i]);
  key[length+1] = ' ';
  return( strstr(known, key) != NULL );
+}
+
+/* The same for the keywords of the LEED programs */
+static inline int has_leed_keyword(const char *line)
+{
+ return( begins_with_keyword(line, " c a1 a2 a3 b1 b2 m1 m2 pb po vr vi ve ei ef es ep it ip lm sr sm ") );
+}
+
+/* The same for the keywords of all programs which read these files. "lx: 8", "po; Ni 0. 0. 2." and other text have no
+   keyword. */
+static inline int has_keyword(const char *line)
+{
+ return( has_leed_keyword(line) ||
+         begins_with_keyword(line, " rm zr sz sa spn spp rft rfr"         /* csearch */
+                                   " ipt il nl uc ") );                   /* caoi_leed, latt */
 }
 
 /* Read one line without the blanks in front of it. Returns NULL at the end of the file. The program stops if the line
@@ -159,7 +170,10 @@ static inline char *read_input_line(char *line, int size, FILE *file)
   int first = ' ';                          /* first character of the rest which is no blank */
 
   while ( ((c = getc(file)) != EOF) && (c != '\n') ) { if (isspace(first)) first = c; }
-  if ( !isspace(first) && (first != '#') && (strchr(line, '#') == NULL) && (tolower((unsigned char)line[0]) != 'c') &&
+  const char *comment = strncasecmp(line, "spp:", 4) ? "#" : "#!;";
+
+  if ( !isspace(first) && (strchr(comment, first) == NULL) && (strpbrk(line, comment) == NULL) &&
+       (tolower((unsigned char)line[0]) != 'c') &&
        ((size > 256) || strncasecmp(line, "spp:", 4)) )
   {
    fprintf(STDERR, "*** error (read_input_line): a line has more than %d characters: %s\n", size - 1, line);
@@ -206,7 +220,7 @@ static inline char *next_input_line(char *line, int size, FILE *file, const char
    read it from the other one? "a3:" is not in the list, because latt needs it in the overlayer file. */
 static inline int is_in_wrong_file(const char *line, int overlayer)
 {
- static const char *const keys[2] = { " po ", " pb ei ef es ep lm ve " };
+ static const char *const keys[2] = { " po ", " pb ei ef es ep lm ve vi vr " };
  char key[5] = "    ";
 
  if ( (strlen(line) < 3) || (line[2] != ':') ) return(0);

@@ -133,7 +133,7 @@ check_warnings("t.inp" "overlayer" "pb: ${atom}")
 run("${bul}PO: ${atom}\n" "${inp}")
 check_warnings("t.bul" "bulk" "PO: ${atom}")
 # keywords of the bulk file in the overlayer file, which only the bulk file can change
-foreach(line "ei: 74" "EF: 74" "es: 1" " \tep: 1.e-1" "lm: 3" "Ve: 9")
+foreach(line "ei: 74" "EF: 74" "es: 1" " \tep: 1.e-1" "lm: 3" "Ve: 9" "vi: 9" "vr: -20")
     run("${bul}" "${inp}${line}\n")
     string(STRIP "${line}" line)
     check_warnings("t.inp" "wrong file" "${line}")

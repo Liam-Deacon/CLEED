@@ -133,17 +133,21 @@ FILE *iv_bul_out;
 
 /**********************************************************************/
 
- while ( fgets(line_buffer, STRSZ, iv_bul_in) != NULL) 
+ for( ; ; )
  {
+   /* blanks in front of a line have no meaning, and there can be more of them than the buffer has space */
+   if(new_line)
+   {
+     do { c = getc(iv_bul_in); } while( (c == ' ') || (c == '\t') );
+     if(c != EOF) ungetc(c, iv_bul_in);
+   }
+   if( fgets(line_buffer, STRSZ, iv_bul_in) == NULL ) break;
 #ifdef CONTROL_X
    fprintf(STDCTR,"%s", line_buffer);
 #endif
-   /* find first non blank character */
-   i_str = strspn(line_buffer, " \t");
-   
-   if( new_line && (!strncasecmp(line_buffer+i_str,"ip:",3) || !strncasecmp(line_buffer+i_str,"it:",3)) )
+   if( new_line && (!strncasecmp(line_buffer,"ip:",3) || !strncasecmp(line_buffer,"it:",3)) )
    {
-     if( tolower((unsigned char)line_buffer[i_str+1]) == 'p' ) fprintf(iv_bul_out,"ip: %.6f\n", phi);
+     if( tolower((unsigned char)line_buffer[1]) == 'p' ) fprintf(iv_bul_out,"ip: %.6f\n", phi);
      else                                                      fprintf(iv_bul_out,"it: %.6f\n", theta);
 
      /* the rest of a line which is longer than the buffer must not become a line of its own */

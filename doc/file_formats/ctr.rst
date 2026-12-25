@@ -69,6 +69,7 @@ Rules:
   list twice, only the last weight counted. If you have control files with ``ti=(1,0) + (0,1)``, ``ti=0.2*(1,0)`` or
   ``ti=-(1,0)``, calculate the R factors again.
 - ``#`` begins a comment, except in the name of the experimental file. Empty lines are allowed.
+- The energies of a curve can be in any order. Points with the same energy are joined to their average, with a warning.
 - An experimental file with less than two points is an error. A curve with less than two energies in the common
   range is left out with a warning. The common range depends on the shift.
 

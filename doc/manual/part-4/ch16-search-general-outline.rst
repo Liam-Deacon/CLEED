@@ -34,8 +34,9 @@ names such as ``simplex`` are also possible. ``ga`` (genetic algorithm) is not i
 an error.
 
 ``-v <vertex file>`` allows to restart the search with the current simplex, if the simplex
-algorithm or simulated annealing is used. The argument ``<vertex file>`` is the ``*.ver`` file produced by the
-program. Copy this file to another name before, because the new search overwrites it.
+algorithm is used. The argument ``<vertex file>`` is the ``*.ver`` file produced by the
+program. Copy this file to another name before, because the new search overwrites it. Simulated annealing begins a new
+search at the best vertex of this file, and does not change the file. The other methods do not have this option.
 
 Write the options exactly like this, with a blank before the value. An unknown option is an error.
 

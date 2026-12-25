@@ -635,28 +635,6 @@ int sr_de_optimize(const sr_de_cfg *cfg, int ndim, real (*func)(const real *),
   return 0;
 }
 
-/**
- * @brief Log DE optimization results to a file stream.
- *
- * @param log_stream Output file stream.
- * @param ndim       Number of dimensions.
- * @param evals      Total function evaluations performed.
- * @param best       Best solution vector found.
- * @param best_val   Best objective value found.
- */
-static void sr_de_log_results(FILE *log_stream, int ndim, int evals,
-                              const real *best, real best_val)
-{
-  fprintf(log_stream, "\n=> No. of function evaluations in sr_de: %3d\n", evals);
-  fprintf(log_stream, "=> Best parameter set:\n");
-  for (int j = 1; j <= ndim; j++) {
-    fprintf(log_stream, "%.6f ", (double)best[j]);
-  }
-  fprintf(log_stream, "\n");
-  fprintf(log_stream, "=> Best function value:\n");
-  fprintf(log_stream, "rmin = %.6f\n", (double)best_val);
-}
-
 static const char *sr_de_conv_mode_label(sr_de_conv_mode mode)
 {
   switch (mode) {
@@ -768,7 +746,7 @@ void sr_de(int ndim, real dpos, const char *bak_file, const char *log_file)
   }
   if (best_val > effective_cfg.conv_tol)
     sr_optimizer_log_limit(log_stream, evals, effective_cfg.max_evals);
-  sr_de_log_results(log_stream, ndim, evals, best, best_val);
+  sr_optimizer_log_results(log_stream, "sr_de", ndim, evals, best, best_val);
   fclose(log_stream);
 
   sr_free_vector(best);

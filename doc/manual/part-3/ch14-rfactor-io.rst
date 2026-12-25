@@ -102,6 +102,7 @@ statistical error (relative to the R factor, see section 4.6 in :doc:`../part-1/
 number is the energy shift between the experimental and theoretical IV curves in eV, the last value is the
 total overlap (in eV) between experimental and theoretical IV curves, without the weights ``wt``. These values are
 followed by a comment specifying them. The shift is added to the energies of the theory. With ``-a all`` there is
-one more line for each ID number, see :ref:`crfac_groups`. See also :ref:`crfac_output`.
+one more line for each ID number with curves which can be compared at this shift, see :ref:`crfac_groups`. See also
+:ref:`crfac_output`.
 
 (The line above is from the printed manual. The measured curves for it are not available.)
