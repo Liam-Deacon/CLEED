@@ -36,10 +36,8 @@ int i, j, lo, hi;
 real range, weight, sum, norm;
 real *old;
 
- if(leng < 2) return(I_FAIL);
-
 /* the list is sorted */
- if( !(list[leng-1].energy > list[0].energy) )
+ if( (leng < 2) || !(list[leng-1].energy > list[0].energy) )
  {
 #ifdef ERROR
    fprintf(STDERR,"*** error (cr_lorentz): all energies are equal\n");

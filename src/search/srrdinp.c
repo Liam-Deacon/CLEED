@@ -66,6 +66,7 @@ GH/31.03.03 - Added theta_0 and phi_0 for the angle search, use i_par_theta/phi
 #define BUFSZ    1024                    /* max. length of input line */
 #define MAX_PAR  1000                    /* max. number of parameters (spn) */
 #define MAX_PHI  3600.                   /* max. angle ip in degrees, in both directions */
+#define SAME_LATTICE 0.01                /* rel. difference of lattice vectors with two or more decimals */
 #ifndef STRSZ
 #define STRSZ  256
 #endif
@@ -113,6 +114,49 @@ static size_t sr_rdinp_word(const char *text, const char *line)
 
  if(length >= STRSZ) sr_rdinp_stop("a name with more than 255 characters", line);
  return(length);
+}
+
+/* Lattice vectors of the superstructure: b = m*a */
+static void super_lattice(real *b, const real *m, const real *a1, const real *a2)
+{
+ b[1] = m[1] * a1[1] + m[2] * a2[1];
+ b[3] = m[1] * a1[2] + m[2] * a2[2];
+ b[2] = m[3] * a1[1] + m[4] * a2[1];
+ b[4] = m[3] * a1[2] + m[4] * a2[2];
+}
+
+/* Do both pairs of vectors make the same lattice, except for rounded numbers? The vectors themselves can be different. */
+static int is_same_lattice(const real *b, const real *other)
+{
+ const real area = R_fabs(b[1]*b[4] - b[2]*b[3]), other_area = R_fabs(other[1]*other[4] - other[2]*other[3]);
+ real b_short[5], b_red[5];
+ int i;
+
+ if( !(R_fabs(area - other_area) <= SAME_LATTICE * other_area) ) return(0);
+ sr_reduce_lattice(b, b_short);              /* the error is compared with the length */
+ sr_reduce_lattice(other, b_red);
+ for(i = 1; i <= 2; i ++)
+ {
+   const real length = R_hypot(b_short[i], b_short[i+2]);
+   real x = b_short[i], y = b_short[i+2];
+
+   if( sr_nearest_image(&x, &y, b_red) > SAME_LATTICE * length ) return(0);
+ }
+ return(1);
+}
+
+/* Give a warning if this line of the bulk file is a setting of the search: it is only read from the other file. */
+static void sr_rdinp_check_bulk(const char *line)
+{
+ static const char *const keys[] = { "rm:", "zr:", "sz:", "sa:", "spn:", "spp:", "rft:", "rfr:" };
+ size_t i;
+
+ for(i = 0; i < sizeof(keys) / sizeof(keys[0]); i ++)
+ {
+   if( strncasecmp(line, keys[i], strlen(keys[i])) != 0 ) continue;
+   fprintf(STDWAR, "* warning (sr_rdinp): \"%s\" in the file \"%s.bul\" has no effect, it must be in the file of "
+           "the option -i: %.*s\n", keys[i], sr_project, (int)strcspn(line, "\r\n"), line);
+ }
 }
 
 /* input buffers */
@@ -217,6 +261,8 @@ real temp;
 
 real a1[4], a2[4];
 real m_super[5];
+real bul_lat[5];             /* superstructure lattice of the bulk file */
+int is_one_file;             /* both inputs are in the same file */
 
 real faux;                   /* dummy variable */
 real vaux[4];                /* dummy vector */
@@ -319,6 +365,7 @@ struct type_str *types;      /* this vector of structure type_str is
 
  sprintf(buf,"%s.bul", sr_project);
  check_input_files(buf, inp_file, BUFSZ);
+ is_one_file = !strcmp(buf, inp_file) || same_file(buf, inp_file);
  #ifdef CONTROL_X
    fprintf(STDERR,"(sr_rdinp): open file \"%s\" \n", buf);
  #endif
@@ -350,6 +397,7 @@ struct type_str *types;      /* this vector of structure type_str is
 /* find first non blank character */
    i_str = 0;
    check_input_line(buf+i_str);
+   if(!is_one_file) sr_rdinp_check_bulk(buf+i_str);
 
 /***********************************
 a1 a2:  (*.bul)
@@ -513,6 +561,9 @@ it:  (*.bul)
    } /* case it */
 
  } /* while: read *.bul file for lattice parameters */
+
+ if( R_hypot(sr_search->b_lat[1], sr_search->b_lat[3]) < GEO_TOLERANCE ) super_lattice(bul_lat, m_super, a1, a2);
+ else for(iaux = 1; iaux <= 4; iaux ++) bul_lat[iaux] = sr_search->b_lat[iaux];
 
  fprintf(STDOUT,"\n");
  fclose(inp_stream);
@@ -960,6 +1011,7 @@ sm:
 ***********************************/
    else if( !strncasecmp(buf+i_str,"sm:",3) )
    {
+     fprintf(STDWAR, "* warning (sr_rdinp): the mirror plane \"sm:\" has no effect in the search\n");
      if(n_par != 0)
      { ;
        #ifdef WARNING
@@ -1120,14 +1172,15 @@ spp:
        for( i_par = 1; ; i_par ++)
        {
          real value;
-         const char *next = read_number(text, " \t\r\n#", &value);
+         const char *next = read_number(text, " \t\r\n#!;", &value);
 
          if(next == NULL) break;
          if(i_par <= n_par) paux[i_par] = value; /* missing ones are 0, more have no effect */
          text = next;
        }
        text += strspn(text, " \t");
-       if( (i_par == 1) || (strchr("\r\n#", *text) == NULL) )
+       /* a comment must begin with one of these characters, otherwise it can be a wrong number */
+       if( (i_par == 1) || (strchr("\r\n#!;", *text) == NULL) )
          sr_rdinp_stop("a coefficient is missing or not complete", buf);
 
 /* copy paux into respective parameter list */
@@ -1181,7 +1234,8 @@ zr:
 ***********************************************************************/
    else if( (*(buf+i_str) != '#' ) && 
             (*(buf+i_str) != '\r') &&
-            (*(buf+i_str) != '\n')  )
+            (*(buf+i_str) != '\n') &&
+            !(is_one_file && has_leed_keyword(buf+i_str)) )      /* a line for the LEED program */
    {
      #ifdef WARNING
        fprintf(STDWAR, "* warning (sr_rdinp):"
@@ -1316,11 +1370,16 @@ zr:
      #endif
    }
   
-   sr_search->b_lat[1] = m_super[1] * a1[1] + m_super[2] * a2[1];
-   sr_search->b_lat[3] = m_super[1] * a1[2] + m_super[2] * a2[2];
-   sr_search->b_lat[2] = m_super[3] * a1[1] + m_super[4] * a2[1];
-   sr_search->b_lat[4] = m_super[3] * a1[2] + m_super[4] * a2[2];
+   super_lattice(sr_search->b_lat, m_super, a1, a2);
  }  /* no b defined */
+
+ /* the LEED program only reads the lattice from the bulk file */
+ if( (R_hypot(bul_lat[1], bul_lat[3]) > GEO_TOLERANCE) && !is_same_lattice(sr_search->b_lat, bul_lat) )
+   fprintf(STDWAR, "* warning (sr_rdinp): the lattice vectors of \"%s\", (%.3f, %.3f) and (%.3f, %.3f), are only used "
+           "for the symmetry and the distances of the atoms. The LEED program uses those of \"%s.bul\": (%.3f, %.3f) "
+           "and (%.3f, %.3f). The search is wrong if these are not the same\n", inp_file,
+           sr_search->b_lat[1], sr_search->b_lat[3], sr_search->b_lat[2], sr_search->b_lat[4], sr_project,
+           bul_lat[1], bul_lat[3], bul_lat[2], bul_lat[4]);
 
  #ifdef CONTROL
    fprintf(STDCTR, "(sr_rdinp): b1 = (%6.3f,%6.3f)\n",

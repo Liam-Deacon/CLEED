@@ -114,9 +114,9 @@ extern "C" {
  macros:
 *********************************************************************/
 
-#define MAX(x,y)  ((x)>(y))?(x):(y) 
-#define MIN(x,y)  ((x)<(y))?(x):(y) 
-#define SQUARE(x) (x)*(x)
+#define MAX(x,y)  (((x)>(y))?(x):(y))
+#define MIN(x,y)  (((x)<(y))?(x):(y))
+#define SQUARE(x) ((x)*(x))
 
 #define ODD(n)    ((n)%2)
 #define M1P(n)    (((n)%2)?(-1.):(1.))

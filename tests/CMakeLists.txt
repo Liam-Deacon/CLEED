@@ -264,18 +264,23 @@ add_executable(fake_csearch_rfac
     fakes/fake_csearch_rfac.c
 )
 
-add_test(
-    NAME csearch.e2e_stub_simplex
-    COMMAND ${CMAKE_COMMAND}
-        -DPROGRAM=$<TARGET_FILE:csearch>
-        -DLEED_PROGRAM=$<TARGET_FILE:fake_csearch_leed>
-        -DRFAC_PROGRAM=$<TARGET_FILE:fake_csearch_rfac>
-        -DINPUT=${PROJECT_SOURCE_DIR}/tests/fixtures/csearch_stub/stub.inp
-        -DBULK=${PROJECT_SOURCE_DIR}/tests/fixtures/csearch_stub/stub.bul
-        -DCTR=${PROJECT_SOURCE_DIR}/tests/fixtures/csearch_stub/stub.ctr
-        -DOUT_BASENAME=stub
-        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_csearch_e2e.cmake
-)
+set(csearch_e2e_part 0)
+foreach(name simplex structures settings)
+    math(EXPR csearch_e2e_part "${csearch_e2e_part} + 1")
+    add_test(
+        NAME csearch.e2e_stub_${name}
+        COMMAND ${CMAKE_COMMAND}
+            -DPROGRAM=$<TARGET_FILE:csearch>
+            -DLEED_PROGRAM=$<TARGET_FILE:fake_csearch_leed>
+            -DRFAC_PROGRAM=$<TARGET_FILE:fake_csearch_rfac>
+            -DINPUT=${PROJECT_SOURCE_DIR}/tests/fixtures/csearch_stub/stub.inp
+            -DBULK=${PROJECT_SOURCE_DIR}/tests/fixtures/csearch_stub/stub.bul
+            -DCTR=${PROJECT_SOURCE_DIR}/tests/fixtures/csearch_stub/stub.ctr
+            -DOUT_BASENAME=stub_${name}
+            -DPART=${csearch_e2e_part}
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_csearch_e2e.cmake
+    )
+endforeach()
 
 add_executable(program_without_output fakes/program_without_output.c)
 add_test(

@@ -229,7 +229,7 @@ static int test_number_of_evaluations(void)
         }
     }
 
-    /* 30 temperatures: start, 4 differences of values, 30 * max_iters */
+    /* 30 temperatures: start, 2 * 3 first steps, 30 * max_iters */
     sr_sa_cfg cfg;
     int used = 0;
     sr_sa_cfg_init(&cfg, 0.1);
@@ -239,7 +239,20 @@ static int test_number_of_evaluations(void)
     dims = 3;
     memset(&r, 0, sizeof(r));
     CLEED_TEST_ASSERT(sr_sa_optimize(&cfg, 3, quadratic, r.best, &r.value, &used, NULL) == 0);
-    CLEED_TEST_ASSERT(used == 1 + 4 + 30 * 2 && calls == used);
+    CLEED_TEST_ASSERT(used == 1 + 6 + 30 * 2 && calls == used);
+
+    /* also with one evaluation for each temperature the first steps are not all: the last ones are at a temperature */
+    cfg.max_iters = 1;
+    for (int k = 0; k < 4; k++) {
+        const int n = dimensions[k];
+        const int first = 2 * n + 1 > 5 ? 2 * n + 1 : 5;
+        calls = 0;
+        dims = n;
+        CLEED_TEST_ASSERT(sr_sa_optimize(&cfg, n, quadratic, r.best, &r.value, &used, NULL) == 0);
+        CLEED_TEST_ASSERT(used == first + 30 && calls == used);
+    }
+    cfg.max_iters = 2;
+    dims = 3;
 
     /* no limit without a temperature: no two points have a value */
     calls = 0;
@@ -659,6 +672,55 @@ static int test_return_to_the_best_point(void)
     return 0;
 }
 
+static int number_of_changes(const real *a, const real *b)
+{
+    int n = 0;
+    for (int i = 1; i <= dims; i++) n += !same(a[i], b[i]);
+    return n;
+}
+
+/* Every temperature has max_iters evaluations, counted from the first steps. Most steps change one of the parameters. The
+   first step of a temperature begins at the best point, the others at the last one, because all points are accepted. */
+static int test_same_number_at_each_temperature(void)
+{
+    const int numbers[] = {1, 2, 3, 5};
+    for (int k = 0; k < 12; k++) {
+        const int number = numbers[k % 4], first = k < 4 ? 7 : 21;    /* 2 * dims + 1 */
+        int from_best = 0, from_last = 0;
+        dims = k < 4 ? 3 : 10;
+        for (int seed = 1; seed <= 20; seed++) {
+            sr_sa_cfg cfg;
+            real x[MAX_DIM + 1] = {0.0}, value = 0.0;
+            int used = 0, best = 0;
+            sr_sa_cfg_init(&cfg, 0.1);
+            cfg.max_iters = number;
+            if (k >= 8) cfg.max_evals = first + 30 * number;    /* both limits are the same */
+            cfg.temp_end = 1e6;
+            cfg.seed = (uint64_t)seed;
+            move_centre(seed, 0.3);
+            calls = 0;
+            CLEED_TEST_ASSERT(sr_sa_optimize(&cfg, dims, quadratic, x, &value, &used, NULL) == 0);
+            CLEED_TEST_ASSERT(used == first + 30 * number);
+            for (int i = 1; i < used; i++) {
+                if (i > first && best < i - 1) {
+                    const int changes_best = number_of_changes(points[i], points[best]);
+                    const int changes_last = number_of_changes(points[i], points[i - 1]);
+                    if ((i - first) % number == 0) {
+                        CLEED_TEST_ASSERT(changes_last > 1 || changes_best == 1);
+                        from_best += changes_best == 1;
+                    } else {
+                        CLEED_TEST_ASSERT(changes_best > 1 || changes_last == 1);
+                        from_last += changes_last == 1;
+                    }
+                }
+                if (values[i] < values[best]) best = i;
+            }
+        }
+        CLEED_TEST_ASSERT(from_best > 100 && (number == 1 || from_last > 100));
+    }
+    return 0;
+}
+
 static int test_limits_and_missing_values(void)
 {
     result r;
@@ -747,6 +809,7 @@ int main(void)
     if (test_cooling() != 0) return 1;
     if (test_rule_of_metropolis() != 0) return 1;
     if (test_return_to_the_best_point() != 0) return 1;
+    if (test_same_number_at_each_temperature() != 0) return 1;
     if (test_same_seed_same_search() != 0) return 1;
     if (test_limits_and_missing_values() != 0) return 1;
     if (test_success_with_many_seeds() != 0) return 1;
