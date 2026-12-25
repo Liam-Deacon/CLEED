@@ -51,8 +51,8 @@ point number, c: character):
 
 ``sr: n f f``
   Rotational symmetry: degree (n-fold axis, n = 2, 3, 4 or 6, or 1 for no axis), position of axis (x, y in Å). All
-  equivalent atoms must be in the file, otherwise the program stops and prints the position of the missing atom. Two
-  decimals are usually enough for the positions, see :ref:`inp_accuracy`. ``cleed_sym`` reads the symmetry from the
+  equivalent atoms must be in the file, otherwise the program stops and prints the position of the missing atom. Give
+  three or more decimals for the positions and the lattice vectors, see :ref:`inp_accuracy`. ``cleed_sym`` reads the symmetry from the
   bulk file, so give it there as well.
 
 :ref:`inp_search` describes more specifiers, for example for the type of the R factor (``rft:``), the range of the

@@ -126,8 +126,8 @@ struct crelist *list;
  /* search for max. intensity */
     if(list[i].intens > max_int) max_int = list[i].intens;
 
- /* check if list is sorted */
-    if( (i > 0) && (list[i].energy < list[i-1].energy) )
+ /* check if list is sorted; cr_sort also joins points with the same energy */
+    if( (i > 0) && !(list[i].energy > list[i-1].energy) )
      iv_cur->exp_sort = 0;
 
  /* check equidistance */
