@@ -663,9 +663,9 @@ All entries are in the version of 2014.
      - `#93`_
    * - Measured or calculated curve with the same energy twice, for example two sweeps in one file
      - Until `#89`_, such a curve was not smoothed if its first two energies were equal (message "e_step is too small").
-       With each first point twice, the R factor of ``Ni111_Cu`` was 0.29 instead of 0.33, with a second sweep of 1.2
-       times the intensity 0.69. Since `#89`_ such points only had a wrong weight in the smoothing: 0.2164 instead of
-       0.2124. Now there is a warning, and the average of such points counts.
+       For ``Ni111_Cu`` with each first point twice, the R factor was 0.299 at -5.5 eV instead of 0.304 at -7 eV. With a
+       second sweep of 1.2 times the intensity it was 0.72. Since `#89`_ such points only had a wrong weight in the
+       smoothing: 0.250 instead of 0.248. Now there is a warning, and the average of such points counts.
      - `#116`_
 
 If your control file has one of these forms, calculate the R factors again. See :ref:`control_file`.
