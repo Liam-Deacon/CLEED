@@ -243,8 +243,9 @@ static int decompose(part a, int total, int first, int n, real *scale, int *orde
  * @param[in] n         Number of rows and columns.
  *
  * @retval 1 if o.k. (also for n = 0).
- * @retval 0 if a pivot is 0 or if there is not enough memory. Rounding can hide that
- *           a matrix is singular, then the numbers of the inverse are very large.
+ * @retval 0 if a pivot or a row is 0 (or below about 1e-308), or if there is not enough
+ *           memory. Rounding can hide that a matrix is singular, then the numbers of the
+ *           inverse are very large.
  *
  * @ingroup matrix_fn_arith
  */
