@@ -31,7 +31,8 @@ Which method?
 
    * **Repeat the simplex method** from other start structures, see :ref:`algorithms-repeat`.
    * **Differential evolution and then the simplex method** from its best structure, with a small first step
-     (``-d 0.05``). Without the second search the evolution stops near the minimum, but not in it.
+     (``-d 0.05``). With 500 structures or less, the evolution alone often stopped near the minimum, but not in it. With
+     its default limit of 2000 structures it can come into the minimum without the second search.
 
 3. **Compare the results.** If searches from different places or with different methods end in the same structure with the
    lowest R factor, this is a good sign, but no proof.
