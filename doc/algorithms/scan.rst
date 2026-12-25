@@ -68,7 +68,55 @@ calculated.
 The warnings of the LEED program for the rough structures are in the file :file:`.out`, not on the screen: it says for each
 energy that only the phase shifts up to ``l_max = 4`` are used. If a rough calculation fails, look into this file.
 
-RESULTS_PLACEHOLDER
+.. _algorithm-scan-measured:
+
+What it costs and what it brings
+================================
+
+The time of a rough structure depends on how much there is to save. Your own number is easy to find: run the LEED program
+once with your :file:`.bul` file and once with ``lm: 4`` and ``ep: 0.1``. These are the examples of the source code, on an
+Apple M4 Max. "Place in the rough order" says where the three best ones of all random structures were in the rough list. In
+an ideal case this is 1, 2, 3.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 12 22 32
+
+   * - Example
+     - ``lm:``
+     - Time of a rough structure, part of an exact one
+     - Place in the rough order
+   * - Cu on Ni(111), short: 70 to 170 eV, used for the comparison of the methods
+     - 6
+     - 0.77
+     - 1, 5, 6 of 300
+   * - Cu on Ni(111), complete
+     - 9
+     - 0.47
+     - 2, 1, 3 of 200
+   * - Ni(111)-p(2x2)-O
+     - 7
+     - 0.23
+     - 2, 1, 3 of 200
+   * - C6D6 on Ru(001), (√7 x √7)
+     - 7
+     - 0.22
+     - 4, 1, 21 of 100
+
+The best structure was always among the first five of the rough list. So the scan can start from the right place, although the
+rough R factors differ from the exact ones.
+
+How often does it find the best structure? The page :ref:`algorithms-comparison` compares all methods with the short example. With the
+complete example (40 searches each, 3 parameters, starts up to 0.4 Å away, first step 0.2 Å, time of 300 exact structures) it
+was:
+
+- **25 of 40** searches with 200 rough structures and then simplex searches,
+- **15 of 40** searches which repeated the simplex method from random places.
+
+A difference of this size comes by chance in about 1 of 25 cases. The number of rough structures was not chosen blindly: in the
+short example we tried 50, 100 and 200, and all of them found the minimum in 34 to 38 of 40 searches. Other structures with
+more parameters can behave differently. The command for such a comparison with your own files is in
+:ref:`algorithms-comparison`.
 
 Options
 =======

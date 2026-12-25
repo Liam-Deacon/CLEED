@@ -996,6 +996,14 @@ These ended with a message, a crash or an empty file. They are listed here to ex
    * - ``csearch``
      - On a full disk, :file:`.pmin`, :file:`.bmin` or :file:`.rmin` could be empty or not complete, without an error.
      - `#116`_
+   * - ``csearch -v``
+     - A vertex file with many parameters could not be read, also if ``csearch`` had written it. A line could only have
+       255 characters, which is enough for about 17 parameters.
+     - `#118`_
+   * - ``csearch`` with another LEED program in ``CSEARCH_LEED``
+     - If this program ended without an error and without curves, the R factor belonged to the structure before. The
+       programs ``cleed_nsym`` and ``cleed_sym`` end with an error in this case.
+     - `#118`_
    * - C functions
      - ``matcol``, ``matrow``, ``matscal`` and ``leed_ld_potstep`` were wrong for some arguments. The programs do not
        use them in this way.
@@ -1185,3 +1193,4 @@ If you find a wrong result, please open an issue: https://github.com/Liam-Deacon
 .. _#114: https://github.com/Liam-Deacon/CLEED/pull/114
 .. _#115: https://github.com/Liam-Deacon/CLEED/pull/115
 .. _#116: https://github.com/Liam-Deacon/CLEED/pull/116
+.. _#118: https://github.com/Liam-Deacon/CLEED/pull/118
