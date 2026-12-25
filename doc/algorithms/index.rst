@@ -164,8 +164,9 @@ You can repeat this, or compare the methods for your own structure:
        --starts 40 --move 0.4 --step 0.4 --evaluations 500 --jobs 8 \
        --scan-points 200 --scan-cost 0.77
 
-These are about 108 000 structures (8000 of them rough), or more than one hour with 8 searches at the same time (Apple M4 Max, busy with other
-work). For your own structure, measure the time of a rough structure (``--scan-cost``) with one search on a quiet computer.
+These are about 108 000 structures (8000 of them rough), or more than one hour with 8 searches at the same time (Apple M4
+Max, busy with other work). For your own structure, measure the time of a rough structure (``--scan-cost``) with one search
+on a quiet computer.
 With ``--methods sa,pso,de --refine 60 --output refined`` it makes the three rows with "+ simplex", with about 57 000
 structures. Each run looks for the best value among its own searches. So compare these values before you compare the
 tables of two runs. The figure has searches of both runs.
