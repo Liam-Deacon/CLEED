@@ -304,6 +304,33 @@ def test_search(bulk, tmp_path):
     np.testing.assert_allclose(curves[1, 0], result.curves[1, 0], rtol=1e-2, atol=1e-6)
     value = cleed.r_factor(tmp_path / "Ni111_Cu.ctr", result.curves).value
     assert value == pytest.approx(result.r_factors.min(), abs=1e-3)
+    assert value == pytest.approx(result.r_factor, abs=1e-3)
+
+
+def test_search_with_a_penalty(bulk, tmp_path):
+    """The lowest R factor can belong to a structure with a penalty. It is not the best one then."""
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    text = (tmp_path / "Ni111_Cu.inp").read_text("latin-1")
+    (tmp_path / "Ni111_Cu.inp").write_text(re.sub("(?m)^zr:.*$", "zr: 1.60 5.25", text), "latin-1")
+    result = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "2"])
+    value = cleed.r_factor(tmp_path / "Ni111_Cu.ctr", result.curves).value
+    assert value == pytest.approx(result.r_factor, abs=1e-3)
+    assert result.r_factor == result.r_factors[0] > 2 * result.r_factors[1]  # the second one is higher, its penalty is above 1
+    trials = re.findall(r"^#.* par:.* rg:(\S+)", (tmp_path / "Ni111_Cu.log").read_text("latin-1"), re.M)
+    assert result.penalty == float(trials[0]) > 0 and float(trials[1]) > 1
+
+    # structures which are refused have a number in the log file, but not in the file of the best structure
+    result = cleed.search(tmp_path / "Ni111_Cu.inp", method="pso", options=["--seed", "1", "--max-evals", "60"])
+    trials = re.findall(r"^#.* par:.*", (tmp_path / "Ni111_Cu.log").read_text("latin-1"), re.M)
+    assert len(trials) == 60 > len(result.r_factors)
+    totals = [float(line.split(" rt:")[1].split()[0]) for line in trials if "rfmax" not in line]
+    best = int(np.argmin(totals))
+    assert "rfmax" in " ".join(trials[: best + 1]) and result.r_factor == result.r_factors[best]
+    assert result.r_factor + result.penalty == pytest.approx(min(totals), abs=1.1e-4)
+    value = cleed.r_factor(tmp_path / "Ni111_Cu.ctr", result.curves).value
+    assert value == pytest.approx(result.r_factor, abs=1e-3)
 
 
 def test_search_with_another_r_factor(bulk, tmp_path):
@@ -361,18 +388,59 @@ def test_examples_of_the_manual(tmp_path, monkeypatch, capsys):
     assert sum(line.startswith("RFactor(value=0.") for line in output) == 2  # of the files and of the arrays
 
 
-def test_search_of_the_angles(bulk, tmp_path):
+@pytest.mark.parametrize("both", [True, False])
+def test_search_of_the_angles(both, bulk, tmp_path):
     """The best curves need the best angles too."""
     for path in NICU.iterdir():
         shutil.copy(path, tmp_path)
     bulk.write(tmp_path / "Ni111_Cu.bul")
     surface = cleed.InputFile.read(NICU / "Ni111_Cu.inp")
-    surface.lines += ["sa: 1", "it: 12", "ip: 33"]
+    surface.lines += ["sa: 1", "it: 0", " IT: 3", "ip: 33"]  # the last line counts
     surface.write(tmp_path / "Ni111_Cu.inp")
-    result = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "8"])
-    assert float(result.bulk["it"]) > 1
+    result = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "30", "-d", "0.1"])
+    assert float(result.bulk["it"]) == pytest.approx(3, abs=1) and float(result.bulk["it"]) != 3
+    assert [result.surface[key] for key in ("it", "ip")] == [result.bulk[key] for key in ("it", "ip")]
+    result.surface["it"] = result.surface["it"]  # possible, because there is only one line
     curves = cleed.calculate(result.surface, result.bulk)
     np.testing.assert_allclose(curves[1, 0], result.curves[1, 0], rtol=1e-2, atol=1e-6)
+
+    # another search from the result starts with the best structure and the best angles
+    result.surface.write(tmp_path / "Ni111_Cu.inp")
+    if both:
+        result.bulk.write(tmp_path / "Ni111_Cu.bul")
+    again = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "1"])
+    assert again.r_factors[0] == pytest.approx(result.r_factor, abs=1e-3)  # 0.009 higher with the angles of the start
+
+
+@pytest.mark.parametrize("lines, angles", [(["it: -10"], (10, 180)), (["it: 10", "ip: 20"], (10, 20)), ([], None)])
+def test_angles_which_are_not_searched(lines, angles, bulk, tmp_path):
+    """csearch turns the azimuth by 180 degrees instead of a negative angle, and writes it only into the bulk file."""
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    surface = cleed.InputFile.read(NICU / "Ni111_Cu.inp")
+    surface.lines += lines
+    surface.write(tmp_path / "Ni111_Cu.inp")
+    result = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "1"])
+    if angles:
+        assert (float(result.surface["it"]), float(result.surface["ip"])) == angles
+    else:  # nothing new in a file without angles
+        assert "it" not in result.surface and "ip" not in result.surface
+    result.surface.write(tmp_path / "Ni111_Cu.inp")
+    again = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "1"])
+    assert again.r_factor == pytest.approx(result.r_factor, abs=1e-3)
+
+
+def test_bulk_file_without_angles(bulk, tmp_path):
+    """Possible if the angles are 0."""
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.lines = [line for line in bulk.lines if not line.startswith(("it:", "ip:"))]
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    with open(tmp_path / "Ni111_Cu.inp", "a") as file:
+        file.write("\nit: 0\n")
+    result = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "1"])
+    assert "it" not in result.surface and "it" not in result.bulk
 
 
 @pytest.mark.parametrize("method", ["powell", "sa"])

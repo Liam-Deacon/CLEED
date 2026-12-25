@@ -73,9 +73,11 @@ class SearchResult:
     """Result of ``csearch``."""
 
     r_factors: np.ndarray  #: R factor of each trial structure
-    surface: InputFile  #: the input file with the positions of the best structure
-    bulk: InputFile  #: the bulk file with the best angles of incidence (``sa: 1``)
+    surface: InputFile  #: the input file with the positions of the best structure, and with its angles if it had some
+    bulk: InputFile  #: the bulk file with the angles of incidence, the best ones with ``sa: 1``
     curves: Curves  #: the calculated curves of the best structure
+    r_factor: float  #: R factor of the best structure, which has the lowest sum of R factor and penalty
+    penalty: float  #: penalty of the best structure for its distances and ranges (``rg`` in the ``.log`` file)
 
 
 def find_program(name: str) -> str:
@@ -297,14 +299,27 @@ def search(
         )
         if any(path.stat().st_mtime_ns == time for path, time in zip(files, before)):
             raise ValueError("the files are those of an earlier search")
-        values = re.findall(r"^#\s*\d+ par:.* rf:\s*([-+.\deE]+)", log.read_text("latin-1"), re.M)
+        values = re.findall(r"^#\s*\d+ par:.* rf:\s*([-+.\deE]+).* rg:\s*([-+.\deE]+)", log.read_text("latin-1"), re.M)
+        # this number does not count the structures which were refused without a calculation, other than those in the log
+        number = re.search(r"SEARCH No:\s*(\d+)", best.read_text("latin-1"))
+        if number is None or not 1 <= int(number[1]) <= len(values):
+            raise ValueError(f"no number of the structure in {best}")
         moved, atoms = InputFile.read(surface), InputFile.read(best).atoms
         if [atom.name for atom in atoms] != [atom.name for atom in moved.atoms]:
             raise ValueError(f"other atoms in {best}")
         for index, atom in enumerate(atoms):
             moved.move(index, atom.x, atom.y, atom.z)
+        bulk = InputFile.read(best_bulk)
+        # csearch prefers the angles in this file to those in the bulk file, so they must be the best ones too
+        others = [line for line in moved.lines if not re.match(r"[ \t]*i[tp]:", line, re.I)]
+        if len(others) < len(moved.lines):
+            moved.lines = others + [f"{key}: {bulk[key]}" for key in ("it", "ip") if key in bulk]
         result = SearchResult(
-            np.array(values, dtype=float), moved, InputFile.read(best_bulk), Curves.read(curves)
+            np.array([r_factor for r_factor, _ in values], dtype=float),
+            moved,
+            bulk,
+            Curves.read(curves),
+            *map(float, values[int(number[1]) - 1]),
         )
     except (OSError, ValueError, IndexError) as error:
         raise CleedError(f"csearch did not write a result: {error}") from error

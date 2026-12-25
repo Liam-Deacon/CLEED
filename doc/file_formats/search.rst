@@ -60,6 +60,10 @@ is only in this file if no other one was calculated. A geometry with ``rg`` betw
 used ``rf`` alone. If the line with the smallest ``rf`` in the protocol of such a search has a penalty, the structure
 in :file:`.pmin` has atoms which are too close, or out of the range ``zr``.
 
+The first line of :file:`.pmin` has the number of the structure: ``SEARCH No``. It counts only the structures which were
+calculated, these are the lines with ``rf`` in the :file:`.log` file. The numbers in the :file:`.log` file also count the
+refused ones (lines with ``**rfmax``), so they can be larger.
+
 Calculate the best structure again with::
 
     cleed -i <project>.pmin -b <project>.bmin -o best.res > best.out
