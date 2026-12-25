@@ -784,6 +784,11 @@ come in addition:
        and all methods but the simplex method, which prints its last vertices, also print its parameters. If no geometry
        inside the limits was found, the last line says so.
      - 2014 to 25 December 2026, `#116`_ (``sa``: `#115`_)
+   * - Python package: another search from ``result.surface`` and ``result.bulk``, with ``it:`` or ``ip:`` in the
+       :file:`.inp` file
+     - ``result.surface`` still had the angles of the start. ``csearch`` prefers them to the angles in the bulk file, so
+       the next search did not start with the best angles, without a message.
+     - 24 to 25 December 2026 (`#61`_, `#68`_)
 
 .. _correction_search_input:
 
@@ -1155,8 +1160,10 @@ If you find a wrong result, please open an issue: https://github.com/Liam-Deacon
 .. _#22: https://github.com/Liam-Deacon/CLEED/pull/22
 .. _#30: https://github.com/Liam-Deacon/CLEED/pull/30
 .. _#31: https://github.com/Liam-Deacon/CLEED/pull/31
+.. _#61: https://github.com/Liam-Deacon/CLEED/pull/61
 .. _#63: https://github.com/Liam-Deacon/CLEED/pull/63
 .. _#65: https://github.com/Liam-Deacon/CLEED/pull/65
+.. _#68: https://github.com/Liam-Deacon/CLEED/pull/68
 .. _#72: https://github.com/Liam-Deacon/CLEED/pull/72
 .. _#84: https://github.com/Liam-Deacon/CLEED/pull/84
 .. _#87: https://github.com/Liam-Deacon/CLEED/pull/87
