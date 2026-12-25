@@ -127,8 +127,10 @@ What you can learn from it, and what not:
 * The searches used only the energies from 70 to 170 eV, where two of the five measured curves have points, and few partial
   waves, to be fast. "Found" is not the final structure: the atoms can still be 0.1 Å away from the best places. This is why step 4 is important.
 * It is one structure with three parameters. For another structure another method can be the best. We have not measured
-  structures with 10 or 20 parameters, and with more parameters you need more structures. Tests with model functions are on the page about :ref:`algorithm-sa`, and
-  they also have other start structures, so the numbers cannot be compared with this table.
+  structures with 10 or 20 parameters, and with more parameters you need more structures.
+* There are tests with model functions on the page about :ref:`algorithm-sa`. For a function with many minima close to each
+  other, simulated annealing was much better than the repeated simplex method, for simple calculated curves the simplex
+  method was better. They have other start structures, so the numbers cannot be compared with this table.
 
 You can repeat this, or compare the methods for your own structure:
 
