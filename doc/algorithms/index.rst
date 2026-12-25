@@ -30,7 +30,7 @@ Which method?
    in each column:
 
    * **The scan** (``-s scan``), see :ref:`algorithm-scan`. It calculates some hundred structures roughly and starts simplex
-     searches from the best places. This is one command, and it was the best method in each column.
+     searches from the best places. This is one command, and no other method was better in any column.
    * **Repeat the simplex method** from other start structures, see :ref:`algorithms-repeat`.
    * **Differential evolution and then the simplex method** from its best structure, with a small first step
      (``-d 0.05``). With 500 structures or less, the evolution alone often stopped near the minimum, but not in it. With
@@ -118,9 +118,9 @@ One search with the simplex method or with Powell's method usually stops by itse
 structures are used. "+ simplex" means that the last 60 structures were kept for a simplex search from the best structure,
 with a first step of 0.05 Å. It often needed less.
 
-The scan calculated 100 (first column) or 200 rough structures. Each of them counts as 0.77 structures, because it needs this
-part of the time in this short example. So all methods had about the same time. For larger calculations a rough structure needs
-a smaller part, see :ref:`algorithm-scan`.
+The scan calculated 100 (first column) or 200 rough structures, up to 0.2 or 0.4 Å away from the start. Each of them counts as
+0.77 structures, because it needs this part of the time in this short example. So all methods had about the same time. For
+larger calculations a rough structure needs a smaller part, see :ref:`algorithm-scan`.
 
 .. figure:: /_static/figures/search_methods.svg
    :alt: Six diagrams of the lowest R factor plus penalty against the number of structures. The medians of the repeated
