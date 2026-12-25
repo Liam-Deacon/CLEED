@@ -76,7 +76,8 @@ class SearchResult:
     surface: InputFile  #: the input file with the positions of the best structure
     bulk: InputFile  #: the bulk file with the best angles of incidence (``sa: 1``)
     curves: Curves  #: the calculated curves of the best structure
-    r_factor: float  #: R factor of the best structure, which has the lowest sum of R factor and penalty (``rg``)
+    r_factor: float  #: R factor of the best structure, which has the lowest sum of R factor and penalty
+    penalty: float  #: penalty of the best structure for its distances and ranges (``rg`` in the ``.log`` file)
 
 
 def find_program(name: str) -> str:
@@ -298,7 +299,7 @@ def search(
         )
         if any(path.stat().st_mtime_ns == time for path, time in zip(files, before)):
             raise ValueError("the files are those of an earlier search")
-        values = re.findall(r"^#\s*\d+ par:.* rf:\s*([-+.\deE]+)", log.read_text("latin-1"), re.M)
+        values = re.findall(r"^#\s*\d+ par:.* rf:\s*([-+.\deE]+).* rg:\s*([-+.\deE]+)", log.read_text("latin-1"), re.M)
         # this number does not count the structures which were refused without a calculation, other than those in the log
         number = re.search(r"SEARCH No:\s*(\d+)", best.read_text("latin-1"))
         if number is None or not 1 <= int(number[1]) <= len(values):
@@ -309,11 +310,11 @@ def search(
         for index, atom in enumerate(atoms):
             moved.move(index, atom.x, atom.y, atom.z)
         result = SearchResult(
-            np.array(values, dtype=float),
+            np.array([r_factor for r_factor, _ in values], dtype=float),
             moved,
             InputFile.read(best_bulk),
             Curves.read(curves),
-            float(values[int(number[1]) - 1]),
+            *map(float, values[int(number[1]) - 1]),
         )
     except (OSError, ValueError, IndexError) as error:
         raise CleedError(f"csearch did not write a result: {error}") from error

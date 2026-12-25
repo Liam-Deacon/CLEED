@@ -26,8 +26,8 @@ Which method?
 1. **Start with the simplex method.** One search needs the smallest number of calculated structures, and you see soon if
    the input files are right.
 2. **Do not trust one search.** It ends in the first minimum which it finds, and this is often not the best one. There are
-   two good ways to go on. In the comparison below they found the best structure most often, and we could not see a clear
-   difference between them:
+   two good ways to go on. In the comparison below only these two were among the best three in each column, and we could
+   not see a clear difference between them:
 
    * **Repeat the simplex method** from other start structures, see :ref:`algorithms-repeat`.
    * **Differential evolution and then the simplex method** from its best structure, with a small first step
@@ -47,6 +47,7 @@ Comparison
 We compared the methods with the example :file:`examples/models/nicu`: Cu on Ni(111), where the heights of three atoms are
 searched. Each method started from the same 40 structures. Their heights were changed at random, by up to 0.2 or 0.4 Å.
 "Found" means that the smallest sum of R factor and penalty is at most 0.01 above the best one of all searches (0.031).
+A structure which :ref:`csearch` refuses without a calculation (penalty above 1) counts as used, these were up to 3 %.
 
 .. list-table:: Searches which have found the minimum, of 40
    :header-rows: 1
@@ -101,13 +102,13 @@ searched. Each method started from the same 40 structures. Their heights were ch
      - **33**
      - **33**
 
-One search with the simplex method or with Powell's method stopped by itself after 60 to 80 structures (mean).
+One search with the simplex method or with Powell's method stopped by itself after 60 to 85 structures (mean).
 "Repeated" is the simplex method again and again from places near the same start, up to 0.2 or 0.4 Å away from it, until all
-structures are used. "+ simplex" means that the last 60 structures were used for a simplex search from the best structure,
-with a first step of 0.05 Å.
+structures are used. "+ simplex" means that the last 60 structures were kept for a simplex search from the best structure,
+with a first step of 0.05 Å. It often needed less.
 
 .. figure:: /_static/figures/search_methods.svg
-   :alt: Six diagrams of the lowest R factor against the number of calculated structures. The median of the repeated
+   :alt: Six diagrams of the lowest R factor plus penalty against the number of structures. The median of the repeated
          simplex searches comes down to 0.03 after about 200 structures. The median of the evolution is still above 0.05
          after 440 structures and comes down to 0.03 in the simplex search at the end. One simplex search, Powell's method and
          annealing stay above 0.04.
@@ -117,14 +118,16 @@ with a first step of 0.05 Å.
 
 What you can learn from it, and what not:
 
-* With 40 searches many differences are chance. This is true for all differences between the two methods in bold letters.
-  Both are clearly better than a single search with the simplex method from the distant starts.
+* With 40 searches many differences can be chance. This is true for all differences between the two methods in bold
+  letters. Both are clearly better than a single search with the simplex method. The particle swarm with a simplex search
+  at the end was as good for the near starts, but not for the distant ones.
 * The simplex method found the minimum more often with a first step of 0.4 Å than with 0.2 Å from the distant starts. This
-  can be chance, too. A first step about as large as the error which you expect in the start structure is a good choice.
+  can be chance, too. For other structures, begin with a first step about as large as the error which you expect in the
+  start structure, and try another one.
 * The searches used only the energies from 70 to 170 eV, where two of the five measured curves have points, and few partial
   waves, to be fast. "Found" is not the final structure: the atoms can still be 0.1 Å away from the best places. This is why step 4 is important.
-* It is one structure with three parameters. With more parameters all methods need more structures. We have not measured
-  structures with 10 or 20 parameters. Tests with model functions are on the page about :ref:`algorithm-sa`, and
+* It is one structure with three parameters. For another structure another method can be the best. We have not measured
+  structures with 10 or 20 parameters, and with more parameters you need more structures. Tests with model functions are on the page about :ref:`algorithm-sa`, and
   they also have other start structures, so the numbers cannot be compared with this table.
 
 You can repeat this, or compare the methods for your own structure:
@@ -138,8 +141,10 @@ You can repeat this, or compare the methods for your own structure:
    $ python3 tools/compare_searches.py short/Ni111_Cu.inp \
        --starts 40 --move 0.4 --step 0.4 --evaluations 500 --jobs 8
 
-This calculates about 86 000 structures. It took 25 minutes. With ``--methods sa,pso,de --refine 60`` it makes the three
-rows with "+ simplex", with about 57 000 structures.
+These are about 86 000 structures, or one hour with 8 searches at the same time (Apple M4 Max, busy with other work).
+With ``--methods sa,pso,de --refine 60 --output refined`` it makes the three rows with "+ simplex", with about 57 000
+structures. Each run looks for the best value among its own searches. So compare these values before you compare the
+tables of two runs. The figure has searches of both runs.
 
 .. _algorithms-repeat:
 
@@ -162,14 +167,16 @@ With the :ref:`Python package <python_package>`. The files of each search stay i
        if number > 0:  # the first search starts from the structure in the file
            changes = {}
            for index, atom in enumerate(start.atoms):
-               # equivalent atoms (sr:) must stay at the same height
+               # equivalent atoms (sr:) have the same height in the file, and must keep it
                change = changes.setdefault((atom.name, atom.z), random.uniform(-0.2, 0.2))
                start.move(index, atom.x, atom.y, atom.z + change)
            start.write(f"{folder}/Ni111_Cu.inp")
        result = cleed.search(f"{folder}/Ni111_Cu.inp", options=["-d", "0.2"])
-       results.append((result.r_factor, folder, [atom.z for atom in result.surface.atoms]))
-   for r_factor, folder, heights in sorted(results):
-       print(f"{r_factor:.4f} {folder} {heights}")
+       # csearch adds a penalty for close atoms and for heights out of the range zr:
+       total = result.r_factor + result.penalty
+       results.append((total, result.r_factor, folder, [atom.z for atom in result.surface.atoms]))
+   for total, r_factor, folder, heights in sorted(results):
+       print(f"{total:.4f} {r_factor:.4f} {folder} {heights}")
 
 It takes about ten minutes. In our test 7 of the 10 searches ended in the same structure, with an R factor of 0.069.
 
@@ -214,7 +221,8 @@ Parameter Bounds
 
 There are no hard limits for the parameters. The ranges in the input file (``zr:``) and too short distances (``rm:``)
 add a penalty to the R factor, for all methods. If the penalty is larger than 1, no intensities are calculated, except
-for the first two structures of a search.
+for the first two structures of a search. If the angles are searched, a polar angle of 90 degrees or more is never
+calculated.
 
 Convergence Criteria
 --------------------

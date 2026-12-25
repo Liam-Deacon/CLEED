@@ -54,8 +54,10 @@ def test_log_file(tmp_path):
         "#  1 par: 0.000 -0.100 rf:0.2483 sh: -6.0 rg:0.0000 rt:0.2483  dt: Fri\n"
         "#  2 par: 0.200 0.000 **rfmax: 0.2483** rg:1.5000 rt:1.7483  dt: Fri\n"
         "# 13 par: 0.100 0.000 rf:0.0791 sh: 1.0 rg:0.0774 rt:0.1565  dt: Fri\n"
+        "# 14 par: 0.100 0.000 rf:0.0312 sh: 1.0 rg:1.0002 rt:1.0314  dt: Fri\n"  # calculated, but it cannot be the result
+        "# 15 par: 0.100 0.000 **rfmax: 0.2483** rg:1.0000 rt:1.2483  dt: Fri\n"
     )
-    assert tool.evaluations(log) == [0.2483, None, 0.1565]
+    assert tool.evaluations(log) == [0.2483, None, 0.1565, None, None]
 
 
 @pytest.fixture
@@ -63,7 +65,7 @@ def structure(tmp_path):
     folder = tmp_path / "input"
     shutil.copytree(NICU, folder)
     bulk = cleed.InputFile.read(folder / "Ni111_Cu.bul")
-    bulk["ef"], bulk["es"], bulk["lm"] = 170, 5, 6  # quick
+    bulk["ef"], bulk["es"], bulk["lm"] = 170, 10, 5  # quick
     bulk.write(folder / "Ni111_Cu.bul")
     return folder / "Ni111_Cu.inp"
 
@@ -82,16 +84,16 @@ def test_search_methods_have_the_same_starts(structure, tmp_path, monkeypatch, c
     output = tmp_path / "step-0.1"  # not a file name with the ending ".1"
     methods = ("simplex", "powell", "sa", "pso", "de")
     tool.main(
-        [str(structure), "--methods", ",".join(methods), "--starts", "2", "--evaluations", "5"]
+        [str(structure), "--methods", ",".join(methods), "--starts", "2", "--evaluations", "30"]
         + ["--move", "0.3", "--step", "0.1", "--jobs", "2", "--output", str(output)]
     )
     assert os.environ["CLEED_THREADS"] == "1"
     results = json.loads(Path(f"{output}.json").read_text())
     assert [(run["method"], run["seed"]) for run in results] == [(method, seed) for seed in (1, 2) for method in methods]
-    assert all(len(run["values"]) == 5 for run in results)
+    assert all(len(run["values"]) == 30 for run in results)  # the first structures of a swarm: 10 for each parameter
     first = {(run["method"], run["seed"]): run["values"][0] for run in results}
     assert first["simplex", 1] == first["powell", 1] != first["simplex", 2] == first["powell", 2]
-    assert "2" == row(capsys.readouterr().out, "de")[3]
+    assert row(capsys.readouterr().out, "de")[3] == "2"
     assert {path.name: path.read_bytes() for path in structure.parent.iterdir()} == before
     if importlib.util.find_spec("matplotlib"):
         figure = Path(f"{output}.svg").read_text()
@@ -99,7 +101,7 @@ def test_search_methods_have_the_same_starts(structure, tmp_path, monkeypatch, c
 
     starts = {}
     for method, options, start in calls:
-        assert options[:2] == ["-d", "0.1"] and options[4:] == ["--max-evals", "5"]
+        assert options[:2] == ["-d", "0.1"] and options[4:] == ["--max-evals", "30"]
         starts.setdefault(options[3], {})[method] = start
     assert starts.keys() == {"1", "2"} and starts["1"]["simplex"] != starts["2"]["simplex"]
     for seed in starts:
@@ -119,22 +121,31 @@ def test_equivalent_atoms_stay_together():
     assert len({round(changes[i], 3) for i in (0, 1, 5)}) == 3
     assert [(atom.x, atom.y) for atom in start.atoms] == [(atom.x, atom.y) for atom in result.atoms]
 
+    atom = start.atoms[2]
+    start.move(2, atom.x, atom.y, atom.z + 0.0005)  # csearch still accepts this
+    again = tool.moved(start, 0.2, tool.np.random.default_rng(1))
+    assert again.atoms[2].z - result.atoms[2].z == pytest.approx(0.0005)
+    assert [atom.z for i, atom in enumerate(again.atoms) if i != 2] == [atom.z for i, atom in enumerate(result.atoms) if i != 2]
+
 
 class Search:
     """Instead of csearch: writes a .log file with these values, "error" stops with an error after them.
 
-    The best structure of the search number n (from 1) has its first atom at the height n."""
+    The best structure of the search number n (from 1) has its first atom at the height n, and the best angle of incidence
+    is n degrees."""
 
     def __init__(self, *runs):
-        self.runs, self.starts, self.limits, self.calls = list(runs), [], [], []
+        self.runs, self.starts, self.angles, self.limits, self.calls = list(runs), [], [], [], []
 
     def __call__(self, path, method, options):
         self.calls.append((method, *options[:-2]))
         self.starts.append(heights(path))
+        bulk = cleed.InputFile.read(path.with_suffix(".bul"))
+        self.angles.append(float(bulk["it"]))
         self.limits.append(int(options[options.index("--max-evals") + 1]))
         *values, last = self.runs.pop(0)
         lines = [
-            f"# {i} par: 0.1 " + (f"rf:{value} rg:0.0 rt:{value} " if value else "**rfmax: 1** rg:2.0 rt:3.0 ")
+            f"# {i} par: 0.1 " + (f"rf:{value} rg:0.0 rt:{value} " if value is not None else "**rfmax: 1** rg:2.0 rt:3.0 ")
             for i, value in enumerate(values if last == "error" else [*values, last], 1)
         ]
         path.with_suffix(".log").write_text("\n".join(lines))
@@ -143,17 +154,18 @@ class Search:
         surface = cleed.InputFile.read(path)
         atom = surface.atoms[0]
         surface.move(0, atom.x, atom.y, float(len(self.starts)))
-        return types.SimpleNamespace(surface=surface)
+        bulk["it"] = len(self.starts)
+        return types.SimpleNamespace(surface=surface, bulk=bulk)
 
 
 def test_repeated_search(monkeypatch):
     """Again from places near the first start, until all structures are used, refused ones too."""
-    search = Search([0.9, 0.8, None, 0.7], [0.6, 0.5, 0.4], [None, "error"], [0.3, 0.2, 0.1])
+    search = Search([0.9, 0.8, None, 0.7], [0.6, 0.5, 0.4], [None, "error"], [0.3, 0.0, 0.1])
     monkeypatch.setattr(tool.cleed, "search", search)
     result = tool.search(NICU / "Ni111_Cu.inp", "repeated", 1, 10, 0.2, 0.1)
     assert search.limits == [10, 6, 3, 2] and result["searches"] == 4
     assert search.calls == [("simplex", "-d", "0.1", "--seed", "1")] * 4
-    assert result["values"] == [0.9, 0.8, None, 0.7, 0.6, 0.5, 0.4, None, 0.3, 0.2]  # not more than 10
+    assert result["values"] == [0.9, 0.8, None, 0.7, 0.6, 0.5, 0.4, None, 0.3, 0.0]  # not more than 10
     first = [a - b for a, b in zip(search.starts[0], heights(NICU / "Ni111_Cu.inp"))]
     assert max(map(abs, first)) <= 0.2001 and min(map(abs, first)) > 0
     for other in search.starts[1:]:  # near the first start, not near the structure in the file
@@ -166,7 +178,7 @@ def test_repeated_search(monkeypatch):
     assert single.starts[0] == search.starts[0] and result["searches"] == 1 and result["values"] == [0.9, 0.8]
 
 
-def test_refinement(monkeypatch):
+def test_refinement(monkeypatch, capsys):
     """The last structures are for a search from the best structure of all searches before."""
     search = Search([0.9, 0.8, 0.7], [0.6, 0.2], [0.5, 0.4, 0.3], [0.19, 0.18, 0.17])
     monkeypatch.setattr(tool.cleed, "search", search)
@@ -175,10 +187,43 @@ def test_refinement(monkeypatch):
     assert search.starts[3][0] == 2.0 and search.starts[3][1:] == pytest.approx(search.starts[1][1:], abs=1e-3)
     assert result["values"] == [0.9, 0.8, 0.7, 0.6, 0.2, 0.5, 0.4, 0.3, 0.19, 0.18]
 
+    assert search.angles == [0, 0, 0, 2]  # the refinement also starts from the best angles
+
     search = Search([0.9, 0.8, 0.7], [0.6, "error"])  # the values count also if the refinement fails
     monkeypatch.setattr(tool.cleed, "search", search)
     result = tool.search(NICU / "Ni111_Cu.inp", "sa", 1, 5, 0.2, 0.1, refine=2)
     assert result["values"] == [0.9, 0.8, 0.7, 0.6] and search.calls[0][0] == "sa"
+    assert "sa, start 1, refinement: no geometry" in capsys.readouterr().err
+
+
+def test_too_few_structures(monkeypatch):
+    """A swarm always calculates its first structures. More than the others may use would not be fair."""
+    monkeypatch.setattr(tool.cleed, "search", Search([0.5] * 30))
+    with pytest.raises(cleed.CleedError, match="pso needs at least 30 structures"):
+        tool.search(NICU / "Ni111_Cu.inp", "pso", 1, 29, 0.2, 0.1)
+
+    # The last repeated search may stop early. Its best structure can be one which does not count, so it is not used.
+    search = Search([0.9, 0.8], [0.7, 0.6, 0.1], [0.5])
+    monkeypatch.setattr(tool.cleed, "search", search)
+    result = tool.search(NICU / "Ni111_Cu.inp", "repeated", 1, 5, 0.2, 0.1, refine=1)
+    assert result["values"] == [0.9, 0.8, 0.7, 0.6, 0.5] and search.starts[2][0] == 1.0
+
+
+def test_options_of_the_program(monkeypatch, tmp_path, capsys):
+    search = Search([0.9, 0.5], [0.4, 0.3], [0.9, 0.35], [0.34, 0.33])
+    monkeypatch.setattr(tool.cleed, "search", search)
+    options = ["--methods", "sa", "--starts", "2", "--evaluations", "4", "--refine", "2", "--step", "0.3", "--jobs", "1"]
+    tool.main([str(NICU / "Ni111_Cu.inp"), *options, "--tolerance", "0.02", "--output", str(tmp_path / "x")])
+    assert [call[0] for call in search.calls] == ["sa", "simplex"] * 2 and search.limits == [2, 2, 2, 2]
+    assert row(capsys.readouterr().out, "sa")[1:4] == ["1", "of", "2"]  # 0.33 is too far away from 0.30
+    results = json.loads((tmp_path / "x.json").read_text())
+    assert [run["values"] for run in results] == [[0.9, 0.5, 0.4, 0.3], [0.9, 0.35, 0.34, 0.33]]
+    assert all((run["refine"], run["limit"], run["step"]) == (2, 4, 0.3) for run in results)
+
+    monkeypatch.setattr(tool.cleed, "search", Search([0.3], [0.33]))
+    options = ["--methods", "sa", "--starts", "2", "--evaluations", "4", "--tolerance", "0.04", "--jobs", "1"]
+    tool.main([str(NICU / "Ni111_Cu.inp"), *options, "--output", str(tmp_path / "x")])
+    assert row(capsys.readouterr().out, "sa")[1:4] == ["2", "of", "2"]
 
 
 def test_title_of_the_figure(tmp_path):
@@ -206,6 +251,11 @@ def test_figure(tmp_path):
     middle = (at[0.2] + at[0.3]) / 2  # median of 0.1, 0.2, 0.3 and infinity: 0.25
     assert middle - 3 < heights_of[-1][-1] < middle + 3
 
+    # R factor 0, for example with calculated curves instead of measured ones: as low as 0.0001, not out of the figure
+    for value in 0, 0.0001:
+        tool.plot([{"method": "sa", "values": [0.5, value]}], 5, tmp_path / f"{value}.svg")
+    assert (tmp_path / "0.svg").read_text() == (tmp_path / "0.0001.svg").read_text()
+
 
 @pytest.mark.parametrize("runs", [[["error"]], [[0.9, "error"]], [[0.9, 0.8], ["error"]]])
 def test_failed_search(runs, monkeypatch):
@@ -217,12 +267,13 @@ def test_failed_search(runs, monkeypatch):
 
 def test_failed_searches_do_not_stop_the_others(monkeypatch, tmp_path, capsys):
     """They count as not found."""
-    monkeypatch.setattr(tool.cleed, "search", Search(["error"], [0.9, 0.2], [0.8, 0.3]))
-    options = ["--starts", "3", "--evaluations", "2", "--jobs", "1", "--methods", "simplex", "--output", str(tmp_path / "x")]
+    monkeypatch.setattr(tool.cleed, "search", Search(["error"], [0.9, 0.7, 0.6, 0.2], [0.8, 0.5, 0.4, 0.3]))
+    options = ["--starts", "3", "--evaluations", "4", "--jobs", "1", "--methods", "simplex", "--output", str(tmp_path / "x")]
     tool.main([str(NICU / "Ni111_Cu.inp"), *options])
     out, errors = capsys.readouterr()
     assert row(out, "simplex")[1:4] == ["1", "of", "3"] and "simplex, start 1: no geometry" in errors
-    assert [len(run["values"]) for run in json.loads((tmp_path / "x.json").read_text())] == [1, 2, 2]
+    assert row(out, "simplex")[-1] == "4"  # mean of the structures without the failed search
+    assert [len(run["values"]) for run in json.loads((tmp_path / "x.json").read_text())] == [1, 4, 4]
 
     monkeypatch.setattr(tool.cleed, "search", Search(["error"], ["error"], ["error"]))
     with pytest.raises(SystemExit, match="no search has a result"):
