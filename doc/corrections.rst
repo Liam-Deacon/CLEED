@@ -410,10 +410,12 @@ Lines which the programs did not use
           and the other keywords were right.
        2. A tab in front of a keyword.
        3. Keywords with a typing error, for example ``pp:`` for ``po:``.
+       4. ``ei``, ``ef``, ``es``, ``ep``, ``lm`` or ``ve`` in the file of ``-i``, if there is also a file of ``-b``.
    * - Effect
      - The line was not used: an atom was missing, or a parameter had its default value, for example normal incidence.
-       For capital letters there was no message, except for ``LM`` ("l_max = 0"). For a tab and for some wrong keywords
-       there was the warning "could not interpret line", which is also normal for lines of other programs.
+       For capital letters there was no message, except for ``LM`` ("l_max = 0"), and none for a line in the wrong file.
+       For a tab and for some wrong keywords there was the warning "could not interpret line", which is also normal for
+       lines of other programs.
    * - Size
      - ``Ni111_Cu`` with ``cleed_nsym``: 103 % for ``IT: 10`` (the result is the one for normal incidence), 29 % for
        ``VE: 0.25``, 27 % for ``LM: 5``, and 22 % for a bulk atom behind a tab.
@@ -423,17 +425,20 @@ Lines which the programs did not use
      - Capital letters, tabs and unknown words in front of the colon in :file:`*.bul` and :file:`*.inp`. The result file
        shows only the energies which were used (``#en``), not the angles.
    * - What to do
-     - Start the same input again. Capital letters and tabs are read now, and there is a warning "unknown keyword" for
-       other lines. If the result changes, use the new one.
+     - Start the same input again. Capital letters and tabs are read now, and there is a warning for the other lines
+       ("unknown keyword" or "is not used"). If the result changes, use the new one.
    * - Corrected
-     - 24 December 2026, pull request `#113`_
+     - 25 December 2026, pull request `#113`_
 
-Two inputs are an error since `#113`_:
+Three inputs are an error since `#113`_:
 
 - A keyword of two letters in the last line, without a number and without a line end. It took the number of the line
   before.
 - A keyword without a colon behind it, for example ``ef 78``. The LEED programs used such a line, but ``csearch``
   ignored it.
+- A line with more than 255 characters, without blanks and comments at the end. It was read as two lines. This was also
+  true for long comments: a word like ``ei:`` behind the 255th character could be used as a keyword. Now the whole
+  comment is ignored.
 
 .. _correction_rydberg:
 
@@ -554,7 +559,7 @@ All entries are in the version of 2014, except the last one.
      - The second bulk atom was at (0, -2.14, 0) instead of (0, 0, -2.14). The programs were right, but they calculated
        this other crystal without a message: 0.0066 instead of 0.0136 for the (0,0) beam at 32 eV. The table in the PDF
        was always right.
-     - web page only
+     - web page only, `#114`_
 
 .. _correction_rfactor:
 
@@ -730,14 +735,15 @@ come in addition:
        was found in 1 of 20 searches, now in 9 of 20, with the simplex method in 14 of 20 (Cu on Ni(111), three heights).
        The structure in :file:`.pmin` has the R factor of the :file:`.log` file, but it is nearly never a minimum. Search
        again from it with the simplex method. See :ref:`algorithm-sa` before you use the new annealing.
-     - 17 December 2025 (`#31`_) to 24 December 2026, `#115`_. The method of 2014 was another one and was not tested. It
+     - 17 December 2025 (`#31`_) to 25 December 2026, `#115`_. The method of 2014 was another one and was not tested. It
        also started at 3.5.
    * - ``it:`` and ``ip:`` with more than two decimals
      - ``csearch`` rounded the angles of the LEED calculation to 0.01 degrees.
-     - 2014 to 24 December 2026, `#113`_
+     - 2014 to 25 December 2026, `#113`_
    * - A tab before ``it:`` or ``ip:`` in the :file:`.bul` file
-     - The LEED program ignored this line, so all structures were calculated for normal incidence.
-     - 2014 to 24 December 2026, `#113`_
+     - The LEED program ignored this line, so the angle was 0 for all structures. Without ``it:`` this is normal
+       incidence.
+     - 2014 to 25 December 2026, `#113`_
    * - ``--max-evals`` with ``powell`` or ``sa``
      - Had no effect, so the search was longer than wanted.
      - 9 January to 24 December 2026, `#104`_
@@ -1122,4 +1128,5 @@ If you find a wrong result, please open an issue: https://github.com/Liam-Deacon
 .. _#110: https://github.com/Liam-Deacon/CLEED/pull/110
 .. _#112: https://github.com/Liam-Deacon/CLEED/pull/112
 .. _#113: https://github.com/Liam-Deacon/CLEED/pull/113
+.. _#114: https://github.com/Liam-Deacon/CLEED/pull/114
 .. _#115: https://github.com/Liam-Deacon/CLEED/pull/115
