@@ -108,11 +108,8 @@ def search(structure: Path, method: str, seed: int, limit: int, move: float, ste
         left = limit - refine - len(values)
         options = ["-d", str(step), "--seed", str(seed), "--max-evals", str(left)]
         new, end, error = one_search(structure, [start], "simplex" if method == "repeated" else method, options)
-        if len(new) > left:  # a swarm always calculates all its structures once, the simplex method its first ones
-            if method != "repeated":
-                raise cleed.CleedError(f"{method} needs at least {len(new)} structures for this example")
-            end = end if numbers(new).argmin() < left else None
-            new = new[:left]
+        if len(new) > left:  # a swarm always calculates all its structures once
+            raise cleed.CleedError(f"{method} needs at least {len(new) + refine} structures for this example")
         # a repeated search can end with an error if only a few structures are left, or if its start is outside of zr:
         if not new or (error and n_searches == 0):
             raise cleed.CleedError(f"{method}, start {seed}: {error or 'no structure in the .log file'}")
@@ -123,7 +120,7 @@ def search(structure: Path, method: str, seed: int, limit: int, move: float, ste
         start = moved(first, move, random)
     if refine and best is not None:
         new, _, error = one_search(structure, best, "simplex", ["-d", "0.05", "--max-evals", str(refine)])
-        values += new[:refine]
+        values += new
         if error:
             print(f"{method}, start {seed}, refinement: {error}", file=sys.stderr)
     return {

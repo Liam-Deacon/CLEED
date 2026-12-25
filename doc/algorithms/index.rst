@@ -122,8 +122,8 @@ with a first step of 0.05 Å. It often needed less.
 What you can learn from it, and what not:
 
 * With 40 searches many differences can be chance. This is true for all differences between the two methods in bold
-  letters. Both are clearly better than a single search with the simplex method. The particle swarm with a simplex search
-  at the end was as good for the near starts, but not for the distant ones.
+  letters. From the distant starts, both are clearly better than a single search with the simplex method. The particle swarm
+  with a simplex search at the end was as good for the near starts, but not for the distant ones.
 * With more structures the differences get smaller. For the last column with 2000 instead of 500 structures (20 searches
   each), the evolution alone and the repeated simplex method found the minimum in all 20 searches, the particle swarm alone
   in 16.
@@ -175,7 +175,7 @@ With the :ref:`Python package <python_package>`. The files of each search stay i
        if number > 0:  # the first search starts from the structure in the file
            changes = {}
            for index, atom in enumerate(start.atoms):
-               # equivalent atoms (sr:) have the same height in the file, and must keep it
+               # equivalent atoms (sr:) must have exactly the same height in the file, and keep it
                change = changes.setdefault((atom.name, atom.z), random.uniform(-0.2, 0.2))
                start.move(index, atom.x, atom.y, atom.z + change)
            start.write(f"{folder}/Ni111_Cu.inp")
