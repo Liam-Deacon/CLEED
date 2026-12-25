@@ -179,8 +179,10 @@ static void sr_sa_first_temperature(sr_sa_state *s, real difference)
   if (s->temp_start < s->temp_end) s->temp_start = s->temp_end;
   s->temp = s->temp_start;
   s->temp_from = s->used;
-  if (s->max_iters > 0 && s->max_iters < (s->limit - s->used) / SA_TEMPERATURES + 1) {
-    const int limit = s->used + s->max_iters * SA_TEMPERATURES;
+  /* The start and the first steps do not use the temperature. */
+  const int start = s->used > 2 * s->ndim + 1 ? s->used : 2 * s->ndim + 1;
+  if (s->max_iters > 0 && s->max_iters < (s->limit - start) / SA_TEMPERATURES + 1) {
+    const int limit = start + s->max_iters * SA_TEMPERATURES;
     if (limit < s->limit) s->limit = limit;
   }
 }

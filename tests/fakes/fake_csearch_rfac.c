@@ -96,7 +96,7 @@ int main(int argc, char **argv)
     const double dz = z - target_z;
     const double rfac = 0.10 + (dz * dz);
     const double rr = 0.25;
-    const double shift = 0.0;
+    const double shift = 0.25;
 
     if (getenv("FAKE_CSEARCH_NAN") != NULL) {
         printf("nan nan %.6f\n", shift);

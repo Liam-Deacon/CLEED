@@ -171,7 +171,58 @@ function(check_best project)
   set(par_rf "${par_rf}" PARENT_SCOPE)
 endfunction()
 
+# parameters(<variable>): all parameters in the log file of the search before, a list
+function(parameters variable)
+  string(REGEX MATCHALL "par: [-0-9.]+" values "${log_contents}")
+  string(REPLACE "par: " "" values "${values}")
+  set(${variable} "${values}" PARENT_SCOPE)
+endfunction()
+
+# replaced(<variable> <keyword> <new line>): the input file with another line for this keyword
+function(replaced var keyword line)
+  string(REGEX REPLACE "(^|\n)${keyword}[^\n]*" "\\1${line}" new "${text}")
+  if(new STREQUAL text)
+    message(FATAL_ERROR "no line ${keyword} in ${text}")
+  endif()
+  set(${var} "${new}" PARENT_SCOPE)
+endfunction()
+
+# expect_stop(<message> <input text> <arguments ...>): the message, status 1, and no structure is calculated
+function(expect_stop message input)
+  search(stopped "${input}" ${ARGN})
+  if(NOT rc EQUAL 1 OR NOT stderr MATCHES "\\*\\*\\* error [^\n]*${message}" OR EXISTS "${workdir}/stopped.res")
+    message(FATAL_ERROR "expected \"${message}\" (rc=${rc}): ${stderr}\nfor the input:\n${input}")
+  endif()
+endfunction()
+
+# structure(<variable> <a1> <a2> <sr> <atoms>): input file with these lines, an atom is "name x y z"
+function(structure var a1 a2 axis)
+  set(new "a1: ${a1} 0.\na2: ${a2} 0.\nm1: 1. 0.\nm2: 0. 1.\nrm: X_test 0.02\nrm: Y_test 0.02\nzr: 0. 10.\n")
+  if(NOT axis STREQUAL "")
+    string(APPEND new "sr: ${axis}\n")
+  endif()
+  foreach(atom IN LISTS ARGN)
+    string(APPEND new "po: ${atom}\n")
+  endforeach()
+  set(${var} "${new}" PARENT_SCOPE)
+endfunction()
+
+# expect_parameters(<n> <structure>): the search starts with n parameters, which are all 0
+function(expect_parameters n)
+  structure(input ${ARGN})
+  search(axis "${input}" -s sx --max-evals 1)
+  string(REPEAT " 0.000" ${n} zeros)
+  if(NOT rc EQUAL 0 OR NOT log_contents MATCHES "\n# *1 par:${zeros} rf:")
+    message(FATAL_ERROR "${n} parameters expected (rc=${rc}): ${input}${log_contents} ${stderr}")
+  endif()
+endfunction()
+
 file(READ "${INPUT}" text)
+file(WRITE "${workdir}/start.ver" "1 2 start\n1.0e-01 2.0e-01\n1.4e-01 4.0e-01\n")
+
+# The parts do not depend on each other and can run at the same time: -DPART=1 (methods and coefficients),
+# 2 (structures), 3 (R factor, angles, limits and options). All of them without PART.
+if(NOT DEFINED PART OR PART EQUAL 1)
 search(plain "${text}" -s sx -d 0.1)
 check_best(plain)
 
@@ -186,7 +237,6 @@ foreach(step 0.1 0.03)
 endforeach()
 
 # Continue a finished search, whose first vertex is the best one: its files must exist also here.
-file(WRITE "${workdir}/start.ver" "1 2 start\n1.0e-01 2.0e-01\n1.4e-01 4.0e-01\n")
 foreach(method sx sa)
   search(continued_${method} "${text}" -s ${method} --max-iters 20 -v start.ver)
   check_best(continued_${method})
@@ -194,12 +244,6 @@ foreach(method sx sa)
     message(FATAL_ERROR "${method}: the best saved geometry is lost, par: ${par_rt}: ${log_contents}")
   endif()
 endforeach()
-# parameters(<variable>): all parameters in the log file of the search before, a list
-function(parameters variable)
-  string(REGEX MATCHALL "par: [-0-9.]+" values "${log_contents}")
-  string(REPLACE "par: " "" values "${values}")
-  set(${variable} "${values}" PARENT_SCOPE)
-endfunction()
 
 # Simulated annealing: exact number of calculations, first step, the best point of all, seed, continue from a vertex.
 foreach(run 1 2 3)
@@ -308,22 +352,7 @@ foreach(atom "X_test 0.0 0.0 dr3 0.05 0.05 0.05" "X_test 0.0 0.0 1.0d0" "X_test 
   endif()
 endforeach()
 
-# replaced(<variable> <keyword> <new line>): the input file with another line for this keyword
-function(replaced var keyword line)
-  string(REGEX REPLACE "(^|\n)${keyword}[^\n]*" "\\1${line}" new "${text}")
-  if(new STREQUAL text)
-    message(FATAL_ERROR "no line ${keyword} in ${text}")
-  endif()
-  set(${var} "${new}" PARENT_SCOPE)
-endfunction()
 
-# expect_stop(<message> <input text> <arguments ...>): the message, status 1, and no structure is calculated
-function(expect_stop message input)
-  search(stopped "${input}" ${ARGN})
-  if(NOT rc EQUAL 1 OR NOT stderr MATCHES "\\*\\*\\* error [^\n]*${message}" OR EXISTS "${workdir}/stopped.res")
-    message(FATAL_ERROR "expected \"${message}\" (rc=${rc}): ${stderr}\nfor the input:\n${input}")
-  endif()
-endfunction()
 
 # range of z: missing, wrong
 replaced(input "zr:" "")
@@ -444,7 +473,7 @@ foreach(line "x" "-1" "1.5" "1001" "1000000" "99999999999999999999")
   expect_stop("the number of parameters, 1000 at most, is expected: spn: ${line}" "${input}")
 endforeach()
 file(READ "${workdir}/plain.pmin" plain)
-foreach(line "0 z 1.0" "-\tz\t1.0\t# all" "0  z  1.0  0.5")    # the last one has too many coefficients
+foreach(line "0 z 1.0" "-\tz\t1.0\t# all" "0 z 1.0 ! height" "0 z 1.0!" "0  z  1.0  0.5")    # the last one has too many coefficients
   replaced(input "spp:" "spp: ${line}")
   search(same "${input}" -s sx -d 0.1)
   file(READ "${workdir}/same.pmin" same)
@@ -498,6 +527,8 @@ foreach(base "${text}" "${input}")
   endif()
 endforeach()
 
+endif()
+if(NOT DEFINED PART OR PART EQUAL 2)
 # the rotation axis: all equivalent atoms must be there, also those on an axis
 string(REGEX REPLACE "(^|\n)sp[np]:[^\n]*" "\\1" symmetric "${text}")
 string(APPEND symmetric "m1: 8. 0.\nm2: 0. 8.\n")
@@ -515,26 +546,6 @@ if(NOT rc EQUAL 0 OR NOT best MATCHES "po: X_test 4.000000 0.000000 1.[0-9]+ [^\
   message(FATAL_ERROR "atoms on a twofold axis (rc=${rc}): ${best} ${log_contents} ${stderr}")
 endif()
 
-# structure(<variable> <a1> <a2> <sr> <atoms>): input file with these lines, an atom is "name x y z"
-function(structure var a1 a2 axis)
-  set(new "a1: ${a1} 0.\na2: ${a2} 0.\nm1: 1. 0.\nm2: 0. 1.\nrm: X_test 0.02\nrm: Y_test 0.02\nzr: 0. 10.\n")
-  if(NOT axis STREQUAL "")
-    string(APPEND new "sr: ${axis}\n")
-  endif()
-  foreach(atom IN LISTS ARGN)
-    string(APPEND new "po: ${atom}\n")
-  endforeach()
-  set(${var} "${new}" PARENT_SCOPE)
-endfunction()
-# expect_parameters(<n> <structure>): the search starts with n parameters, which are all 0
-function(expect_parameters n)
-  structure(input ${ARGN})
-  search(axis "${input}" -s sx --max-evals 1)
-  string(REPEAT " 0.000" ${n} zeros)
-  if(NOT rc EQUAL 0 OR NOT log_contents MATCHES "\n# *1 par:${zeros} rf:")
-    message(FATAL_ERROR "${n} parameters expected (rc=${rc}): ${input}${log_contents} ${stderr}")
-  endif()
-endfunction()
 
 # coordinates with two decimals: on a threefold axis, and an atom with its two partners
 expect_parameters(2 "4.3260 2.4976" "-4.3260 2.4976" "3 0 0" "X_test 0 0 1.2" "X_test 1.44 2.50 2.00")
@@ -552,6 +563,12 @@ foreach(partner "-1." "3." "7999.")
   expect_stop("number of atoms does not match with symmetry .0.:" "${input}")
 endforeach()
 expect_parameters(3 "4. 0." "480. 4." "2 0 0" "X_test 0.8 1. 1." "X_test 3.2 3.02 1.")
+# The error of rounded lattice vectors does not grow with the distance: the third atom is also written 1000 cells away.
+# In the last cell two decimals are enough for the atoms as they are written, but not for the nearest ones.
+foreach(place "-0.159 -1.236" "3999.841 -1.236" "1999.841 3462.764")
+  expect_parameters(3 "4. 0." "2. 3.464" "3 0 0" "X_test 1.150 0.480 1." "X_test 3.010 0.750 1." "X_test ${place} 1.")
+endforeach()
+expect_parameters(3 "12.30 0." "6.15 10.60" "3 0 0" "X_test 12.35 0.40 1." "X_test -6.52 10.50 1." "X_test -5.83 -10.90 1.")
 # all rotations of all atoms count: here only one rotation of the last two atoms is 0.056 A away
 set(atoms "X_test 0.8 1.1 1.;X_test -1.324628 0.14282 1.;X_test 0.566628 -1.267069 1.")
 foreach(sequence "0;1;2" "1;2;0" "2;0;1" "2;1;0" "1;0;2" "0;2;1")
@@ -615,6 +632,17 @@ foreach(cell "4 0:0 5:3.9 0.6" "4 0:0 5:-0.1 0.6" "4 0:0 5:7.9 0.6" "4 0:0 5:-4.
     message(FATAL_ERROR "atoms with a distance of 0.3 A, ${cell} (rc=${rc}): ${log_contents} ${stderr}")
   endif()
 endforeach()
+# all images of an atom count which are close enough: in an oblique cell, and more than one cell away
+foreach(cell "4 0:8 4:1.1:0 1.9:1.0331" "4 0:8 4:1.1:4 1.9:1.0331" "4 0:0 4:1.1:0 1.9:1.0331" "1 0:0 9:1.25:0 0.5:65.6331")
+  string(REGEX MATCH "(.*):(.*):(.*):(.*):(.*)" cell "${cell}")
+  set(rg "${CMAKE_MATCH_5}")
+  structure(input "${CMAKE_MATCH_1}" "${CMAKE_MATCH_2}" "" "X_test 0. 0. 6." "Y_test ${CMAKE_MATCH_4} 6.")
+  string(REPLACE "_test 0.02" "_test ${CMAKE_MATCH_3}" input "${input}")
+  search(cells "${input}" -s sx --max-evals 1)
+  if(NOT log_contents MATCHES " rg:${rg} ")
+    message(FATAL_ERROR "penalty for several images, ${cell} (rc=${rc}): ${log_contents} ${stderr}")
+  endif()
+endforeach()
 # range of z: the scale of the penalty is the limit, but 1 A for a limit of 0
 foreach(range "0 10:-0.001:0.0001" "0 10:-0.05:0.2500" "-5 0:0.05:0.2500" "-5 0:0.08:0.6400" "0.02 10:0.0185:0.5625"
     "2 10:1.9:0.2500" "-5 -2:-1.9:0.2500" "0 10:0:0.0000" "0 10:10.5:0.2500")
@@ -647,8 +675,40 @@ if(NOT rc EQUAL 0 OR NOT log_contents MATCHES "\n# *1 par: 0.000 0.000 0.000 rf:
   message(FATAL_ERROR "without m1 and m2 (rc=${rc}): ${log_contents} ${stderr}")
 endif()
 
+# The LEED program takes the lattice from the bulk file. Other vectors of the same lattice are no fault.
+file(READ "${BULK}" bulk)
+set(example "${BULK}")
+string(REGEX REPLACE "(^|\n)[abmABM][123]:[^\n]*" "" bulk "${bulk}")
+file(WRITE "${workdir}/lattice.txt" "${bulk}\na1: 4. 0. 0.\na2: 2. 3.464 0.\nm1: 1. 0.\nm2: 0. 1.\n")
+set(BULK "${workdir}/lattice.txt")
+foreach(vectors "4. 0.:2. 3.464:0" "4.00 0.:-2.00 3.46:0" "-2. 3.4641:2. 3.4641:0" "4. 0.:0. 3.464:1" "4. 0.:4. 6.928:1"
+    "8. 0.:2. 3.464:1")
+  string(REGEX MATCH "(.*):(.*):(.*)" vectors "${vectors}")
+  set(is_wrong "${CMAKE_MATCH_3}")
+  structure(input "${CMAKE_MATCH_1}" "${CMAKE_MATCH_2}" "" "X_test 1. 0. 1.")
+  search(lattice "${input}" -s sx --max-evals 1)
+  if(NOT rc EQUAL 0 OR (is_wrong AND NOT stderr MATCHES "The LEED program uses those of .lattice.bul.: .4.000, 0.000. and .2.000, 3.464.")
+      OR (NOT is_wrong AND stderr MATCHES "lattice vectors"))
+    message(FATAL_ERROR "lattice ${vectors} in the input file (rc=${rc}): ${stderr}")
+  endif()
+endforeach()
+# settings of the search in the bulk file, and the mirror plane
+file(WRITE "${workdir}/lattice.txt" "${bulk}\nzr: 0. 1.\nSPN: 3\nrfr: 5.\nsr: 2 0. 0.\n")
+search(settings "${text}sm: 0. 0.3 0. 1.\n" -s sx --max-evals 1)
+string(REGEX MATCHALL "\"(spn|zr|rfr|sr|sm):\"[^\n]* has no effect" messages "${stderr}")
+if(NOT rc EQUAL 0 OR NOT stderr MATCHES "the mirror plane .sm:. has no effect in the search" OR NOT messages STREQUAL
+    "\"zr:\" in the file \"settings.bul\" has no effect;\"spn:\" in the file \"settings.bul\" has no effect;\"rfr:\" in the file \"settings.bul\" has no effect;\"sm:\" has no effect")
+  message(FATAL_ERROR "settings without effect (rc=${rc}): ${messages} ${stderr}")
+endif()
+set(BULK "${example}")
+
+endif()
+if(NOT DEFINED PART OR PART EQUAL 3)
 # type and range of the R factor
 search(default "${text}" -s sx --max-evals 1)
+if(NOT log_contents MATCHES " sh: 0[.]25 rg:")      # the step has two decimals
+  message(FATAL_ERROR "shift of 0.25 eV in the log file: ${log_contents}")
+endif()
 file(READ "${workdir}/default.dum" used)
 if(NOT used MATCHES "# -r rp -s -10.00,10.00,0.25\n")
   message(FATAL_ERROR "options of the R factor program without rft and rfr: ${used}")
@@ -722,6 +782,15 @@ foreach(blank "" "\t")
     message(FATAL_ERROR "comment behind an angle (rc=${rc}): ${used} ${stderr}")
   endif()
 endforeach()
+# more blanks in front of an angle than the buffer can have
+string(REPEAT " " 300 blanks)
+string(REGEX REPLACE "\n[ \t]*([Ii][Tt]:[^\n]*)" "\n${blanks}\\1" long_bulk "${bulk}")
+file(WRITE "${workdir}/tabs.txt" "${blanks}# first line\n${long_bulk}\n${blanks}")
+search(blanks "${text}it: 2.0\nip: 30.0\n" -s sx --max-evals 1)
+file(READ "${workdir}/blanks.bsr" used)
+if(NOT rc EQUAL 0 OR NOT used MATCHES "^# first line\n.*\nip: 30.0+\nit: 2.0+\n")
+  message(FATAL_ERROR "blanks in front of an angle (rc=${rc}): ${used} ${stderr}")
+endif()
 # lines without a known keyword: one warning for each, in both files
 file(WRITE "${workdir}/tabs.txt" "${bulk}\nix: 3\npo: X_test 0. 0. 1.\n")
 search(unknown "${text}pp: X_test 0. 0. 1.\npb: X_test 0. 0. 1.\n" -s sx --max-evals 1)
@@ -756,9 +825,19 @@ foreach(start 89.9 -89.9)
     message(FATAL_ERROR "it: ${start} (rc=${rc}), ${n_calculated} calculated, ${n_refused} refused: ${log_contents}")
   endif()
 endforeach()
+# no structure is calculated at all: the files of an earlier search are not the result
+foreach(method sa sx)
+  file(WRITE "${workdir}/none.ver" "3 4 x\n1. 0. 0.1 0.\n2. 0. 0.2 0.\n3. 0. 0.3 0.\n4. 0. 0.4 0.\n")
+  file(WRITE "${workdir}/none.pmin" "an earlier search\n")
+  search(none "${text}sa: 1\nit: 89.9\nip: 0\n" -s ${method} -v none.ver --max-evals 1)
+  if(NOT rc EQUAL 1 OR NOT log_contents MATCHES "=> No useful result: no structure was calculated, theta was too large"
+      OR NOT stderr MATCHES "no structure was calculated, .* they are from an earlier search" OR log_contents MATCHES "rmin = inf")
+    message(FATAL_ERROR "${method}, no structure calculated (rc=${rc}): ${log_contents} ${stderr}")
+  endif()
+endforeach()
 file(WRITE "${workdir}/steep.ver" "3 4 x\n1. 0. 0.1 0.\n1. 0. 0.2 0.\n1. 0. 0.3 0.\n1. 0. 0.4 0.\n")
 search(too_steep "${text}sa: 1\nit: 89.9\nip: 0\n" -s sx -v steep.ver --max-evals 4)
-if(NOT rc EQUAL 1 OR NOT stderr MATCHES "no geometry inside the limits was found" OR EXISTS "${workdir}/too_steep.res")
+if(NOT rc EQUAL 1 OR NOT stderr MATCHES "no structure was calculated, because theta was never below 89.995 degrees" OR EXISTS "${workdir}/too_steep.res")
   message(FATAL_ERROR "only angles above 90 degrees (rc=${rc}): ${log_contents} ${stderr}")
 endif()
 expect_stop("the angles of incidence [^\n]* are not possible" "${text}it: 89.996\n")     # would be written as 90.00
@@ -876,4 +955,5 @@ endif()
 execute_process(COMMAND "${PROGRAM}" --version WORKING_DIRECTORY "${workdir}" RESULT_VARIABLE rc OUTPUT_VARIABLE stdout)
 if(NOT rc EQUAL 0 OR NOT stdout MATCHES "version [0-9]+[.][0-9]+")
   message(FATAL_ERROR "csearch --version (rc=${rc}): ${stdout}")
+endif()
 endif()

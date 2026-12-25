@@ -229,7 +229,7 @@ static int test_number_of_evaluations(void)
         }
     }
 
-    /* 30 temperatures: start, 4 differences of values, 30 * max_iters */
+    /* 30 temperatures: start, 2 * 3 first steps, 30 * max_iters */
     sr_sa_cfg cfg;
     int used = 0;
     sr_sa_cfg_init(&cfg, 0.1);
@@ -239,7 +239,20 @@ static int test_number_of_evaluations(void)
     dims = 3;
     memset(&r, 0, sizeof(r));
     CLEED_TEST_ASSERT(sr_sa_optimize(&cfg, 3, quadratic, r.best, &r.value, &used, NULL) == 0);
-    CLEED_TEST_ASSERT(used == 1 + 4 + 30 * 2 && calls == used);
+    CLEED_TEST_ASSERT(used == 1 + 6 + 30 * 2 && calls == used);
+
+    /* also with one evaluation for each temperature the first steps are not all: the last ones are at a temperature */
+    cfg.max_iters = 1;
+    for (int k = 0; k < 4; k++) {
+        const int n = dimensions[k];
+        const int first = 2 * n + 1 > 5 ? 2 * n + 1 : 5;
+        calls = 0;
+        dims = n;
+        CLEED_TEST_ASSERT(sr_sa_optimize(&cfg, n, quadratic, r.best, &r.value, &used, NULL) == 0);
+        CLEED_TEST_ASSERT(used == first + 30 && calls == used);
+    }
+    cfg.max_iters = 2;
+    dims = 3;
 
     /* no limit without a temperature: no two points have a value */
     calls = 0;

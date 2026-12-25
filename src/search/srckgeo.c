@@ -27,6 +27,8 @@ SRP/01.04.03 - Modified the code for the angle search (n_par_geo)
 #define MIN_LIMIT 0.01               /* smaller limits of z (in A) are no scale
                                         for the penalty, then it is 1 A */
 
+#define MAX_CELLS 20.                /* limit for very large radii */
+
 /***********************************************************************/
 
 extern struct sratom_str *sr_atoms;
@@ -38,20 +40,15 @@ static real z_scale(real limit)
  return( (R_fabs(limit) < MIN_LIMIT) ? 1. : limit );
 }
 
-/* Lattice vectors n1*b1 + n2*b2 which move the difference (dx, dy) near to the shortest one. They are 0 if this is
-   in the loop over the next unit cells without them. b_red: see sr_nearest_image */
-static void cells_between(real dx, real dy, const real *b_red, real *n1, real *n2)
+/* How many cells n1 and n2 in the directions of the lattice vectors b_red (see sr_reduce_lattice) can have a point
+   which is closer than d_min to the origin, if one point has the distance length? */
+static void cells_within(real d_min, real length, const real *b_red, int *n1, int *n2)
 {
- const real *b = sr_search->b_lat;
- const real det = b[1]*b[4] - b[2]*b[3];
- real x = dx, y = dy;
+ const real area = R_fabs(b_red[1]*b_red[4] - b_red[2]*b_red[3]);
+ const real reach = MAX(d_min, 0.) + length;
 
- (void)sr_nearest_image(&x, &y, b_red);
- x -= dx;
- y -= dy;
- *n1 = R_nint( (b[4]*x - b[2]*y) / det );
- *n2 = R_nint( (b[1]*y - b[3]*x) / det );
- if( (R_fabs(*n1) <= 1.) && (R_fabs(*n2) <= 1.) ) *n1 = *n2 = 0.;
+ *n1 = (int)MIN( reach * R_hypot(b_red[2], b_red[4]) / area, MAX_CELLS );
+ *n2 = (int)MIN( reach * R_hypot(b_red[1], b_red[3]) / area, MAX_CELLS );
 }
 
 real sr_ckgeo(const real *par)
@@ -65,9 +62,10 @@ real sr_ckgeo(const real *par)
 int i_atoms, j_atoms, n_atoms;
 int i_par;
 int i1, i2;
+int n1, n2;
 
-real n1, n2;
 real b_red[5];
+real dx, dy, length;
 real rgeo;
 
 real faux;
@@ -144,20 +142,23 @@ real d_x, d_y, d_z;
      d_z *= d_z;
      d_min2 -= d_z;
      
-     cells_between(x[j_atoms] - x[i_atoms], y[j_atoms] - y[i_atoms], b_red, &n1, &n2);
-
 /* 
-   Loop over all surrounding unit cells 
-   (add lattice vectors to the atom positions)
+   Loop over all unit cells which can have a close atom, beginning from the
+   shortest distance (add lattice vectors to the atom positions). It does not
+   matter then in which cell an atom is written, and which lattice vectors
+   are used.
 */
-     for(i1 = -1; i1 <= 1; i1 ++)
-     for(i2 = -1; i2 <= 1; i2 ++)
+     dx = x[j_atoms] - x[i_atoms];
+     dy = y[j_atoms] - y[i_atoms];
+     length = sr_nearest_image(&dx, &dy, b_red);
+     cells_within(d_min, length, b_red, &n1, &n2);
+
+     for(i1 = -n1; i1 <= n1; i1 ++)
+     for(i2 = -n2; i2 <= n2; i2 ++)
      {
-       d_x = x[j_atoms] - x[i_atoms] + 
-             (i1 + n1) * sr_search->b_lat[1] + (i2 + n2) * sr_search->b_lat[2];
+       d_x = dx + i1 * b_red[1] + i2 * b_red[2];
        d_x *= d_x;
-       d_y = y[j_atoms] - y[i_atoms] + 
-             (i1 + n1) * sr_search->b_lat[3] + (i2 + n2) * sr_search->b_lat[4];
+       d_y = dy + i1 * b_red[3] + i2 * b_red[4];
        d_y *= d_y;
        
        if(d_min2 - d_x - d_y > 0.) 
