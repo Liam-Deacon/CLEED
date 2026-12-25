@@ -729,8 +729,14 @@ structure(input "4. 0." "1. 5." "2 0 0" "X_test 1. 0. 1." "X_test 1.10 0. 1." "X
 expect_stop("number of atoms does not match with symmetry .1.:" "${input}")
 
 # Here the atoms as they are written form other groups than their images next to the axis, which have the smaller error.
-expect_parameters(7 "4. 0." "0. 4.025" "4 0 0" "X_test -15.5 1. 1." "X_test -1. 16.6 1." "X_test 15.5 -1. 1."
-  "X_test 1. -16.6 1." "X_test 16.6 1. 1." "X_test -1. -15.5 1." "X_test -16.6 -1. 1." "X_test 1. 15.5 1." "X_test 12. 0. 2.")
+# If all atoms fit as they are written, these groups stay. The last atom only fits with its images.
+set(atoms "X_test -15.5 1. 1." "X_test -1. 16.6 1." "X_test 15.5 -1. 1." "X_test 1. -16.6 1."
+  "X_test 16.6 1. 1." "X_test -1. -15.5 1." "X_test -16.6 -1. 1." "X_test 1. 15.5 1.")
+expect_parameters(6 "4. 0." "0. 4.025" "4 0 0" ${atoms})
+if(NOT refs STREQUAL "0;1;0;1;1;0;1;0")
+  message(FATAL_ERROR "the wrong atoms are equivalent: ${refs}")
+endif()
+expect_parameters(7 "4. 0." "0. 4.025" "4 0 0" ${atoms} "X_test 12. 0. 2.")
 if(NOT refs STREQUAL "0;0;0;0;4;4;4;4;8")
   message(FATAL_ERROR "the wrong atoms are equivalent: ${refs}")
 endif()
