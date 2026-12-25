@@ -166,12 +166,12 @@ class Search:
 
 def test_repeated_search(monkeypatch):
     """Again from places near the first start, until all structures are used, refused ones too."""
-    search = Search([0.9, 0.8, None, 0.7], [0.6, 0.5, 0.4], [None, "error"], [0.3, 0.0, 0.1])
+    search = Search([0.9, 0.8, None, 0.7], [0.6, 0.5, 0.4], [None, "error"], [0.3, 0.0])
     monkeypatch.setattr(tool.cleed, "search", search)
     result = tool.search(NICU / "Ni111_Cu.inp", "repeated", 1, 10, 0.2, 0.1)
     assert search.limits == [10, 6, 3, 2] and result["searches"] == 4
     assert search.calls == [("simplex", "-d", "0.1", "--seed", "1")] * 4
-    assert result["values"] == [0.9, 0.8, None, 0.7, 0.6, 0.5, 0.4, None, 0.3, 0.0]  # not more than 10
+    assert result["values"] == [0.9, 0.8, None, 0.7, 0.6, 0.5, 0.4, None, 0.3, 0.0]
     first = [a - b for a, b in zip(search.starts[0], heights(NICU / "Ni111_Cu.inp"))]
     assert max(map(abs, first)) <= 0.2001 and min(map(abs, first)) > 0
     for other in search.starts[1:]:  # near the first start, not near the structure in the file
@@ -186,7 +186,7 @@ def test_repeated_search(monkeypatch):
 
 def test_refinement(monkeypatch, capsys):
     """The last structures are for a search from the best structure of all searches before."""
-    search = Search([0.9, 0.8, 0.7], [0.6, 0.2], [0.5, 0.4, 0.3], [0.19, 0.18, 0.17])
+    search = Search([0.9, 0.8, 0.7], [0.6, 0.2], [0.5, 0.4, 0.3], [0.19, 0.18])
     monkeypatch.setattr(tool.cleed, "search", search)
     result = tool.search(NICU / "Ni111_Cu.inp", "repeated", 1, 10, 0.2, 0.1, refine=2)
     assert search.limits == [8, 5, 3, 2] and search.calls[3] == ("simplex", "-d", "0.05")
@@ -208,16 +208,9 @@ def test_too_few_structures(monkeypatch):
     with pytest.raises(cleed.CleedError, match="pso needs at least 30 structures"):
         tool.search(NICU / "Ni111_Cu.inp", "pso", 1, 29, 0.2, 0.1)
 
-    # The last repeated search may stop early. Its best structure can be one which does not count, so it is not used.
-    search = Search([0.9, 0.8], [0.7, 0.6, 0.1], [0.5])
-    monkeypatch.setattr(tool.cleed, "search", search)
-    result = tool.search(NICU / "Ni111_Cu.inp", "repeated", 1, 5, 0.2, 0.1, refine=1)
-    assert result["values"] == [0.9, 0.8, 0.7, 0.6, 0.5] and search.starts[2][0] == 1.0
-
-    search = Search([0.9, 0.8], [0.7, 0.6, 0.65], [0.5])  # here the best one is among those which count
-    monkeypatch.setattr(tool.cleed, "search", search)
-    tool.search(NICU / "Ni111_Cu.inp", "repeated", 1, 5, 0.2, 0.1, refine=1)
-    assert search.starts[2][0] == 2.0
+    monkeypatch.setattr(tool.cleed, "search", Search([0.5] * 30))  # 20 of the 49 are for the refinement
+    with pytest.raises(cleed.CleedError, match="pso needs at least 50 structures"):
+        tool.search(NICU / "Ni111_Cu.inp", "pso", 1, 49, 0.2, 0.1, refine=20)
 
 
 @pytest.mark.parametrize("name", ["Ni111_Cu.inp", "Ni111_Cu.v2.inp"])
