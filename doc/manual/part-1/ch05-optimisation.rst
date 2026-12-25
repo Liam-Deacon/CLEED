@@ -152,8 +152,9 @@ stops with an error at the end if the penalty of the best geometry is greater th
 A typical structure determination workflow:
 
 1. **Initial geometry**: Start from a reasonable model based on chemical intuition
-2. **Coarse search**: Use differential evolution, particle swarm or simplex with large step sizes
-3. **Refinement**: Switch to downhill simplex near the minimum
+2. **Search**: Repeat the simplex method from several start structures, or use differential evolution.
+   :ref:`algorithms-index` compares the methods for one structure.
+3. **Refinement**: Downhill simplex with a small first step from the best structure
 4. **Verification**: Check symmetry-equivalent starting points
 5. **Error estimation**: Explore parameter space near the minimum
 
