@@ -56,7 +56,8 @@ This is ``examples/webassembly/calculate.js``:
 BLAS
 ====
 
-``-DWITH_BLAS=ON`` uses a BLAS library for the products of large matrices. The library must have the C interface
+``-DWITH_BLAS=ON`` uses a BLAS library for the products of large matrices, and outside of WebAssembly also for their
+inverse. The library must have the C interface
 (``cblas_dgemm``, sometimes in a library ``cblas`` of its own) and integers of 4 bytes. This also works in WebAssembly:
 
 .. code-block:: console
@@ -78,24 +79,24 @@ It is slower there than without a library, when CLEED uses its own products. Sec
      - r7hcp
    * - native
      - 0.7
-     - 3.4
-     - 9.7
+     - 3.5
+     - 10.6
    * - native, Accelerate
-     - 0.4
+     - 0.3
      - 1.7
-     - 4.2
+     - 3.7
    * - native, OpenBLAS 0.3
      - 0.6
      - 2.9
-     - 7.6
+     - 8.0
    * - WebAssembly
      - 1.0
-     - 4.3
-     - 12.3
+     - 4.5
+     - 13.4
    * - WebAssembly, OpenBLAS 0.3.34
      - 2.2
      - 10.3
-     - 30.1
+     - 33.1
 
 The intensities in the result files are the same for all five programs.
 
