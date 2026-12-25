@@ -1,6 +1,10 @@
 Chapter 19: Patt - LEED Pattern Simulation
 ===========================================
 
+.. note::
+   The printed manual contains only the title of this chapter. The text was written later and
+   compared with the program ``patt`` of December 2026.
+
 The program ``patt`` (in old versions ``pattern``) simulates LEED diffraction patterns for given surface
 structures, allowing visualization of expected spot positions and symmetry
 before performing full I-V calculations.

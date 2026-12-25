@@ -2,7 +2,8 @@ Chapter 7: General Outline
 ==========================
 
 This chapter provides an overview of running the CLEED programs, including
-command-line syntax, environment configuration, and typical workflow.
+command-line syntax, environment configuration, and typical workflow. The printed manual
+(``doc/CLEED_Manual.pdf``, pages 15-16) describes only the LEED program here.
 
 .. _ch07-syntax:
 
@@ -16,40 +17,70 @@ The CLEED package consists of several executables that work together:
 .. code-block:: bash
 
    # Non-symmetrized calculation
-   cleed_nsym -i <input_file> -b <bulk_file> -o <output_file>
-   
+   cleed_nsym -i <parameter_file> [-b <bulk_file>] [-o <results_file>]
+
    # Symmetry-adapted calculation (faster for symmetric surfaces)
-   cleed_sym -i <input_file> -b <bulk_file> -o <output_file>
+   cleed_sym -i <parameter_file> [-b <bulk_file>] [-o <results_file>]
+             [-r <storage_file>] [-w <storage_file>]
+
+   # One of the two, selected from the symmetry in the input files
+   cleed -i <parameter_file> [-b <bulk_file>] [-o <results_file>]
+
+The first argument (``-i <parameter_file>``) specifying the parameter input file is the only
+mandatory one. The file contains all the geometric and non-geometric parameters needed for the
+LEED calculations. A sample file is shown in Table 8.1. Alternatively the input can be split into two
+files, the parameter file and a bulk parameter file (Tables 8.2 and 8.3). The latter file
+(``-b <bulk_file>``) contains all the parameters which are not varied during the optimisation.
+Consequently, the search program has to produce only the parameter file containing the atom positions
+of the overlayer in each iteration step of an automated search.
+
+``-o <results_file>`` specifies the file name where the beam intensities will be written to. If this
+argument is not used, the results will be written to the file ``leed.res``. Any existing file with the
+same name as the results file will be overwritten.
+
+``-r <storage_file>`` and ``-w <storage_file>`` specify files where the bulk reflection matrices can be
+read from (``-r``) or written to (``-w``). Only ``cleed_sym`` has these options. This feature can be used in
+order to save computer time. It is, however, only recommended for very time consuming bulk matrix
+calculations, i.e. when the bulk unit cell contains more than one atom.
+
+:ref:`cleed` describes all options.
 
 **R-factor Calculation**
 
 .. code-block:: bash
 
-   crfac -t <theoretical_file> -c <control_file> [-r <rfactor_type>]
+   crfac -c <control_file> -t <theoretical_file> [-r <rfactor_type>]
 
-Where ``<rfactor_type>`` can be:
+The control file contains the names of the files with the experimental curves, see
+:doc:`../part-3/ch14-rfactor-io`. ``<rfactor_type>`` can be:
 
 - ``rp`` - Pendry R-factor (default)
-- ``r1`` - R1 factor
-- ``r2`` - R2 factor
-- ``rb`` - Rb factor
-- ``rs`` - R factor of Imre et al.
+- ``r1`` - R1 factor (mean absolute difference)
+- ``r2`` - R2 factor (mean-square difference)
+- ``rb`` - Rb factor (correlation of the intensities)
+- ``rs`` - Rs factor (modified Pendry R-factor of Imre et al.)
+
+See :doc:`../part-1/ch04-r-factors` and :ref:`crfac`.
 
 **Structural Search**
 
 .. code-block:: bash
 
-   csearch -i <input_file> [-s <method>]
+   csearch -i <project>.inp [-s <method>] [-d <step>] [-v <vertex_file>]
 
 The search program iteratively calls the LEED and R-factor programs to
-optimize structural parameters.
+optimize structural parameters. It also needs the files ``<project>.bul`` and ``<project>.ctr`` in the
+current directory. See :doc:`../part-4/ch16-search-general-outline` and :ref:`csearch`.
 
 **Common Options**
 
-Most programs accept:
+These programs accept:
 
 - ``-h, --help`` - Display usage information
 - ``-V, --version`` - Display version information
+
+There is no common option for more output. ``-v`` has a different meaning in ``crfac`` (optical potential)
+and in ``csearch`` (vertex file). An unknown option is an error.
 
 See :ref:`cleed`, :ref:`crfac` and :ref:`csearch` for all options.
 
@@ -61,21 +92,26 @@ See :ref:`cleed`, :ref:`crfac` and :ref:`csearch` for all options.
 CLEED uses environment variables to locate data files and executables.
 These can be set manually or using the provided ``set_env.sh`` script.
 
-**Required Variables**
+:ref:`environment` describes all of them.
 
-``CLEED_HOME``
-   Base directory for the CLEED installation. Only the scripts ``set_env``
-   use it, to locate executables and default data paths.
+**Phase Shifts**
 
 ``CLEED_PHASE``
    Directory containing atomic phase shift files (``.phs``). Phase shifts
-   are essential for scattering calculations and are element-specific.
-   
+   are essential for scattering calculations and are element-specific. The variable is
+   mandatory, except if all phase shift files are given with their full path.
+
    Example:
-   
+
    .. code-block:: bash
-   
+
       export CLEED_PHASE=/path/to/cleed/data/phase
+
+**Installation**
+
+``CLEED_HOME``
+   Base directory for the CLEED installation. Only the scripts ``set_env``
+   use it, to locate executables and default data paths. The programs do not need it.
 
 **Search Program Variables**
 
@@ -92,10 +128,11 @@ These can be set manually or using the provided ``set_env.sh`` script.
 For angle-of-incidence (AOI) calculations:
 
 ``CAOI_LEED``
-   Path to AOI-capable LEED executable.
+   LEED program which :ref:`caoi_leed` starts for each angle, for example ``cleed_nsym``.
+   (``cleed_sym`` only calculates normal incidence.)
 
 ``CAOI_RFAC``
-   Path to R-factor program for AOI analysis.
+   R-factor program which :ref:`caoi_rfac` starts for each angle, usually ``crfac``.
 
 **Setting Up the Environment**
 
@@ -123,56 +160,60 @@ See :ref:`set_env`.
 A standard LEED-IV analysis follows this workflow:
 
 1. **Prepare Phase Shifts**
-   
+
    Obtain or calculate atomic phase shift files for all elements in
    your surface structure. Place them in the ``CLEED_PHASE`` directory.
 
 2. **Create Input Files**
-   
+
    Write the bulk file (``surface.bul``) and the file with the trial structure
-   (``surface.inp``, see :ref:`Chapter 8 <ch08-input-files>`).
+   (``surface.inp``), see :doc:`ch08-input-files`.
 
 3. **Run LEED Calculation**
-   
+
    .. code-block:: bash
-   
-      cleed_nsym -i surface.inp -b surface.bul -o surface.res
-   
+
+      cleed_nsym -i surface.inp -b surface.bul -o surface.res > surface.out
+
    This generates theoretical I-V curves.
 
 4. **Compare with Experiment**
-   
-   .. code-block:: bash
-   
-      crfac -t surface.res -c surface.ctr -r rp
-   
-   This calculates the R-factor between theory and experiment. The
-   control file ``surface.ctr`` contains the names of the experimental
+
+   Write a control file ``surface.ctr``. It contains the names of the files with the experimental
    curves and the calculated beams which belong to them
-   (see :ref:`control_file`).
+   (see :doc:`../part-3/ch14-rfactor-io`):
+
+   .. code-block:: bash
+
+      crfac -c surface.ctr -t surface.res -r rp
+
+   This calculates the R-factor between theory and experiment.
 
 5. **Optimize Structure**
-   
-   Add the settings of the search to ``surface.inp``, at least the line
-   ``zr:`` (see :ref:`inp_search`), and run:
-   
+
+   Add the constraints of the search to ``surface.inp``, at least the line ``zr:`` (see
+   :doc:`../part-4/ch17-search-input-files`), and run:
+
    .. code-block:: bash
-   
+
+      export CSEARCH_LEED=cleed_nsym
+      export CSEARCH_RFAC=crfac
       csearch -i surface.inp
 
    ``csearch`` finds ``surface.bul`` and ``surface.ctr`` by the name.
-   
    The search iteratively refines structural parameters to minimize
    the R-factor.
 
 6. **Analyze Results**
-   
-   Extract the optimized structure from the search output and
-   calculate error estimates from the R-factor variance.
+
+   The optimized structure is in the file ``surface.pmin`` (see
+   :doc:`../part-4/ch18-search-output-files`). Calculate error estimates from the R-factor variance.
+
+:ref:`start_here` shows this workflow with a complete example.
 
 .. seealso::
 
    - :doc:`ch08-input-files` for input file format
-   - :doc:`../part-3/ch13-program-crfac` for R-factor details
-   - :doc:`../part-4/ch15-program-csearch` for search algorithms
+   - :doc:`../part-3/ch13-rfactor-general-outline` for R-factor details
+   - :doc:`../part-4/ch15-search-program-description` for search algorithms
 

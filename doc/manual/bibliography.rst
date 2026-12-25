@@ -5,6 +5,10 @@ This bibliography includes foundational references for LEED theory and
 the specific publications used in developing the CLEED package. DOI links
 are provided where available.
 
+The numbers are those of the printed manual (``doc/CLEED_Manual.pdf``, pages 57-60). Some works have two numbers, as in
+the print. The numbers from 68 on, the packages ViPErLEED and SATLEED in [33], titles and DOI links were added later. They
+have not been checked yet.
+
 Historical and Foundational Works
 ---------------------------------
 
@@ -18,6 +22,9 @@ Historical and Foundational Works
 .. [3] C. Davisson, L. H. Germer, "Diffraction of Electrons by a Crystal of
    Nickel", Phys. Rev. **30** (1927), 705.
    `DOI:10.1103/PhysRev.30.705 <https://doi.org/10.1103/PhysRev.30.705>`_
+
+.. [42] C. Davisson and L. H. Germer,
+   Phys. Rev. **30** (1927) 705.
 
 LEED Theory Textbooks
 ---------------------
@@ -38,6 +45,16 @@ LEED Theory Textbooks
 .. [7] L. J. Clarke, *Surface Crystallography - An Introduction to Low Energy
    Electron Diffraction*, Wiley, Chichester, 1985.
    ISBN: 978-0471905011
+
+.. [43] J. B. Pendry, *Low Energy Electron Diffraction*,
+   Academic Press, London and New York, 1974.
+
+.. [44] M. A. Van Hove, S. Y. Tong, *Surface Crystallography by LEED*,
+   Springer-Verlag, Berlin, Heidelberg, New York, 1979.
+
+.. [45] M. A. Van Hove, W. H. Weinberg, C. M. Chan,
+   *Low-Energy Electron Diffraction*,
+   Springer Series in Surface Science 6, 1986.
 
 Surface Science Methods
 -----------------------
@@ -66,7 +83,7 @@ Databases
 
 .. [13] P. R. Watson, M. A. Van Hove, K. Hermann,
    *NIST Surface Structure Database (SSD)*,
-   Version 5.0, NIST, Gaithersburg.
+   Version 5.0, NIST, Gaithersburg (the print has version 3.0 of 1999).
    https://www.nist.gov/srd/nist42
 
 R-Factor Theory
@@ -75,6 +92,8 @@ R-Factor Theory
 .. [23] J. B. Pendry, "Reliability factors for LEED calculations",
    J. Phys. C **13** (1980) 937.
    `DOI:10.1088/0022-3719/13/5/024 <https://doi.org/10.1088/0022-3719/13/5/024>`_
+
+.. [53] \J. B. Pendry, J. Phys. C **13** (1980) 937.
 
 .. [28] E. Lang, P. Heilmann, G. Hanke, K. Heinz, K. Müller,
    Appl. Phys. **19** (1979) 287.
@@ -91,6 +110,9 @@ Optimization Methods
    Machine Learning*, Addison-Wesley, Reading, Mass., 1989.
    ISBN: 978-0201157673
 
+.. [48] W. H. Press, B. P. Flannery, S. A. Teukolsky, W. T. Vetterling,
+   *Numerical Recipes in C*, Cambridge University Press, 1988.
+
 .. [49] J. A. Nelder and R. Mead, "A Simplex Method for Function Minimization",
    Computer Journal **7** (1965) 308.
    `DOI:10.1093/comjnl/7.4.308 <https://doi.org/10.1093/comjnl/7.4.308>`_
@@ -102,6 +124,9 @@ Optimization Methods
 .. [51] J. H. Holland, *Adaptation in Natural and Artificial Systems*,
    University of Michigan Press, Ann Arbor, 1975.
    ISBN: 978-0262581110
+
+.. [52] D. E. Goldberg, *Genetic Algorithms in Search, Optimization and
+   Machine Learning*, Addison-Wesley, Reading, Mass., 1989.
 
 Tensor LEED
 -----------
@@ -133,7 +158,8 @@ Program Packages
 Review Articles
 ---------------
 
-.. [34] K. Heinz, "LEED and DLEED as modern tools for quantitative surface
+.. [34] K. Heinz, Surf. Sci. **299/300** (1994) 433 (this is the entry of the print).
+   Added later: K. Heinz, "LEED and DLEED as modern tools for quantitative surface
    structure determination", Rep. Prog. Phys. **58** (1995) 637.
    `DOI:10.1088/0034-4885/58/6/003 <https://doi.org/10.1088/0034-4885/58/6/003>`_
 
@@ -153,34 +179,34 @@ Review Articles
 Experimental Studies
 --------------------
 
-.. [14] H. Pfnür, P. Piercy, Phys. Rev. B **40** (1989) 2515.
-.. [15] H. Pfnür, P. Piercy, Phys. Rev. B **41** (1990) 582.
-.. [16] G. Hoogers, D. A. King, Surf. Sci. **286** (1993) 306.
-.. [17] E. Bauer, H. Poppa, Y. Viswanath, Surf. Sci. **58** (1976) 517.
-.. [18] C. Zhang, M. A. Van Hove, G. A. Somorjai, Surf. Sci. **149** (1985) 326.
-.. [19] S. Folsch, U. Barjenbruch, M. Henzler, Thin Solid Films **172** (1989) 123.
+.. [14] \H. Pfnür, P. Piercy, Phys. Rev. B **40** (1989) 2515.
+.. [15] \H. Pfnür, P. Piercy, Phys. Rev. B **41** (1990) 582.
+.. [16] \G. Hoogers, D. A. King, Surf. Sci. **286** (1993) 306.
+.. [17] \E. Bauer, H. Poppa, Y. Viswanath, Surf. Sci. **58** (1976) 517.
+.. [18] \C. Zhang, M. A. Van Hove, G. A. Somorjai, Surf. Sci. **149** (1985) 326.
+.. [19] \S. Fölsch, U. Barjenbruch, M. Henzler, Thin Solid Films **172** (1989) 123.
 .. [20] H. Neureiter, S. Spranger, M. Schneider, U. Winkler, M. Sokolowski,
    E. Umbach, Surf. Sci. **388** (1997) 186.
 .. [21] M. Sokolowski, H. Neureiter, M. Schneider, E. Umbach, S. Tatarenko,
    Appl. Surf. Sci. **123-124** (1998) 71.
 .. [22] H. Neureiter, S. Schinzer, M. Sokolowski, E. Umbach,
    Journal of Crystal Growth **201-202** (1999) 93.
-.. [26] K. Heinz, U. Starke, F. Bothe, Surf. Sci. Lett. **243** (1991) L70.
+.. [26] \K. Heinz, U. Starke, F. Bothe, Surf. Sci. Lett. **243** (1991) L70.
 .. [27] K. Heinz, U. Starke, M. A. Van Hove, G. A. Somorjai,
    Surf. Sci. **261** (1992) 57.
 .. [29] G. Held, S. Uremovic, C. Stellwag, D. Menzel,
    Rev. Sci. Instrum. **67** (1996) 378.
 .. [38] W. Braun, G. Held, H.-P. Steinrück, C. Stellwag, D. Menzel,
    Surf. Sci. **475** (2001) 18.
-.. [54] G. Held, H. Pfnür and D. Menzel, Surf. Sci. **271** (1992) 21.
+.. [54] \G. Held, H. Pfnür and D. Menzel, Surf. Sci. **271** (1992) 21.
 
 Computational Methods
 ---------------------
 
-.. [55] P. J. Rous and J. B. Pendry, Surf. Sci. **219** (1989) 355.
+.. [55] \P. J. Rous and J. B. Pendry, Surf. Sci. **219** (1989) 355.
 .. [56] P. J. Rous, M. A. Van Hove, and G. A. Somorjai,
    Surf. Sci. **226** (1990) 15.
-.. [57] A. Wander, J. B. Pendry, M. A. Van Hove, Phys. Rev. B **46** (1992) 9897.
+.. [57] \A. Wander, J. B. Pendry, M. A. Van Hove, Phys. Rev. B **46** (1992) 9897.
 .. [58] V. L. Moruzzi, J. F. Janak, A. R. Williams,
    *Calculated Electronic Properties of Metals*,
    Pergamon Press, New York, 1978.
@@ -213,6 +239,18 @@ Mathematical References
 
 .. [64] I. N. Bronstein, K. A. Semendjajew, *Taschenbuch der Mathematik*,
    Frankfurt/Main, 1981.
+
+.. [62] Landolt-Börnstein, *Zahlenwerte und Funktionen aus Physik, Chemie,
+   Astronomie, Geophysik und Technik*, Springer, Berlin, from 1951.
+
+.. [65] R. Lasser, *Funktionalanalysis I, II*,
+   Technische Universität München, 1985.
+
+.. [66] K. Königsberger, *Analysis I-III*,
+   Technische Universität München, 1981-1985.
+
+.. [67] F. Reinhardt, H. Soeder, *dtv-Atlas zur Mathematik*,
+   dtv, München, 1982.
 
 Software and Data Resources
 ---------------------------
