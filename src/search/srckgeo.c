@@ -170,6 +170,10 @@ real d_x, d_y, d_z;
    }  /* for j_atoms */
  }  /* for i_atoms */
 
+ free(x);
+ free(y);
+ free(z);
+
  rgeo /= n_atoms;
  return (rgeo);
 }

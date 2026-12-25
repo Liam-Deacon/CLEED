@@ -123,6 +123,10 @@ static real calculate(const char *par_file, const char *log_file, real *shift)
  real rfac = 0.;
  int iaux;
 
+/* The curves of the structure before, which can be a rough one, must never count for this one. */
+ (void)snprintf(line_buffer, sizeof(line_buffer), "%s.res", sr_project);
+ (void)remove(line_buffer);
+
 /* Added quotation for filepath safety. On Windows, wrap the whole command in cmd /S /C ""..."" so redirection is parsed correctly. */
 #ifdef _WIN32
  (void)snprintf(line_buffer, sizeof(line_buffer),

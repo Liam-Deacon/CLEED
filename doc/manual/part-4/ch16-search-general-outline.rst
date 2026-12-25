@@ -29,7 +29,7 @@ of incidence are varied (``sa: 1``), 0.1 is a step of 0.5° for the polar angle 
 
 ``-s <search type>`` specifies the search algorithm to be used for the structure
 optimisation. Possible arguments are: ``po`` (Powell's method), ``sa`` (simulated annealing), ``ps`` (particle
-swarm), ``de`` (differential evolution), and ``si``, ``sx`` (both simplex algorithm, default). Longer
+swarm), ``de`` (differential evolution), ``sc`` (:ref:`rough scan and simplex searches <algorithm-scan>`), and ``si``, ``sx`` (both simplex algorithm, default). Longer
 names such as ``simplex`` are also possible. ``ga`` (genetic algorithm) is not implemented: the program stops with
 an error.
 

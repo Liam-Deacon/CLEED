@@ -9,8 +9,8 @@
  * @brief Scan of the parameter space with rough calculations, then simplex searches from the best places.
  *
  * A simplex search only finds the minimum next to its start. The scan calculates many random structures around the
- * start with a small l_max, a coarse cutoff and few energies. This needs only a part of the time, and the order of
- * the R factors is nearly the same. The rough numbers only decide where the simplex searches start: each number of
+ * start with a small l_max and a coarse cutoff. This needs only a part of the time, and the order of the R factors is
+ * nearly the same. All energies are calculated: with fewer ones a short curve could be missing for the R factor. The rough numbers only decide where the simplex searches start: each number of
  * the result comes from a calculation with the settings of the input file.
  */
 
@@ -23,7 +23,6 @@
 // cppcheck-suppress missingIncludeSystem
 #include <strings.h>
 
-#include "leed_def.h"
 #include "read_number.h"
 #include "search.h"
 #include "search_optimizer.h"
@@ -34,9 +33,6 @@
 /* Rough settings. Better values of the input file are replaced by these. */
 #define SCAN_LM 4
 #define SCAN_EP 0.1
-#define SCAN_ES 10.       /* eV, or a multiple of the step in the input file which is less */
-#define SCAN_E_TOLERANCE (E_TOLERANCE * HART)    /* the LEED program calculates up to ef + this */
-#define SCAN_ENERGIES 10  /* not less than these steps */
 
 /* Draws for each structure of the scan, because structures outside of the limits are not calculated */
 #define SCAN_TRIES 20
@@ -46,17 +42,15 @@
 int sr_scan_rough_bulk(const char *file)
 {
   char line[STRSZ];
-  /* same defaults as the LEED program, 0: from the energy */
-  real lm = 0., ep = 0., ei = 0., ef = 0., es = 4.;
-  const struct { const char *key; real *value; } known[] = {
-    {"lm:", &lm}, {"ep:", &ep}, {"ei:", &ei}, {"ef:", &ef}, {"es:", &es}
-  };
+  real lm = 0., ep = 0.;                  /* 0: not in the file */
   FILE *stream = fopen(file, "r");
 
   if (stream == NULL) return -1;
   while (read_input_line(line, STRSZ, stream) != NULL)
-    for (size_t i = 0; i < sizeof(known) / sizeof(known[0]); i++)
-      if (!strncasecmp(line, known[i].key, 3)) (void)read_number(line + 3, " \t\r\n+-#", known[i].value);
+  {
+    if (!strncasecmp(line, "lm:", 3)) (void)read_number(line + 3, " \t\r\n+-#", &lm);
+    if (!strncasecmp(line, "ep:", 3)) (void)read_number(line + 3, " \t\r\n+-#", &ep);
+  }
   fclose(stream);
 
   /* the last line with a keyword counts */
@@ -65,14 +59,6 @@ int sr_scan_rough_bulk(const char *file)
   fprintf(stream, "\n");
   if ((lm < 1.) || (lm > SCAN_LM)) fprintf(stream, "lm: %d\n", SCAN_LM);
   if (ep < SCAN_EP) fprintf(stream, "ep: %g\n", SCAN_EP);
-  if ((es > 0.) && (ef > ei) && (ef - ei < 1.e6 * es))
-  {
-    /* Some of the energies, always with the last one: a beam of the .ctr file which appears only there would be
-       missing, and this is an error in the R factor program. */
-    const int steps = (int)((ef - ei + SCAN_E_TOLERANCE) / es);
-    const int every = (int)MIN((SCAN_ES + SCAN_E_TOLERANCE) / es, (real)(steps / SCAN_ENERGIES));
-    if (every > 1) fprintf(stream, "ei: %f\nes: %f\n", ei + (steps % every) * es, every * es);
-  }
   return (fclose(stream) == 0) ? 0 : -1;
 }
 
@@ -169,14 +155,13 @@ int sr_scan_optimize(const sr_scan_cfg *cfg, int ndim, real (*rough)(const real 
   {
     for (int j = 1; j <= ndim; j++) x[1][j] = 0.;
     value[1] = 0.;
-    n = 1;
     scan_log(log_file, "=> No structure of the scan is inside the limits, simplex search from the start\n\n");
   }
 
   for (int number = 1; number <= cfg->max_searches; number++)
   {
     const real apart = cfg->span / 4.;
-    const int point = scan_next(n, ndim, x, value, apart);
+    const int point = scan_next(MAX(n, 1), ndim, x, value, apart);
     int steps = 0, low = 1;
 
     if (point == 0) break;
@@ -201,10 +186,10 @@ int sr_scan_optimize(const sr_scan_cfg *cfg, int ndim, real (*rough)(const real 
     }
 
     for (int i = 2; i <= now.mpar; i++) if (now.y[i] < now.y[low]) low = i;
-    char text[256];
-    (void)snprintf(text, sizeof(text), "\n=> Simplex search %d from structure %d of the scan: rough %.4f, exact %.4f, "
-                   "at the end %.4f, %d calculations until now\n\n",
-                   number, point, value[point], first, now.y[low], *evals);
+    char text[256], from[80] = "the start";
+    if (n > 0) (void)snprintf(from, sizeof(from), "structure %d of the scan: rough %.4f", point, value[point]);
+    (void)snprintf(text, sizeof(text), "\n=> Simplex search %d from %s, exact %.4f, at the end %.4f, "
+                   "%d calculations until now\n\n", number, from, first, now.y[low], *evals);
     scan_log(log_file, text);
     value[point] = HUGE_VAL;
 
@@ -264,9 +249,9 @@ void sr_scan(int ndim, real dpos, const char *bak_file, const char *log_file)
   cfg.seed = sr_optimizer_get_seed();
 
   log_stream = scan_open_log(log_file);
-  fprintf(log_stream, "=> SCAN: %d rough structures (lm: %d, ep: %g, es: up to %g), span %.3f, "
+  fprintf(log_stream, "=> SCAN: up to %d rough structures (lm: %d, ep: %g), span %.3f, "
                       "then up to %d simplex searches with %d calculations\n\n",
-          cfg.points, SCAN_LM, SCAN_EP, SCAN_ES, cfg.span, cfg.max_searches, cfg.max_evals);
+          cfg.points, SCAN_LM, SCAN_EP, cfg.span, cfg.max_searches, cfg.max_evals);
   fclose(log_stream);
 
   code = sr_scan_optimize(&cfg, ndim, sr_evalrf_rough, sr_evalrf, log_file, best, &best_val, &evals);
