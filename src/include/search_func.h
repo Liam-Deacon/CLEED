@@ -285,7 +285,7 @@ int sr_scan_optimize(const sr_scan_cfg *cfg, int ndim, real (*rough)(const real 
                      const char *log_file, real *best, real *best_val, int *evals);
 
 /**
- * @brief Add rough settings (lm, ep, es) to a bulk file, if its own ones are better.
+ * @brief Add rough settings (lm, ep) to a bulk file, if its own ones are better.
  * @return 0 on success, -1 if the file cannot be read or written.
  */
 int sr_scan_rough_bulk(const char *file);

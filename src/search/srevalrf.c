@@ -113,9 +113,11 @@ static real penalty(const real *par, int *no_theta)
 }
 
 /***********************************************************************
-  IV curves and R factor of the structure in par_file and *.bsr
+  IV curves and R factor of the structure in par_file and *.bsr.
+  The LEED program warns for each energy that a rough structure does not use
+  all phase shifts. These lines go to the file *.out, not to the user.
 ***********************************************************************/
-static real calculate(const char *par_file, const char *log_file, real *shift)
+static real calculate(const char *par_file, const char *log_file, int rough, real *shift)
 {
  char line_buffer[4096];
  FILE *io_stream, *log_stream;
@@ -132,27 +134,33 @@ static real calculate(const char *par_file, const char *log_file, real *shift)
 /* Added quotation for filepath safety. On Windows, wrap the whole command in cmd /S /C ""..."" so redirection is parsed correctly. */
 #ifdef _WIN32
  (void)snprintf(line_buffer, sizeof(line_buffer),
-         "cmd /S /C \"\"%s\" -b \"%s.bsr\" -i \"%s\" -o \"%s.res\" > \"%s.out\"\"",
+         "cmd /S /C \"\"%s\" -b \"%s.bsr\" -i \"%s\" -o \"%s.res\" > \"%s.out\"%s\"",
          getenv("CSEARCH_LEED"),      /* LEED program name */
          sr_project,                  /* project name for modified bulk file */
          par_file,                    /* parameter file for overlayer */
          sr_project,                  /* project name for results file */
-         sr_project);                 /* project name for output file */
+         sr_project,                  /* project name for output file */
+         rough ? " 2>&1" : "");
 #else
  (void)snprintf(line_buffer, sizeof(line_buffer),
-         "\"%s\" -b \"%s.bsr\" -i \"%s\" -o \"%s.res\" > \"%s.out\"",
+         "\"%s\" -b \"%s.bsr\" -i \"%s\" -o \"%s.res\" > \"%s.out\"%s",
          getenv("CSEARCH_LEED"),      /* LEED program name */
          sr_project,                  /* project name for modified bulk file */
          par_file,                    /* parameter file for overlayer */
          sr_project,                  /* project name for results file */
-         sr_project);                 /* project name for output file */
+         sr_project,                  /* project name for output file */
+         rough ? " 2>&1" : "");
 #endif
-       
+
 #ifdef CONTROL
  fprintf(STDCTR,"(sr_evalrf): calculate IV curves:\n %s\n", line_buffer);
 #endif
 
- if (system (line_buffer)) {SYS_ERROR_TO_LOG(line_buffer);}
+ if (system (line_buffer))
+ {
+   if (rough) fprintf(STDERR, "*** error (sr_evalrf): the LEED program has failed, its messages are in \"%s.out\"\n", sr_project);
+   SYS_ERROR_TO_LOG(line_buffer);
+ }
 
 /***********************************************************************
   Calculate R factor
@@ -356,7 +364,7 @@ FILE *log_stream;
 
 #else
 
- rfac = calculate(par_file, log_file, &shift);
+ rfac = calculate(par_file, log_file, 0, &shift);
 
 /***********************************************************************
   If this is the minimum of R factor + penalty copy *.res file to *.rmin.
@@ -475,7 +483,7 @@ real sr_evalrf_rough(const real *par)
    fprintf(STDERR, "*** error (sr_evalrf_rough): could not write \"%s\"\n", bulk_file);
    exit(1);
  }
- rfac = calculate(par_file, log_file, &shift);
+ rfac = calculate(par_file, log_file, 1, &shift);
 
  log_stream = fopen(log_file, "a");
  if (log_stream != NULL)

@@ -26,9 +26,11 @@ Which method?
 1. **Start with the simplex method.** One search needs the smallest number of calculated structures, and you see soon if
    the input files are right.
 2. **Do not trust one search.** It ends in the first minimum which it finds, and this is often not the best one. There are
-   two good ways to go on. In the comparison below only these two found the minimum in two thirds of the searches or more
-   in each column, and we could not see a clear difference between them:
+   three good ways to go on. In the comparison below only these found the minimum in two thirds of the searches or more
+   in each column:
 
+   * **The scan** (``-s scan``), see :ref:`algorithm-scan`. It calculates some hundred structures roughly and starts simplex
+     searches from the best places. This is one command, and it was the best method in each column.
    * **Repeat the simplex method** from other start structures, see :ref:`algorithms-repeat`.
    * **Differential evolution and then the simplex method** from its best structure, with a small first step
      (``-d 0.05``). With 500 structures or less, the evolution alone often stopped near the minimum, but not in it. With
@@ -78,6 +80,10 @@ were up to 8 % of the structures in a column, for the other methods less than 2 
      - **35**
      - **27**
      - **34**
+   * - **Rough scan, then simplex**
+     - **38**
+     - **35**
+     - **37**
    * - Powell, one search
      - 20
      - 8
@@ -112,19 +118,25 @@ One search with the simplex method or with Powell's method usually stops by itse
 structures are used. "+ simplex" means that the last 60 structures were kept for a simplex search from the best structure,
 with a first step of 0.05 Å. It often needed less.
 
+The scan calculated 100 (first column) or 200 rough structures. Each of them counts as 0.77 structures, because it needs this
+part of the time in this short example. So all methods had about the same time. For larger calculations a rough structure needs
+a smaller part, see :ref:`algorithm-scan`.
+
 .. figure:: /_static/figures/search_methods.svg
-   :alt: Six diagrams of the lowest R factor plus penalty against the number of structures. The median of the repeated
-         simplex searches comes down to 0.03 after about 200 structures. The median of the evolution is still above 0.05
-         after 440 structures and comes down to 0.03 in the simplex search at the end. One simplex search, Powell's method and
-         annealing stay above 0.04.
+   :alt: Six diagrams of the lowest R factor plus penalty against the number of structures. The medians of the repeated
+         simplex searches and of the scan come down to 0.03 after about 200 structures. The line of the scan begins at 154. The
+         median of the evolution is still above 0.05 after 440 structures and comes down to 0.03 in the simplex search at
+         the end. The medians of one simplex search and of annealing stay above 0.04.
 
    Last column of the table: the lowest sum of R factor and penalty so far. Thin lines are the 40 searches, the thick line is
-   their median. The three methods below end with the simplex search.
+   their median. The line of the scan begins behind the time for its rough structures. The three methods below end with the
+   simplex search.
 
 What you can learn from it, and what not:
 
-* With 40 searches many differences can be chance. This is true for all differences between the two methods in bold
-  letters. From the distant starts, both are clearly better than a single search with the simplex method. The particle swarm
+* With 40 searches many differences can be chance. This is true for the differences between the three methods in bold
+  letters in each single column, although the scan was the best one in all of them. From the distant starts, all three are
+  clearly better than a single search with the simplex method. The particle swarm
   with a simplex search at the end was as good for the near starts, but not for the distant ones.
 * With more structures the differences get smaller. For the last column with 2000 instead of 500 structures (20 searches
   each), the evolution alone and the repeated simplex method found the minimum in all 20 searches, the particle swarm alone
@@ -149,9 +161,11 @@ You can repeat this, or compare the methods for your own structure:
    $ sed -i.bak -e 's/^ef: .*/ef: 170./' -e 's/^es: .*/es: 5./' \
        -e 's/^lm: .*/lm: 6/' short/Ni111_Cu.bul
    $ python3 tools/compare_searches.py short/Ni111_Cu.inp \
-       --starts 40 --move 0.4 --step 0.4 --evaluations 500 --jobs 8
+       --starts 40 --move 0.4 --step 0.4 --evaluations 500 --jobs 8 \
+       --scan-points 200 --scan-cost 0.77
 
-These are about 86 000 structures, or one hour with 8 searches at the same time (Apple M4 Max, busy with other work).
+These are about 108 000 structures (8000 of them rough), or more than one hour with 8 searches at the same time (Apple M4 Max, busy with other
+work). For your own structure, measure the time of a rough structure (``--scan-cost``) with one search on a quiet computer.
 With ``--methods sa,pso,de --refine 60 --output refined`` it makes the three rows with "+ simplex", with about 57 000
 structures. Each run looks for the best value among its own searches. So compare these values before you compare the
 tables of two runs. The figure has searches of both runs.
@@ -199,6 +213,7 @@ Algorithm Documentation
    differential_evolution
    particle_swarm
    simplex
+   scan
    powell
    simulated_annealing
 

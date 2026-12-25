@@ -108,7 +108,7 @@ def search(
     move: float,
     step: float,
     refine: int = 0,
-    scan: tuple[int, float] = (200, 0.4),
+    scan: tuple[int, float] = (100, 0.5),
 ) -> dict:
     """One search, or several ones for "repeated". The last `refine` structures are for the refinement of the best one.
 
@@ -236,8 +236,8 @@ def main(arguments: list[str] | None = None) -> None:
     parser.add_argument("--move", type=float, default=0.2, help="largest change of each height in Å, default %(default)s")
     parser.add_argument("--step", type=float, default=0.2, help="option -d of csearch in Å, default %(default)s")
     parser.add_argument("--refine", type=int, default=0, help="structures for the refinement, default %(default)s")
-    parser.add_argument("--scan-points", type=int, default=200, help="rough structures of the scan, default %(default)s")
-    parser.add_argument("--scan-cost", type=float, default=0.4, help="time of a rough structure, exact: 1, default %(default)s")
+    parser.add_argument("--scan-points", type=int, default=100, help="rough structures of the scan, default %(default)s")
+    parser.add_argument("--scan-cost", type=float, default=0.5, help="time of a rough structure, exact: 1, default %(default)s")
     parser.add_argument("--tolerance", type=float, default=0.01, help="'found' means so near to the best value")
     parser.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 2), help="searches at the same time")
     parser.add_argument("--output", type=Path, default=Path("searches"), help="files without ending, default %(default)s")

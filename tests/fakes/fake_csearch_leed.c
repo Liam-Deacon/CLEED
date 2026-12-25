@@ -41,6 +41,13 @@ int main(int argc, char **argv)
         return 2;
     }
 
+    if (is_rough(arg_value(argc, argv, "-b"))) {
+        fprintf(stderr, "fake_csearch_leed: message for a rough structure\n");
+        if (getenv("FAKE_CSEARCH_FAIL") != NULL) {
+            return 4;
+        }
+    }
+
     /* an exact calculation which says nothing, but does not write its file */
     if (getenv("FAKE_CSEARCH_NO_CURVES") != NULL && !is_rough(arg_value(argc, argv, "-b"))) {
         return 0;

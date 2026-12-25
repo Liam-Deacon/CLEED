@@ -65,8 +65,8 @@ calculated.
      - 0.1
      - Fewer beams between the layers.
 
-The LEED program can warn that phase shifts above ``l_max = 4`` are not used. If your ``lm:`` is larger, this message is
-only for the rough structures.
+The warnings of the LEED program for the rough structures are in the file :file:`.out`, not on the screen: it says for each
+energy that only the phase shifts up to ``l_max = 4`` are used. If a rough calculation fails, look into this file.
 
 RESULTS_PLACEHOLDER
 
@@ -109,12 +109,14 @@ The log file
 
    => SCAN: up to 200 rough structures, span 0.400, then up to 10 simplex searches with 300 calculations
 
-   scan 1: 0.000 0.000 0.000 rough:0.1550 sh: -6.75 rg:0.0000 sum:0.1550
-   scan 2: 0.132 -0.301 0.214 rough:0.8315 sh: 3.25 rg:0.0000 sum:0.8315
+   scan 1: 0.000 0.000 0.000 rough:0.2166 sh: -6.50 rg:0.0000 sum:0.2166
+   scan 2: -0.135 0.126 -0.008 rough:1.1680 sh: -10.00 rg:0.0000 sum:1.1680
    ...
-   #  1 par: -0.032 -0.152 -0.355 rf:0.1879 sh: 3.50 rg:0.0000 rt:0.1879  dt: ...
+   #  1 par: 0.194 0.117 0.049 rf:0.0467 sh: 0.25 rg:0.0000 rt:0.0467  dt: ...
    ...
-   => Simplex search 1 from structure 90 of the scan: rough 0.1141, exact 0.1879, at the end 0.0315, 83 calculations until now
+   => Simplex search 1 from structure 189 of the scan: rough 0.0431, exact 0.0467, at the end 0.0314, 71 calculations until now
+   ...
+   => Simplex search 2 from structure 191 of the scan: rough 0.0762, exact 0.0754, at the end 0.0742, 98 calculations until now
 
 The lines of the rough structures begin with ``scan``. The lines with ``par:`` and ``rf:`` are the exact calculations, as for
 the other methods. The last lines are a summary for each search. If several searches end with the same value and the same
