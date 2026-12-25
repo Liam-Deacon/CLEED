@@ -15,6 +15,7 @@ GH/09.08.04 - Copy bulk parameters (except angles from *.bul and write to *.bsr
 
 ***********************************************************************/
 
+#include <ctype.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -46,6 +47,8 @@ INPUT:
 {
 int i_atoms, i_par;
 int i_str;
+int c;
+int new_line = 1;            /* does the buffer contain the beginning of a line? */
 
 real x, y, z;
 real theta, phi; /* Added for the angle search (SRP 31.03.03) */
@@ -136,20 +139,21 @@ FILE *iv_bul_out;
    fprintf(STDCTR,"%s", line_buffer);
 #endif
    /* find first non blank character */
-   for( i_str = 0;  *(line_buffer+i_str) == ' '; i_str ++);
+   i_str = strspn(line_buffer, " \t");
    
-   if( !strncasecmp(line_buffer+i_str,"ip:",3) )
+   if( new_line && (!strncasecmp(line_buffer+i_str,"ip:",3) || !strncasecmp(line_buffer+i_str,"it:",3)) )
    {
-     fprintf(iv_bul_out,"ip: %.2f\n", phi);
-   }
+     if( tolower((unsigned char)line_buffer[i_str+1]) == 'p' ) fprintf(iv_bul_out,"ip: %.6f\n", phi);
+     else                                                      fprintf(iv_bul_out,"it: %.6f\n", theta);
 
-   else if( !strncasecmp(line_buffer+i_str,"it:",3) )
-   {
-     fprintf(iv_bul_out,"it: %.2f\n", theta);
+     /* the rest of a line which is longer than the buffer must not become a line of its own */
+     if( strchr(line_buffer, '\n') == NULL )
+       while( ((c = getc(iv_bul_in)) != EOF) && (c != '\n') ) { ; }
    }
    else
    {
      fprintf(iv_bul_out,"%s", line_buffer);
+     new_line = (strchr(line_buffer, '\n') != NULL);
    }
     
  }
