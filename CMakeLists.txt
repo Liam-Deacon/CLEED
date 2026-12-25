@@ -136,7 +136,7 @@ OPTION(WITH_QT "Set to ON to build Qt app frontends" OFF)
 OPTION(INSTALL_DOC "Set to OFF to skip build/install Documentation" ON)
 OPTION(PACK_SOURCE "Set to ON to install and pack the source code too" OFF)
 OPTION(WITH_GSL "Set to ON to use the GNU Scientific Library in csearch (not complete, does not compile yet)" OFF)
-OPTION(WITH_BLAS "Set to ON to use a BLAS library (Accelerate, OpenBLAS) for products of large matrices" OFF)
+OPTION(WITH_BLAS "Set to ON to use a BLAS library (Accelerate, OpenBLAS) for products and inverses of large matrices" OFF)
 IF (EMSCRIPTEN)
     OPTION(BUILD_MKIV "Build mkiv (needs libtiff)" OFF)
 ELSE ()
@@ -522,7 +522,7 @@ else (Fortran_COMPILER_NAME MATCHES "gfortran*")
   set (CMAKE_Fortran_FLAGS_DEBUG   "-O0 -g")
 endif (Fortran_COMPILER_NAME MATCHES "gfortran*")
 
-# BLAS library for products of large matrices
+# BLAS library for products and inverses of large matrices
 IF (WITH_BLAS)
     IF (DEFINED BLA_SIZEOF_INTEGER AND NOT BLA_SIZEOF_INTEGER EQUAL 4)
         MESSAGE(FATAL_ERROR "WITH_BLAS: CLEED needs a BLAS library with integers of 4 bytes")
