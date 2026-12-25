@@ -108,8 +108,10 @@ You can repeat this, or compare the methods for your own structure:
 .. code-block:: console
 
    $ cp -r examples/models/nicu short
-   $ sed -i.bak -e 's/^ef: .*/ef: 170./' -e 's/^es: .*/es: 5./' -e 's/^lm: .*/lm: 6/' short/Ni111_Cu.bul
-   $ python3 tools/compare_searches.py short/Ni111_Cu.inp --starts 40 --move 0.4 --step 0.4 --evaluations 500
+   $ sed -i.bak -e 's/^ef: .*/ef: 170./' -e 's/^es: .*/es: 5./' \
+       -e 's/^lm: .*/lm: 6/' short/Ni111_Cu.bul
+   $ python3 tools/compare_searches.py short/Ni111_Cu.inp \
+       --starts 40 --move 0.4 --step 0.4 --evaluations 500
 
 This calculates about 80 000 structures. It took 25 minutes with 8 searches at the same time.
 
