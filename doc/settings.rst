@@ -194,7 +194,7 @@ These options belong to the command ``cmake -S . -B build``, for example ``-DWIT
      - Use a BLAS library (for example Accelerate or OpenBLAS) for products and inverses of large matrices. The last digits of the intensities can change. ``BLA_VENDOR`` or ``BLAS_LIBRARIES`` choose the library.
    * - ``CMAKE_INTERPROCEDURAL_OPTIMIZATION``
      - ``OFF``
-     - Optimisation across the source files when the programs are linked. An option of CMake. With it ``cleed_nsym`` needed 5 to 15 % less time, together with Accelerate 15 to 30 % less (Apple M4 Max, December 2026). The printed intensities were the same.
+     - Optimisation across the source files when the programs are linked. An option of CMake. With it ``cleed_nsym`` needed 4 to 13 % less time, together with Accelerate 9 to 27 % less (three examples, Apple M4 Max, December 2026). The printed intensities were the same.
    * - ``WASM_FOR_WEB``
      - ``OFF``
      - Only for :ref:`WebAssembly <webassembly>`: ``ON`` makes programs for a web page, ``OFF`` programs which run in Node.

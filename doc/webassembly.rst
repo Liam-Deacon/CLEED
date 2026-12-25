@@ -79,24 +79,24 @@ It is slower there than without a library, when CLEED uses its own products. Sec
      - r7hcp
    * - native
      - 0.7
-     - 3.4
-     - 9.7
+     - 3.5
+     - 10.7
    * - native, Accelerate
-     - 0.4
+     - 0.3
      - 1.7
-     - 4.2
+     - 3.8
    * - native, OpenBLAS 0.3
      - 0.6
      - 2.9
-     - 7.6
+     - 8.0
    * - WebAssembly
      - 1.0
-     - 4.3
-     - 12.3
+     - 4.5
+     - 13.4
    * - WebAssembly, OpenBLAS 0.3.34
      - 2.2
      - 10.3
-     - 30.1
+     - 33.1
 
 The intensities in the result files are the same for all five programs.
 
