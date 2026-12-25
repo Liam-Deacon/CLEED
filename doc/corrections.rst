@@ -778,8 +778,8 @@ come in addition:
        :file:`.pmin` was the best one so far.
      - 25 December 2026 (`#115`_, `#116`_)
    * - Start geometry outside of the limits (``zr:``, ``rm:``)
-     - In rare cases the search could end at a geometry which was not calculated. Its ``rmin`` in the :file:`.log` file is
-       only an estimate, without a message. The files :file:`.pmin` and :file:`.rmin` are right. Before `#112`_ the search
+     - In rare cases the search could end at a geometry outside of the limits. Its value at the end of the :file:`.log` file
+       is only an estimate, and there was no message. The files :file:`.pmin` and :file:`.rmin` are right. Before `#112`_ the search
        stopped with an error then.
      - 24 to 25 December 2026 (`#112`_, `#116`_)
 

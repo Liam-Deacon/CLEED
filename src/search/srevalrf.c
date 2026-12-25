@@ -319,6 +319,7 @@ FILE *io_stream, *log_stream;
   was calculated.
 ***********************************************************************/
 
+ if(rgeo > 1.) sr_search->rest_min = MIN(sr_search->rest_min, rfac + rgeo);
  if( (n_calc == 1) ||
      (((rgeo > 1.) == (sr_search->rgeo_min > 1.)) ? (rfac + rgeo < rtot_min) : (rgeo <= 1.)) )
  {

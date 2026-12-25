@@ -103,9 +103,9 @@ at the end means that no geometry with ``rg`` up to 1 was calculated, see ``zr``
 is then 1. The files remain, but they do not contain a result. Check these lines and the start positions in the
 :ref:`input file <input_file>`.
 
-The line ``=> The best structure which was calculated is in ...`` means that the search has preferred a geometry which was
-not calculated: the value behind ``rmin`` is only the estimate described above. The files contain the best calculated one.
-Start again from a geometry inside of the limits.
+The line ``=> The best structure inside the limits is in ...`` means that the search has preferred a geometry with ``rg``
+above 1. The smallest value at the end of the :file:`.log` file belongs to this geometry, and is in most cases only the
+estimate described above. The files contain the best geometry inside the limits. Start again from there.
 
 Simplex file
 ============

@@ -121,27 +121,27 @@ static int sr_atom_at(const struct sratom_str *atoms, int i, real x, real y, con
 }
 
 /* The atom which is equivalent to atom i by the rotation R about the axis of the search, or I_END_OF_LIST. (*xr, *yr) is
-   the position where it should be. near: rotate the image of the atom which is next to the axis. */
-static int sr_partner(const struct sratom_str *atoms, int i, const real *R, const real *axis, const real *b_red, int near,
+   the position where it should be. move: rotate the image of the atom which is next to the axis. */
+static int sr_partner(const struct sratom_str *atoms, int i, const real *R, const real *axis, const real *b_red, int move,
                       real *xr, real *yr)
 {
  real x = (atoms + i)->x - axis[1], y = (atoms + i)->y - axis[2];
 
- if(near) (void)sr_nearest_image(&x, &y, b_red);
+ if(move) (void)sr_nearest_image(&x, &y, b_red);
  *xr = axis[1] + R[1]*x + R[2]*y;
  *yr = axis[2] + R[3]*x + R[4]*y;
  return( sr_atom_at(atoms, i, *xr, *yr, b_red) );
 }
 
 /* Do all atoms have an equivalent one for each rotation? */
-static int sr_has_partners(const struct sratom_str *atoms, real *const *R_n, const real *axis, const real *b_red, int near)
+static int sr_has_partners(const struct sratom_str *atoms, real *const *R_n, const real *axis, const real *b_red, int move)
 {
  real xr, yr;
  int i, i_rot;
 
  for(i = 0; (atoms + i)->type != I_END_OF_LIST; i ++)
  for(i_rot = 1; R_n[i_rot] != NULL; i_rot ++)
-   if(sr_partner(atoms, i, R_n[i_rot], axis, b_red, near, &xr, &yr) == I_END_OF_LIST) return(0);
+   if(sr_partner(atoms, i, R_n[i_rot], axis, b_red, move, &xr, &yr) == I_END_OF_LIST) return(0);
  return(1);
 }
 
@@ -269,7 +269,7 @@ real b_red[5];                   /* shortest lattice vectors */
 real *R_n[7];                    /* max degree of rot. symmetry is 6 */
 
 real xr, yr;                     /* position after the rotation */
-int near;                        /* use the images of the atoms next to the axis */
+int move;                        /* use the images of the atoms next to the axis */
 real faux;
 
 /***********************************************************************
@@ -408,7 +408,7 @@ real faux;
    If an atom is written many cells away from the axis, the small error of a lattice vector with three decimals is
    multiplied by the number of cells. Then the images next to the axis can fit where the atoms as written do not.
 */
-   near = !sr_has_partners(atoms, R_n, search->rot_axis, b_red, 0) &&
+   move = !sr_has_partners(atoms, R_n, search->rot_axis, b_red, 0) &&
            sr_has_partners(atoms, R_n, search->rot_axis, b_red, 1);
 
 /* 
@@ -430,7 +430,7 @@ real faux;
   
      for(i_rot = 1; R_n[i_rot] != NULL; i_rot ++)
      {
-       j_atoms = sr_partner(atoms, i_atoms, R_n[i_rot], search->rot_axis, b_red, near, &xr, &yr);
+       j_atoms = sr_partner(atoms, i_atoms, R_n[i_rot], search->rot_axis, b_red, move, &xr, &yr);
 
        if(j_atoms == i_atoms) on_axis = 1;
        else if( first && (j_atoms != I_END_OF_LIST) && ((atoms + j_atoms)->ref == I_END_OF_LIST) )
