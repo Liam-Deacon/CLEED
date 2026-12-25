@@ -56,7 +56,8 @@ This is ``examples/webassembly/calculate.js``:
 BLAS
 ====
 
-``-DWITH_BLAS=ON`` uses a BLAS library for the products of large matrices. The library must have the C interface
+``-DWITH_BLAS=ON`` uses a BLAS library for the products of large matrices, and outside of WebAssembly also for their
+inverse. The library must have the C interface
 (``cblas_dgemm``, sometimes in a library ``cblas`` of its own) and integers of 4 bytes. This also works in WebAssembly:
 
 .. code-block:: console

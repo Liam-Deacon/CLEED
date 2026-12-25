@@ -1,20 +1,20 @@
 /*********************************************************************
   matblas.c
 
-  Product of complex matrices with a BLAS library, for example Accelerate or
+  Products of complex matrices with a BLAS library, for example Accelerate or
   OpenBLAS. Only used with the CMake option WITH_BLAS.
 
   This is the C interface (CBLAS). The one of Fortran (dgemm_) has two more
   arguments in some libraries, the lengths of the strings. WebAssembly stops if
   the arguments of a call and of the function are not the same.
 
-  Matrices are still inverted by mat_inverse (matlu.c). It selects the pivots
-  with the size of the rows, LAPACK does not and fails for some matrices without
-  a message.
+  Matrices are inverted by mat_inverse (matlu.c), also with a library: it uses
+  mat_blas_subtract. It selects the pivots with the size of the rows, LAPACK does
+  not and fails for some matrices without a message.
 *********************************************************************/
 /**
  * @file matblas.c
- * @brief Matrix: product of complex matrices with a BLAS library.
+ * @brief Matrix: products of complex matrices with a BLAS library.
  *
  * Only used with the CMake option WITH_BLAS.
  */
@@ -102,5 +102,40 @@ void mat_blas_product(real *c_r, real *c_i, const real *a_r, const real *a_i,
  DGEMM(-1., a_i, b_i, 1., c_r);
  DGEMM( 1., a_r, b_i, 0., c_i);
  DGEMM( 1., a_i, b_r, 1., c_i);
+#undef DGEMM
+}
+
+/**
+ * @brief C = C - A * B with the BLAS library, for parts of larger matrices.
+ *
+ * mat_inverse() calls this function if each dimension is at least MAT_BLAS_MIN. The
+ * elements are stored by rows. C must not overlap with A and B.
+ *
+ * @param[in,out] c_r    Real part of C (rows x cols).
+ * @param[in,out] c_i    Imaginary part of C.
+ * @param[in] c_length   Elements from one row of C to the next one.
+ * @param[in] a_r        Real part of A (rows x len).
+ * @param[in] a_i        Imaginary part of A.
+ * @param[in] a_length   Elements from one row of A to the next one.
+ * @param[in] b_r        Real part of B (len x cols).
+ * @param[in] b_i        Imaginary part of B.
+ * @param[in] b_length   Elements from one row of B to the next one.
+ * @param[in] rows       Number of rows of A and C.
+ * @param[in] len        Number of columns of A and rows of B.
+ * @param[in] cols       Number of columns of B and C.
+ *
+ * @ingroup matrix_fn_arith
+ */
+void mat_blas_subtract(real *c_r, real *c_i, int c_length, const real *a_r, const real *a_i, int a_length,
+                       const real *b_r, const real *b_i, int b_length, int rows, int len, int cols)
+{
+#define DGEMM(f, a, b, c) \
+ cblas_dgemm(ROW_MAJOR, NO_TRANS, NO_TRANS, rows, cols, len, f, a, a_length, b, b_length, \
+             1., c, c_length)
+
+ DGEMM(-1., a_r, b_r, c_r);
+ DGEMM( 1., a_i, b_i, c_r);
+ DGEMM(-1., a_r, b_i, c_i);
+ DGEMM(-1., a_i, b_r, c_i);
 #undef DGEMM
 }
