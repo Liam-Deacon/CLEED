@@ -778,10 +778,10 @@ come in addition:
        :file:`.pmin` was the best one so far.
      - 25 December 2026 (`#115`_, `#116`_)
    * - Start geometry outside of the limits (``zr:``, ``rm:``)
-     - In rare cases the search could end at a geometry outside of the limits. Its value at the end of the :file:`.log` file
-       is only an estimate, and there was no message. The files :file:`.pmin` and :file:`.rmin` are right. Before `#112`_ the search
-       stopped with an error then.
-     - 24 to 25 December 2026 (`#112`_, `#116`_)
+     - The result at the end of the :file:`.log` file could be a geometry outside of the limits, and its value was only an
+       estimate. There was no message. Use the best structure as described in the first line of this table. Now all
+       methods print the structure which is in :file:`.pmin`.
+     - 2014 to 25 December 2026, `#116`_ (``sa``: `#115`_)
 
 .. _correction_search_input:
 
@@ -983,7 +983,8 @@ These ended with a message, a crash or an empty file. They are listed here to ex
      - A step of 0 in ``-s`` did not end.
      - `#89`_
    * - ``crfac``
-     - Crash of ``-w`` if the files could not be written, for example into a folder which does not exist.
+     - Crash of ``-w`` if the files could not be written, for example into a folder which does not exist. On a
+       full disk, ``-w`` ended without an error, and the files were empty or not complete.
      - `#116`_
    * - C functions
      - ``matcol``, ``matrow``, ``matscal`` and ``leed_ld_potstep`` were wrong for some arguments. The programs do not

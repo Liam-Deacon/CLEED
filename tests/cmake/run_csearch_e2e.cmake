@@ -215,6 +215,9 @@ function(expect_parameters n)
   if(NOT rc EQUAL 0 OR NOT log_contents MATCHES "\n# *1 par:${zeros} rf:")
     message(FATAL_ERROR "${n} parameters expected (rc=${rc}): ${input}${log_contents} ${stderr}")
   endif()
+  string(REGEX MATCHALL " ref: *-?[0-9]+" refs "${log_contents}")
+  string(REGEX REPLACE "[^0-9;-]" "" refs "${refs}")
+  set(refs "${refs}" PARENT_SCOPE)       # the first equivalent atom of each atom
 endfunction()
 
 file(READ "${INPUT}" text)
@@ -394,25 +397,53 @@ foreach(order out_in in_out)
   if(NOT rc EQUAL 0 OR log_contents MATCHES "No useful result" OR NOT best MATCHES "po: X_test [^\n]* 2.400000 "
       OR NOT log_contents MATCHES "par: 0.000 rf:0.1400 [^\n]* rg:1.1480 rt:1.2880 "
       OR NOT log_contents MATCHES "par: 1.400 rf:1.5400 [^\n]* rg:0.0000 rt:1.5400 "
-      OR NOT log_contents MATCHES "=> The best structure inside the limits is in ${order}.pmin: rt = 1.5400[.] A smaller value")
+      OR NOT log_contents MATCHES "=> Result, the best structure inside the limits: R factor [+] penalty = 1.5400, ")
     message(FATAL_ERROR "best structure inside of the range, ${order} (rc=${rc}): ${best}${log_contents}\n${stderr}")
   endif()
 endforeach()
-# The search ends at a structure outside of the range which was not calculated: the log file says where the result is.
-replaced(input "zr:" "zr: 3.0 10.0")
-foreach(method sx po)
-  search(estimate "${input}" -s ${method} -d 0.1 --max-evals 60)
-  file(READ "${workdir}/estimate.pmin" best)
-  string(REGEX MATCH "=> The best structure inside the limits is in estimate.pmin: rt = (3[.][01][0-9]+)[.] A smaller value" note "${log_contents}")
-  if(NOT rc EQUAL 0 OR note STREQUAL "" OR NOT log_contents MATCHES " rf:[^\n]* rg:0[^\n]* rt:${CMAKE_MATCH_1} "
-      OR NOT stderr MATCHES "warning [^\n]*structures outside the limits")
-    message(FATAL_ERROR "note about an estimate, ${method} (rc=${rc}): ${log_contents}\n${stderr}")
-  endif()
+# Whatever a method does outside of the range: its result, the last line of the log file and .pmin are the best structure
+# with a penalty up to 1. Without the correction Powell's method and the swarm end at an estimate for the first range.
+foreach(range "3.0 10.0" "0.9 1.3")
+  replaced(input "zr:" "zr: ${range}")
+  foreach(method sx po ps de sa)
+    search(result "${input}" -s ${method} -d 0.1 --max-evals 30)
+    string(REGEX MATCHALL "par: [-0-9.]+ rf:[^\n]* rg:(0[.][0-9]+|1[.]0000) rt:[0-9.]+" inside "${log_contents}")
+    set(smallest 999999)
+    foreach(line IN LISTS inside)
+      string(REGEX MATCH "par: ([-0-9]+)[.]([0-9]+) rf:[^\n]* rt:([0-9]+)[.]([0-9]+)" line "${line}")
+      if("${CMAKE_MATCH_3}${CMAKE_MATCH_4}" LESS smallest)
+        set(smallest "${CMAKE_MATCH_3}${CMAKE_MATCH_4}")
+        set(rt "${CMAKE_MATCH_3}[.]${CMAKE_MATCH_4}")
+        set(par "${CMAKE_MATCH_1}${CMAKE_MATCH_2}")          # in 0.001
+      endif()
+    endforeach()
+    if(inside STREQUAL "")
+      if(NOT rc EQUAL 1 OR log_contents MATCHES "=> Result")
+        message(FATAL_ERROR "nothing inside ${range}, ${method} (rc=${rc}): ${log_contents}\n${stderr}")
+      endif()
+      continue()
+    endif()
+    string(REGEX REPLACE "^.*(=> No. of [^\n]* sr_)" "\\1" end "${log_contents}")
+    if(NOT rc EQUAL 0 OR NOT end MATCHES "\n=> Result, the best structure inside the limits: R factor [+] penalty = ${rt}, files result.pmin, result.bmin and result.rmin\n$")
+      message(FATAL_ERROR "result of ${method}, range ${range}: ${par}, ${rt} expected (rc=${rc}): ${log_contents}\n${stderr}")
+    endif()
+    if(NOT method STREQUAL sx)       # six decimals, and three or four in the lines of the structures
+      if(NOT end MATCHES "parameter set:\n([-0-9]+)[.]([0-9]+) \n=> [^\n]*\nrmin = ([0-9]+)[.]([0-9]+)\n")
+        message(FATAL_ERROR "no result of ${method}, range ${range}: ${log_contents}")
+      endif()
+      math(EXPR par_error "(${CMAKE_MATCH_1}${CMAKE_MATCH_2}) - (${par}) * 1000")
+      math(EXPR rt_error "${CMAKE_MATCH_3}${CMAKE_MATCH_4} - ${smallest} * 100")
+      if(par_error GREATER 500 OR par_error LESS -500 OR rt_error GREATER 50 OR rt_error LESS -50)
+        message(FATAL_ERROR "${method}, range ${range}: the result is not the best structure (${par}, ${rt}): ${log_contents}")
+      endif()
+    endif()
+    list(APPEND results ${method})
+  endforeach()
 endforeach()
-replaced(input "zr:" "zr: 0.9 1.3")     # refused structures, but with larger estimates
-search(estimate "${input}" -s sx -d 0.5 --max-evals 60)
-if(NOT rc EQUAL 0 OR NOT log_contents MATCHES "rfmax" OR log_contents MATCHES "outside the limits")
-  message(FATAL_ERROR "wrong note about an estimate (rc=${rc}): ${log_contents}\n${stderr}")
+list(REMOVE_DUPLICATES results)
+list(LENGTH results results)
+if(NOT results EQUAL 5)
+  message(FATAL_ERROR "a method has no result for both ranges")
 endif()
 # Simulated annealing: the best structure in the log file is the one in .pmin and .rmin, z = 1 + parameter.
 #   low: start at 4.0, steps to 3.9 and 3.8. The last one has the lowest value, but it is only an estimate.
@@ -596,6 +627,12 @@ expect_parameters(3 "12.30 0." "6.15 10.60" "3 0 0" "X_test 12.35 0.40 1." "X_te
 # The atoms as they are written come first: the nearest ones do not fit here, or they are those of another group.
 expect_parameters(3 "12.30 0." "6.15 10.60" "3 0 0" "X_test 50.350000 0.480000 1." "X_test -25.590692 43.364379 1."
   "X_test -24.759308 -43.844379 1.")
+# One group needs the first way, and the other one the second way: its first atom is written 1000 cells away.
+expect_parameters(6 "12.30 0." "6.15 10.60" "3 0 0" "X_test 50.350000 0.480000 1." "X_test -25.590692 43.364379 1."
+  "X_test -24.759308 -43.844379 1." "X_test 12303.010000 0.750000 2." "X_test -2.154519 2.231736 2." "X_test -0.855481 -2.981736 2.")
+if(NOT refs STREQUAL "0;0;0;3;3;3")
+  message(FATAL_ERROR "the wrong atoms are equivalent: ${refs}")
+endif()
 expect_parameters(6 "12.30 0." "6.15 10.60" "3 0 0" "X_test 25.750000 0.480000 1." "X_test -13.290692 22.060154 1."
   "X_test -12.459308 -22.540154 1." "X_test -74.790692 -41.644071 1." "X_test 73.460169 -43.948604 1." "X_test 1.330523 85.592675 1.")
 # all rotations of all atoms count: here only one rotation of the last two atoms is 0.056 A away
@@ -733,7 +770,7 @@ endif()
 # no warning if both inputs are in one file (the search copies the bulk file to <project>.bul)
 file(WRITE "${workdir}/lattice.txt" "${bulk}\n${text}")
 search(onefile "" -i onefile.bul -s sx --max-evals 1)
-if(NOT rc EQUAL 0 OR stderr MATCHES "has no effect" OR NOT log_contents MATCHES " rf:")
+if(NOT rc EQUAL 0 OR stderr MATCHES "has no effect|could not interpret" OR NOT log_contents MATCHES " rf:")
   message(FATAL_ERROR "one file for both inputs (rc=${rc}): ${log_contents} ${stderr}")
 endif()
 set(BULK "${example}")
@@ -867,7 +904,7 @@ foreach(method sa sx)
   file(WRITE "${workdir}/none.pmin" "an earlier search\n")
   search(none "${text}sa: 1\nit: 89.9\nip: 0\n" -s ${method} -v none.ver --max-evals 1)
   if(NOT rc EQUAL 1 OR NOT log_contents MATCHES "=> No useful result: no structure was calculated, theta was too large"
-      OR NOT stderr MATCHES "no structure was calculated, .* they are from an earlier search" OR log_contents MATCHES "rmin = inf" OR (method STREQUAL sa AND log_contents MATCHES "rmin"))
+      OR NOT stderr MATCHES "no structure was calculated, .* they are from an earlier search" OR log_contents MATCHES "rmin|=> Result")
     message(FATAL_ERROR "${method}, no structure calculated (rc=${rc}): ${log_contents} ${stderr}")
   endif()
 endforeach()

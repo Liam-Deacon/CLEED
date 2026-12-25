@@ -133,15 +133,26 @@ static int sr_partner(const struct sratom_str *atoms, int i, const real *R, cons
  return( sr_atom_at(atoms, i, *xr, *yr, b_red) );
 }
 
-/* Do all atoms have an equivalent one for each rotation? */
-static int sr_has_partners(const struct sratom_str *atoms, real *const *R_n, const real *axis, const real *b_red, int move)
+/* Does atom i have an equivalent one for each rotation? */
+static int sr_has_partners(const struct sratom_str *atoms, int i, real *const *R_n, const real *axis, const real *b_red,
+                           int move)
 {
  real xr, yr;
- int i, i_rot;
+ int i_rot;
 
- for(i = 0; (atoms + i)->type != I_END_OF_LIST; i ++)
  for(i_rot = 1; R_n[i_rot] != NULL; i_rot ++)
    if(sr_partner(atoms, i, R_n[i_rot], axis, b_red, move, &xr, &yr) == I_END_OF_LIST) return(0);
+ return(1);
+}
+
+/* The same question for all atoms */
+static int sr_all_have_partners(const struct sratom_str *atoms, real *const *R_n, const real *axis, const real *b_red,
+                                int move)
+{
+ int i;
+
+ for(i = 0; (atoms + i)->type != I_END_OF_LIST; i ++)
+   if(!sr_has_partners(atoms, i, R_n, axis, b_red, move)) return(0);
  return(1);
 }
 
@@ -261,6 +272,7 @@ RETURN VALUE:
 {
 
 int i_atoms, j_atoms, n_atoms;
+int as_written, images;
 int i_rot;
 int i_par, n_par;
 
@@ -269,7 +281,6 @@ real b_red[5];                   /* shortest lattice vectors */
 real *R_n[7];                    /* max degree of rot. symmetry is 6 */
 
 real xr, yr;                     /* position after the rotation */
-int move;                        /* use the images of the atoms next to the axis */
 real faux;
 
 /***********************************************************************
@@ -404,12 +415,12 @@ real faux;
    sr_reduce_lattice(search->b_lat, b_red);
    sr_cklattice(R_1, search->rot_deg, b_red);
 
-/*
-   If an atom is written many cells away from the axis, the small error of a lattice vector with three decimals is
-   multiplied by the number of cells. Then the images next to the axis can fit where the atoms as written do not.
-*/
-   move = !sr_has_partners(atoms, R_n, search->rot_axis, b_red, 0) &&
-           sr_has_partners(atoms, R_n, search->rot_axis, b_red, 1);
+/* If an atom is written many cells away from the axis, the small error of a lattice vector with three decimals is
+   multiplied by the number of cells. Then the image next to the axis can fit where the atom as written does not.
+   Use the atoms as written if this is possible for all of them, or else the images for all of them. If neither is
+   possible, decide for each atom: the groups of equivalent atoms do not depend on each other. */
+   as_written = sr_all_have_partners(atoms, R_n, search->rot_axis, b_red, 0);
+   images = !as_written && sr_all_have_partners(atoms, R_n, search->rot_axis, b_red, 1);
 
 /* 
    Scan through all rotations and atoms and 
@@ -420,6 +431,9 @@ real faux;
    {
      const int first = ( (atoms + i_atoms)->ref == I_END_OF_LIST );
      int on_axis = 0;
+
+     const int move = images || (!as_written && !sr_has_partners(atoms, i_atoms, R_n, search->rot_axis, b_red, 0) &&
+                                 sr_has_partners(atoms, i_atoms, R_n, search->rot_axis, b_red, 1));
 
      if(first)
      {
