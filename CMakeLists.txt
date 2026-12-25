@@ -569,6 +569,7 @@ IF (WITH_BLAS)
             "If that is a library of its own, use -DBLAS_LIBRARIES=\"<path of libcblas>;<path of libblas>\". "
             "The reason is in ${CMAKE_BINARY_DIR}/CMakeFiles (CMakeConfigureLog.yaml or CMakeError.log).")
     ENDIF ()
+    MESSAGE(STATUS "BLAS library: ${BLAS_LIBRARIES}")      # may be another one than expected
 ENDIF ()
 
 # OpenMP: only the library leed uses the flags. In CMAKE_EXE_LINKER_FLAGS they would also go to

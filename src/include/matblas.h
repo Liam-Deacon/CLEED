@@ -9,8 +9,13 @@
 
 #include "real.h"
 
-/* The library is faster if each dimension has at least this size. */
+/* The library is only used if each dimension has at least this size. For smaller
+   matrices the loops of CLEED are faster, in WebAssembly for larger ones too. */
+#ifdef __EMSCRIPTEN__
+#define MAT_BLAS_MIN 32
+#else
 #define MAT_BLAS_MIN 16
+#endif
 
 /* Use one thread within the library: the threads of the energy loop are
    enough, and the last digits do not depend on the number of threads. To be
