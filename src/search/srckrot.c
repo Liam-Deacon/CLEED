@@ -133,26 +133,32 @@ static int sr_partner(const struct sratom_str *atoms, int i, const real *R, cons
  return( sr_atom_at(atoms, i, *xr, *yr, b_red) );
 }
 
-/* Does atom i have an equivalent one for each rotation? */
-static int sr_has_partners(const struct sratom_str *atoms, int i, real *const *R_n, const real *axis, const real *b_red,
-                           int move)
+/* The atoms which are equivalent to atom i: partner[1], partner[2], ... for the rotations R_n[1], R_n[2], ... They are only
+   a group if each rotation puts each of them on another one of them. Returns 0 if they are not. Then the rotation puts
+   atom *i_missing at (*xr, *yr), where no atom of the group is. */
+static int sr_find_group(const struct sratom_str *atoms, int i, real *const *R_n, const real *axis, const real *b_red,
+                         int move, int *partner, int *i_missing, real *xr, real *yr)
 {
- real xr, yr;
- int i_rot;
+ int i_rot, j_rot, k_rot, n_rot;
 
+ partner[0] = i;
  for(i_rot = 1; R_n[i_rot] != NULL; i_rot ++)
-   if(sr_partner(atoms, i, R_n[i_rot], axis, b_red, move, &xr, &yr) == I_END_OF_LIST) return(0);
- return(1);
-}
+ {
+   *i_missing = i;
+   partner[i_rot] = sr_partner(atoms, i, R_n[i_rot], axis, b_red, move, xr, yr);
+   if( (partner[i_rot] == I_END_OF_LIST) || ((atoms + partner[i_rot])->ref != I_END_OF_LIST) ) return(0);
+ }
+ n_rot = i_rot - 1;
 
-/* The same question for all atoms */
-static int sr_all_have_partners(const struct sratom_str *atoms, real *const *R_n, const real *axis, const real *b_red,
-                                int move)
-{
- int i;
+ for(i_rot = 1; i_rot <= n_rot; i_rot ++)
+ for(j_rot = 1; j_rot <= n_rot; j_rot ++)
+ {
+   const int j = sr_partner(atoms, partner[i_rot], R_n[j_rot], axis, b_red, move, xr, yr);
 
- for(i = 0; (atoms + i)->type != I_END_OF_LIST; i ++)
-   if(!sr_has_partners(atoms, i, R_n, axis, b_red, move)) return(0);
+   *i_missing = partner[i_rot];
+   for(k_rot = 0; (k_rot <= n_rot) && (partner[k_rot] != j); k_rot ++) { ; }
+   if(k_rot > n_rot) return(0);
+ }
  return(1);
 }
 
@@ -272,7 +278,7 @@ RETURN VALUE:
 {
 
 int i_atoms, j_atoms, n_atoms;
-int as_written, images;
+int partner[7];                  /* equivalent atoms, for each rotation */
 int i_rot;
 int i_par, n_par;
 
@@ -415,39 +421,37 @@ real faux;
    sr_reduce_lattice(search->b_lat, b_red);
    sr_cklattice(R_1, search->rot_deg, b_red);
 
-/* If an atom is written many cells away from the axis, the small error of a lattice vector with three decimals is
-   multiplied by the number of cells. Then the image next to the axis can fit where the atom as written does not.
-   Use the atoms as written if this is possible for all of them, or else the images for all of them. If neither is
-   possible, decide for each atom: the groups of equivalent atoms do not depend on each other. */
-   as_written = sr_all_have_partners(atoms, R_n, search->rot_axis, b_red, 0);
-   images = !as_written && sr_all_have_partners(atoms, R_n, search->rot_axis, b_red, 1);
-
-/* 
-   Scan through all rotations and atoms and 
-   find symmetry related atoms
-*/
-
    for(i_atoms = 0; i_atoms < n_atoms; i_atoms ++)
    {
-     const int first = ( (atoms + i_atoms)->ref == I_END_OF_LIST );
      int on_axis = 0;
 
-     const int move = images || (!as_written && !sr_has_partners(atoms, i_atoms, R_n, search->rot_axis, b_red, 0) &&
-                                 sr_has_partners(atoms, i_atoms, R_n, search->rot_axis, b_red, 1));
+     if( (atoms + i_atoms)->ref != I_END_OF_LIST ) continue;     /* found by an atom before */
 
-     if(first)
+/* If an atom is written many cells away from the axis, the small error of a lattice vector with three decimals is
+   multiplied by the number of cells. Then the images next to the axis can fit where the atoms as written do not. */
+     if( !sr_find_group(atoms, i_atoms, R_n, search->rot_axis, b_red, 0, partner, &j_atoms, &xr, &yr) &&
+         !sr_find_group(atoms, i_atoms, R_n, search->rot_axis, b_red, 1, partner, &j_atoms, &xr, &yr) )
      {
-/* First occurence of atom i => reference to itself */
-       (atoms + i_atoms)->ref  = i_atoms;
-       (atoms + i_atoms)->nref = 1;
+#ifdef ERROR
+       (void)sr_find_group(atoms, i_atoms, R_n, search->rot_axis, b_red, 0, partner, &j_atoms, &xr, &yr);
+       fprintf(STDERR,
+"*** error (sr_ckrot): number of atoms does not match with symmetry (%d): the rotation axis %d puts this atom "
+"(counted from 0) at (%.3f, %.3f, %.3f), and there is no equivalent \"%s\" within %.2f A. Is an atom missing, or are "
+"there less than three decimals for a1, a2 and the positions?\n",
+               j_atoms, search->rot_deg, xr, yr, (atoms + j_atoms)->z, (atoms + j_atoms)->name, ROT_TOLERANCE);
+#endif
+       exit(1);
      }
-  
+
+/* First occurence of atom i => reference to itself */
+     (atoms + i_atoms)->ref  = i_atoms;
+     (atoms + i_atoms)->nref = 1;
+
      for(i_rot = 1; R_n[i_rot] != NULL; i_rot ++)
      {
-       j_atoms = sr_partner(atoms, i_atoms, R_n[i_rot], search->rot_axis, b_red, move, &xr, &yr);
-
+       j_atoms = partner[i_rot];
        if(j_atoms == i_atoms) on_axis = 1;
-       else if( first && (j_atoms != I_END_OF_LIST) && ((atoms + j_atoms)->ref == I_END_OF_LIST) )
+       else if( (atoms + j_atoms)->ref == I_END_OF_LIST )
        {
          /*
             Copy reference of atom i into j 
@@ -458,22 +462,9 @@ real faux;
          (atoms + j_atoms)->nref = i_rot;
          (atoms + i_atoms)->nref ++;
        }
-
-/* All equivalent atoms must be in the list, also if atom i is on an axis */
-       if( (j_atoms == I_END_OF_LIST) || ((atoms + j_atoms)->ref != (atoms + i_atoms)->ref) )
-       {
-#ifdef ERROR
-         fprintf(STDERR,
-"*** error (sr_ckrot): number of atoms does not match with symmetry (%d): the rotation axis %d puts this atom "
-"(counted from 0) at (%.3f, %.3f, %.3f), and there is no equivalent \"%s\" within %.2f A. Is an atom missing, or are "
-"there less than three decimals for a1, a2 and the positions?\n",
-                 i_atoms, search->rot_deg, xr, yr, (atoms + i_atoms)->z, (atoms + i_atoms)->name, ROT_TOLERANCE);
-#endif
-         exit(1);
-       }
      } /* for i_rot */
 
-     if(first && on_axis) (atoms + i_atoms)->nref = 0;
+     if(on_axis) (atoms + i_atoms)->nref = 0;
    } /* for i_atoms */
  }  /* search->rot_deg > 1 */
 

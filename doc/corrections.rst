@@ -777,10 +777,10 @@ come in addition:
        the search ended before the last temperatures, with 30 parameters before the first one. The structure in
        :file:`.pmin` was the best one so far.
      - 25 December 2026 (`#115`_, `#116`_)
-   * - Start geometry outside of the limits (``zr:``, ``rm:``)
-     - The result at the end of the :file:`.log` file could be a geometry outside of the limits, and its value was only an
-       estimate. There was no message. Use the best structure as described in the first line of this table. Now all
-       methods print the structure which is in :file:`.pmin`.
+   * - Geometries outside of the limits (``zr:``, ``rm:``) during the search
+     - The result at the end of the :file:`.log` file could be a geometry with a penalty ``rg`` above 1. Most of them were
+       not calculated, and their value is only an estimate. There was no message. Use the best structure as described in the
+       first line of this table. Now all methods print the structure which is in :file:`.pmin`.
      - 2014 to 25 December 2026, `#116`_ (``sa``: `#115`_)
 
 .. _correction_search_input:
@@ -985,6 +985,9 @@ These ended with a message, a crash or an empty file. They are listed here to ex
    * - ``crfac``
      - Crash of ``-w`` if the files could not be written, for example into a folder which does not exist. On a
        full disk, ``-w`` ended without an error, and the files were empty or not complete.
+     - `#116`_
+   * - ``csearch``
+     - On a full disk, :file:`.pmin`, :file:`.bmin` or :file:`.rmin` could be empty or not complete, without an error.
      - `#116`_
    * - C functions
      - ``matcol``, ``matrow``, ``matscal`` and ``leed_ld_potstep`` were wrong for some arguments. The programs do not

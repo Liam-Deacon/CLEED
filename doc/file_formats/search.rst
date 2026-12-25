@@ -106,7 +106,8 @@ is then 1. The files remain, but they do not contain a result. Check these lines
 The last line of a search with a result begins with ``=> Result, the best structure inside the limits:``. It gives the
 smallest sum of R factor and penalty among the calculated geometries with ``rg`` up to 1, which are in the files
 :file:`.pmin`, :file:`.bmin` and :file:`.rmin`. The simplex method also prints its last vertices before this line. If one
-of them has a smaller value, it is outside of the limits, and in most cases its value is only the estimate described above.
+of them has a smaller value, it is outside of the limits. Look for its line above: with ``rf`` it was calculated, with
+``rfmax`` its value is only the estimate described above.
 
 Simplex file
 ============
