@@ -83,8 +83,12 @@ void sr_optimizer_print_help(FILE *output);
 int sr_parse_int_arg(const char *val, int *out);
 int sr_parse_real_arg(const char *val, real *out);
 int sr_parse_seed_arg(const char *val, uint64_t *out);
+/* Replace the result of a method by the structure which was saved (*.pmin), so that both are the same one: the method can
+   end at a structure outside the limits, for which there is only an estimate. Returns 0 if no structure was calculated. */
+int sr_optimizer_use_saved(int ndim, real *best, real *best_val);
+/* Write the number of evaluations and the result, see sr_optimizer_use_saved */
 void sr_optimizer_log_results(FILE *log_stream, const char *name, int ndim,
-                              int evals, const real *best, real best_val);
+                              int evals, real *best, real best_val);
 /* Write that the search has reached a limit: max_evals calculations, or the largest number of iterations */
 void sr_optimizer_log_limit(FILE *log_stream, int evals, int max_evals);
 uint64_t sr_optimizer_get_seed(void);

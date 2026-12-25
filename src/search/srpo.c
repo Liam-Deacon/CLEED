@@ -15,6 +15,7 @@ GH/19.09.95
 #include <stdlib.h>
 #include <math.h>
 #include "search.h"
+#include "search_optimizer.h"
 #include "gh_stddef.h"
 #include "sr_alloc.h"
 
@@ -39,9 +40,10 @@ static void sr_po_init_direction_set(int ndim, real dpos, real *p, real **xi)
   }
 }
 
-static void sr_po_write_results(FILE *log_stream, int ndim, int nfunc, real rmin, const real *p)
+static void sr_po_write_results(FILE *log_stream, int ndim, int nfunc, real rmin, real *p)
 {
   fprintf(log_stream, "\n=> No. of iterations in sr_powell: %3d\n", nfunc);
+  if (!sr_optimizer_use_saved(ndim, p, &rmin)) return;
   fprintf(log_stream, "=> Optimum parameter set:\n");
   for (int j = 1; j <= ndim; j++) {
     fprintf(log_stream, "%.6f ", p[j]);

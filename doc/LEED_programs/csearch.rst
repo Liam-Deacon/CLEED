@@ -191,7 +191,8 @@ Options
      - 100 or 200, or no limit
      - Largest number of iterations. For Powell's method (100), particle swarm (200) and differential evolution
        (200). For simulated annealing it is the largest number of evaluations at each of the 30 temperatures, after the
-       first temperature is known. It has no limit without this option, but ``--max-evals`` is valid.
+       first steps are done and the first temperature is known. It has no limit without this option, but ``--max-evals``
+       is valid.
    * - ``--seed``
      - unsigned 64-bit integer
      - 0
