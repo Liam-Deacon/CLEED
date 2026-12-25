@@ -43,18 +43,20 @@ Argument details:
   ``average``, default) or partial R factors for each subset of IV curves sharing a common
   ID number (argument ``all``). Only the first two characters of the argument are
   significant. The partial R factors are in additional lines below the average. They belong to the energy shift
-  of the average, not to their own best shift, see :ref:`crfac_groups`.
+  of the average, not to their own best shift, see :ref:`crfac_groups`. If no curve of a subset can be compared at this
+  shift, there is a warning instead of its line.
 - ``-c <control file>`` specifies the control file which defines the correlation between
   experimental and theoretical IV curves. A sample control file is shown in Table 14.1.
 - ``-h`` causes the program to show a short list of arguments.
 - ``-o <output file>`` specifies the output file where the R factor values are written to
-  (default: standard output). An old file with this name is replaced.
+  (default: standard output). An old file with this name is replaced, but never one of the input files.
 - ``-r <R factor>`` specifies the R factor to be calculated. Valid arguments are: ``r1``
   (R1), ``r2`` (R2), ``rb`` (Rb1), ``rs`` (Rs), and ``rp`` (Rp, default). In the printed manual ``rb`` gives two
   values, Rb1 and Rb2. The program only calculates Rb1.
 - ``-s <shift1,shift2,shift3>`` defines the range (arguments shift1 and shift2) and
   stepwidth (shift3) of energy shifts between experimental and theoretical IV curves in eV
   (default: ``-10,10,0.5``). There must be commas between the numbers, otherwise the program stops with an error.
+  With one number there is only this shift, for example ``-s 0``. With two numbers the step stays 0.5 eV.
 - ``-t <theoretical file>`` specifies the file containing the theoretical IV curves, i.e.
   the results file from the LEED program.
 - ``-v <optical potential>`` specifies the value of the imaginary part of the optical potential used in the

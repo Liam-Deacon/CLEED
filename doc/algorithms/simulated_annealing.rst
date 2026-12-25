@@ -76,9 +76,10 @@ There are 30 temperatures in equal ratios (geometric cooling), from :math:`T_1` 
 
    T_{k} = T_1 \left(\frac{0.0001}{T_1}\right)^{(k - 1)/29}, \quad k = 1 \ldots 30
 
-The other structures are divided equally among the temperatures. After each temperature the search goes on from the best
-structure :cite:`Corana1987`. The cooling does not begin before the first :math:`2 n` steps (see below) are done,
-because they do not use the temperature.
+The other structures are divided almost equally among the temperatures. After each temperature the search goes on from the
+best structure :cite:`Corana1987`. The cooling does not begin before the first :math:`2 n` steps (see below) are done,
+because they do not use the temperature. The last ones of them can count for :math:`T_1`, so there are fewer structures
+at :math:`T_1` than at the other temperatures.
 
 A short search skips some of the 30 temperatures, also the last one, because there is not one structure for each. This
 happens if ``--max-evals`` is below :math:`2 n + 31` (below 35 for one parameter).
@@ -92,13 +93,15 @@ Steps
 * If the value has not become better, the next step of this parameter goes to the other side. So the search also looks
   at both sides of the start if all values there are equal. This is inspired by the method of Hooke and Jeeves
   :cite:`HookeJeeves1961`.
-* Each parameter has its own length :cite:`Corana1987`. After four steps of a parameter its length becomes larger if
+* Each parameter has its own length :cite:`Corana1987`. After every four of these later steps of a parameter its length becomes larger if
   more than 60 % of them were accepted (up to 3 times), and smaller if less than 40 % were accepted (down to 1/3). It
   stays between 0.001 and 5 times ``-d``.
 * After every three steps of this kind (or :math:`n`, if there are fewer parameters) there is one step which changes all
   parameters. It has the direction between two of the last :math:`8 n` accepted structures, and up to twice their
-  distance. No parameter changes by more than 5 times ``-d``. This helps if the parameters depend on each other, for
-  example if two atoms have to move together. A search with one parameter has no such steps. The idea is from adaptive
+  distance. No parameter changes by more than 5 times ``-d``: if one would, the whole step is shorter. This helps if the
+  parameters depend on each other, for
+  example if two atoms have to move together. There are no such steps with one parameter, and none before three
+  structures were accepted. The idea is from adaptive
   direction sampling :cite:`Gilks1994`, but the length has another rule here.
 
 Pseudocode
@@ -112,18 +115,20 @@ Pseudocode
      IF it is one of the first 2 n steps THEN
        x' = x, next parameter changed by +d or -d
      ELSE IF it is the turn of a step for all parameters THEN
-       x' = x + r (a - b)          r random from -2 to 2, a and b earlier accepted structures
+       x' = x + r (a - b)          r random from -2 to 2, a and b earlier accepted structures,
+                                   shorter if a parameter would change by more than 5 d
      ELSE
        x' = x, next parameter changed by up to its present length
      END IF
      calculate f(x')
+     is_better = f(x') < f(x)
      IF it is one of the first 2 n steps THEN
-       accept x' if f(x') < f(x)
+       accept x' if is_better
      ELSE
        accept x' if f(x') <= f(x), or if T > 0 and a random number is less than exp(-(f(x') - f(x)) / T)
        change the length of the steps for this parameter, if only one was changed
      END IF
-     next time to the other side, if only one parameter was changed and f(x') >= f(x)
+     next time to the other side, if only one parameter was changed and not is_better
      keep the best structure
      IF T = 0 and enough differences are known THEN
        T = first temperature
@@ -156,8 +161,8 @@ In CLEED
        structures are always calculated. Set this number: 2000 structures are often a long time.
    * - ``--max-iters``
      - no limit
-     - Largest number of structures at each of the 30 temperatures, after the first temperature is known. The search is
-       shorter than ``--max-evals`` with it.
+     - Largest number of structures at each of the 30 temperatures. The start, the first :math:`2 n` steps and those
+       before :math:`T_1` is known come in addition. The search is shorter than ``--max-evals`` with it.
    * - ``--seed``
      - 0
      - Start value of the random numbers. The same seed gives the same search, on the same computer.
@@ -170,7 +175,8 @@ temperature. If it is 0.2, the first steps have changed the R factor very much: 
 
 There are no hard limits for the parameters. The ranges in the input file (``zr:``) and too short distances (``rm:``)
 add a penalty to the R factor, like for the other methods. The best structure in the log file is the one in
-:file:`.pmin` and :file:`.rmin`: it was really calculated. It is inside of the limits, if one inside was calculated.
+:file:`.pmin` and :file:`.rmin`: it was really calculated. It has the smallest sum of R factor and penalty of all
+structures with a penalty up to 1. So it can be a little outside of the limits, look at ``rg`` in the log file.
 
 A structure without an R factor (``nan``) ends ``csearch`` with an error. The function ``sr_sa_optimize`` can also be
 used in other programs. There a point without a value is only worse than all others.

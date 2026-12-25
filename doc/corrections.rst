@@ -661,6 +661,12 @@ All entries are in the version of 2014.
    * - Superstructures with beams which are closer than 0.02
      - The first beam within 0.02 was used instead of the nearest.
      - `#93`_
+   * - Measured or calculated curve with the same energy twice, for example two sweeps in one file
+     - Until `#89`_, such a curve was not smoothed if its first two energies were equal (message "e_step is too small").
+       With each first point twice, the R factor of ``Ni111_Cu`` was 0.29 instead of 0.33, with a second sweep of 1.2
+       times the intensity 0.69. Since `#89`_ such points only had a wrong weight in the smoothing: 0.2164 instead of
+       0.2124. Now there is a warning, and the average of such points counts.
+     - `#116`_
 
 If your control file has one of these forms, calculate the R factors again. See :ref:`control_file`.
 
@@ -678,6 +684,10 @@ These faults are in the version of 2014 and were corrected on 24 December 2026 (
   right.
 - With ``-v`` below 0.2 eV, measured curves were not sorted. If the energies in the file do not always increase, for
   example after a second sweep, the R factor was wrong: 1.657 instead of 1.461 in a test.
+
+``-w`` could write over a measured curve, until 25 December 2026 (`#116`_): ``-w iv`` makes the files :file:`iv.01e`,
+:file:`iv.01t`, :file:`iv.02e` and so on. If one of your measured files has such a name, look at its first lines. The
+comments "expt. data" and "rel. energy range" mean that it is now the smoothed curve of a comparison.
 
 .. _correction_angles:
 
@@ -712,7 +722,7 @@ come in addition:
    * - Any search with ``csearch``
      - "Best structure" (:file:`.pmin`, :file:`.rmin`, :file:`.bmin`) meant the smallest R factor alone, also if atoms
        were too close or out of the range ``zr:``. Look for the smallest ``rf`` in the :file:`.log` file. If its
-       ``rg`` is above 0, use the line with the smallest ``rt``.
+       ``rg`` is above 0, use the line with the smallest ``rt`` of those with ``rf`` and with ``rg`` up to 1.
      - 2014 to 24 December 2026, `#101`_
    * - Any search
      - The three files of the best structure were not written under their names. Use the :file:`.log` file.
@@ -752,6 +762,19 @@ come in addition:
        with the exit status 0. The first simplex was not counted, so there were more calculations than allowed: 6 with
        ``--max-evals 1`` and three parameters. The best structure so far was right. Continue the search with ``-v``.
      - 9 January (`#65`_) to 24 December 2026, `#112`_
+   * - ``rm:`` with an oblique superstructure cell, or with radii which are larger than half of a lattice vector
+     - Some images of an atom in other cells were not compared, so the penalty ``rg`` was too small. In a test with the
+       vectors (4, 0) and (8, 4) it was 0.93 or 1.03, for the same structure written in two ways. Look at the distances
+       between the atoms in :file:`.pmin`, also between different cells.
+     - 2014 to 25 December 2026, `#116`_
+   * - The energy shift ``sh`` in the :file:`.log` file
+     - It had one decimal, but the step is 0.25 eV: 0.25 was written as 0.2, and 4.75 as 4.8. If you have corrected
+       ``vr:`` with this number, take the third number of :file:`.dum` or of ``crfac``.
+     - 2014 to 25 December 2026, `#116`_
+   * - ``--max-iters 1`` with ``sa`` and three or more parameters
+     - The search ended before the last temperatures, with 30 parameters before the first one. The structure in
+       :file:`.pmin` was the best one so far.
+     - 25 December 2026 (`#115`_, `#116`_)
 
 .. _correction_search_input:
 
@@ -779,6 +802,10 @@ in the version of 2014 and were corrected on 24 December 2026 (`#112`_).
      - Accepted if the atoms in the file alone had this axis. They were only moved in this symmetry, and atoms on the axis
        only along z. The surface does not have this symmetry, so the search had too few parameters.
      - Compare the superstructure vectors with ``sr:``. Correct one of them and search again.
+   * - Lattice vectors in the :file:`.inp` file which are not those of the :file:`.bul` file
+     - The LEED program only reads the :file:`.bul` file. So the symmetry and the distances were checked for another
+       lattice than the one of the curves. There is a warning since `#116`_ (25 December 2026).
+     - Compare ``a1``, ``a2``, ``m1``, ``m2``, ``b1`` and ``b2`` of both files. Search again if the lattices are different.
    * - ``sr:``, and the same atom twice in the file
      - The copy could count as an equivalent atom which was missing. Then the structure did not have the symmetry of
        ``sr:``.
@@ -930,6 +957,10 @@ These ended with a message, a crash or an empty file. They are listed here to ex
    * - ``csearch``
      - Crash for names with 256 characters or more in ``po:``. ``ip: 1e20`` did not end.
      - `#112`_
+   * - ``csearch``
+     - "Number of atoms does not match with symmetry" for ``sr: 3`` or ``sr: 6`` with an atom which is written many cells
+       away from the others. Between `#112`_ and `#116`_ a comment behind ``!`` in ``spp:`` was an error too.
+     - `#116`_
    * - ``csearch -v`` with an empty vertex file
      - The program read memory without a value. In our test it stopped with "invalid header". Now the message says that
        the file is empty.
@@ -1130,3 +1161,4 @@ If you find a wrong result, please open an issue: https://github.com/Liam-Deacon
 .. _#113: https://github.com/Liam-Deacon/CLEED/pull/113
 .. _#114: https://github.com/Liam-Deacon/CLEED/pull/114
 .. _#115: https://github.com/Liam-Deacon/CLEED/pull/115
+.. _#116: https://github.com/Liam-Deacon/CLEED/pull/116

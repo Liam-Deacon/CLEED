@@ -124,7 +124,8 @@ matrix are 0. ``matfree`` frees the memory of the elements and of the structure.
 12.2.2 matcheck
 ---------------
 
-The function returns 1 if the pointer points to a matrix, 0 for the null pointer, and -1 for anything else.
+The function returns 1 if the pointer points to a matrix, 0 for the null pointer, and -1 for anything else. It reads the
+number ``mag_no`` for this, so the pointer must point to readable memory if it is not null.
 
 12.2.3 matcop
 -------------

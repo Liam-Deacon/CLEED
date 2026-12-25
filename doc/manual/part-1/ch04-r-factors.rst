@@ -20,7 +20,8 @@ Pendry's R-factor (:math:`R_P`) being the most widely used and the default.
 
 Before the comparison, ``crfac`` smooths the experimental and the theoretical curves with a Lorentzian
 function. Its full width at half maximum is :math:`V_i`, the value of the option ``-v``, see :ref:`crfac_vi`.
-This is done for all types of R factors.
+This is done for all types of R factors. The curves are not smoothed if this value is below 0.2 eV, and the program gives
+a warning then.
 
 4.2 Pendry's R-Factor
 ---------------------

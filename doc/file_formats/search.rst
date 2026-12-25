@@ -56,7 +56,7 @@ There are no files with the endings :file:`.vtx` and :file:`.bak`.
 
 The result of the search is in :file:`.pmin`. "Best" means the smallest sum ``rt`` of the R factor ``rf`` and the
 penalty ``rg`` for distances and ranges, which is the value that the search minimises. But a geometry with ``rg`` above 1
-is only in this file if no other one was calculated. Versions until December 2026
+is only in this file if no other one was calculated. A geometry with ``rg`` between 0 and 1 is a little outside of the limits. Versions until December 2026
 used ``rf`` alone. If the line with the smallest ``rf`` in the protocol of such a search has a penalty, the structure
 in :file:`.pmin` has atoms which are too close, or out of the range ``zr``.
 
@@ -70,7 +70,7 @@ Protocol
 The :file:`.log` file starts with the atoms, their coefficients for each parameter (``x_par``, ``y_par``,
 ``z_par``) and the settings of the method. Then each calculation has one line::
 
-    #  7 par: -0.090 0.112 rf:0.3484 sh: 4.8 rg:0.0000 rt:0.3484  dt: Thu Dec 24 08:49:15 2026
+    #  7 par: -0.090 0.112 rf:0.3484 sh: 4.75 rg:0.0000 rt:0.3484  dt: Thu Dec 24 08:49:15 2026
 
 .. list-table::
    :header-rows: 1
@@ -97,7 +97,8 @@ A line with ``**rfmax: ..**`` is a geometry which was rejected before the LEED c
 estimate: the largest R factor of the calculations before, plus ``rg``. The end of the file
 contains the final result of the method. Before the result there is the line
 ``=> The search has stopped at the largest number of ...`` if one of the :ref:`limits <csearch_options>` has ended the
-search (not for simulated annealing). The line ``=> No useful result: no geometry inside the limits was found (zr, rm)``
+search (not for simulated annealing). With the line ``=> No useful result: no structure was calculated, theta was too large``
+the files of the best structure are from an earlier search, if there are any. The line ``=> No useful result: no geometry inside the limits was found (zr, rm)``
 at the end means that no geometry with ``rg`` up to 1 was calculated, see ``zr`` and ``rm``. The exit status
 is then 1. The files remain, but they do not contain a result. Check these lines and the start positions in the
 :ref:`input file <input_file>`.
