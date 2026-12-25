@@ -429,6 +429,47 @@ def test_end_of_powell(options, text, bulk, tmp_path):
     assert (f"largest number of {text}" in log) if text else ("has stopped" not in log)
 
 
+def parameters_of_the_search(folder):
+    """The three parameters of each calculation, from the log file."""
+    log = (folder / "Ni111_Cu.log").read_text("latin-1")
+    lines = re.findall(r"^#\s*\d+ par:(.*?) rf:", log, re.M)
+    return np.array([[float(word) for word in line.split()] for line in lines]), log
+
+
+def test_simulated_annealing(bulk, tmp_path):
+    for path in NICU.iterdir():
+        shutil.copy(path, tmp_path)
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    surface = tmp_path / "Ni111_Cu.inp"
+    options = ["-d", "0.05", "--max-evals", "50", "--seed", "3"]
+    result = cleed.search(surface, method="sa", options=options)
+    parameters, log = parameters_of_the_search(tmp_path)
+    assert parameters.shape == (50, 3) and len(result.r_factors) == 50
+    assert "=> Best parameter set:" in log and "=> First temperature:" in log
+
+    # the start, then two steps of 0.05 along each parameter: each from one of the points before
+    assert np.all(parameters[0] == 0)
+    for number in range(1, 7):
+        steps = np.abs(parameters[:number] - parameters[number])
+        expected = np.where(np.arange(3) == (number - 1) % 3, 0.05, 0)
+        assert np.any(np.all(np.abs(steps - expected) < 1.1e-3, axis=1)), number
+
+    # better than the start, and the files belong to the best geometry
+    assert result.r_factors.min() < 0.8 * result.r_factors[0]
+    value = cleed.r_factor(tmp_path / "Ni111_Cu.ctr", result.curves).value
+    assert value == pytest.approx(result.r_factors.min(), abs=1e-3)
+    curves = cleed.calculate(result.surface, result.bulk)
+    np.testing.assert_allclose(curves[1, 0], result.curves[1, 0], rtol=1e-2, atol=1e-6)
+
+    # the seed decides
+    again = cleed.search(surface, method="sa", options=[*options[:3], "8", "--seed", "3"])
+    same = cleed.search(surface, method="sa", options=[*options[:3], "8", "--seed", "3"])
+    assert len(again.r_factors) == 8 and list(again.r_factors) == list(same.r_factors)
+    np.testing.assert_array_equal(parameters_of_the_search(tmp_path)[0][:7], parameters[:7])
+    other = cleed.search(surface, method="sa", options=[*options[:3], "8", "--seed", "4"])
+    assert list(other.r_factors) != list(same.r_factors)
+
+
 @pytest.mark.parametrize("step", ["0", "-0.1", "0,1", "text", "nan"])
 def test_wrong_first_step(step, bulk, tmp_path):
     for path in NICU.iterdir():

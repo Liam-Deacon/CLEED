@@ -63,13 +63,14 @@ where :math:`\alpha = 1` is the reflection coefficient.
 
 where :math:`\gamma = 2` is the expansion coefficient.
 
-**Contraction**: If reflection is poor, contract toward the best:
+**Contraction**: If reflection is poor, contract toward the centroid:
 
 .. math::
 
    \mathbf{x}_c = \bar{\mathbf{x}} + \rho (\mathbf{x}_{n+1} - \bar{\mathbf{x}})
 
-where :math:`\rho = 0.5` is the contraction coefficient.
+where :math:`\rho = 0.5` is the contraction coefficient. If the reflected point is better than the worst vertex,
+:math:`\mathbf{x}_r` is used in place of :math:`\mathbf{x}_{n+1}`.
 
 **Shrinkage**: If contraction fails, shrink toward the best vertex:
 
@@ -100,7 +101,7 @@ Algorithm Pseudocode
    10.  ELSE IF f(x_r) < f(x_n) THEN
    11.    Replace x_{n+1} with x_r
    12.  ELSE
-   13.    Contract toward best/centroid -> x_c
+   13.    Contract toward centroid -> x_c
    14.    IF f(x_c) < f(x_{n+1}) THEN
    15.      Replace x_{n+1} with x_c
    16.    ELSE
@@ -160,28 +161,28 @@ Parameter Configuration
      - 0.5
      - Shrinkage coefficient
    * - Tolerance
-     - tol
-     - 1e-6
-     - Convergence tolerance on simplex size
+     - :math:`\epsilon`
+     - 5e-4
+     - Tolerance for the R factors of the vertices, see below
 
 Convergence Criteria
 --------------------
 
-Typical convergence tests include:
+The search stops if one of these is true:
 
-1. **Function value spread**: :math:`\max_i f(\mathbf{x}_i) - \min_i f(\mathbf{x}_i) < \epsilon`
-2. **Simplex size**: :math:`\max_{i,j} \|\mathbf{x}_i - \mathbf{x}_j\| < \delta`
-3. **Maximum iterations reached**
+1. The values of the vertices are nearly equal: :math:`\max_i f(\mathbf{x}_i) - \min_i f(\mathbf{x}_i) < \epsilon`. The
+   size of the simplex is not tested.
+2. The number of evaluations has reached ``--max-evals`` (default: 2000). See :ref:`csearch` for the details.
 
 Implementation Notes
 ====================
 
-CLEED enhancements:
-
-1. **Adaptive restart**: Reinitialize simplex if stuck
-2. **Bound handling**: Project vertices to feasible region
-3. **Scaling**: Automatic parameter scaling for better conditioning
-4. **Multiple restarts**: Option for multi-start optimization
+* The first simplex is the start structure, and one more vertex for each parameter, which is changed by ``-d``.
+* The coefficients and the tolerance are fixed.
+* There are no hard limits for the parameters. The ranges in the input file (``zr:``) and too short distances (``rm:``)
+  add a penalty to the R factor.
+* The program does not start again by itself. After each step it writes the simplex to the vertex file
+  (:file:`*.ver`). Use ``-v`` to go on from there, or start again from the new structure with another ``-d``.
 
 References
 ==========

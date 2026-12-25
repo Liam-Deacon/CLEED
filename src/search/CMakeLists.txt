@@ -43,7 +43,7 @@ SET (searchlib_SRCS
 	    srde.c
 	    sr_vertex_stats.c
 	    sr_amoeba.c
-	    sr_amebsa.c
+	    sr_annealing.c
 	    sr_powell.c
 
     # Search drivers + evaluation
@@ -102,6 +102,12 @@ ELSE (WIN32)
     ENDIF(UNIX)
     
 ENDIF (WIN32)
+
+IF (CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    FOREACH (_target search searchStatic csearch) # -ffast-math removes the checks for nan and infinity
+        TARGET_COMPILE_OPTIONS(${_target} PRIVATE "$<$<COMPILE_LANGUAGE:C>:-fno-finite-math-only>")
+    ENDFOREACH ()
+ENDIF ()
 
 TARGET_LINK_LIBRARIES(search m)
 TARGET_LINK_LIBRARIES(searchStatic m)

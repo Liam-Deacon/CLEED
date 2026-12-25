@@ -22,7 +22,7 @@ libsearch_la_SOURCES =      \
     srde.c                  \
     sr_vertex_stats.c       \
     sr_amoeba.c             \
-    sr_amebsa.c             \
+    sr_annealing.c          \
     sr_powell.c             \
     srckgeo.c               \
     srckrot.c               \
