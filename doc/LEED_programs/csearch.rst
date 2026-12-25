@@ -185,7 +185,7 @@ Options
        ``--max-iters``, because its temperatures are spread over it. The simplex method and Powell's method never do
        more than this number. The first swarm and the first population are always calculated completely. A structure with a
        penalty above 1, because it is outside of a range, is one evaluation too, but it costs no LEED calculation.
-       Only the first two structures of a search are always calculated.
+       Only the first two structures of a search are always calculated, except for ``theta`` of 89.995 degrees or more.
    * - ``--max-iters``
      - integer > 0
      - 100 or 200, or no limit

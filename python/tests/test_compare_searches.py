@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 import shutil
+import types
 from pathlib import Path
 
 import pytest
@@ -32,11 +33,17 @@ def test_table():
         ("simplex", [0.8, None, 0.108]),  # found with the third one, the second was refused
         ("simplex", [0.7, 0.5, 0.3]),  # another minimum
         ("de", [0.7, 0.2, 0.6]),
+        ("sa", [0.9, 0.111, 0.8]),  # just not near enough
+        ("sa", [0.6] * 9),
+        ("sa", [0.6] * 9),
     ]
     text = tool.table([{"method": method, "values": values} for method, values in runs], tolerance=0.01)
     assert text.startswith("best R factor + penalty: 0.1000\n")
     assert row(text, "simplex") == ["simplex", "2", "of", "3", "0.1080", "0.3000", "3", "3"]
     assert row(text, "de") == ["de", "0", "of", "1", "0.2000", "0.2000", "-", "3"]
+    assert row(text, "sa") == ["sa", "0", "of", "3", "0.6000", "0.6000", "-", "7"]
+    # the limit counts as found
+    assert row(tool.table([{"method": "sa", "values": [0.5, 0.25]}, {"method": "de", "values": [0.0]}], 0.25), "sa")[1] == "1"
 
 
 def test_log_file(tmp_path):
@@ -63,7 +70,7 @@ def structure(tmp_path):
 
 def test_search_methods_have_the_same_starts(structure, tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("CLEED_PHASE", os.environ.get("CLEED_PHASE", str(ROOT / "data" / "phase")))
-    monkeypatch.setenv("CLEED_THREADS", "2")
+    monkeypatch.setenv("CLEED_THREADS", "2")  # the tool sets 1, because the searches run at the same time
     calls, original = [], cleed.search
 
     def search(path, method, options):
@@ -78,6 +85,7 @@ def test_search_methods_have_the_same_starts(structure, tmp_path, monkeypatch, c
         [str(structure), "--methods", ",".join(methods), "--starts", "2", "--evaluations", "5"]
         + ["--move", "0.3", "--step", "0.1", "--jobs", "2", "--output", str(output)]
     )
+    assert os.environ["CLEED_THREADS"] == "1"
     results = json.loads(Path(f"{output}.json").read_text())
     assert [(run["method"], run["seed"]) for run in results] == [(method, seed) for seed in (1, 2) for method in methods]
     assert all(len(run["values"]) == 5 for run in results)
@@ -113,13 +121,15 @@ def test_equivalent_atoms_stay_together():
 
 
 class Search:
-    """Instead of csearch: writes a .log file with these values, "error" stops with an error after them."""
+    """Instead of csearch: writes a .log file with these values, "error" stops with an error after them.
+
+    The best structure of the search number n (from 1) has its first atom at the height n."""
 
     def __init__(self, *runs):
-        self.runs, self.starts, self.limits = list(runs), [], []
+        self.runs, self.starts, self.limits, self.calls = list(runs), [], [], []
 
     def __call__(self, path, method, options):
-        assert method == "simplex"
+        self.calls.append((method, *options[:-2]))
         self.starts.append(heights(path))
         self.limits.append(int(options[options.index("--max-evals") + 1]))
         *values, last = self.runs.pop(0)
@@ -130,6 +140,10 @@ class Search:
         path.with_suffix(".log").write_text("\n".join(lines))
         if last == "error":
             raise cleed.CleedError("no geometry")
+        surface = cleed.InputFile.read(path)
+        atom = surface.atoms[0]
+        surface.move(0, atom.x, atom.y, float(len(self.starts)))
+        return types.SimpleNamespace(surface=surface)
 
 
 def test_repeated_search(monkeypatch):
@@ -138,6 +152,7 @@ def test_repeated_search(monkeypatch):
     monkeypatch.setattr(tool.cleed, "search", search)
     result = tool.search(NICU / "Ni111_Cu.inp", "repeated", 1, 10, 0.2, 0.1)
     assert search.limits == [10, 6, 3, 2] and result["searches"] == 4
+    assert search.calls == [("simplex", "-d", "0.1", "--seed", "1")] * 4
     assert result["values"] == [0.9, 0.8, None, 0.7, 0.6, 0.5, 0.4, None, 0.3, 0.2]  # not more than 10
     first = [a - b for a, b in zip(search.starts[0], heights(NICU / "Ni111_Cu.inp"))]
     assert max(map(abs, first)) <= 0.2001 and min(map(abs, first)) > 0
@@ -151,6 +166,47 @@ def test_repeated_search(monkeypatch):
     assert single.starts[0] == search.starts[0] and result["searches"] == 1 and result["values"] == [0.9, 0.8]
 
 
+def test_refinement(monkeypatch):
+    """The last structures are for a search from the best structure of all searches before."""
+    search = Search([0.9, 0.8, 0.7], [0.6, 0.2], [0.5, 0.4, 0.3], [0.19, 0.18, 0.17])
+    monkeypatch.setattr(tool.cleed, "search", search)
+    result = tool.search(NICU / "Ni111_Cu.inp", "repeated", 1, 10, 0.2, 0.1, refine=2)
+    assert search.limits == [8, 5, 3, 2] and search.calls[3] == ("simplex", "-d", "0.05")
+    assert search.starts[3][0] == 2.0 and search.starts[3][1:] == pytest.approx(search.starts[1][1:], abs=1e-3)
+    assert result["values"] == [0.9, 0.8, 0.7, 0.6, 0.2, 0.5, 0.4, 0.3, 0.19, 0.18]
+
+    search = Search([0.9, 0.8, 0.7], [0.6, "error"])  # the values count also if the refinement fails
+    monkeypatch.setattr(tool.cleed, "search", search)
+    result = tool.search(NICU / "Ni111_Cu.inp", "sa", 1, 5, 0.2, 0.1, refine=2)
+    assert result["values"] == [0.9, 0.8, 0.7, 0.6] and search.calls[0][0] == "sa"
+
+
+def test_title_of_the_figure(tmp_path):
+    pytest.importorskip("matplotlib")
+    results = [{"method": "sa", "values": [0.5], "refine": 2}, {"method": "de", "values": [0.4], "refine": 0}]
+    tool.plot(results + [{"method": "sa", "values": [None]}], 5, tmp_path / "x.svg")
+    figure = (tmp_path / "x.svg").read_text()
+    assert "Annealing + simplex<" in figure and "Diff. evolution<" in figure
+
+
+def test_figure(tmp_path):
+    """The thick line is the median of the lowest values so far. A search without a result has no line."""
+    pytest.importorskip("matplotlib")
+    runs = [[0.5, 0.1, 0.4], [0.5, 0.3, 0.2], [0.5, 0.4, 0.3], [None]]
+    tool.plot([{"method": "sa", "values": values} for values in runs], 5, tmp_path / "x.svg")
+    figure = (tmp_path / "x.svg").read_text()
+    lines = [block for block in figure.split("<path d=")[1:] if "stroke: #257de0" in block]
+    assert len(lines) == 4 and sum("stroke-width: 2" in line for line in lines) == 1 and "stroke-width: 2" in lines[-1]
+    heights_of = [[float(point.split()[1]) for point in line.split('"')[1].replace("M", "L").split("L")[1:]] for line in lines]
+    at = {0.1: heights_of[0][-1], 0.2: heights_of[1][-1], 0.3: heights_of[2][-1]}
+    assert at[0.1] > at[0.2] > at[0.3]  # svg counts from the top
+    assert heights_of[0][:2] == [heights_of[0][0]] * 2 and heights_of[0][2] == at[0.1]  # a step at the second structure
+    places = [float(point.split()[0]) for point in lines[0].split('"')[1].replace("M", "L").split("L")[1:]]
+    assert places[2] - places[0] == pytest.approx((places[-1] - places[0]) / 4, abs=0.01)  # from 1 to 5: at 2
+    middle = (at[0.2] + at[0.3]) / 2  # median of 0.1, 0.2, 0.3 and infinity: 0.25
+    assert middle - 3 < heights_of[-1][-1] < middle + 3
+
+
 @pytest.mark.parametrize("runs", [[["error"]], [[0.9, "error"]], [[0.9, 0.8], ["error"]]])
 def test_failed_search(runs, monkeypatch):
     """Not a table without this search, and no endless loop."""
@@ -159,7 +215,22 @@ def test_failed_search(runs, monkeypatch):
         tool.search(NICU / "Ni111_Cu.inp", "repeated", 7, 10, 0.2, 0.1)
 
 
-@pytest.mark.parametrize("options, text", [(["--methods", "simplex,ga"], "unknown method: ga"), (["--starts", "0"], "at least 1")])
+def test_failed_searches_do_not_stop_the_others(monkeypatch, tmp_path, capsys):
+    """They count as not found."""
+    monkeypatch.setattr(tool.cleed, "search", Search(["error"], [0.9, 0.2], [0.8, 0.3]))
+    options = ["--starts", "3", "--evaluations", "2", "--jobs", "1", "--methods", "simplex", "--output", str(tmp_path / "x")]
+    tool.main([str(NICU / "Ni111_Cu.inp"), *options])
+    out, errors = capsys.readouterr()
+    assert row(out, "simplex")[1:4] == ["1", "of", "3"] and "simplex, start 1: no geometry" in errors
+    assert [len(run["values"]) for run in json.loads((tmp_path / "x.json").read_text())] == [1, 2, 2]
+
+    monkeypatch.setattr(tool.cleed, "search", Search(["error"], ["error"], ["error"]))
+    with pytest.raises(SystemExit, match="no search has a result"):
+        tool.main([str(NICU / "Ni111_Cu.inp"), *options])
+
+
+@pytest.mark.parametrize("options, text", [(["--methods", "simplex,ga"], "unknown method: ga"), (["--starts", "0"], "at least 1"),
+                                           (["--refine", "150"], "less than --evaluations")])
 def test_wrong_options(options, text, capsys):
     with pytest.raises(SystemExit):
         tool.main([str(NICU / "Ni111_Cu.inp"), *options])
