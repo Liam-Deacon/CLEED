@@ -296,7 +296,8 @@ practically always run until one of the
 limits is reached, because the R factor of real data is never less than 5e-4.
 
 If a limit has ended a simplex or Powell search, a swarm, a differential evolution or a scan, the end of the log file has the line
-``=> The search has stopped at the largest number of calculations (--max-evals)`` (or ``iterations (--max-iters)``). Then
+``=> The search has stopped at the largest number of calculations (--max-evals)`` (or ``iterations (--max-iters)``, but
+not for a scan, which normally ends after its largest number of simplex searches). Then
 the result is perhaps not a minimum yet. The exit status is 0. A simplex search can be continued with ``-v`` if all
 vertices of the first simplex were calculated, that is one more than the number of parameters. With a smaller
 ``--max-evals`` there is no file :file:`.ver`.

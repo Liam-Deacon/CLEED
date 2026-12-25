@@ -206,9 +206,19 @@ static int test_outside(void)
 
   begin(2);
   limit_low = 1.;
-  CLEED_TEST_ASSERT(run(&cfg, NULL, best, &value, &evals) == 0);
+  remove("test_search_scan.log");
+  CLEED_TEST_ASSERT(run(&cfg, "test_search_scan.log", best, &value, &evals) == 0);
   CLEED_TEST_ASSERT(n_rough == 0 && exact_first[1] == 0. && exact_first[2] == 0.);
   CLEED_TEST_ASSERT(evals == n_exact && value == best_seen);
+
+  char text[1024] = "";
+  FILE *stream = fopen("test_search_scan.log", "r");
+  CLEED_TEST_ASSERT(stream != NULL);
+  (void)fread(text, 1, sizeof(text) - 1, stream);
+  fclose(stream);
+  remove("test_search_scan.log");
+  CLEED_TEST_ASSERT(strstr(text, "=> Simplex search 1 from the start, exact ") != NULL);
+  CLEED_TEST_ASSERT(strstr(text, "=> Simplex search 2") == NULL && strstr(text, "rough") == NULL);
   return 0;
 }
 
@@ -243,65 +253,41 @@ static int test_seed_and_arguments(void)
   return 0;
 }
 
-/* The settings which count in the file: the last line of each keyword. */
-static int rough_file(const char *text, double *values)
-{
-  static const char *const keys[5] = { "lm:", "ep:", "ei:", "ef:", "es:" };
-  const char *name = "test_search_scan.bsr";
-  char line[256], begin_of_file[1024] = "";
-  FILE *stream = fopen(name, "wb");
-
-  if (stream == NULL) return -1;
-  fputs(text, stream);
-  fclose(stream);
-  if (sr_scan_rough_bulk(name) != 0) return -1;
-
-  for (int i = 0; i < 5; i++) values[i] = -1.;
-  stream = fopen(name, "rb");
-  if (stream == NULL) return -1;
-  if (fread(begin_of_file, 1, strlen(text), stream) != strlen(text) || strcmp(begin_of_file, text)) return -1;
-  rewind(stream);
-  while (fgets(line, sizeof(line), stream) != NULL)
-    for (int i = 0; i < 5; i++)
-      if (!strncmp(line, keys[i], 3)) (void)sscanf(line + 3, "%lf", values + i);
-  fclose(stream);
-  remove(name);
-  return 0;
-}
-
+/* Which lines are added to the bulk file: the last line of each keyword counts. */
 static int test_rough_settings(void)
 {
-  static const struct { const char *text; double values[5]; } cases[] = {
-    /* text                                                          lm  ep    ei     ef    es */
-    { "lm: 9\nep: 1.e-4\nei: 70.\nef: 170.\nes: 5.\n",             { 4, 0.1,  70.0, 170., 10. } },
-    { "lm: 9\nep: 1.e-4\nei: 70.\nef: 175.\nes: 5.",               { 4, 0.1,  75.0, 175., 10. } },   /* no newline */
-    { "lm: 9\nep: 1.e-4\nei: 70.\nef: 178.\nes: 5.\n",             { 4, 0.1,  75.0, 178., 10. } },   /* 175 stays */
-    { "lm: 9\nep: 1.e-4\nei: 70.\nef: 165.\nes: 5.\n",             { 4, 0.1,  70.0, 165.,  5. } },   /* too few */
-    { "lm: 9\nep: 1.e-4\nei: 70.\nef: 498.\nes: 4.\n",             { 4, 0.1,  74.0, 498.,  8. } },
-    { "lm: 9\nep: 1.e-4\nei: 50.\nef: 250.\nes: 1.\n",             { 4, 0.1,  50.0, 250., 10. } },
-    { "lm: 9\nep: 1.e-4\nei: 50.\nef: 100.\nes: 1.\n",             { 4, 0.1,  50.0, 100.,  5. } },
-    { "lm: 9\nep: 1.e-4\nei: 50.\nef: 250.4\nes: 0.7\n",           { 4, 0.1,  54.2, 250.4, 9.8 } },
-    { "lm: 9\nep: 1.e-4\nei: 50.\nef: 450.\nes: 10.\n",            { 4, 0.1,  50.0, 450., 10. } },
-    { "lm: 9\nep: 1.e-4\nei: 50.\nef: 450.\nes: 12.\n",            { 4, 0.1,  50.0, 450., 12. } },
-    { "lm: 9\nep: 1.e-4\nei: 100.\nef: 100.\nes: 4.\n",            { 4, 0.1, 100.0, 100.,  4. } },
-    { "lm: 9\nep: 1.e-4\nei: 70.\nef: 170.\nes: 0.\n",             { 4, 0.1,  70.0, 170.,  0. } },
-    { "lm: 3\nep: 0.5\nei: 70.\nef: 170.\nes: 20.\n",              { 3, 0.5,  70.0, 170., 20. } },   /* already rough */
-    { "ei: 70.\nef: 230.\n",                                       { 4, 0.1,  70.0, 230.,  8. } },   /* defaults */
-    { "LM:\t9 \nEp: 1.e-4\nEI: 70.\n  ef: 170.\nES: 5.\n",         { 4, 0.1,  70.0,  -1., 10. } },
-    { "ei: 70.\nef: 170.\nes: 5.\nlm: 2\nlm: 8\nei: 80.\nef: 290\n", { 4, 0.1, 80.0, 290., 10. } }    /* last lines */
+  static const struct { const char *text, *added; } cases[] = {
+    { "lm: 9\nep: 1.e-4\nei: 70.\nef: 170.\nes: 5.\n", "\nlm: 4\nep: 0.1\n" },
+    { "lm: 9\nep: 1.e-4\nes: 5.",                      "\nlm: 4\nep: 0.1\n" },     /* no newline at the end */
+    { "ei: 70.\nef: 230.\n",                          "\nlm: 4\nep: 0.1\n" },     /* no such lines */
+    { "lm: 3\nep: 0.5\n",                             "\n" },                     /* already rough */
+    { "lm: 4\nep: 0.1\n",                             "\n" },
+    { "lm: 3\nep: 1.e-4\n",                           "\nep: 0.1\n" },
+    { "lm: 5\nep: 0.2\n",                             "\nlm: 4\n" },
+    { "LM:\t9 \n  Ep: 1.e-4\n",                       "\nlm: 4\nep: 0.1\n" },
+    { "lm: 9\nep: 1.e-4\nlm: 2\nep: 0.3\n",           "\n" },
+    { "lm: 2\nep: 0.3\nlm: 9\nep: 1.e-4\n",           "\nlm: 4\nep: 0.1\n" }
   };
+  const char *name = "test_search_scan.bsr";
 
   for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++)
   {
-    double values[5];
-    CLEED_TEST_ASSERT(rough_file(cases[i].text, values) == 0);
-    for (int j = 0; j < 5; j++)
-    {
-      if ((j == 3) && (cases[i].values[3] < 0.)) continue;       /* the line begins with blanks */
-      if (fabs(values[j] - cases[i].values[j]) > 1.e-5)
-        fprintf(stderr, "case %d, value %d: %f\n", (int)i, j, values[j]);
-      CLEED_TEST_ASSERT_NEAR(values[j], cases[i].values[j], 1.e-5);
-    }
+    char expected[256], found[256] = "";
+    FILE *stream = fopen(name, "wb");
+
+    CLEED_TEST_ASSERT(stream != NULL);
+    fputs(cases[i].text, stream);
+    fclose(stream);
+    CLEED_TEST_ASSERT(sr_scan_rough_bulk(name) == 0);
+
+    snprintf(expected, sizeof(expected), "%s%s", cases[i].text, cases[i].added);
+    stream = fopen(name, "r");
+    CLEED_TEST_ASSERT(stream != NULL);
+    (void)fread(found, 1, sizeof(found) - 1, stream);
+    fclose(stream);
+    remove(name);
+    if (strcmp(found, expected)) fprintf(stderr, "case %d: %s\n", (int)i, found);
+    CLEED_TEST_ASSERT(!strcmp(found, expected));
   }
   CLEED_TEST_ASSERT(sr_scan_rough_bulk("no such folder/x.bsr") == -1);
   return 0;

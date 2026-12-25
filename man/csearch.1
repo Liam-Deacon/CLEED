@@ -142,7 +142,7 @@ sets the DE initial span.
 .IP --scan-points
 .I <n>
 .RS
-sets the number of rough structures in the scan (default: 100 for each parameter, at least 200). They are calculated with l_max = 4, a coarse cutoff (ep: 0.1) and energy steps up to 10 eV. They only decide where the simplex searches start and are never the result.
+sets the number of rough structures in the scan (default: 100 for each parameter, at least 200). They are calculated with l_max = 4 and a coarse cutoff (ep: 0.1), if the settings in the bulk file are not even coarser. They only decide where the simplex searches start and are never the result.
 .RE
 .IP --scan-span
 .I <n>
@@ -154,7 +154,7 @@ sets the largest change of each parameter in the scan (default: 0.4).
 .RS
 allows the search to be restarted with the current simplex, provided the simplex algorithm is used. Simulated annealing starts from the best vertex of the file. The argument 
 .I <vertex_file>
- is the *.ver file produced by the simplex algorithm.
+ is the *.ver file produced by the simplex algorithm, or by the scan for its best simplex search.
 .RE
 .IP -h,\ --help
 .RS
@@ -180,9 +180,9 @@ CSEARCH_RFAC: path of the
 .PP
 CSEARCH_MAX_EVALS: optional largest number of calculated structures (same as --max-evals).
 .PP
-CSEARCH_MAX_ITERS: optional iteration budget for Powell/annealing/PSO/DE searches (same as --max-iters).
+CSEARCH_MAX_ITERS: optional iteration budget for Powell/annealing/PSO/DE searches, and number of simplex searches of a scan (same as --max-iters).
 .PP
-CSEARCH_SEED: optional deterministic seed for simulated annealing/PSO/DE (same as --seed).
+CSEARCH_SEED: optional deterministic seed for simulated annealing/PSO/DE/scan (same as --seed).
 .PP
 CSEARCH_PSO_SWARM: optional PSO swarm size (same as --pso-swarm).
 .PP

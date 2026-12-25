@@ -47,7 +47,7 @@ up to its first dot. Files of an earlier search with the same name are overwritt
      - each new best geometry
      - Copy of the :file:`.res` file.
    * - :file:`<project>.ver`
-     - first simplex and each step, only simplex and scan
+     - first simplex and each step, only simplex. For a scan each step, and the best simplex at the end
      - The present simplex, see below.
    * - :file:`<project>.vbk`
      - each step, only simplex and scan
@@ -102,7 +102,7 @@ A line with ``**rfmax: ..**`` is a geometry which was rejected before the LEED c
 estimate: the largest R factor of the calculations before, plus ``rg``. The end of the file
 contains the final result of the method. Before the result there is the line
 ``=> The search has stopped at the largest number of ...`` if one of the :ref:`limits <csearch_options>` has ended the
-search (not for simulated annealing). With the line ``=> No useful result: no structure was calculated, theta was too large``
+search (not for simulated annealing, and not if a scan has done its largest number of simplex searches). With the line ``=> No useful result: no structure was calculated, theta was too large``
 the files of the best structure are from an earlier search, if there are any. The line ``=> No useful result: no geometry inside the limits was found (zr, rm)``
 at the end means that no geometry with ``rg`` up to 1 was calculated, see ``zr`` and ``rm``. The exit status
 is then 1. The files remain, but they do not contain a result. Check these lines and the start positions in the
@@ -110,7 +110,7 @@ is then 1. The files remain, but they do not contain a result. Check these lines
 
 The :ref:`scan <algorithm-scan>` first writes other lines, for example ``scan 12: 0.132 -0.301 0.214 rough:0.8315 sh: 3.25
 rg:0.0000 sum:0.8315``. These structures were calculated with rough settings, so ``rough`` and ``sum`` are no R factors
-of the result. They have no number ``SEARCH No`` and are never in :file:`.pmin`.
+of the result. They have their own numbers and are never in :file:`.pmin`.
 
 The last line of a search with a result begins with ``=> Result, the best structure inside the limits:``. It gives the
 smallest sum of R factor and penalty among the calculated geometries with ``rg`` up to 1, which are in the files

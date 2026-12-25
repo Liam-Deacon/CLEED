@@ -20,9 +20,10 @@ The simplex method and Powell's method stop by themselves, often long before --e
 again and again until all structures are used: first from the same start as the other methods, then from other places near
 this start (up to --move for each height).
 
-"scan" first calculates --scan-points rough structures, up to --move away from the start. One of them needs only a part of the time of an exact one
-(--scan-cost), and they count as this part, so all methods have the same time. They are null in searches.json. A good
-value for --scan-cost comes from the times of both LEED and R factor calculations, see doc/algorithms.
+"scan" first calculates --scan-points rough structures, up to --move away from the start. A rough structure needs only a
+part of the time of an exact one. It counts as this part (--scan-cost), so that all methods get about the same time. The
+part depends on the structure: measure it, because a value which is too small is not fair to the other methods. These
+structures are null in searches.json. "scan" and "repeated" know how large --move is, the other methods only know --step.
 
 The other methods stop near a minimum, but not always in it. With --refine 60 each search leaves its last 60 structures for
 a simplex search from its best structure (and angles, if they are fitted), with a first step of 0.05 Å.
@@ -124,7 +125,7 @@ def search(
         left = limit - refine - len(values)
         options = ["-d", str(step), "--seed", str(seed), "--max-evals", str(left)]
         if method == "scan":
-            options += ["--scan-points", str(scan[0]), "--scan-span", str(move)]
+            options += ["--scan-points", str(scan[0])] + (["--scan-span", str(move)] if move > 0 else [])
         new, end, error = one_search(structure, [start], "simplex" if method == "repeated" else method, options)
         if len(new) > left:  # a swarm always calculates all its structures once
             raise cleed.CleedError(f"{method} needs at least {len(new) + refine} structures for this example")

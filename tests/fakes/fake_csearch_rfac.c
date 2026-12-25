@@ -91,6 +91,13 @@ int main(int argc, char **argv)
         return 2;
     }
 
+    FILE *res = fopen(res_path, "rb");
+    if (res == NULL) {
+        fprintf(stderr, "fake_csearch_rfac: failed to open %s\n", res_path);
+        return 5;
+    }
+    fclose(res);
+
     char par_path[1024];
     (void)snprintf(par_path, sizeof(par_path), "%s", res_path);
     replace_suffix(par_path, sizeof(par_path), ".res", ".par");

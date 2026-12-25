@@ -15,12 +15,35 @@ static const char *arg_value(int argc, char **argv, const char *key)
     return NULL;
 }
 
+/* The rough settings of the scan are the last line with l_max in the bulk file. */
+static int is_rough(const char *bulk_path)
+{
+    char line[512];
+    int rough = 0;
+    FILE *in = (bulk_path != NULL) ? fopen(bulk_path, "rb") : NULL;
+
+    while (in != NULL && fgets(line, (int)sizeof(line), in) != NULL) {
+        if (strncmp(line, "lm:", 3) == 0) {
+            rough = strncmp(line, "lm: 4", 5) == 0;
+        }
+    }
+    if (in != NULL) {
+        fclose(in);
+    }
+    return rough;
+}
+
 int main(int argc, char **argv)
 {
     const char *out_path = arg_value(argc, argv, "-o");
     if (out_path == NULL) {
         fprintf(stderr, "fake_csearch_leed: missing -o <output>\n");
         return 2;
+    }
+
+    /* an exact calculation which says nothing, but does not write its file */
+    if (getenv("FAKE_CSEARCH_NO_CURVES") != NULL && !is_rough(arg_value(argc, argv, "-b"))) {
+        return 0;
     }
 
     FILE *fp = fopen(out_path, "wb");
