@@ -15,8 +15,10 @@ same file.
 
 The rules for the lines are in :ref:`keyword_rules`. :ref:`csearch` first reads the lattice and the angles from the
 :file:`*.bul` file, then this file. Values in this file have priority for the search, but
-the LEED program takes the lattice from the :file:`*.bul` file. The angles ``it`` and ``ip`` of this file are also used
-for the LEED calculation.
+the LEED program takes the lattice from the :file:`*.bul` file. So leave out the lattice here, or write the same one:
+there is a warning if the two lattices are different. The angles ``it`` and ``ip`` of this file are also used
+for the LEED calculation. The settings ``rm``, ``zr``, ``sz``, ``sa``, ``spn``, ``spp``, ``rft`` and ``rfr`` have no
+effect in the :file:`*.bul` file, there is a warning for each.
 
 Lattice and atoms
 =================
@@ -73,8 +75,8 @@ Settings of the search
        range increases the R factor by :math:`(10\, d / z_\mathrm{limit})^2 / N`, where *d* is the distance to the
        limit and *N* the number of atoms in ``po``. For limits below 0.01 Å, for example 0, 1 Å is used instead of
        :math:`z_\mathrm{limit}`. The start positions must be in the
-       range or near to it. If the search finds no geometry inside the limits, the program stops with an error,
-       see :ref:`search_files`.
+       range or near to it. If the search finds no geometry with a penalty up to 1, the program stops with an error,
+       see :ref:`search_files`. The result can be a little outside of the range, see ``rg`` in the log file.
    * - ``rm:``
      - name r, in Å
      - 0
