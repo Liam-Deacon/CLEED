@@ -279,6 +279,7 @@ RETURN VALUE:
 
 int i_atoms, j_atoms, n_atoms;
 int partner[7];                  /* equivalent atoms, for each rotation */
+int move;                        /* first try: atoms as written (0), or their images next to the axis (1) */
 int i_rot;
 int i_par, n_par;
 
@@ -421,16 +422,20 @@ real faux;
    sr_reduce_lattice(search->b_lat, b_red);
    sr_cklattice(R_1, search->rot_deg, b_red);
 
+/* If an atom is written many cells away from the axis, the small error of a lattice vector with three decimals is
+   multiplied by the number of cells. Then the images next to the axis can fit where the atoms as written do not. Use the
+   atoms as written if this is possible for all of them. If not, try the images first, for each group. */
+   for(i_atoms = 0, move = 0; (i_atoms < n_atoms) && !move; i_atoms ++)
+     move = !sr_find_group(atoms, i_atoms, R_n, search->rot_axis, b_red, 0, partner, &j_atoms, &xr, &yr);
+
    for(i_atoms = 0; i_atoms < n_atoms; i_atoms ++)
    {
      int on_axis = 0;
 
      if( (atoms + i_atoms)->ref != I_END_OF_LIST ) continue;     /* found by an atom before */
 
-/* If an atom is written many cells away from the axis, the small error of a lattice vector with three decimals is
-   multiplied by the number of cells. Then the images next to the axis can fit where the atoms as written do not. */
-     if( !sr_find_group(atoms, i_atoms, R_n, search->rot_axis, b_red, 0, partner, &j_atoms, &xr, &yr) &&
-         !sr_find_group(atoms, i_atoms, R_n, search->rot_axis, b_red, 1, partner, &j_atoms, &xr, &yr) )
+     if( !sr_find_group(atoms, i_atoms, R_n, search->rot_axis, b_red, move, partner, &j_atoms, &xr, &yr) &&
+         !sr_find_group(atoms, i_atoms, R_n, search->rot_axis, b_red, !move, partner, &j_atoms, &xr, &yr) )
      {
 #ifdef ERROR
        (void)sr_find_group(atoms, i_atoms, R_n, search->rot_axis, b_red, 0, partner, &j_atoms, &xr, &yr);
