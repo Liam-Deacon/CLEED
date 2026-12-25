@@ -20,11 +20,49 @@ GH/30.08.95 - Adaption to CRFAC
 
 #include "crfac.h"          /* specific definitions etc. */
 
+/* Join points of a sorted curve which have the same energy, e.g. if two measurements were written into one file: otherwise
+   they have the wrong weight when the curve is smoothed, and there is no spline through them. Returns the new length. */
+static int join_points(struct crelist *list, int leng, const char *curve)
+{
+int i, k, n;
+int n_joined = 0, n_different = 0;
+
+ for(i = 0, n = 0; i < leng; i = k, n++)
+ {
+   real sum = list[i].intens;
+   int different = 0;
+
+   for(k = i+1; (k < leng) && !(list[k].energy > list[i].energy); k++)
+   {
+     sum += list[k].intens;
+     different = different || !IS_EQUAL_REAL(list[k].intens, list[i].intens);
+   }
+   n_joined += k - i - 1;
+   n_different += different;
+   list[n].energy = list[i].energy;
+   list[n].intens = different ? sum / (k - i) : list[i].intens;
+ }
+
+ if(n_joined > 0)
+ {
+   list[n].energy = FEND_OF_LIST;
+   list[n].intens = FEND_OF_LIST;
+#ifdef WARNING
+   fprintf(STDWAR, "* warning (cr_sort): %d points of the %s curve have the same energy as another one",
+           n_joined, curve);
+   if(n_different > 0) fprintf(STDWAR, ", with different intensities at %d energies: the average is used", n_different);
+   fprintf(STDWAR, "\n");
+#endif
+ }
+ return(n);
+}
+
 int cr_sort( struct crivcur *iv_cur)
 
 /*********************************************************************
  Sort experimental and theoretical IV curves according to their 
- energy and check if the energy values are equidistant.
+ energy, join points with the same energy, and check if the energy values
+ are equidistant.
 
  parameters: iv_cur: data structure containing all essential data
 	     such as theor. IV curves. The theoretical IV curves
@@ -63,6 +101,8 @@ real f_aux;
   fprintf(STDCTR,"(cr_sort): %.1f\n", iv_cur->the_list[i].energy);
 #endif
  }
+
+ iv_cur->the_leng = join_points(iv_cur->the_list, iv_cur->the_leng, "theoretical");
 
 /*
  check equidistance
@@ -117,6 +157,8 @@ real f_aux;
   fprintf(STDCTR,"(cr_sort): %.1f\n", iv_cur->exp_list[i].energy);
 #endif
  }
+
+ iv_cur->exp_leng = join_points(iv_cur->exp_list, iv_cur->exp_leng, "measured");
 
 /*
  check equidistance
