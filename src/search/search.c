@@ -10,8 +10,6 @@ version 0.1
                print version number to log file
 ***********************************************************************/
 
-/* Driver for routine AMOEBA */
-
 #include <stdio.h>
 #include <strings.h>
 #include <math.h>

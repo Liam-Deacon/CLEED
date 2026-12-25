@@ -59,7 +59,7 @@ int sr_amoeba_gsl(
     char vertex_file[STRSZ];
     char *old_file, *new_file;
     time_t timestamp;
-    size_t np = y->size;       /* number of parameters */
+    size_t np = p->size2;      /* number of parameters */
     
     /* The parameter vector for the function defn: UNUSED */
     gsl_multimin_fminimizer *s ;

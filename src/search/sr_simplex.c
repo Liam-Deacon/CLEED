@@ -52,37 +52,41 @@ void sr_simplex_centroid_excluding(const real **p, real *centroid, int ndim, int
   sr_simplex_scale(centroid, ndim, (real)1.0 / (real)ndim);
 }
 
-static void sr_simplex_extremes_init(const real *y, int *ilo, int *ihi, int *inhi)
+/* A corner of the simplex and its value (with the sign -1 in the search for the smallest value) */
+typedef struct {
+  int index;
+  real value;
+} sr_simplex_choice;
+
+static void sr_simplex_consider(sr_simplex_choice *best, const real *y, int corner, int sign)
 {
-  *ilo = 1;
-  *ihi = (y[1] > y[2]) ? 1 : 2;
-  *inhi = (y[1] > y[2]) ? 2 : 1;
+  real value = (sign < 0) ? -y[corner] : y[corner];
+
+  if (best->index != 0 && !(value > best->value)) return;
+  best->index = corner;
+  best->value = value;
 }
 
-static void sr_simplex_extremes_update(const real *y, int i, int *ilo, int *ihi, int *inhi)
-{
-  if (y[i] < y[*ilo]) *ilo = i;
-  if (y[i] > y[*ihi]) {
-    *inhi = *ihi;
-    *ihi = i;
-    return;
-  }
-  if (i != *ihi && y[i] > y[*inhi]) {
-    *inhi = i;
-  }
-}
-
+/* Of equal values the first corner counts, but corner 2 before corner 1 in the search for the largest value. This order
+   decides which corner moves first, so another one would change the way of a search. */
 void sr_simplex_extremes(const real *y, int ndim, int *ilo, int *ihi, int *inhi)
 {
+  sr_simplex_choice lowest = {0, 0.}, highest = {0, 0.}, second = {0, 0.};
+
   if (y == NULL || ilo == NULL || ihi == NULL || inhi == NULL || ndim <= 0) return;
 
-  int mpts = ndim + 1;
-
-  sr_simplex_extremes_init(y, ilo, ihi, inhi);
-
-  for (int i = 1; i <= mpts; i++) {
-    sr_simplex_extremes_update(y, i, ilo, ihi, inhi);
+  sr_simplex_consider(&highest, y, 2, 1);
+  for (int corner = 1; corner <= ndim + 1; corner++) {
+    sr_simplex_consider(&lowest, y, corner, -1);
+    sr_simplex_consider(&highest, y, corner, 1);
   }
+  for (int corner = 1; corner <= ndim + 1; corner++) {
+    if (corner != highest.index) sr_simplex_consider(&second, y, corner, 1);
+  }
+
+  *ilo = lowest.index;
+  *ihi = highest.index;
+  *inhi = second.index;
 }
 
 int sr_simplex_buffers_alloc(sr_simplex_buffers *b, int ndim)
@@ -117,15 +121,14 @@ void sr_simplex_buffers_free(sr_simplex_buffers *b)
   b->mpar = 0;
 }
 
-static void sr_simplex_build_vertex(sr_simplex_buffers *b, int i, real dpos)
+/* Corner 1 is the start. Each other corner differs from it in one parameter. */
+static void sr_simplex_set_corner(sr_simplex_buffers *b, int corner, real dpos)
 {
-  for (int j = 1; j <= b->ndim; j++) {
-    if (i == (j + 1)) {
-      b->x[j] = b->p[i][j] = b->p[1][j] + dpos;
-    } else {
-      b->x[j] = b->p[i][j] = b->p[1][j];
-    }
+  if (corner > 1) {
+    sr_simplex_copy_point(b->p[corner], b->p[1], b->ndim);
+    b->p[corner][corner - 1] += dpos;
   }
+  sr_simplex_copy_point(b->x, b->p[corner], b->ndim);
 }
 
 int sr_simplex_build_initial(sr_simplex_buffers *b, real dpos,
@@ -143,7 +146,7 @@ int sr_simplex_build_at(sr_simplex_buffers *b, const real *start, real dpos,
   else sr_simplex_copy_point(b->p[1], start, b->ndim);
 
   for (int i = 1; i <= b->mpar; i++) {
-    sr_simplex_build_vertex(b, i, dpos);
+    sr_simplex_set_corner(b, i, dpos);
     b->y[i] = (*func)(b->x);
   }
 

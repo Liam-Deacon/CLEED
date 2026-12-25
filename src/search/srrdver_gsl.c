@@ -64,7 +64,7 @@ INPUT:
 
 
 NOTE: memory for y and p must be allocated before entering the function.
-             y = gsl_vector_alloc(ndim)
+             y = gsl_vector_alloc(ndim+1)
              p = gsl_matrix_alloc(ndim+1, ndim)
 
 DESIGN:
@@ -89,7 +89,7 @@ int m_par;
 
 real faux;
 
-int ndim = y->size;
+int ndim = p->size2;
 
 /********************************************************************
   First: allocate linebuffer

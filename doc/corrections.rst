@@ -1038,7 +1038,51 @@ The line ``#rv`` exists since the version which has this page (the number above 
 the commit means that source files were changed in a git checkout. Changes in an unpacked archive cannot be seen.
 ``unknown`` means that the program was built from files without git. For a commit with git::
 
-    git merge-base --is-ancestor c45c22b <commit> && echo "corrected vibrations (#93)"
+    git merge-base --is-ancestor 5a13d2a <commit> && echo "corrected vibrations (#93)"
+
+On 25 December 2026 the history of the repository was cleaned: old versions of some files held code from a book which
+must not be distributed. Since then nearly every commit has a new number. The files of the present version and the dates are
+the same as before. If you have an older copy of the repository, clone it again, and do not push from the old copy.
+
+If git answers "Not a valid object name" for the number in ``#rv``, it can be an old number. The program was then built from a
+source of 24 or 25 December 2026 (second value in ``#rv``). It has all corrections of the table
+"Commits of the most important corrections" below, because the line ``#rv`` is newer than they are. These are the
+old numbers of the versions since then:
+
+.. list-table:: Old and new numbers
+   :header-rows: 1
+   :widths: 24 24 24
+
+   * - Pull request
+     - Old number
+     - New number
+   * - `#111`_
+     - ``c9d4c44``
+     - ``04cc1ba``
+   * - `#112`_
+     - ``044dab1``
+     - ``c15e480``
+   * - `#113`_
+     - ``07d45b1``
+     - ``34b5b6c``
+   * - `#114`_
+     - ``178ba1a``
+     - ``1b6efcb``
+   * - `#115`_
+     - ``0c32606``
+     - ``77ee908``
+   * - `#116`_
+     - ``d020849``
+     - ``7992e39``
+   * - `#68`_
+     - ``689a65d``
+     - ``416f489``
+   * - `#117`_
+     - ``a9b48e0``
+     - ``fad641d``
+   * - `#118`_
+     - ``b110c5a``
+     - ``b068180``
 
 The program is ``cleed_sym`` if the file has a line ``#pn``. Files of ``cleed_nsym`` have the title "output from CLEED"
 and no line ``#pn``. Before `#112`_, ``cleed_sym`` wrote the name ``CLEED_NSYM`` into this line and into the title, and
@@ -1052,22 +1096,22 @@ the line ``#vn`` was the same for both.
      - Commit
      - Subject
    * - `#87`_
-     - ``45a5b22``
+     - ``59b2c90``
      - Stacking in ``cleed_sym``, lattice sum, Rydberg, last curve
    * - `#89`_
-     - ``4e0e4fa``
+     - ``076040c``
      - Smoothing and common range of the R factor
    * - `#93`_
-     - ``c45c22b``
+     - ``5a13d2a``
      - Vibrations, mirror planes, lists of beams
    * - `#101`_
-     - ``32ea80a``
+     - ``27a7745``
      - Numbers, lists of beams in control files, best structure
    * - `#102`_
-     - ``262c390``
+     - ``ced44dc``
      - Names of the beams
    * - `#108`_
-     - ``82464ff``
+     - ``07f5ab1``
      - Close layers, weak partial waves
 
 ``csearch`` writes its revision at the start of the :file:`.log` file. This is only the revision of
@@ -1188,9 +1232,11 @@ If you find a wrong result, please open an issue: https://github.com/Liam-Deacon
 .. _#107: https://github.com/Liam-Deacon/CLEED/pull/107
 .. _#108: https://github.com/Liam-Deacon/CLEED/pull/108
 .. _#110: https://github.com/Liam-Deacon/CLEED/pull/110
+.. _#111: https://github.com/Liam-Deacon/CLEED/pull/111
 .. _#112: https://github.com/Liam-Deacon/CLEED/pull/112
 .. _#113: https://github.com/Liam-Deacon/CLEED/pull/113
 .. _#114: https://github.com/Liam-Deacon/CLEED/pull/114
 .. _#115: https://github.com/Liam-Deacon/CLEED/pull/115
 .. _#116: https://github.com/Liam-Deacon/CLEED/pull/116
+.. _#117: https://github.com/Liam-Deacon/CLEED/pull/117
 .. _#118: https://github.com/Liam-Deacon/CLEED/pull/118

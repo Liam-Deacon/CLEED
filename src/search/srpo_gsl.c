@@ -5,7 +5,7 @@ GH/19.09.95
   sr_po_gsl(int ndim, char *bak_file, char *log_file)
  Perform a search according to POWELL'S METHOD
 
- Driver for routine AMOEBA (using GNU Scientific Library)
+ (using GNU Scientific Library)
  Modified:
  GH/23.08.1995
  LD/01.07.2014 - Modified to use gsl_vector and gsl_matrix types

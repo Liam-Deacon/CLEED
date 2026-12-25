@@ -65,6 +65,13 @@ static int test_extremes_and_centroid(void)
   CLEED_TEST_ASSERT(ihi == 2);
   CLEED_TEST_ASSERT(inhi == 1);
 
+  /* equal values: the first corner is the lowest one, but corner 2 comes before corner 1 as the highest one */
+  const real equal[] = {0., 3., 3., 3.};
+  sr_simplex_extremes(equal, ndim, &ilo, &ihi, &inhi);
+  CLEED_TEST_ASSERT(ilo == 1);
+  CLEED_TEST_ASSERT(ihi == 2);
+  CLEED_TEST_ASSERT(inhi != ihi);
+
   /* Centroid excluding ihi=2: average of vertices 1 and 3. */
   real centroid[3] = {0.0, 0.0, 0.0};
   sr_simplex_centroid_excluding((const real **)b.p, centroid, ndim, 2);
