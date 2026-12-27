@@ -107,7 +107,8 @@ FILE *res_stream;
   strncpy(pro_name,"leed.pro", STRSZ);
 
   ctr_flag = FLAG_NONE;
-  run.part = run.n_parts = 0;
+  run.part = 0;
+  run.n_parts = 0;
   early_return = 0;
 
 /*********************************************************************

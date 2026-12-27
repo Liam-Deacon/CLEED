@@ -80,15 +80,29 @@ static void collect(leed_energies_t *run)
 
     while (leed_energies_next(run, &energy)) {
         leed_energies_begin_output(run);
-        if (n_fine < N_FINE) fine[n_fine] = energy;
-        n_fine++;
+        if (n_fine <= N_FINE) fine[n_fine++] = energy;
         leed_energies_end_output(run);
     }
 }
 
+static real all[N_FINE];
+
+static int compare_part(leed_energies_t *run, const leed_energy_t *eng)
+{
+    int expected = (N_FINE - run->part) / run->n_parts + 1;
+    int i;
+
+    n_fine = 0;
+    leed_energies_run(run, collect, eng, N_FINE, stdout, 1);
+    for (i = 0; i < expected && i < n_fine; i++)
+        if (fine[i] != all[run->part - 1 + i * run->n_parts]) break;
+    if (i == expected && n_fine == expected) return 0;
+    printf("part %d/%d: %d energies, another energy number %d\n", run->part, run->n_parts, n_fine, i);
+    return 1;
+}
+
 static int compare_parts(void)
 {
-    static real all[N_FINE];
     leed_energies_t run = {0};
     leed_energy_t eng = {0};
     int i;
@@ -100,16 +114,8 @@ static int compare_parts(void)
     if (n_fine != N_FINE) return printf("%d energies\n", n_fine), 1;
     for (i = 0; i < N_FINE; i++) all[i] = fine[i];
     for (run.n_parts = 1; run.n_parts < 60; run.n_parts++) {
-        for (run.part = 1; run.part <= run.n_parts; run.part++) {
-            int expected = (N_FINE - run.part) / run.n_parts + 1;
-
-            n_fine = 0;
-            leed_energies_run(&run, collect, &eng, N_FINE, stdout, 1);
-            if (n_fine != expected) return printf("part %d/%d: %d energies\n", run.part, run.n_parts, n_fine), 1;
-            for (i = 0; i < n_fine; i++)
-                if (fine[i] != all[run.part - 1 + i * run.n_parts])
-                    return printf("part %d/%d: another energy number %d\n", run.part, run.n_parts, i), 1;
-        }
+        for (run.part = 1; run.part <= run.n_parts; run.part++)
+            if (compare_part(&run, &eng)) return 1;
     }
     printf("all parts have the same energies\n");
     return 0;

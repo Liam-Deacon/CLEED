@@ -166,7 +166,7 @@ void leed_energies_part(const char *value, int *part, int *n_parts)
 {
  int length = 0;
 
- if( (strspn(value, "0123456789/") != strlen(value)) ||
+ if( (value[strspn(value, "0123456789/")] != '\0') ||
      (sscanf(value, "%4d/%4d%n", part, n_parts, &length) != 2) ||
      (value[length] != '\0') || (*part < 1) || (*part > *n_parts) )
    failed("the value of -p must be k/n with 1 <= k <= n <= 9999, for example 2/8");
@@ -266,7 +266,11 @@ void leed_energies_run(leed_energies_t *run, void (*loop)(leed_energies_t *),
  s.i_next = s.i_write = 0;
 /* The energies are added up as in the complete calculation: then they have the same
    rounding errors. */
- if(run->n_parts == 0) run->part = run->n_parts = 1;
+ if(run->n_parts == 0)
+ {
+   run->part = 1;
+   run->n_parts = 1;
+ }
  s.n_parts = run->n_parts;
  for(i = 1; i < run->part; i ++) s.energy += s.step;
  n_eng = (n_eng < run->part) ? 0 : (n_eng - run->part) / run->n_parts + 1;
