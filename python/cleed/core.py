@@ -22,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .programs import CleedError, CleedWarning, RFactor
+from .programs import CleedError, CleedWarning, RFactor, packaged_program
 
 KINDS = {"rp": 1, "r1": 2, "r2": 3, "rb": 4, "rs": 5}
 
@@ -65,8 +65,9 @@ def find_library() -> str:
     """Path of the library.
 
     It is searched beside the programs: in the folder ``CLEED_BIN`` (an environment variable, a build folder is possible
-    too) or, if this is not set, in the folder of ``crfac`` in ``PATH``, and in the folder ``lib`` next to it. The last
-    place are the folders of the system. ``CLEED_BIN`` can also be the path of the library itself.
+    too) or, if this is not set, in this package. Without a library in the package, it is searched in the folder of
+    ``crfac`` in ``PATH``, and in the folder ``lib`` next to it. The last place are the folders of the system.
+    ``CLEED_BIN`` can also be the path of the library itself.
     """
     folder = os.environ.get("CLEED_BIN")
     if folder:
@@ -76,7 +77,7 @@ def find_library() -> str:
             if path.is_file():
                 return str(path)
         raise CleedError(f"the library cleed_core was not found in {folder} (CLEED_BIN)")
-    program = shutil.which("crfac")
+    program = packaged_program("crfac") or shutil.which("crfac")
     for path in _candidates(Path(program).resolve().parent) if program else []:
         if path.is_file():
             return str(path)

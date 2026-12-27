@@ -1,4 +1,4 @@
-"""Tests with the real programs. Their folder is CLEED_BIN or PATH."""
+"""Tests with the real programs: those of CLEED_BIN, of the package, or of PATH."""
 
 import os
 import re
@@ -723,7 +723,7 @@ def test_command_line(capsys):
     assert "cleed_nsym" in output and "not found" not in output.split("cleed_sym")[0]
     assert main(["rm"]) == 2
     command = [sys.executable, "-m", "cleed", "crfac", "-c", "missing.ctr", "-t", "missing.res"]
-    environment = {**os.environ, "PYTHONPATH": str(ROOT / "python")}
+    environment = {**os.environ, "PYTHONPATH": str(Path(cleed.__file__).parents[1])}
     assert subprocess.run(command, env=environment, capture_output=True).returncode == 1
 
 

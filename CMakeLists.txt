@@ -72,6 +72,15 @@ ENDIF()
 SET(CMAKE_C_STANDARD 99)
 SET(CMAKE_C_STANDARD_REQUIRED ON)
 
+# The programs in the Python package (scikit-build-core sets SKBUILD) must also run on a computer without
+# vcruntime140.dll, and the questions and answers about the GPL say that this file must not come with them. So they
+# contain what they need of it. The mathematical functions stay those of ucrtbase.dll, a part of Windows, as in a
+# normal build.
+IF (SKBUILD AND MSVC)
+    SET(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded")
+    ADD_LINK_OPTIONS(/NODEFAULTLIB:libucrt.lib /DEFAULTLIB:ucrt.lib)
+ENDIF ()
+
 # WebAssembly: emcmake cmake -S . -B build, see doc/webassembly.rst
 IF (EMSCRIPTEN)
     OPTION(WASM_FOR_WEB "Set to ON for programs in web pages, OFF for programs which run in Node" OFF)
@@ -942,6 +951,16 @@ ENDIF ()
 
 INSTALL (DIRECTORY "${PROJECT_SOURCE_DIR}/examples" DESTINATION . COMPONENT examples)
 INSTALL (DIRECTORY "${PROJECT_SOURCE_DIR}/data/phase" DESTINATION . COMPONENT phaseshifts)
+
+# The Python package on PyPI only has the phase shifts with a known origin and licence
+IF (SKBUILD)
+    FILE(STRINGS "${PROJECT_SOURCE_DIR}/data/phase/ORIGINS.txt" _lines REGEX "^[^ ]+\\.phs +\\|")
+    FOREACH (_line ${_lines})
+        STRING(REGEX REPLACE " .*" "" _name "${_line}")
+        INSTALL (FILES "${PROJECT_SOURCE_DIR}/data/phase/${_name}" DESTINATION phase COMPONENT python)
+    ENDFOREACH ()
+    INSTALL (FILES "${PROJECT_SOURCE_DIR}/data/phase/ORIGINS.txt" DESTINATION phase COMPONENT python)
+ENDIF ()
 
 # include source code in package if desired
 IF (PACK_SOURCE)

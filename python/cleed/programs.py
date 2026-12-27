@@ -7,10 +7,11 @@ import re
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import threading
 import warnings
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple, Union
@@ -33,6 +34,13 @@ PROGRAMS = (
     "caoi_leed",
     "caoi_rfac",
 )
+
+#: programs which start others, with the variables for these and their defaults
+_STARTED = {
+    "csearch": {"CSEARCH_LEED": "cleed_nsym", "CSEARCH_RFAC": "crfac"},
+    "caoi_leed": {"CAOI_LEED": ""},
+    "caoi_rfac": {"CAOI_RFAC": ""},
+}
 
 InputType = Union[InputFile, PathType]
 
@@ -80,16 +88,33 @@ class SearchResult:
     penalty: float  #: penalty of the best structure for its distances and ranges (``rg`` in the ``.log`` file)
 
 
+def packaged_program(name: str) -> str | None:
+    """Path of a program which was installed together with this package, or ``None``."""
+    for folder in sys.modules[__package__].__path__:  # two folders after "pip install --editable"
+        path = Path(folder, "_programs", "bin", name + (".exe" if os.name == "nt" else ""))
+        if path.is_file() and os.access(path, os.X_OK):
+            return os.path.abspath(path)
+    return None
+
+
 def find_program(name: str) -> str:
     """Path of a CLEED program.
 
     It is searched in the folder ``CLEED_BIN`` (an environment variable, a build folder is
-    possible too) and then, if this is not set, in ``PATH``.
+    possible too). If this is not set, it is the program which was installed together with this
+    package. The last place is ``PATH``: there is a :class:`CleedWarning` if the other programs
+    are those of the package, because this one can belong to another version of CLEED.
     """
     folder = os.environ.get("CLEED_BIN")
     if not folder:
+        packaged = packaged_program(name)
+        if packaged:
+            return packaged
         found = shutil.which(name)
         if found:
+            if packaged_program("cleed_nsym"):
+                warnings.warn(f"{name} is not in the Python package, {found} is used. It can be another version of CLEED",
+                              CleedWarning, stacklevel=2)
             return os.path.abspath(found)  # the programs run in another folder
         raise CleedError(f"{name} not found: add its folder to PATH or set CLEED_BIN")
     for path in sorted(Path(folder).rglob(name + (".exe" if os.name == "nt" else ""))):
@@ -109,6 +134,26 @@ def _environment(program: str, phase: PathType | None) -> dict[str, str]:
         if installed.is_dir():
             environment["CLEED_PHASE"] = str(installed)
     return environment
+
+
+def set_started_programs(program: str, environment: dict[str, str], find: Callable[[str], str | None]) -> None:
+    """Set the variables for the programs which ``csearch``, ``caoi_leed`` and ``caoi_rfac`` start.
+
+    A name without a folder would be searched in ``PATH``, where it can be another version of CLEED. ``find`` gives the
+    path for it. A path stays as it is, with a message if it is not the program of this package.
+    """
+    for variable, default in _STARTED.get(program, {}).items():
+        value = environment.get(variable) or default
+        plain = re.sub(r"\.exe$", "", value)
+        name = os.path.basename(plain)
+        if name not in PROGRAMS:
+            continue  # not set, or a program of the user
+        set_started_programs(name, environment, find)
+        commands = [os.path.join(os.path.dirname(path), name) for path in (sys.argv[0], sys.executable)]
+        if plain == name or os.path.realpath(plain) in map(os.path.realpath, commands):
+            environment[variable] = find(name) or value
+        elif os.path.realpath(value) != os.path.realpath(packaged_program(name) or value):
+            print(f"{program}: {variable} is {value}, not the program of the Python package", file=sys.stderr)
 
 
 def _run(command: Sequence[str], cwd: PathType | None = None, env: dict | None = None) -> tuple[str, str]:

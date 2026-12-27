@@ -1,4 +1,4 @@
-"""Tests of the library cleed_core. Its folder is CLEED_BIN or beside crfac in PATH."""
+"""Tests of the library cleed_core: that of CLEED_BIN, of the package, or beside crfac in PATH."""
 
 import re
 import shutil
@@ -221,6 +221,7 @@ def test_where_the_library_is(place, monkeypatch, tmp_path):
         assert Path(core.find_library()).samefile(copy)
         assert core.version() == cleed_version()
     monkeypatch.delenv("CLEED_BIN")
+    monkeypatch.setattr(core, "packaged_program", lambda name: None)
     monkeypatch.setenv("PATH", str(programs))
     assert Path(core.find_library()).samefile(copy)
 
