@@ -16,6 +16,7 @@ Contents:
    :maxdepth: 2
 
    introduction
+   choosing_a_program
    start_here
    notebooks
    background
