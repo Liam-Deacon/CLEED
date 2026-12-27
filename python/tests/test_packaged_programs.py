@@ -111,6 +111,15 @@ def test_programs_of_the_user(places, monkeypatch, tmp_path, capsys):
         assert started(CSEARCH_LEED="Cleed_nsym.EXE")["CSEARCH_LEED"] == places["package"]
 
 
+def test_relative_path_of_the_user(places, monkeypatch, tmp_path):
+    """It belongs to the folder of the caller, and a search runs in the folder of its input file."""
+    monkeypatch.chdir(tmp_path)
+    program = make_program(tmp_path / "own", "old-rfac")
+    make_program(tmp_path, "old-name")
+    assert started(CSEARCH_RFAC=os.path.join("own", "old-rfac" + SUFFIX))["CSEARCH_RFAC"] == program
+    assert started(CSEARCH_RFAC="old-name" + SUFFIX)["CSEARCH_RFAC"] == "old-name" + SUFFIX  # this one is in PATH
+
+
 def test_program_which_would_start_itself(places, monkeypatch, tmp_path, capsys):
     make_program(tmp_path / "package" / "_programs" / "bin", "csearch")
     monkeypatch.setattr(sys, "argv", [str(tmp_path / "scripts" / "csearch")])
@@ -120,6 +129,13 @@ def test_program_which_would_start_itself(places, monkeypatch, tmp_path, capsys)
         monkeypatch.setenv("CAOI_LEED", "csearch")
         assert _commands.csearch() == 1
         assert "so csearch would start itself" in capsys.readouterr().err
+
+
+@pytest.mark.skipif(os.name == "nt", reason="links need more rights")
+def test_link_to_the_same_program(places, tmp_path):
+    os.symlink(make_program(tmp_path / "package" / "_programs" / "bin", "caoi_leed"), tmp_path / "caoi_leed")
+    with pytest.raises(cleed.CleedError, match="so caoi_leed would start itself"):
+        started("caoi_leed", CAOI_LEED=str(tmp_path / "caoi_leed"))
 
 
 @pytest.mark.skipif(os.name == "nt", reason="these characters are not possible in a file name, or have no meaning")

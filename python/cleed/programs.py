@@ -161,12 +161,16 @@ def _started_programs(program: str, environment: dict[str, str], find: Callable[
             continue
         plain = re.sub(r"\.exe$", "", value, flags=re.I) if os.name == "nt" else value
         name = os.path.normcase(os.path.basename(plain))
-        if name in PROGRAMS and (os.path.basename(plain) == plain or _is_command(plain)):
-            if name in before:
-                raise CleedError(f"{program}: {variable} is {value}, so {name} would start itself without an end")
+        ours = name in PROGRAMS and (os.path.basename(plain) == plain or _is_command(plain))
+        if name in before and (ours or _same(value, packaged_program(name))):
+            raise CleedError(f"{program}: {variable} is {value}, so {name} would start itself without an end")
+        if ours:
             value = find(name) or value
-        elif packaged_program("cleed_nsym") and not _same(value, packaged_program(name)):
-            print(f"{program}: {variable} is {value}, not the program of the Python package", file=sys.stderr)
+        else:
+            if os.path.dirname(value) and os.path.isfile(value):
+                value = os.path.abspath(value)  # a search runs in another folder
+            if packaged_program("cleed_nsym") and not _same(value, packaged_program(name)):
+                print(f"{program}: {variable} is {value}, not the program of the Python package", file=sys.stderr)
         started[variable] = value
         if name not in before:
             started.update(_started_programs(name, environment, find, before))
