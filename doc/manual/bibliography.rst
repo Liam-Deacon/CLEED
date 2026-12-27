@@ -6,8 +6,9 @@ the specific publications used in developing the CLEED package. DOI links
 are provided where available.
 
 The numbers are those of the printed manual (``doc/CLEED_Manual.pdf``, pages 57-60). Some works have two numbers, as in
-the print. The numbers from 68 on, the packages ViPErLEED and SATLEED in [33], titles and DOI links were added later. They
-have not been checked yet.
+the print. The numbers from 68 on, the packages ViPErLEED and SATLEED in [33], titles and DOI links were added later. On
+27 December 2026 all DOI links were compared with the records of Crossref, and wrong ones were corrected. Entries without a
+link have not been checked.
 
 Historical and Foundational Works
 ---------------------------------
@@ -60,19 +61,19 @@ Surface Science Methods
 -----------------------
 
 .. [8] U. Scheithauer, G. Meyer, M. Henzler, Surf. Sci. **178** (1986) 441.
-   `DOI:10.1016/0039-6028(86)90322-7 <https://doi.org/10.1016/0039-6028(86)90322-7>`_
+   `DOI:10.1016/0039-6028(86)90321-3 <https://doi.org/10.1016/0039-6028(86)90321-3>`_
 
 .. [9] R. L. Park, J. E. Houston, D. G. Schreiner, Rev. Sci. Instrum.
    **42** (1971) 60.
-   `DOI:10.1063/1.1685042 <https://doi.org/10.1063/1.1685042>`_
+   `DOI:10.1063/1.1684878 <https://doi.org/10.1063/1.1684878>`_
 
 .. [10] E. A. Wood, "Vocabulary of Surface Crystallography",
    J. Appl. Phys. **35** (1964) 1306.
    `DOI:10.1063/1.1713610 <https://doi.org/10.1063/1.1713610>`_
 
-.. [11] M. Henzler, in *Electron Spectroscopy for Surface Analysis*,
+.. [11] M. Henzler, "Electron Diffraction and Surface Defect Structure", in *Electron Spectroscopy for Surface Analysis*,
    Ed. H. Ibach, Springer Berlin (1977) 117.
-   `DOI:10.1007/3540083138_4 <https://doi.org/10.1007/3540083138_4>`_
+   `DOI:10.1007/978-3-642-81099-2_4 <https://doi.org/10.1007/978-3-642-81099-2_4>`_
 
 .. [12] M. Henzler, W. Göpel, *Oberflächenphysik des Festkörpers*,
    Teubner, Stuttgart, 1991.
@@ -97,7 +98,7 @@ R-Factor Theory
 
 .. [28] E. Lang, P. Heilmann, G. Hanke, K. Heinz, K. Müller,
    Appl. Phys. **19** (1979) 287.
-   `DOI:10.1007/BF00900471 <https://doi.org/10.1007/BF00900471>`_
+   `DOI:10.1007/BF00900472 <https://doi.org/10.1007/BF00900472>`_
 
 Optimization Methods
 --------------------
@@ -151,9 +152,10 @@ Program Packages
    - **CLEED** (this package): G. Held
    - **TensErLEED**: V. Blum, K. Heinz, Comp. Phys. Comm. **134** (2001) 392.
      `DOI:10.1016/S0010-4655(00)00209-5 <https://doi.org/10.1016/S0010-4655(00)00209-5>`_
-   - **ViPErLEED**: F. Kraushofer et al., Phys. Rev. B **106** (2022) 205413.
-     `DOI:10.1103/PhysRevB.106.205413 <https://doi.org/10.1103/PhysRevB.106.205413>`_
-   - **SATLEED**: M. A. Van Hove et al.
+   - **ViPErLEED**: F. Kraushofer et al., Phys. Rev. Research **7** (2025) 013005.
+     `DOI:10.1103/PhysRevResearch.7.013005 <https://doi.org/10.1103/PhysRevResearch.7.013005>`_
+   - **SATLEED**: A. Barbieri, M. A. Van Hove,
+     https://www.icts.hkbu.edu.hk/VanHove_files/leed/leedpack.html
 
 Review Articles
 ---------------
@@ -166,15 +168,16 @@ Review Articles
 .. [35] K. Heinz, S. Müller, L. Hammer, "Crystallography of ultrathin iron,
    cobalt and nickel films grown epitaxially on copper",
    J. Phys.: Condens. Matter **11** (1999) 9437.
-   `DOI:10.1088/0953-8984/11/48/310 <https://doi.org/10.1088/0953-8984/11/48/310>`_
+   `DOI:10.1088/0953-8984/11/48/307 <https://doi.org/10.1088/0953-8984/11/48/307>`_
 
 .. [36] H. Over, "Crystallographic study of interaction between adspecies on
    metal surfaces", Prog. Surf. Sci. **58** (1998) 249.
-   `DOI:10.1016/S0079-6816(98)00029-2 <https://doi.org/10.1016/S0079-6816(98)00029-2>`_
+   `DOI:10.1016/S0079-6816(98)00029-X <https://doi.org/10.1016/S0079-6816(98)00029-X>`_
 
-.. [37] A. Kahn, "Semiconductor surface structures",
+.. [37] A. Kahn, "Thirty years of atomic and electronic structure determination of surfaces of tetrahedrally
+   coordinated compound semiconductors",
    Surf. Sci. **299/300** (1994) 469.
-   `DOI:10.1016/0039-6028(94)90672-6 <https://doi.org/10.1016/0039-6028(94)90672-6>`_
+   `DOI:10.1016/0039-6028(94)90676-9 <https://doi.org/10.1016/0039-6028(94)90676-9>`_
 
 Experimental Studies
 --------------------
@@ -219,6 +222,7 @@ Reference Works
 
 .. [40] D. P. Woodruff, T. A. Delchar, *Modern Techniques in Surface Science*,
    Cambridge University Press, 1989.
+   The second edition of 1994 is *Modern Techniques of Surface Science*,
    `DOI:10.1017/CBO9780511623172 <https://doi.org/10.1017/CBO9780511623172>`_
 
 .. [41] G. A. Somorjai, *Chemistry in Two Dimensions*,
@@ -270,17 +274,12 @@ Software and Data Resources
 Additional Modern References
 ----------------------------
 
-.. [68] F. Kraushofer, M. Schmid, U. Diebold, G. S. Parkinson,
-   "ViPErLEED: Automated LEED I-V extraction, analysis, and theory",
-   Phys. Rev. B **106** (2022) 205413.
-   `DOI:10.1103/PhysRevB.106.205413 <https://doi.org/10.1103/PhysRevB.106.205413>`_
+.. [68] F. Kraushofer et al., "ViPErLEED package I: Calculation of I(V) curves and structural optimization",
+   Phys. Rev. Research **7** (2025) 013005.
+   `DOI:10.1103/PhysRevResearch.7.013005 <https://doi.org/10.1103/PhysRevResearch.7.013005>`_
+   M. Schmid et al., "ViPErLEED package II: Spot tracking, extraction, and processing of I(V) curves",
+   Phys. Rev. Research **7** (2025) 013006.
+   `DOI:10.1103/PhysRevResearch.7.013006 <https://doi.org/10.1103/PhysRevResearch.7.013006>`_
 
 .. [69] K. Hermann, M. A. Van Hove, "LEEDpat: LEED pattern simulator",
    https://www.fhi.mpg.de/958975/LEEDpat4
-
-.. [70] W. Moritz, "Automated Surface Structure Determination",
-   J. Phys.: Condens. Matter **22** (2010) 084012.
-
-.. [71] A. Pancotti, A. de Siervo, R. Landers,
-   "SATLEED: A modern surface crystallography package",
-   J. Phys.: Condens. Matter **34** (2022) 175001.
