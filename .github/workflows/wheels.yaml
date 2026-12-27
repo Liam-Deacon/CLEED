@@ -42,7 +42,7 @@ jobs:
 
       - name: Build
         run: |
-          python -m pip install build==1.6.1 twine==7.0.0
+          python -m pip install --only-binary :all: build==1.6.1 twine==7.0.0
           # git archive writes the commit into the file REVISION, and the programs write it into their results
           mkdir source
           git archive HEAD | tar -x -C source
@@ -112,7 +112,7 @@ jobs:
       - name: Check the content
         shell: bash
         run: |
-          python -m pip install pefile==2024.8.26 twine==7.0.0
+          python -m pip install --only-binary :all: pefile==2024.8.26 twine==7.0.0
           python tools/check_wheel.py content wheelhouse/*.whl
           python -m twine check --strict wheelhouse/*.whl
 
