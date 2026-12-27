@@ -138,14 +138,20 @@ archs = "auto64"
 test-extras = "test"
 # a normal build with the same compiler
 before-all = [
-  "cmake -S {project}/source -B {project}/normal/build -DCMAKE_BUILD_TYPE=Release -DBUILD_MKIV=OFF -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF",
-  "cmake --build {project}/normal/build --config Release --parallel 3",
-  "cmake --install {project}/normal/build --config Release --prefix {project}/normal/cleed",
+  'cmake -S "{project}/source" -B "{project}/normal/build" -DCMAKE_BUILD_TYPE=Release -DBUILD_MKIV=OFF -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF',
+  'cmake --build "{project}/normal/build" --config Release --parallel 3',
+  'cmake --install "{project}/normal/build" --config Release --prefix "{project}/normal/cleed"',
 ]
 test-command = [
-  "python -I {project}/source/tools/check_wheel.py results {project}/source {project}/normal/cleed",
-  "python -m pytest -p no:cacheprovider {project}/source/python/tests",
+  'python -I "{project}/source/tools/check_wheel.py" results "{project}/source" "{project}/normal/cleed"',
+  'python -m pytest -p no:cacheprovider "{project}/source/python/tests"',
 ]
+
+# ASE needs scipy and matplotlib, which PyPI does not have for this system. The tests with ASE are skipped.
+[[tool.cibuildwheel.overrides]]
+select = "*-musllinux_aarch64"
+test-extras = []
+test-requires = ["pytest"]
 
 [tool.cibuildwheel.macos]
 environment = { MACOSX_DEPLOYMENT_TARGET = "11.0" }

@@ -10,10 +10,12 @@ on:
     paths:
       - .github/workflows/wheels.yaml
       - CMakeLists.txt
+      - CMakeModules/**
+      - VERSION
       - data/phase/ORIGINS.txt
       - pyproject.toml
       - python/**
-      - src/cleed_core/**
+      - src/**
       - tools/check_wheel.py
   workflow_dispatch:
     inputs:
@@ -66,11 +68,13 @@ jobs:
     needs: sdist
     runs-on: ${{ matrix.os }}
     strategy:
-      fail-fast: false
+      fail-fast: false # each job keeps its package if another one fails
       matrix:
         include:
-          - { name: linux-x86_64, os: ubuntu-latest }
-          - { name: linux-aarch64, os: ubuntu-24.04-arm }
+          - { name: linux-x86_64, os: ubuntu-latest, skip: "*-musllinux*" }
+          - { name: linux-aarch64, os: ubuntu-24.04-arm, skip: "*-musllinux*" }
+          - { name: linux-musl-x86_64, os: ubuntu-latest, skip: "*-manylinux*" }
+          - { name: linux-musl-aarch64, os: ubuntu-24.04-arm, skip: "*-manylinux*" }
           - { name: macos-arm64, os: macos-latest }
           - { name: macos-x86_64, os: macos-15-intel }
           - { name: windows-x86_64, os: windows-latest }
@@ -100,7 +104,11 @@ jobs:
         with:
           package-dir: package
           output-dir: wheelhouse
+        env:
+          CIBW_SKIP: ${{ matrix.skip }}
 
+      # On Windows, this also shows that the programs need no library other than those of Windows and vcruntime140.dll.
+      # The runner has this file in System32, so the test above does not show that the one of Python is found.
       - name: Check the content
         shell: bash
         run: |
@@ -116,6 +124,7 @@ jobs:
 
   # Off: it needs a start by hand with "publish" for a tag, the variable PYPI_UPLOAD, and a trusted publisher for this
   # workflow and the environment "pypi" in the settings of the project on PyPI. There is no password or token.
+  # Before the first upload, give the environment "pypi" a required reviewer in the settings of the repository.
   publish:
     name: Upload to PyPI
     needs: [sdist, wheels]
