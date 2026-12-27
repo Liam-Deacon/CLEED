@@ -2,7 +2,6 @@
 """Check the packages for PyPI before they are published.
 
 content <file> ...                  list a wheel or a source archive (*.tar.gz), and check what is in it
-same <wheel> <wheel>                compare the content of two wheels
 results <source> <normal build>     compare the installed package with the programs of a normal build with CMake (its
                                     folder "build", or where it is installed): the examples of the documentation must
                                     give the same files, byte for byte, except for dates and computing times
@@ -12,7 +11,6 @@ Windows needs the package pefile for "content", Linux the program readelf.
 
 from __future__ import annotations
 
-import hashlib
 import os
 import re
 import shutil
@@ -27,15 +25,16 @@ from pathlib import Path
 PROGRAMS = ("caoi_leed", "caoi_rfac", "cleed", "cleed_nsym", "cleed_sym", "crfac", "csearch", "debye", "ftsmooth", "latt",
             "patt")
 
-# parts of the operating system: everything else would be missing on another computer
+# parts of the operating system, and vcruntime140.dll, which is beside python.exe (see environment_for in
+# python/cleed/programs.py). Everything else would be missing on another computer, also msvcp140.dll for C++.
 SYSTEM_LIBRARIES = re.compile(
     r"/usr/lib/libSystem\.B\.dylib"
     r"|lib(c|m|pthread)\.so\.\d|ld-linux.*\.so\.\d|libc\.musl-.*\.so\.1"
-    r"|(kernel32|user32|advapi32|ws2_32|psapi|api-ms-win-crt-.*)\.dll", re.IGNORECASE)
+    r"|(kernel32|user32|advapi32|ws2_32|psapi|api-ms-win-crt-.*|vcruntime140(_1)?)\.dll", re.IGNORECASE)
 
-# folders of the computer which has compiled the programs
+# folders of the computer which has compiled the programs, and home folders in the source code
 FOLDERS = re.compile(rb"(/(Users|home|private|root|tmp|project)|[A-Z]:\\(a|Users))[/\\][\w. /\\-]{3,}")
-
+HOME_FOLDERS = re.compile(rb"(/(Users|home)|[A-Z]:\\+Users)[/\\][\w. /\\-]{3,}")
 
 # asctime() of C, for example "Sun Dec 27 18:48:25 2026"
 DATE = re.compile(rb"\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun) [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4}\b")
@@ -47,7 +46,8 @@ def libraries(path: Path) -> list[str]:
     if start[:2] == b"MZ":
         import pefile
 
-        return [entry.dll.decode() for entry in getattr(pefile.PE(path), "DIRECTORY_ENTRY_IMPORT", [])]
+        with pefile.PE(path) as program:  # Windows cannot delete an open file
+            return [entry.dll.decode() for entry in getattr(program, "DIRECTORY_ENTRY_IMPORT", [])]
     if start == b"\x7fELF":
         text = subprocess.run(["readelf", "-d", path], check=True, capture_output=True, text=True).stdout
         return re.findall(r"\(NEEDED\).*\[(.*)\]", text)
@@ -107,6 +107,8 @@ def check_archive(path: Path) -> list[str]:
         inside = [data for name, data in files.items() if name == folder or name.startswith(folder + "/")]
         print(f"{sum(map(len, inside)):9} {folder}  {len(inside)} files")
     print(f"{sum(map(len, files.values())):9} {path.name}: {len(files)} files, {path.stat().st_size} bytes as an archive")
+    faults += [f"{name} has the folder {found[0].decode('latin-1')}" for name, data in files.items()
+               for found in HOME_FOLDERS.finditer(data)]
     if {Path(name).name for name in files if name.startswith("data/")} - {"ORIGINS.txt"} != phase_shifts(
             files["data/phase/ORIGINS.txt"].decode()):
         faults.append("the phase shifts are not those of ORIGINS.txt")
@@ -120,17 +122,6 @@ def content(files: list[str]) -> list[str]:
     for path in map(Path, files):
         faults += check_wheel(path) if path.suffix == ".whl" else check_archive(path)
     return faults
-
-
-def same(first: str, second: str) -> list[str]:
-    hashes = []
-    for path in (first, second):
-        with zipfile.ZipFile(path) as wheel:
-            hashes.append({info.filename: hashlib.sha256(wheel.read(info)).hexdigest() for info in files_of(wheel)})
-    names = sorted(hashes[0].keys() | hashes[1].keys())
-    different = [f"{name} is different" for name in names if hashes[0].get(name) != hashes[1].get(name)]
-    print(f"{len(names) - len(different)} of {len(names)} files are the same")
-    return different
 
 
 #: folder in examples, and commands. The output of command 1 goes to 01.out and 01.err.
@@ -176,14 +167,17 @@ def prepare(folder: Path) -> None:
         (folder / "short.bul").write_text(re.sub(r"(?m)^ef:.*", "ef: 90", text), "latin-1")
 
 
-def run_examples(source: Path, target: Path, find, extra: dict[str, str]) -> dict[str, bytes]:
+def run_examples(source: Path, target: Path, find, extra: dict[str, str]) -> tuple[dict[str, bytes], int]:
+    """The files after all commands, and how many of them the programs have written."""
     names = ("CLEED_", "CSEARCH_", "CAOI_")
     environment = {name: value for name, value in os.environ.items() if not name.startswith(names)}
     environment.update(extra, CLEED_PHASE=str(source / "data" / "phase"))
+    inputs = {}
     for example, commands in EXAMPLES:
         folder = target / example
         shutil.copytree(source / "examples" / example, folder)
         prepare(folder)
+        inputs.update({path: path.read_bytes() for path in folder.rglob("*") if path.is_file()})
         for number, command in enumerate(commands, 1):
             program, *options = command.split()
             with open(folder / f"{number:02d}.out", "wb") as output, open(folder / f"{number:02d}.err", "wb") as errors:
@@ -194,13 +188,14 @@ def run_examples(source: Path, target: Path, find, extra: dict[str, str]) -> dic
             if program == "csearch":  # the next search writes the same files
                 for file in folder.glob("Ni111_Cu.[lprv]*"):
                     file.rename(file.with_name(f"{number:02d}_{file.name}"))
-    files = {}
+    files, written = {}, 0
     for path in sorted(target.rglob("*")):
         if path.is_file():
+            written += path.read_bytes() != inputs.get(path)
             data = DATE.sub(b"<date>", path.read_bytes())
             data = re.sub(rb"(?m)(\(leed_cpu_time\).*?):.*$", rb"\1", data)
             files[path.relative_to(target).as_posix()] = data
-    return files
+    return files, written
 
 
 def results(source: str, normal: str) -> list[str]:
@@ -217,17 +212,18 @@ def results(source: str, normal: str) -> list[str]:
     single = {"CSEARCH_LEED": "cleed_nsym", "CSEARCH_RFAC": "crfac", "CAOI_LEED": "cleed_nsym", "CAOI_RFAC": "crfac"}
     with tempfile.TemporaryDirectory() as folder:
         root = Path(source).resolve()
-        first = run_examples(root, Path(folder, "1"), command, {name: single[name] for name in ("CAOI_LEED", "CAOI_RFAC")})
-        second = run_examples(root, Path(folder, "2"), program, {name: program(value) for name, value in single.items()})
+        first, written = run_examples(root, Path(folder, "1"), command, {name: single[name] for name in ("CAOI_LEED", "CAOI_RFAC")})
+        second, _ = run_examples(root, Path(folder, "2"), program, {name: program(value) for name, value in single.items()})
     names = sorted(first.keys() | second.keys())
     different = [f"{name} is different" for name in names if first.get(name) != second.get(name)]
     print(f"{sum(len(commands) for _, commands in EXAMPLES)} commands: "
-          f"{len(names) - len(different)} of {len(names)} files are the same")
+          f"{len(names) - len(different)} of {len(names)} files are the same "
+          f"({written} written by the programs, {len(names) - written} copies of the input)")
     return different
 
 
 def main(arguments: list[str]) -> int:
-    tasks = {"content": lambda *files: content(list(files)), "same": same, "results": results}
+    tasks = {"content": lambda *files: content(list(files)), "results": results}
     if len(arguments) < 2 or arguments[0] not in tasks:
         print(__doc__, file=sys.stderr)
         return 2
