@@ -258,6 +258,8 @@ def calculate(
     ``phase`` is the folder with the phase shifts. ``options`` are further command line
     options of the program.
     """
+    if program == "caoi_leed":
+        raise ValueError("caoi_leed writes one file for each angle: use the command caoi_leed, or cleed.search")
     executable = find_program(program)
     with tempfile.TemporaryDirectory(prefix="cleed-") as name:
         work = Path(name)

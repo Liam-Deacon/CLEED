@@ -691,11 +691,11 @@ def test_program_and_method_of_the_search(bulk, tmp_path, monkeypatch):
     # the program for several angles starts another one
     monkeypatch.setenv("CAOI_LEED", "cleed_nsym")
     with pytest.raises(cleed.CleedError, match="stop"):
-        cleed.calculate(NICU / "Ni111_Cu.inp", bulk, program="caoi_leed")
-    with pytest.raises(cleed.CleedError, match="stop"):
         cleed.search(tmp_path / "x.inp", program="caoi_leed")
-    for _, environment in calls[1:]:
-        assert environment["CAOI_LEED"] == cleed.find_program("cleed_nsym")
+    assert calls[1][1]["CAOI_LEED"] == cleed.find_program("cleed_nsym")
+    with pytest.raises(ValueError, match="caoi_leed writes one file for each angle"):
+        cleed.calculate(NICU / "Ni111_Cu.inp", bulk, program="caoi_leed")
+    assert len(calls) == 2  # nothing was calculated
 
 
 def test_search_with_the_command_line(bulk, tmp_path, monkeypatch):
