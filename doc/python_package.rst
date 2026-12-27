@@ -5,27 +5,79 @@ Python package
 **************
 
 The package ``cleed`` runs the CLEED programs from Python, for scripts and for
-Jupyter notebooks. It writes the input files, starts the installed programs, and
-reads their output. All calculations are still done by the programs, so the results
-are the same as on the command line.
+Jupyter notebooks. It writes the input files, starts the programs, and reads their
+output. All calculations are still done by the programs, so the results are the same as
+on the command line. The programs come with the package.
 
 Installation
 ============
 
-:ref:`Install CLEED <Installation>` first. Then, in the folder of the source code:
+.. code-block:: console
+
+   $ python3 -m pip install cleed
+
+.. note::
+
+   The first version on PyPI is in preparation. Until then use
+   ``python3 -m pip install git+https://github.com/Liam-Deacon/CLEED.git``. This compiles the programs, see below.
+
+This installs the programs too, on Linux, macOS (11 or newer) and Windows (64 bit). There is nothing to compile and to
+configure, and nothing is downloaded later. On other computers, pip compiles the programs. This needs a C and a C++
+compiler, but neither CMake nor libtiff: pip fetches CMake itself. In the folder of the source code,
+``python3 -m pip install .`` does the same.
+
+The programs are commands in the terminal: :ref:`cleed <cleed>`, ``cleed_nsym``, ``cleed_sym``, :ref:`csearch`,
+:ref:`crfac`, :ref:`caoi_leed`, :ref:`caoi_rfac`, :ref:`latt`, :ref:`patt`, :ref:`ftsmooth` and :ref:`debye`. For
+example:
 
 .. code-block:: console
 
-   $ python3 -m pip install .
+   $ csearch -i Ni111_Cu.inp
 
-The package searches the programs in ``PATH``. If they are not there, set the
-environment variable ``CLEED_BIN`` to their folder (the folder of a build is possible
-too). The phase shifts are taken from :envvar:`CLEED_PHASE` or, without this variable, from
-the folder ``phase`` of the installation. This command shows which programs were found:
+:envvar:`CSEARCH_LEED` and :envvar:`CSEARCH_RFAC` are not needed: ``csearch`` starts ``cleed_nsym`` and ``crfac`` of the
+package.
+
+These parts are not in the package. :ref:`Install CLEED with CMake <Installation>` if you need them:
+
+* most phase shifts. The package only has those for zinc oxide whose origin and licence are known, listed in
+  ``data/phase/ORIGINS.txt``. All others are in the folder ``data/phase`` of the `source code
+  <https://github.com/Liam-Deacon/CLEED>`_. Set :envvar:`CLEED_PHASE` to this folder, or to your own one.
+* the examples. They are in the folder ``examples`` of the source code.
+* :ref:`mkiv`, which needs libtiff.
+
+This is enough for the examples on this page:
+
+.. code-block:: console
+
+   $ git clone --depth 1 https://github.com/Liam-Deacon/CLEED.git
+   $ export CLEED_PHASE="$PWD/CLEED/data/phase"
+   $ cd CLEED/examples/models/nicu
+
+.. _python_which_programs:
+
+Which programs are used
+-----------------------
+
+``import cleed`` uses the first of these:
+
+1. the programs in the folder ``CLEED_BIN``, if this environment variable is set. The folder of a build is possible too.
+2. the programs of the package.
+3. the programs in ``PATH``. This is only possible for a program which is not in the package, such as ``mkiv``. There is
+   a warning, because it can belong to another version of CLEED.
+
+The commands in the terminal are always those of the package, if the terminal finds them. If there is another CLEED in
+``PATH``, the first folder counts. This command shows the version and which programs Python uses:
 
 .. code-block:: console
 
    $ python3 -m cleed
+
+A command of the package never starts a program of another CLEED only because its name was found in ``PATH``. This is
+also true for ``CSEARCH_LEED=cleed_sym``, a name without a folder. With a full path, ``csearch`` uses the given program
+and prints a message if it is not that of the package.
+
+The phase shifts are taken from :envvar:`CLEED_PHASE` or, without this variable, from the folder ``phase`` beside the
+programs.
 
 First steps
 ===========
@@ -107,7 +159,7 @@ calculate the R factor many times, for example for a fit or to see how sure its 
    print(core.r_factor([(experiment, theory)]))
 
 Give one pair for each beam. The result is the same as that of ``cleed.r_factor``. It needs the library
-``cleed_core``, which is installed together with the programs, see :ref:`library`.
+``cleed_core``, which comes with the programs, see :ref:`library`.
 
 .. _slabs:
 

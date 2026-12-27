@@ -69,6 +69,28 @@ The programs write the commit of the source into their result files (line `#rv`)
 it. If you build a package from files without git, set it: `-DCLEED_REVISION="0.1.0 2026-12-24"`.
 Do not use the date of the build, because the same source must give the same programs.
 
+## Python package
+
+`python -m pip install .` compiles the programs and puts them into the package `cleed`
+(scikit-build-core, see `pyproject.toml`). The version is only in the file `VERSION`.
+
+Make the packages for PyPI from the output of `git archive`. It writes the commit into the file
+`REVISION`, otherwise the programs write "unknown" into their result files:
+
+```bash
+mkdir source && git archive HEAD | tar -x -C source
+python -m build --outdir dist source
+python tools/check_wheel.py content dist/*
+```
+
+The workflow [Wheels](.github/workflows/wheels.yaml) does this for Linux, macOS and Windows. It
+compares the results of the installed package with a normal build, runs the tests of the package, and
+keeps the files as artifacts. Its upload to PyPI is off; the comment above the job `publish` says
+what it needs.
+
+A new phase shift file is only in the package if its origin and licence are in
+[data/phase/ORIGINS.txt](data/phase/ORIGINS.txt) and it is in the list `sdist.include`.
+
 ## Corrections which change results
 
 People use old results in their work, and they must be able to find out if a result is wrong. If your
