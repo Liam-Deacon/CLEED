@@ -15,13 +15,7 @@
  * @file sr_powell.c
  * @brief Powell direction-set minimiser used by SEARCH.
  *
- * The refactor splits the algorithm into small helpers:
- * - line evaluation via a context object
- * - bracketing a 1D minimum
- * - Brent line minimisation state machine
- *
- * This keeps the public `sr_powell()` signature stable while making the
- * implementation easier to review and unit test.
+ * Parts: values along a line, bracket of a minimum, line search after R. P. Brent, change of the directions.
  */
 
 // cppcheck-suppress missingIncludeSystem
@@ -100,8 +94,8 @@ typedef struct sr_bracket {
 /**
  * @brief Find a bracket. The value at 0 is known (`best_f`), those at -1 and 1 may be known, too (or NULL).
  *
- * Returns 0, 1 if there is nothing more to do (no evaluations are left, or the function does not change along
- * the line), or -1 if the function falls without end.
+ * Returns 0, 1 if there is nothing more to do (no evaluations are left, or the values at -1, 0 and 1 are the
+ * same), or -1 if the function still falls after the last step.
  */
 static int sr_bracket_minimum(sr_bracket *k, const real *f_minus, const real *f_plus, sr_line_ctx *ctx)
 {
@@ -144,189 +138,142 @@ static int sr_bracket_minimum(sr_bracket *k, const real *f_minus, const real *f_
   return sr_objective_exhausted(ctx->obj) ? 1 : -1;
 }
 
-/**
- * @brief Mutable state for Brent's 1D minimiser.
- *
- * Kept as a struct to reduce parameter counts and improve readability.
- */
-typedef struct sr_brent_state {
-  real a;
-  real b;
+/** @brief A point on the line and the value there. */
+typedef struct sr_point {
   real x;
-  real w;
-  real v;
-  real fx;
-  real fw;
-  real fv;
-  real d;
-  real e;
-} sr_brent_state;
+  real f;
+} sr_point;
 
-static void sr_brent_init(sr_brent_state *s, const sr_bracket *k)
+/**
+ * @brief State of the line search.
+ *
+ * The method is the one of R. P. Brent, "Algorithms for Minimization without Derivatives", Prentice-Hall 1973,
+ * chapter 5 (procedure `localmin`; `fmin.f` at netlib.org is a Fortran version of it): a parabola through three
+ * points, or a golden section step if the parabola is not trusted. The code is written for CLEED. It differs from
+ * `localmin` in the start with three known points, in the accuracy, and in the limit for the evaluations.
+ */
+typedef struct sr_line_search {
+  real low, high;               /* the minimum is between them */
+  sr_point best, second, third; /* the points for the parabola, `best` has the lowest value so far */
+  real step;                    /* the last step as calculated, before `tol` is applied, */
+  real step_before;             /* and the one before, or the distance to the end after a golden section step */
+} sr_line_search;
+
+static void sr_line_search_init(sr_line_search *s, const sr_bracket *k)
 {
-  const int a_is_better = k->fa < k->fc;
+  const sr_point a = {k->a, k->fa}, b = {k->b, k->fb}, c = {k->c, k->fc};
+  const int a_is_better = a.f < c.f;
 
-  s->a = (k->a < k->c) ? k->a : k->c;
-  s->b = (k->a < k->c) ? k->c : k->a;
-  s->x = k->b;
-  s->fx = k->fb;
-  s->w = a_is_better ? k->a : k->c;
-  s->fw = a_is_better ? k->fa : k->fc;
-  s->v = a_is_better ? k->c : k->a;
-  s->fv = a_is_better ? k->fc : k->fa;
-  s->d = s->b - s->a;       /* the first step can be a parabola through the three points */
-  s->e = s->d;
+  s->low = (a.x < c.x) ? a.x : c.x;
+  s->high = (a.x < c.x) ? c.x : a.x;
+  s->best = b;
+  s->second = a_is_better ? a : c;
+  s->third = a_is_better ? c : a;
+  s->step = s->high - s->low;     /* the first step can be a parabola through the three points */
+  s->step_before = s->step;
 }
 
-static int sr_brent_is_converged(const sr_brent_state *s, real m, real tol2)
+/**
+ * @brief Step from the best point to the minimum of the parabola through the three points.
+ *
+ * Returns 0 if the parabola is not trusted: its minimum is outside of the interval, or the step is not shorter
+ * than half of the step before the last one (Brent's condition).
+ */
+static int sr_parabola_step(const sr_line_search *s, real *step)
 {
-  return ((real)fabs((double)(s->x - m)) <= (tol2 - (s->b - s->a) * (real)0.5)) ? 1 : 0;
+  const real to_second = s->best.x - s->second.x, to_third = s->best.x - s->third.x;
+  const real rise_second = to_second * (s->best.f - s->third.f);
+  const real rise_third = to_third * (s->best.f - s->second.f);
+  real top = to_third * rise_third - to_second * rise_second;
+  real bottom = (real)2.0 * (rise_third - rise_second);
+
+  if (bottom > 0.0) top = -top;
+  else bottom = -bottom;
+
+  /* also no parabola if one of the numbers is NaN, for example after infinite values */
+  if (!(R_fabs(top) < R_fabs((real)0.5 * bottom * s->step_before))) return 0;
+  if (!(top > bottom * (s->low - s->best.x) && top < bottom * (s->high - s->best.x))) return 0;
+
+  *step = top / bottom;
+  return 1;
 }
 
-static void sr_brent_golden_step(sr_brent_state *s, real m, real cgold)
+/** @brief Next point of the search, about `tol` or more away from the best point and from the ends of the interval. */
+static real sr_line_search_next(sr_line_search *s, real middle, real tol)
 {
-  s->e = (s->x >= m) ? (s->a - s->x) : (s->b - s->x);
-  s->d = cgold * s->e;
+  const real golden_section = (real)0.3819660112501051;    /* (3 - sqrt(5)) / 2 */
+  const real inwards = (s->best.x < middle) ? tol : -tol;
+  const int long_enough = !(R_fabs(s->step_before) <= tol);
+  real step;
+
+  if (long_enough && sr_parabola_step(s, &step)) {
+    const real x = s->best.x + step;
+    s->step_before = s->step;
+    const real to_the_end = (real)fmin((double)(x - s->low), (double)(s->high - x));
+    if (to_the_end < (real)2.0 * tol) step = inwards;
+  } else {
+    s->step_before = ((s->best.x < middle) ? s->high : s->low) - s->best.x;    /* towards the end which is further away */
+    step = golden_section * s->step_before;
+  }
+  s->step = step;
+
+  if (!(R_fabs(step) >= tol)) step = (step > 0) ? tol : -tol;
+  return s->best.x + step;
 }
 
-static void sr_brent_adjust_step(sr_brent_state *s, real m, real tol1, real tol2)
+/**
+ * @brief Take over a new point: make the interval smaller and choose the points for the next parabola.
+ *
+ * Points can be equal within the digits of `real`. A parabola needs three different ones, so a point which is
+ * there twice is replaced even if the new one is worse.
+ */
+static void sr_line_search_add(sr_line_search *s, sr_point p)
 {
-  real u = s->x + s->d;
-  if (u - s->a < tol2) {
-    s->d = (s->x < m) ? tol1 : -tol1;
-    return;
-  }
-  if (s->b - u < tol2) {
-    s->d = (s->x < m) ? tol1 : -tol1;
-  }
-}
+  const int is_best = p.f <= s->best.f;
+  const real end = is_best ? s->best.x : p.x;    /* the worse one of the two is a new end of the interval */
+  const int second_is_double = s->second.x == s->best.x;
+  const int third_is_double = s->third.x == s->best.x || s->third.x == s->second.x;
 
-static int sr_brent_parabolic_step(sr_brent_state *s, real m, real tol1, real tol2)
-{
-  real r = (s->x - s->w) * (s->fx - s->fv);
-  real q = (s->x - s->v) * (s->fx - s->fw);
-  real p = (s->x - s->v) * q - (s->x - s->w) * r;
-  q = (real)2.0 * (q - r);
-  if (q > 0.0) p = -p;
-  q = (real)fabs((double)q);
+  if ((p.x < s->best.x) == is_best) s->high = end;
+  else s->low = end;
 
-  real etmp = s->e;
-  s->e = s->d;
-
-  /* written in this way, infinite values give no parabola */
-  if (!((real)fabs((double)p) < (real)fabs((double)((real)0.5 * q * etmp)))) return -1;
-  if (!(p > q * (s->a - s->x))) return -1;
-  if (!(p < q * (s->b - s->x))) return -1;
-
-  s->d = p / q;
-  sr_brent_adjust_step(s, m, tol1, tol2);
-  return 0;
-}
-
-static void sr_brent_choose_step(sr_brent_state *s, real m, real tol1, real tol2, real cgold)
-{
-  if ((real)fabs((double)s->e) <= tol1) {
-    sr_brent_golden_step(s, m, cgold);
-    return;
-  }
-
-  if (sr_brent_parabolic_step(s, m, tol1, tol2) != 0) {
-    sr_brent_golden_step(s, m, cgold);
-  }
-}
-
-static real sr_brent_propose_u(const sr_brent_state *s, real tol1)
-{
-  real d = s->d;
-  if ((real)fabs((double)d) >= tol1) return s->x + d;
-  return s->x + ((d > 0) ? tol1 : -tol1);
-}
-
-static void sr_brent_update_better(sr_brent_state *s, real u, real fu)
-{
-  if (u >= s->x) s->a = s->x;
-  else s->b = s->x;
-
-  s->v = s->w;
-  s->fv = s->fw;
-  s->w = s->x;
-  s->fw = s->fx;
-  s->x = u;
-  s->fx = fu;
-}
-
-static void sr_brent_update_worse(sr_brent_state *s, real u, real fu)
-{
-  if (u < s->x) s->a = u;
-  else s->b = u;
-
-  if (fu <= s->fw) {
-    s->v = s->w;
-    s->fv = s->fw;
-    s->w = u;
-    s->fw = fu;
-    return;
-  }
-
-  if (s->w == s->x) {
-    s->w = u;
-    s->fw = fu;
-    return;
-  }
-
-  if (fu <= s->fv) {
-    s->v = u;
-    s->fv = fu;
-    return;
-  }
-
-  if (s->v == s->x) {
-    s->v = u;
-    s->fv = fu;
-    return;
-  }
-
-  if (s->v == s->w) {
-    s->v = u;
-    s->fv = fu;
+  if (is_best) {
+    s->third = s->second;
+    s->second = s->best;
+    s->best = p;
+  } else if (p.f <= s->second.f) {
+    s->third = s->second;
+    s->second = p;
+  } else if (second_is_double) {
+    s->second = p;
+  } else if (third_is_double || p.f <= s->third.f) {
+    s->third = p;
   }
 }
 
-static void sr_brent_update(sr_brent_state *s, real u, real fu)
+/**
+ * @brief Find the minimum between the ends of a bracket. The line context keeps the best point.
+ *
+ * The accuracy is relative to the length of the direction, or to x if this is larger, so a minimum near to 0 is
+ * not calculated more accurately than necessary.
+ */
+static void sr_line_search_run(const sr_bracket *k, sr_line_ctx *ctx, real accuracy)
 {
-  if (fu <= s->fx) {
-    sr_brent_update_better(s, u, fu);
-    return;
-  }
-  sr_brent_update_worse(s, u, fu);
-}
+  const int max_steps = 100;
+  sr_line_search s;
+  sr_line_search_init(&s, k);
 
-static void sr_brent_minimise(const sr_bracket *k, sr_line_ctx *ctx, real tol)
-{
-  /*
-   * Brent's method (derivative-free) on a bracket.
-   * This implementation is written from the algorithm description.
-   * The accuracy is relative to the length of the direction, or to x if this is
-   * larger. Without the first part a minimum near to 0 would never be accurate
-   * enough.
-   */
-  const int itmax = 100;
-  const real cgold = (real)0.3819660112501051; /* 1 - 1/phi */
+  for (int i = 0; i < max_steps && !sr_objective_exhausted(ctx->obj); i++) {
+    const real middle = (s.low + s.high) * (real)0.5;
+    const real tol = accuracy * (real)fmax(fabs((double)s.best.x), 1.0);
 
-  sr_brent_state s;
-  sr_brent_init(&s, k);
+    if (R_fabs(s.best.x - middle) <= (real)2.0 * tol - (s.high - s.low) * (real)0.5) return;
+    if (IS_EQUAL_REAL(s.second.f, s.best.f) && IS_EQUAL_REAL(s.third.f, s.best.f)) return;    /* flat */
 
-  for (int iter = 0; iter < itmax && !sr_objective_exhausted(ctx->obj); iter++) {
-    real m = (s.a + s.b) * (real)0.5;
-    real tol1 = tol * (real)fmax(fabs((double)s.x), 1.0);
-    real tol2 = (real)2.0 * tol1;
-
-    if (sr_brent_is_converged(&s, m, tol2)) return;
-    if (IS_EQUAL_REAL(s.fw, s.fx) && IS_EQUAL_REAL(s.fv, s.fx)) return;   /* flat, within the digits of f */
-
-    sr_brent_choose_step(&s, m, tol1, tol2, cgold);
-    real u = sr_brent_propose_u(&s, tol1);
-    sr_brent_update(&s, u, sr_line_eval(u, ctx));
+    sr_point p;
+    p.x = sr_line_search_next(&s, middle, tol);
+    p.f = sr_line_eval(p.x, ctx);
+    sr_line_search_add(&s, p);
   }
 }
 
@@ -352,7 +299,7 @@ static int sr_linmin(real *p, const real *dir, int n, real ftol, real *fret, sr_
 
   sr_bracket k;
   int rc = sr_bracket_minimum(&k, f_minus, f_plus, &ctx);
-  if (rc == 0) sr_brent_minimise(&k, &ctx, tol);
+  if (rc == 0) sr_line_search_run(&k, &ctx, tol);
 
   if (ctx.best_f < *fret) {
     for (int j = 1; j <= n; j++) p[j] += ctx.best_alpha * dir[j];
