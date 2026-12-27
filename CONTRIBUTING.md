@@ -72,7 +72,8 @@ Do not use the date of the build, because the same source must give the same pro
 ## Python package
 
 `python -m pip install .` compiles the programs and puts them into the package `cleed`
-(scikit-build-core, see `pyproject.toml`). The version is only in the file `VERSION`.
+(scikit-build-core, see `pyproject.toml`). The version is only in the file `VERSION`. Each release needs a
+new one: `pip install --upgrade` keeps an installed package with the same version.
 
 Make the packages for PyPI from the output of `git archive`. It writes the commit into the file
 `REVISION`, otherwise the programs write "unknown" into their result files:
