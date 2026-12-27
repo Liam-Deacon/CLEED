@@ -1,0 +1,136 @@
+# Packages for "pip install cleed": the source archive, and one wheel for each operating system. They are made from the
+# source archive and tested as an installed package, against the programs of a normal build. See [tool.cibuildwheel] in
+# pyproject.toml, and "Python package" in CONTRIBUTING.md.
+name: Wheels
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - .github/workflows/wheels.yaml
+      - CMakeLists.txt
+      - data/phase/ORIGINS.txt
+      - pyproject.toml
+      - python/**
+      - src/cleed_core/**
+      - tools/check_wheel.py
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Upload to PyPI (only for a tag, and only if the variable PYPI_UPLOAD of the repository is "on")
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  sdist:
+    name: Source archive
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Build
+        run: |
+          python -m pip install build==1.6.1 twine==7.0.0
+          # git archive writes the commit into the file REVISION, and the programs write it into their results
+          mkdir source
+          git archive HEAD | tar -x -C source
+          python -m build --sdist --outdir dist source
+
+      - name: Check
+        run: |
+          python tools/check_wheel.py content dist/*.tar.gz
+          python -m twine check --strict dist/*
+
+      - name: The version belongs to the tag
+        if: github.ref_type == 'tag'
+        run: test "v$(cat VERSION)" = "$GITHUB_REF_NAME"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-sdist
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  wheels:
+    name: ${{ matrix.name }}
+    needs: sdist
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64, os: ubuntu-latest }
+          - { name: linux-aarch64, os: ubuntu-24.04-arm }
+          - { name: macos-arm64, os: macos-latest }
+          - { name: macos-x86_64, os: macos-15-intel }
+          - { name: windows-x86_64, os: windows-latest }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package-sdist
+          path: dist
+
+      - name: Unpack the source archive, and the repository for the normal build and the tests
+        shell: bash
+        run: |
+          mkdir package source
+          tar -xzf dist/cleed-*.tar.gz -C package --strip-components=1
+          git archive HEAD | tar -x -C source
+
+      - name: Build and test
+        uses: pypa/cibuildwheel@c00fd09edf27d24e38c7ca523f71e198115bee93 # v4.4.0
+        with:
+          package-dir: package
+          output-dir: wheelhouse
+
+      - name: Check the content
+        shell: bash
+        run: |
+          python -m pip install pefile==2024.8.26 twine==7.0.0
+          python tools/check_wheel.py content wheelhouse/*.whl
+          python -m twine check --strict wheelhouse/*.whl
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-${{ matrix.name }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error
+
+  # Off: it needs a start by hand with "publish" for a tag, the variable PYPI_UPLOAD, and a trusted publisher for this
+  # workflow and the environment "pypi" in the settings of the project on PyPI. There is no password or token.
+  publish:
+    name: Upload to PyPI
+    needs: [sdist, wheels]
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.publish && github.ref_type == 'tag'
+      && vars.PYPI_UPLOAD == 'on' && github.repository == 'Liam-Deacon/CLEED'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: package-*
+          path: dist
+          merge-multiple: true
+
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
