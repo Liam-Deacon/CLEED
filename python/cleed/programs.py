@@ -127,7 +127,7 @@ def environment_for(name: str, program: str, find: Callable[[str], str | None], 
                     **variables: str) -> dict[str, str]:
     """Environment for the program ``name`` with the path ``program``.
 
-    ``phase`` is the folder of the phase shifts, otherwise that of ``CLEED_PHASE``, or the folder beside the program.
+    ``phase`` is the folder of the phase shifts, otherwise that of ``CLEED_PHASE``, or the folder beside the LEED program.
     ``variables`` have priority over those of the user. ``find`` gives the path of a program which this one starts.
     """
     environment = {**os.environ, **variables}
@@ -137,7 +137,8 @@ def environment_for(name: str, program: str, find: Callable[[str], str | None], 
     if phase:
         environment["CLEED_PHASE"] = os.path.abspath(phase)
     elif not environment.get("CLEED_PHASE"):
-        installed = Path(program).resolve().parents[1] / "phase"
+        leed = started.get("CAOI_LEED") or started.get("CSEARCH_LEED") or program
+        installed = Path(shutil.which(leed) or leed).resolve().parent.parent / "phase"
         if installed.is_dir():
             environment["CLEED_PHASE"] = str(installed)
     if os.name == "nt":  # vcruntime140.dll is beside python.exe, and Windows does not have it everywhere

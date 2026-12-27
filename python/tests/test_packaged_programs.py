@@ -132,6 +132,25 @@ def test_folder_with_special_characters(monkeypatch, tmp_path):
         assert subprocess.run(f'"{path}"', shell=True, stderr=subprocess.DEVNULL).returncode == 3
 
 
+def test_phase_shifts_beside_the_leed_program(monkeypatch, tmp_path):
+    """The programs of a search can be in several folders."""
+    monkeypatch.delenv("CLEED_PHASE", raising=False)
+    monkeypatch.setenv("CLEED_BIN", str(tmp_path))
+    for name in ("csearch", "caoi_leed", "cleed_nsym", "crfac"):
+        make_program(tmp_path / name / "bin", name)
+        (tmp_path / name / "phase").mkdir()
+
+    def run(command, cwd=None, env=None):
+        raise cleed.CleedError(env["CLEED_PHASE"])
+
+    monkeypatch.setattr("cleed.programs._run", run)
+    monkeypatch.setenv("CAOI_LEED", "cleed_nsym")
+    for program in ("cleed_nsym", "caoi_leed"):
+        with pytest.raises(cleed.CleedError) as error:
+            cleed.search(tmp_path / "x.inp", program=program)
+        assert os.path.samefile(str(error.value), tmp_path / "cleed_nsym" / "phase")
+
+
 def test_place_of_the_runtime_library(places):
     """On Windows the programs need vcruntime140.dll, which is beside python.exe."""
     path = environment_for("crfac", places["package"], packaged_program)["PATH"]

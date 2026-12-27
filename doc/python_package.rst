@@ -79,7 +79,7 @@ also true for ``CSEARCH_LEED=cleed_sym``, a name without a folder. With a full p
 ``csearch`` uses the given program, and prints a message if it is not that of the package.
 
 The phase shifts are taken from :envvar:`CLEED_PHASE` or, without this variable, from the folder ``phase`` beside the
-programs. If you have used an older version of this package without :envvar:`CLEED_PHASE`: these were the files beside the
+LEED program. If you have used an older version of this package without :envvar:`CLEED_PHASE`: these were the files beside the
 programs in ``PATH``, now they are the three files of the package. The message for a missing file names the folder.
 
 On Windows, the programs can only open files whose names and folders have characters of the language which is set for
