@@ -72,15 +72,6 @@ ENDIF()
 SET(CMAKE_C_STANDARD 99)
 SET(CMAKE_C_STANDARD_REQUIRED ON)
 
-# The programs in the Python package (scikit-build-core sets SKBUILD) must also run on a computer without
-# vcruntime140.dll, and the questions and answers about the GPL say that this file must not come with them. So they
-# contain what they need of it. The mathematical functions stay those of ucrtbase.dll, a part of Windows, as in a
-# normal build.
-IF (SKBUILD AND MSVC)
-    SET(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded")
-    ADD_LINK_OPTIONS(/NODEFAULTLIB:libucrt.lib /DEFAULTLIB:ucrt.lib)
-ENDIF ()
-
 # WebAssembly: emcmake cmake -S . -B build, see doc/webassembly.rst
 IF (EMSCRIPTEN)
     OPTION(WASM_FOR_WEB "Set to ON for programs in web pages, OFF for programs which run in Node" OFF)
@@ -741,7 +732,7 @@ IF (EMSCRIPTEN AND WASM_FOR_WEB)
     ENDFOREACH()
 ENDIF ()
 
-IF (BUILD_TESTING)
+IF (BUILD_TESTING AND EXISTS "${PROJECT_SOURCE_DIR}/tests") # not in the source archive of the Python package
     ADD_SUBDIRECTORY(tests)
 ENDIF()
 
@@ -921,9 +912,9 @@ INSTALL ( DIRECTORY "${PROJECT_SOURCE_DIR}/src/include" DESTINATION .
     # these two would hide the headers of the system in programs which use the folder
     PATTERN "strings.h" EXCLUDE PATTERN "malloc.h" EXCLUDE)
 
-# setup file associations and desktop icons
+# setup file associations and desktop icons (OPTIONAL: not in the source archive of the Python package)
 IF (UNIX AND NOT APPLE)
-    INSTALL ( DIRECTORY "${PROJECT_SOURCE_DIR}/share" DESTINATION . COMPONENT associations
+    INSTALL ( DIRECTORY "${PROJECT_SOURCE_DIR}/share" DESTINATION . OPTIONAL COMPONENT associations
         PATTERN "*~" EXCLUDE PATTERN "*CVS*" EXCLUDE PATTERN "*.bak" EXCLUDE)
     SET (CPACK_COMPONENT_ASSOCIATIONS_DISPLAY_NAME "File Associations")
     LIST (APPEND EXTRA_COMPONENTS "associations")
@@ -935,12 +926,12 @@ ELSEIF(WIN32)
         COMPONENT runtime
     )
 
-    INSTALL (DIRECTORY "${PROJECT_SOURCE_DIR}/data/win32/icons" DESTINATION . COMPONENT icons)
+    INSTALL (DIRECTORY "${PROJECT_SOURCE_DIR}/data/win32/icons" DESTINATION . OPTIONAL COMPONENT icons)
     SET (CPACK_COMPONENT_ICONS_DISPLAY_NAME "Icons")
     SET (CPACK_COMPONENT_ICONS_GROUP_NAME "extra")
     LIST (APPEND EXTRA_COMPONENTS "icons")
     
-    INSTALL (DIRECTORY "${PROJECT_SOURCE_DIR}/data/templates" DESTINATION . COMPONENT explorer)
+    INSTALL (DIRECTORY "${PROJECT_SOURCE_DIR}/data/templates" DESTINATION . OPTIONAL COMPONENT explorer)
     SET (CPACK_COMPONENT_EXPLORER_DISPLAY_NAME "Input file templates")
     SET (CPACK_COMPONENT_EXPLORER_GROUP_NAME "extra")
     LIST (APPEND EXTRA_COMPONENTS "explorer")
@@ -949,7 +940,7 @@ ELSEIF(WIN32)
     SET (CPACK_COMPONENT_GROUP_EXTRA_EXPANDED ON)
 ENDIF ()
 
-INSTALL (DIRECTORY "${PROJECT_SOURCE_DIR}/examples" DESTINATION . COMPONENT examples)
+INSTALL (DIRECTORY "${PROJECT_SOURCE_DIR}/examples" DESTINATION . OPTIONAL COMPONENT examples)
 INSTALL (DIRECTORY "${PROJECT_SOURCE_DIR}/data/phase" DESTINATION . COMPONENT phaseshifts)
 
 # The Python package on PyPI only has the phase shifts with a known origin and licence

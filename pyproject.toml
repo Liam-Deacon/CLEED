@@ -85,7 +85,8 @@ inclusion-mode = "explicit"
 include = [
   "/AUTHORS.txt",
   "/CMakeLists.txt",
-  "/CMakeModules/",
+  "/CMakeModules/*.cmake",
+  "/CMakeModules/NSIS.template.cmake.in",
   "/COPYING",
   "/CPackOptions.cmake.in",
   "/ChangeLog.txt",
@@ -97,7 +98,17 @@ include = [
   "/man/",
   "/pyproject.toml",
   "/python/cleed/*.py",
-  "/src/",
+  "/src/**/CMakeLists.txt",
+  "/src/**/*.c",
+  "/src/**/*.h",
+  "/src/**/*.hpp",
+  "/src/**/*.in",
+  "/src/**/*.ico",
+  "/src/scripts/set_env*.sh",
+  "/src/scripts/set_env.csh",
+  "/src/scripts/set_env.py",
+  "/src/scripts/set_env.cmd",
+  "/src/scripts/set_env_*.bat",
   # the same files as in data/phase/ORIGINS.txt
   "/data/phase/ORIGINS.txt",
   "/data/phase/Null.phs",
@@ -116,8 +127,8 @@ include = [
   "/data/phase/Zn_ZnO_O_ion.phs",
   "/data/phase/Zn_ZnO_Zn_ion.phs",
 ]
-# not used by the programs of the package: the graphical programs, and libraries of others
-exclude = ["/src/*-gui/", "/src/contrib/", "/CMakeModules/NSIS.template.in", "__pycache__/", ".*"]
+# not used by a build: the graphical programs, and libraries of others
+exclude = ["/src/*-gui/", "/src/contrib/", "/src/scripts/set_env.c", "/CMakeModules/android.*", "__pycache__/", ".*"]
 
 # Packages for PyPI, see .github/workflows/wheels.yaml. There, "source" is the output of git archive and "package" the
 # content of the source archive.
