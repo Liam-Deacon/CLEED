@@ -3,6 +3,10 @@
 Date: 2025-12-16  
 Reviewed ref: `master` @ `bbbe340` (worktree base)
 
+> **This is a snapshot of December 2025.** Many of its points are done. In particular, the code from
+> "Numerical Recipes" named below is no longer in the repository, and it was removed from the history on
+> 25 December 2026. `tools/check_nr_free.py` looks for its typical names in `src/`, in each pull request to `master`.
+
 This document is intended to be:
 - a **snapshot** of the current technical state,
 - a **prioritised** list of problems (with severity/effort),

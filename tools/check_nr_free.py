@@ -23,7 +23,7 @@ BANNED_MARKERS = (
     r"\bnrutil\b",
     r"\bNR\s+eq",
     # names of its variables and functions
-    r"\b(ncom|pcom|xicom|nrfunc|nrerror|f1dim|mnbrak|ludcmp|lubksb)\b",
+    r"\b(ncom|pcom|xicom|nrfunc|nrerror|f1dim|mnbrak|ludcmp|lubksb|etemp)\b",
 )
 
 
