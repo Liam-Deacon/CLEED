@@ -27,15 +27,15 @@ compiler, but neither CMake nor libtiff: pip fetches CMake itself. In the folder
 ``python3 -m pip install .`` does the same.
 
 The programs are commands in the terminal: :ref:`cleed <cleed>`, ``cleed_nsym``, ``cleed_sym``, :ref:`csearch`,
-:ref:`crfac`, :ref:`caoi_leed`, :ref:`caoi_rfac`, :ref:`latt`, :ref:`patt`, :ref:`ftsmooth` and :ref:`debye`. For
-example:
-
-.. code-block:: console
-
-   $ csearch -i Ni111_Cu.inp
-
+:ref:`crfac`, :ref:`caoi_leed`, :ref:`caoi_rfac`, :ref:`latt`, :ref:`patt`, :ref:`ftsmooth` and :ref:`debye`.
 :envvar:`CSEARCH_LEED` and :envvar:`CSEARCH_RFAC` are not needed: ``csearch`` starts ``cleed_nsym`` and ``crfac`` of the
 package.
+
+.. warning::
+
+   Use a virtual environment (``python3 -m venv``) if there is already another CLEED in the same folder as Python, for
+   example as root in the Docker image, where both are in ``/usr/local``. ``pip`` replaces programs with the same names
+   there without a question, and ``pip uninstall cleed`` removes them.
 
 These parts are not in the package. :ref:`Install CLEED with CMake <Installation>` if you need them:
 
@@ -52,6 +52,8 @@ This is enough for the examples on this page:
    $ git clone --depth 1 https://github.com/Liam-Deacon/CLEED.git
    $ export CLEED_PHASE="$PWD/CLEED/data/phase"
    $ cd CLEED/examples/models/nicu
+   $ cleed_nsym -i Ni111_Cu.inp -b Ni111_Cu.bul -o Ni111_Cu.res
+   $ crfac -c Ni111_Cu.ctr -t Ni111_Cu.res
 
 .. _python_which_programs:
 
@@ -73,16 +75,20 @@ The commands in the terminal are always those of the package, if the terminal fi
    $ python3 -m cleed
 
 A command of the package never starts a program of another CLEED only because its name was found in ``PATH``. This is
-also true for ``CSEARCH_LEED=cleed_sym``, a name without a folder. With a full path, ``csearch`` uses the given program
-and prints a message if it is not that of the package.
+also true for ``CSEARCH_LEED=cleed_sym``, a name without a folder. With a full path or the name of another program,
+``csearch`` uses the given program and prints a message that it is not that of the package.
 
 The phase shifts are taken from :envvar:`CLEED_PHASE` or, without this variable, from the folder ``phase`` beside the
-programs.
+programs. If you have used an older version of this package without :envvar:`CLEED_PHASE`: these were the files beside the
+programs in ``PATH``, now they are the few ones of the package. The message for a missing file names the folder.
+
+On Windows, the programs can only open files whose names and folders have characters of the language which is set for
+the system (its code page).
 
 First steps
 ===========
 
-Start Python in the folder of an example, ``examples/models/nicu`` (one layer of copper
+Start Python in the folder of the example, ``examples/models/nicu`` (one layer of copper
 on the (111) surface of nickel):
 
 .. code-block:: python
@@ -106,7 +112,7 @@ Move the copper atom, and compare again:
    curves = cleed.calculate(surface, "Ni111_Cu.bul")
    print(cleed.r_factor("Ni111_Cu.ctr", curves).value)
 
-Plot the experiment and the theory:
+Plot the experiment and the theory (with ``python3 -m pip install matplotlib``):
 
 .. code-block:: python
 
@@ -200,7 +206,7 @@ programs:
 
 The same on the command line::
 
-    python3 -m cleed from-slab CONTCAR Ni111_O --name Ni=Ni_BVH --name O=O_CO_Pendry_cs
+    python3 -m cleed from-slab CONTCAR O_Ni111 --name Ni=Ni_BVH --name O=O_CO_Pendry_cs
 
 On the command line you only give the structure and the names of the phase shift files. The displacements and the
 parameters are then the rough values mentioned below, change them in the new files.

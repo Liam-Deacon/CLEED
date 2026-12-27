@@ -75,21 +75,27 @@ have a small R factor too. The right one must be clearly better than all others.
 Before you start
 ================
 
-:ref:`Install CLEED <Installation>`. Then tell the terminal where the programs and
-the phase shifts are. This is for an installation in ``~/cleed``:
+:ref:`Install CLEED <Installation>`. Then tell the terminal where the phase shifts are, and copy
+the example, so that you can change it. **Phase shifts** describe how one atom of an element
+scatters electrons. CLEED has files for this example. For other elements see :ref:`phsh`.
+
+**After** ``python3 -m pip install cleed``, the terminal finds the programs. The example and its
+phase shifts are not in this package, they come with the source code:
+
+.. code-block:: console
+
+   $ git clone --depth 1 https://github.com/Liam-Deacon/CLEED.git
+   $ export CLEED_PHASE="$PWD/CLEED/data/phase"
+   $ cp -R CLEED/examples/models/nicu my-first-surface
+   $ cd my-first-surface
+
+**After an installation with CMake**, the terminal must know where the programs are, too. This is
+for the folder ``~/cleed``:
 
 .. code-block:: console
 
    $ export PATH="$HOME/cleed/bin:$PATH"
    $ export CLEED_PHASE="$HOME/cleed/phase"
-
-**Phase shifts** describe how one atom of an element scatters electrons. CLEED
-includes files for this example. For other elements see :ref:`phsh`.
-
-Copy the example, so that you can change it:
-
-.. code-block:: console
-
    $ cp -R ~/cleed/examples/models/nicu my-first-surface
    $ cd my-first-surface
 
@@ -193,12 +199,18 @@ something is wrong.
 ==========================
 
 ``csearch`` changes the positions, and starts the other two programs for each
-trial structure. It needs to know where they are:
+trial structure. After an installation with CMake, it needs to know where they are. Leave
+these two lines out if you have used ``pip``:
 
 .. code-block:: console
 
    $ export CSEARCH_LEED="$HOME/cleed/bin/cleed_nsym"
    $ export CSEARCH_RFAC="$HOME/cleed/bin/crfac"
+
+Start the search:
+
+.. code-block:: console
+
    $ csearch -i Ni111_Cu.inp
 
 This takes about a minute. ``Ni111_Cu.log`` has one line for each trial
@@ -267,11 +279,13 @@ Something does not work?
    * - Problem
      - Solution
    * - ``command not found``
-     - ``PATH`` is not set in this terminal. Repeat the two ``export`` lines.
+     - ``PATH`` is not set in this terminal. Repeat the ``export`` lines, or activate the environment
+       of Python in which you have installed the package.
    * - A phase shift file cannot be opened
      - Check that ``$CLEED_PHASE`` contains ``Cu_BVH.phs`` and ``Ni_BVH.phs``.
    * - ``csearch`` stops immediately
-     - ``CSEARCH_LEED`` and ``CSEARCH_RFAC`` need complete paths of the programs.
+     - ``CSEARCH_LEED`` and ``CSEARCH_RFAC`` need complete paths of the programs. With the Python
+       package they must not be set: ``unset CSEARCH_LEED CSEARCH_RFAC``.
 
 There is more in :ref:`troubleshooting`. If you have results of an older version, read :ref:`corrections`.
 
