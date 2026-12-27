@@ -75,6 +75,7 @@ int main(int argc, char *argv[])
     eng.ini = 0.0;
     eng.stp = 1.0;
     eng.fin = N_ENG - 1.0;
+    run.part = run.n_parts = 1;
     leed_energies_run(&run, loop, &eng, N_ENG, stdout, atoi(argv[1]));
     return 0;
 }
