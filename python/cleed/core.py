@@ -87,10 +87,26 @@ def find_library() -> str:
     raise CleedError("the library cleed_core was not found: add the folder of crfac to PATH or set CLEED_BIN")
 
 
+class _Place(ctypes.Structure):
+    _fields_ = [("file", ctypes.c_char_p), ("base", ctypes.c_void_p), ("name", ctypes.c_char_p),
+                ("address", ctypes.c_void_p)]
+
+
+def _check_place(function: object, path: str) -> None:
+    """On macOS, a library with the same name in DYLD_LIBRARY_PATH is loaded although ``path`` is complete."""
+    if sys.platform == "darwin" and os.path.exists(path):
+        place = _Place()
+        ctypes.CDLL(None).dladdr(ctypes.cast(function, ctypes.c_void_p), ctypes.byref(place))
+        if not place.file or not os.path.samefile(place.file, path):
+            raise CleedError(f"macOS has loaded {os.fsdecode(place.file or b'another library')} instead of {path}. "
+                             "Remove this folder from DYLD_LIBRARY_PATH")
+
+
 @lru_cache(maxsize=None)
 def _library(path: str) -> ctypes.CDLL:
     try:
         library = ctypes.CDLL(path)
+        _check_place(library.cleed_core_abi, path)
         abi = library.cleed_core_abi()
     except (OSError, AttributeError) as error:
         raise CleedError(f"the library {path} cannot be used: {error}") from error

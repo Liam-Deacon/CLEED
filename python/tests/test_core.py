@@ -1,7 +1,10 @@
 """Tests of the library cleed_core: that of CLEED_BIN, of the package, or beside crfac in PATH."""
 
+import os
 import re
 import shutil
+import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -224,6 +227,20 @@ def test_where_the_library_is(place, monkeypatch, tmp_path):
     monkeypatch.setattr(core, "packaged_program", lambda name: None)
     monkeypatch.setenv("PATH", str(programs))
     assert Path(core.find_library()).samefile(copy)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the variables are for Linux and macOS")
+def test_library_of_another_cleed(monkeypatch, tmp_path):
+    """macOS prefers a file with the same name in DYLD_LIBRARY_PATH to a complete path, Linux does not."""
+    shutil.copy(LIBRARY, tmp_path)
+    for name in ("DYLD_LIBRARY_PATH", "LD_LIBRARY_PATH"):
+        monkeypatch.setenv(name, str(tmp_path))
+    code = "import os, cleed.core; print(os.environ.get('DYLD_LIBRARY_PATH')); print(cleed.core.version())"
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    if sys.platform == "darwin" and result.stdout != "None\n" + cleed_version() + "\n":  # not the Python of the system
+        assert result.returncode == 1 and "Remove this folder from DYLD_LIBRARY_PATH" in result.stderr
+    else:
+        assert result.stdout.splitlines()[-1] == cleed_version()
 
 
 def cleed_version():
