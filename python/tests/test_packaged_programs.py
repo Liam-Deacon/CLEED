@@ -23,10 +23,10 @@ COMMANDS = [name for name in PROGRAMS if name != "mkiv"]  # it needs libtiff
 needs_programs = pytest.mark.skipif(packaged_program("cleed_nsym") is None, reason="the package has no programs")
 
 
-def make_program(folder, name):
+def make_program(folder, name, text="#!/bin/sh\necho another CLEED >&2\nexit 3\n"):
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / (name + SUFFIX)
-    path.write_text("#!/bin/sh\necho another CLEED >&2\nexit 3\n")
+    path.write_text(text)
     path.chmod(0o755)
     return str(path)
 
@@ -65,19 +65,20 @@ def test_another_cleed_is_not_used_without_a_word(places, monkeypatch, tmp_path,
     assert os.path.normcase(mkiv) in os.path.normcase(capsys.readouterr().out)
 
 
+def started(program="csearch", **variables):
+    environment = environment_for(program, packaged_program("cleed_nsym"), packaged_program, **variables)
+    return {name: value for name, value in environment.items() if name.startswith(("CSEARCH_", "CAOI_"))}
+
+
 def test_programs_of_the_search(places, monkeypatch, tmp_path, capsys):
     crfac = make_program(tmp_path / "package" / "_programs" / "bin", "crfac")
-
-    def started(program="csearch", **variables):
-        environment = environment_for(program, places["package"], packaged_program, **variables)
-        return {name: value for name, value in environment.items() if name.startswith(("CSEARCH_", "CAOI_"))}
-
     own = {"CSEARCH_LEED": places["package"], "CSEARCH_RFAC": crfac}
     assert started() == own
     assert started(CSEARCH_LEED="cleed_nsym", CSEARCH_RFAC="crfac" + SUFFIX) == own
     # the commands of this environment, for example from "export CSEARCH_LEED=$(which cleed_nsym)"
     monkeypatch.setattr(sys, "argv", [str(tmp_path / "scripts" / "csearch")])
-    assert started(CSEARCH_LEED=str(tmp_path / "scripts" / ("cleed_nsym" + SUFFIX))) == own
+    script = make_program(tmp_path / "scripts", "cleed_nsym", "from cleed._commands import cleed_nsym")
+    assert started(CSEARCH_LEED=script) == own
     assert started(CSEARCH_LEED=places["package"]) == own
     assert capsys.readouterr().err == ""
     # programs of the user
@@ -95,9 +96,26 @@ def test_programs_of_the_search(places, monkeypatch, tmp_path, capsys):
     assert capsys.readouterr().err == ""
 
 
+def test_programs_of_the_user(places, monkeypatch, tmp_path, capsys):
+    """They stay what they are, also with the name of a CLEED program."""
+    monkeypatch.setattr(sys, "argv", [str(tmp_path / "own" / "run.py")])
+    values = [make_program(tmp_path / "own", name) for name in ("cleed_nsym", "csearch")]
+    values += [make_program(tmp_path / "other", "cleed_nsym", "from cleed._commands import cleed_nsym")]
+    values += ["$HOME/bin/crfac", "crfac.exe.old", "old-rfac"] + ([] if os.name == "nt" else ["crfac.EXE", "crfac.exe"])
+    for value in values:
+        for variable in ("CSEARCH_LEED", "CSEARCH_RFAC"):
+            assert started(**{variable: value})[variable] == value
+            message = f"csearch: {variable} is {value}, not the program of the Python package\n"
+            assert capsys.readouterr().err == message
+    if os.name == "nt":
+        assert started(CSEARCH_LEED="Cleed_nsym.EXE")["CSEARCH_LEED"] == places["package"]
+
+
 def test_program_which_would_start_itself(places, monkeypatch, tmp_path, capsys):
     make_program(tmp_path / "package" / "_programs" / "bin", "csearch")
-    for value in ("csearch", places["PATH"].replace("cleed_nsym", "csearch"), "caoi_leed"):
+    monkeypatch.setattr(sys, "argv", [str(tmp_path / "scripts" / "csearch")])
+    script = make_program(tmp_path / "scripts", "csearch", "from cleed._commands import csearch")
+    for value in ("csearch", script, "caoi_leed"):
         monkeypatch.setenv("CSEARCH_LEED", value)
         monkeypatch.setenv("CAOI_LEED", "csearch")
         assert _commands.csearch() == 1
@@ -107,10 +125,11 @@ def test_program_which_would_start_itself(places, monkeypatch, tmp_path, capsys)
 @pytest.mark.skipif(os.name == "nt", reason="these characters are not possible in a file name, or have no meaning")
 def test_folder_with_special_characters(monkeypatch, tmp_path):
     """The programs put the path between quotation marks."""
-    monkeypatch.setattr(cleed, "__path__", [str(tmp_path / 'a $HOME `pwd` "b" \\')])
-    program = make_program(tmp_path / 'a $HOME `pwd` "b" \\' / "_programs" / "bin", "cleed_nsym")
-    environment = environment_for("csearch", program, packaged_program)
-    assert subprocess.run(f'"{environment["CSEARCH_LEED"]}"', shell=True, stderr=subprocess.DEVNULL).returncode == 3
+    folder = tmp_path / 'a $HOME `pwd` "b" \\'
+    monkeypatch.setattr(cleed, "__path__", [str(folder)])
+    make_program(folder / "_programs" / "bin", "cleed_nsym")
+    for path in started(CSEARCH_RFAC=make_program(folder, "old-rfac")).values():
+        assert subprocess.run(f'"{path}"', shell=True, stderr=subprocess.DEVNULL).returncode == 3
 
 
 def test_place_of_the_runtime_library(places):

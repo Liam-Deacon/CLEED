@@ -131,39 +131,53 @@ def environment_for(name: str, program: str, find: Callable[[str], str | None], 
     ``variables`` have priority over those of the user. ``find`` gives the path of a program which this one starts.
     """
     environment = {**os.environ, **variables}
+    started = _started_programs(name, environment, find)
+    for variable, path in started.items():
+        environment[variable] = _in_quotes(path) if os.path.isfile(path) else path
     if phase:
         environment["CLEED_PHASE"] = os.path.abspath(phase)
     elif not environment.get("CLEED_PHASE"):
         installed = Path(program).resolve().parents[1] / "phase"
         if installed.is_dir():
             environment["CLEED_PHASE"] = str(installed)
-    _set_started_programs(name, environment, find)
     if os.name == "nt":  # vcruntime140.dll is beside python.exe, and Windows does not have it everywhere
         environment["PATH"] = os.pathsep.join(filter(None, [environment.get("PATH"), sys.base_prefix]))
     return environment
 
 
-def _set_started_programs(program: str, environment: dict[str, str], find: Callable[[str], str | None],
-                          before: tuple[str, ...] = ()) -> None:
-    """Set the variables for the programs which ``csearch``, ``caoi_leed`` and ``caoi_rfac`` start.
+def _started_programs(program: str, environment: dict[str, str], find: Callable[[str], str | None],
+                      before: tuple[str, ...] = ()) -> dict[str, str]:
+    """The programs which ``csearch``, ``caoi_leed`` and ``caoi_rfac`` start, with the variables for them.
 
-    The name of a CLEED program would be searched in ``PATH``, where it can be another version. ``find`` gives the path
-    for it. All other values stay as they are, with a message that they are not from this package.
+    The name of a CLEED program and a command of this package stand for the program which ``find`` gives. Everything else
+    belongs to the user and stays what it is, with a message. It is an error if one of our programs would start itself.
     """
     before += (program,)
+    started = {}
     for variable, default in _STARTED.get(program, {}).items():
         value = environment.get(variable) or default
-        plain = re.sub(r"\.exe$", "", value, flags=re.I)
+        if not value:
+            continue
+        plain = re.sub(r"\.exe$", "", value, flags=re.I) if os.name == "nt" else value
         name = os.path.normcase(os.path.basename(plain))
-        if name in before:
-            raise CleedError(f"{program}: {variable} is {value}, so {name} would start itself without an end")
-        _set_started_programs(name, environment, find, before)
-        commands = [os.path.join(os.path.dirname(path), name) for path in (sys.argv[0], sys.executable)]
-        if name in PROGRAMS and (os.path.normcase(plain) == name
-                                 or os.path.realpath(plain) in map(os.path.realpath, commands)):
-            environment[variable] = _in_quotes(find(name) or value)
-        elif value and packaged_program("cleed_nsym") and not _same(value, packaged_program(name)):
+        if name in PROGRAMS and (os.path.basename(plain) == plain or _is_command(plain)):
+            if name in before:
+                raise CleedError(f"{program}: {variable} is {value}, so {name} would start itself without an end")
+            value = find(name) or value
+        elif packaged_program("cleed_nsym") and not _same(value, packaged_program(name)):
             print(f"{program}: {variable} is {value}, not the program of the Python package", file=sys.stderr)
+        started[variable] = value
+        if name not in before:
+            started.update(_started_programs(name, environment, find, before))
+    return started
+
+
+def _is_command(path: str) -> bool:
+    """Whether this is a command of this package (``[project.scripts]``), and not a program of the user beside them."""
+    path += ".exe" if os.name == "nt" else ""
+    folders = [os.path.dirname(other) for other in (sys.argv[0], sys.executable)]
+    return (any(_same(path, os.path.join(folder, os.path.basename(path))) for folder in folders)
+            and os.path.isfile(path) and b"cleed._commands" in Path(path).read_bytes())
 
 
 def _same(path: str, other: str | None) -> bool:
