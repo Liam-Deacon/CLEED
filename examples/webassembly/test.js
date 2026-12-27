@@ -19,19 +19,21 @@ const header = function (text) { return text.split("\n").filter((line) => /^#(en
 /* Node has other workers than a web page. This makes the functions of the web page from them, so that the
    test uses the same files. */
 const started = [];                                // options of all calculations
-const useWorkers = function (wasmFile) {
+const useWorkers = function (wasmFile, missing = 0) {
   const prelude = `const vm = require("node:vm"), fs = require("node:fs"), path = require("node:path");
     const { parentPort, workerData } = require("node:worker_threads");
     const find = (file) => workerData.folders.map((folder) => path.join(folder, file)).find((name) => fs.existsSync(name)) || file;
     Object.assign(globalThis, { require, self: globalThis, postMessage: (data) => parentPort.postMessage(data) });
     globalThis.importScripts = (...files) => files.forEach((file) => vm.runInThisContext(fs.readFileSync(find(file), "utf8")));
-    globalThis.fetch = async () => new Response(fs.readFileSync(workerData.wasmFile));
+    process.on("unhandledRejection", () => {});    // as in a web page: this does not end the worker
+    let missing = workerData.missing;              // the first requests fail
+    globalThis.fetch = async () => missing-- > 0 ? new Response("", { status: 503 }) : new Response(fs.readFileSync(workerData.wasmFile));
     parentPort.on("message", (data) => self.onmessage({ data }));
     importScripts(workerData.file);`;
   global.Worker = class {
     constructor(file) {
       const folders = [path.resolve(folder), __dirname];
-      this.worker = new threads.Worker(prelude, { eval: true, workerData: { file: file, folders: folders, wasmFile: wasmFile } });
+      this.worker = new threads.Worker(prelude, { eval: true, workerData: { file: file, folders: folders, wasmFile: wasmFile, missing: missing } });
       this.worker.on("message", (data) => this.onmessage({ data: data }));
       this.worker.on("error", (error) => this.onerror(error));
     }
@@ -40,7 +42,10 @@ const useWorkers = function (wasmFile) {
   };
 };
 
-const message = function (promise) { return promise.then(() => "no error", (reason) => reason.message); };
+const message = function (promise) {               // of the error
+  const noEnd = new Promise((resolve) => setTimeout(resolve, 60000, "no end").unref());
+  return Promise.race([promise.then(() => "no error", (reason) => reason.message), noEnd]);
+};
 const check = function (right, text) { if (!right) { throw new Error(text); } };
 
 async function main() {
@@ -98,9 +103,14 @@ async function main() {
     useWorkers(wasmFile);
     const other = makePool("worker.js", 1);
     const answer = await message(other.calculate(files));
-    check(answer !== "no error", "no message for " + wasmFile);
+    check(answer !== "no error" && answer !== "no end", wasmFile + ": " + answer);
     other.close();
   }
+  useWorkers(path.resolve(folder, "cleed_nsym.wasm"), 1);
+  const slow = makePool("worker.js", 1);           // the server answers only the second request
+  check((await message(slow.calculate(files))).includes("503"), "no message for a server error");
+  check(values(await slow.calculate(files)) === native, "no calculation after a server error");
+  slow.close();
   fs.rmSync(path.dirname(empty), { recursive: true });
   for (const size of [0, 2.5, undefined]) {
     check((await message(Promise.resolve().then(() => makePool("worker.js", size)))).startsWith("wrong number"), "size " + size);

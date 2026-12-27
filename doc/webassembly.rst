@@ -117,8 +117,9 @@ intensities are, digit for digit, those of the native program:
      - 1.6
      - 1.6
 
-Each worker needs its own memory. Use fewer workers for large structures and on phones. A worker which stops with an
-error, for example because there is not enough memory, is not replaced. The page does not need special
+Each worker needs its own memory. Use fewer workers for large structures and on phones. A calculation which
+fails only rejects its own promise. A worker which cannot be started, for example because ``worker.js`` is missing, is not
+replaced. The page does not need special
 HTTP headers, because the workers do not share memory.
 
 BLAS
