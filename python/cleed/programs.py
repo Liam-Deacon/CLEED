@@ -123,37 +123,56 @@ def find_program(name: str) -> str:
     raise CleedError(f"{name} not found in {folder} (CLEED_BIN)")
 
 
-def _environment(program: str, phase: PathType | None) -> dict[str, str]:
-    """Environment with CLEED_PHASE: the argument, the variable, or the installed files."""
-    environment = dict(os.environ)
-    phase = phase or environment.get("CLEED_PHASE")
+def environment_for(name: str, program: str, find: Callable[[str], str | None], phase: PathType | None = None,
+                    **variables: str) -> dict[str, str]:
+    """Environment for the program ``name`` with the path ``program``.
+
+    ``phase`` is the folder of the phase shifts, otherwise that of ``CLEED_PHASE``, or the folder beside the program.
+    ``variables`` have priority over those of the user. ``find`` gives the path of a program which this one starts.
+    """
+    environment = {**os.environ, **variables}
     if phase:
         environment["CLEED_PHASE"] = os.path.abspath(phase)
-    else:
+    elif not environment.get("CLEED_PHASE"):
         installed = Path(program).resolve().parents[1] / "phase"
         if installed.is_dir():
             environment["CLEED_PHASE"] = str(installed)
+    _set_started_programs(name, environment, find)
+    if os.name == "nt":  # vcruntime140.dll is beside python.exe, and Windows does not have it everywhere
+        environment["PATH"] = os.pathsep.join(filter(None, [environment.get("PATH"), sys.base_prefix]))
     return environment
 
 
-def set_started_programs(program: str, environment: dict[str, str], find: Callable[[str], str | None]) -> None:
+def _set_started_programs(program: str, environment: dict[str, str], find: Callable[[str], str | None],
+                          before: tuple[str, ...] = ()) -> None:
     """Set the variables for the programs which ``csearch``, ``caoi_leed`` and ``caoi_rfac`` start.
 
-    A name without a folder would be searched in ``PATH``, where it can be another version of CLEED. ``find`` gives the
-    path for it. A path stays as it is, with a message if it is not the program of this package.
+    The name of a CLEED program would be searched in ``PATH``, where it can be another version. ``find`` gives the path
+    for it. All other values stay as they are, with a message that they are not from this package.
     """
+    before += (program,)
     for variable, default in _STARTED.get(program, {}).items():
         value = environment.get(variable) or default
-        plain = re.sub(r"\.exe$", "", value)
-        name = os.path.basename(plain)
-        if name not in PROGRAMS:
-            continue  # not set, or a program of the user
-        set_started_programs(name, environment, find)
+        plain = re.sub(r"\.exe$", "", value, flags=re.I)
+        name = os.path.normcase(os.path.basename(plain))
+        if name in before:
+            raise CleedError(f"{program}: {variable} is {value}, so {name} would start itself without an end")
+        _set_started_programs(name, environment, find, before)
         commands = [os.path.join(os.path.dirname(path), name) for path in (sys.argv[0], sys.executable)]
-        if plain == name or os.path.realpath(plain) in map(os.path.realpath, commands):
-            environment[variable] = find(name) or value
-        elif os.path.realpath(value) != os.path.realpath(packaged_program(name) or value):
+        if name in PROGRAMS and (os.path.normcase(plain) == name
+                                 or os.path.realpath(plain) in map(os.path.realpath, commands)):
+            environment[variable] = _in_quotes(find(name) or value)
+        elif value and packaged_program("cleed_nsym") and not _same(value, packaged_program(name)):
             print(f"{program}: {variable} is {value}, not the program of the Python package", file=sys.stderr)
+
+
+def _same(path: str, other: str | None) -> bool:
+    return other is not None and os.path.realpath(path) == os.path.realpath(other)
+
+
+def _in_quotes(path: str) -> str:
+    """The programs put the path into a command for the shell, between quotation marks."""
+    return path if os.name == "nt" else re.sub(r'([$`"\\])', r"\\\1", path)
 
 
 def _run(command: Sequence[str], cwd: PathType | None = None, env: dict | None = None) -> tuple[str, str]:
@@ -231,7 +250,7 @@ def calculate(
         _write(bulk, work / "surface.bul")
         _, errors = _run(
             [executable, "-i", "surface.inp", "-b", "surface.bul", "-o", "surface.res", *options],
-            cwd=work, env=_environment(executable, phase),
+            cwd=work, env=environment_for(program, executable, find_program, phase or os.environ.get("CLEED_PHASE")),
         )
         try:
             curves = Curves.read(work / "surface.res")
@@ -249,10 +268,11 @@ def _crfac(control: PathType, curves: Curves | PathType, kind: str, options: Seq
         curves.write(theory)
     else:
         theory = os.path.abspath(curves)
+    executable = find_program("crfac")
     # the names of the experimental files are relative to the control file
     output, errors = _run(
-        [find_program("crfac"), "-c", str(control), "-t", str(theory), "-r", kind, *options],
-        cwd=control.parent,
+        [executable, "-c", str(control), "-t", str(theory), "-r", kind, *options],
+        cwd=control.parent, env=environment_for("crfac", executable, find_program),
     )
     lines = [line for line in output.splitlines() if re.search(r"#.*shift", line)]
     try:
@@ -324,9 +344,9 @@ def search(
     """
     surface = Path(os.path.abspath(surface))
     executable = find_program("csearch")
-    leed = find_program(program)
-    environment = _environment(leed, phase)
-    environment.update(CSEARCH_LEED=leed, CSEARCH_RFAC=find_program("crfac"))
+    environment = environment_for("csearch", executable, find_program, phase or os.environ.get("CLEED_PHASE"),
+                                  CSEARCH_LEED=program if program in PROGRAMS else find_program(program),
+                                  CSEARCH_RFAC="crfac")
     project = surface.parent / surface.name.split(".")[0]
     log, best, best_bulk, curves = files = [
         project.with_name(project.name + suffix) for suffix in (".log", ".pmin", ".bmin", ".rmin")

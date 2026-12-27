@@ -11,9 +11,8 @@ import signal
 import subprocess
 import sys
 from functools import partial
-from pathlib import Path
 
-from .programs import packaged_program, set_started_programs
+from .programs import PROGRAMS, CleedError, environment_for, packaged_program
 
 
 def _run(name: str) -> int:
@@ -21,25 +20,19 @@ def _run(name: str) -> int:
     if program is None:
         print(f"{name} is not in this installation of the Python package cleed", file=sys.stderr)
         return 127
-    environment = dict(os.environ)
-    if not environment.get("CLEED_PHASE"):
-        environment["CLEED_PHASE"] = str(Path(program).parents[1] / "phase")
-    set_started_programs(name, environment, packaged_program)
+    try:
+        environment = environment_for(name, program, packaged_program)
+    except CleedError as error:
+        print(error, file=sys.stderr)
+        return 1
     command = [name, *sys.argv[1:]]
     if os.name == "nt":  # the shell would not wait for a program which replaces this one
         signal.signal(signal.SIGINT, signal.SIG_IGN)  # Ctrl+C also reaches the program, which stops
         return subprocess.run(command, executable=program, env=environment, check=False).returncode
+    for number in (signal.SIGPIPE, signal.SIGXFSZ):  # Python ignores them, and the program would inherit this
+        signal.signal(number, signal.SIG_DFL)
     os.execve(program, command, environment)
 
 
-caoi_leed = partial(_run, "caoi_leed")
-caoi_rfac = partial(_run, "caoi_rfac")
-cleed = partial(_run, "cleed")
-cleed_nsym = partial(_run, "cleed_nsym")
-cleed_sym = partial(_run, "cleed_sym")
-crfac = partial(_run, "crfac")
-csearch = partial(_run, "csearch")
-debye = partial(_run, "debye")
-ftsmooth = partial(_run, "ftsmooth")
-latt = partial(_run, "latt")
-patt = partial(_run, "patt")
+for _name in PROGRAMS:  # not from sys.argv[0]: a user can give another name to a command
+    globals()[_name] = partial(_run, _name)

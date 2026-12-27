@@ -12,7 +12,7 @@ from pathlib import Path
 
 from . import __version__
 from .files import InputFile
-from .programs import PROGRAMS, CleedError, CleedWarning, _environment, find_program, set_started_programs
+from .programs import PROGRAMS, CleedError, CleedWarning, environment_for, find_program
 from .slabs import from_slab, to_slab
 
 
@@ -90,8 +90,7 @@ def main(arguments: list[str]) -> int:
         return 2
     try:
         program = find_program(arguments[0])
-        environment = _environment(program, None)
-        set_started_programs(arguments[0], environment, find_program)
+        environment = environment_for(arguments[0], program, find_program)
         code = subprocess.run([program, *arguments[1:]], env=environment, check=False).returncode
     except CleedError as error:
         print(error, file=sys.stderr)
