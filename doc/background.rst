@@ -73,16 +73,19 @@ Related Software Packages
 - **LEEDpat** (`FHI-Berlin <https://www.fhi-berlin.mpg.de/KHsoftware/LEEDpat/>`_):
   Simulation of LEED patterns for surface structure visualization
 
-- **SATLEED**: Van Hove's implementation, distributed with the NIST Surface
-  Structure Database
+:doc:`choosing_a_program` compares the programs which calculate I(V) curves.
+
+- **SATLEED**: automated tensor LEED by A. Barbieri and M. A. Van Hove
+  (`page of the authors <https://www.icts.hkbu.edu.hk/VanHove_files/leed/leedpack.html>`_)
 
 - **TensErLEED**: Tensor LEED implementation by Blum & Heinz for efficient
   refinement near reference structures
   (`Comp. Phys. Comm. 134 (2001) 392 <https://doi.org/10.1016/S0010-4655(00)00209-5>`_)
 
-- **ViPErLEED**: Modern Python-based LEED analysis package with GPU acceleration
+- **ViPErLEED**: Python package for the whole LEED analysis, which uses TensErLEED
   (`GitHub <https://github.com/viperleed/viperleed>`_,
-  `Phys. Rev. Research 6, 013096 (2024) <https://doi.org/10.1103/PhysRevResearch.6.013096>`_)
+  `Phys. Rev. Research 7, 013005 (2025) <https://doi.org/10.1103/PhysRevResearch.7.013005>`_ and
+  `7, 013006 (2025) <https://doi.org/10.1103/PhysRevResearch.7.013006>`_)
 
 Databases and Resources
 -----------------------
@@ -120,16 +123,17 @@ Essential reading for LEED theory and practice:
    determination", Rep. Prog. Phys. 58 (1995) 637
    (`doi:10.1088/0034-4885/58/6/003 <https://doi.org/10.1088/0034-4885/58/6/003>`_)
 
-4. M. A. Van Hove, "From Surface Science to Nanoscience", Surf. Interface Anal.
-   28 (1999) 36 — Historical perspective
+4. M. A. Van Hove, "Atomic-scale surface structure determination: comparison of
+   techniques", Surf. Interface Anal. 28 (1999) 36
 
 Review articles on modern developments:
 
 5. G. Held, "Low-Energy Electron Diffraction Crystallography of Surfaces and
    Interfaces", Bunsen-Magazin 12 (2010) 124
 
-6. F. Kraushofer et al., "Self-consistent determination of LEED I-V curves using
-   machine learning", Phys. Rev. B (2023)
+6. E. A. Soares, C. M. C. de Castilho, V. E. de Carvalho, "Advances on surface
+   structural determination by LEED", J. Phys.: Condens. Matter 23 (2011) 303001
+   (`doi:10.1088/0953-8984/23/30/303001 <https://doi.org/10.1088/0953-8984/23/30/303001>`_)
 
 Citing CLEED
 ============
