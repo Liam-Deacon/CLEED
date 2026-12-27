@@ -100,6 +100,7 @@ char bul_file[STRSZ];                 /* input/output files */
 char par_file[STRSZ];
 char pro_name[STRSZ];
 char res_file[STRSZ];
+char part[STRSZ];                     /* value of the option -p */
 
 FILE *res_stream;
 
@@ -121,6 +122,8 @@ FILE *res_stream;
 *********************************************************************/
 
   ctr_flag = CTR_NORMAL;
+  run.part = 0;
+  run.n_parts = 0;
 
   strncpy(bul_file,"---", STRSZ);
 
@@ -137,6 +140,7 @@ FILE *res_stream;
                     parameters (if bul_file does not exist).
     -o <res_file> - (output file) IV output.
     -e            - only read the input files, no calculation.
+    -p <k>/<n>    - calculate only every n-th energy, starting with number k.
 *********************************************************************/
 
   for (i_arg = 1; i_arg < argc; i_arg++)
@@ -146,7 +150,7 @@ FILE *res_stream;
 #ifdef ERROR
       fprintf(STDERR,"*** error (CLEED_NSYM):\tsyntax error:\n");
       fprintf(STDERR,"\tusage: \tcleed -i <par_file> -o <res_file>");
-      fprintf(STDERR," [-b <bul_file> -e]\n");
+      fprintf(STDERR," [-b <bul_file> -e -p <k>/<n>]\n");
 #endif
       exit(1);
     }
@@ -192,6 +196,13 @@ FILE *res_stream;
       {
         ctr_flag = CTR_EARLY_RETURN;
       } /* -e */
+
+/* Calculate only a part of the energies */
+      else if(strcmp(argv[i_arg], "-p") == 0)
+      {
+        leed_arg_value(part, STRSZ, argc, argv, &i_arg, "CLEED_NSYM");
+        leed_energies_part(part, &run.part, &run.n_parts);
+      } /* -p */
 
       else
       {

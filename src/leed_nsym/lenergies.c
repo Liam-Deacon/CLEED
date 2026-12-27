@@ -15,6 +15,7 @@
  */
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -51,8 +52,10 @@ struct leed_energies_state
  lock_t lock;
  signal_t written;
  void (*loop)(leed_energies_t *);
- real energy, step;
+ volatile real energy;          /* volatile: -ffast-math must not rearrange the sums */
+ real step;
  int i_next, i_write, n_eng;    /* next energy to calculate and to write */
+ int n_parts;                   /* only every n_parts-th energy is calculated */
  FILE *res_stream;
 };
 
@@ -135,14 +138,38 @@ int leed_energies_threads(void)
 int leed_energies_next(leed_energies_t *run, real *energy)
 {
  struct leed_energies_state *s = run->state;
+ int i;
 
  LOCK(&s->lock);
  my_state = s;
  my_index = (s->i_next < s->n_eng) ? s->i_next ++ : -1;
  *energy = s->energy;
- s->energy += s->step;
+ for(i = 0; i < s->n_parts; i ++) s->energy += s->step;
  UNLOCK(&s->lock);
  return(my_index >= 0);
+}
+
+/**
+ * @brief Read the value of the option -p: the part of the energies to be calculated.
+ *
+ * With "k/n" the program calculates the energies number k, k+n, k+2n, ... (starting
+ * from 1). The energies of the parts 1/n to n/n are together the energies of the
+ * complete calculation. The program ends if the value is not valid.
+ *
+ * @param[in] value     Value of the option, for example "2/8".
+ * @param[out] part     Number of the part (k), between 1 and n.
+ * @param[out] n_parts  Number of parts (n), between 1 and 9999.
+ *
+ * @ingroup leed_fn_program
+ */
+void leed_energies_part(const char *value, int *part, int *n_parts)
+{
+ int length = 0;
+
+ if( (value[strspn(value, "0123456789/")] != '\0') ||
+     (sscanf(value, "%4d/%4d%n", part, n_parts, &length) != 2) ||
+     (value[length] != '\0') || (*part < 1) || (*part > *n_parts) )
+   failed("the value of -p must be k/n with 1 <= k <= n <= 9999, for example 2/8");
 }
 
 /**
@@ -213,7 +240,8 @@ static void *start(void *run)
  * @endcode
  *
  * @param[in,out] run     Data of the energy loop. The input data are shared by all
- *                        threads and must not be changed by them.
+ *                        threads and must not be changed by them. Only the energies of
+ *                        run->part of run->n_parts are calculated.
  * @param[in] loop        Function for the calculation.
  * @param[in] eng         Parameters of the energy loop (Hartree).
  * @param[in] n_eng       Number of energies, see leed_energy_count().
@@ -236,6 +264,16 @@ void leed_energies_run(leed_energies_t *run, void (*loop)(leed_energies_t *),
  s.energy = eng->ini;
  s.step = eng->stp;
  s.i_next = s.i_write = 0;
+/* The energies are added up as in the complete calculation: then they have the same
+   rounding errors. */
+ if(run->n_parts == 0)
+ {
+   run->part = 1;
+   run->n_parts = 1;
+ }
+ s.n_parts = run->n_parts;
+ for(i = 1; i < run->part; i ++) s.energy += s.step;
+ n_eng = (n_eng < run->part) ? 0 : (n_eng - run->part) / run->n_parts + 1;
  s.n_eng = n_eng;
  s.res_stream = res_stream;
  run->state = &s;

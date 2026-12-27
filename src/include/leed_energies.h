@@ -30,6 +30,8 @@ typedef struct leed_energies_str
  leed_beam_t *beams_all, *beams_out;  /**< all beams, beams for the output */
  const leed_var_t *v_par;      /**< start values: each thread needs its own copy */
  int n_set;                    /**< number of beam sets */
+ int part;                     /**< part of the energies which is calculated, or 0 */
+ int n_parts;                  /**< number of parts, 0 for all energies */
  int ctr_flag;            /**< cleed_sym: read or write bulk matrices */
  FILE *pro_stream;        /**< cleed_sym: file with the bulk matrices */
 
@@ -51,6 +53,9 @@ int leed_energies_next(leed_energies_t *run, real *energy);
    written to the returned stream before leed_energies_end_output. */
 FILE *leed_energies_begin_output(leed_energies_t *run);
 void leed_energies_end_output(leed_energies_t *run);
+
+/* Part of the energies from the option -p, for example "2/8" */
+void leed_energies_part(const char *value, int *part, int *n_parts);
 
 /* Number of threads from CLEED_THREADS */
 int leed_energies_threads(void);

@@ -32,6 +32,7 @@ static void cleed_usage(FILE *output)
   fprintf(output, "  -r <pro_name>        : (sym only) read the bulk matrices saved with -w\n");
   fprintf(output, "  -w <pro_name>        : (sym only) save the bulk matrices\n");
   fprintf(output, "  -e                   : only read the input files, no calculation\n");
+  fprintf(output, "  -p <k>/<n>           : calculate only every n-th energy, starting with number k (without -r and -w)\n");
   fprintf(output, "  -h --help            : print help and exit\n");
   fprintf(output, "  -V --version         : print version from selected backend\n");
   fprintf(output, "\n");
@@ -66,6 +67,7 @@ static int cleed_option_takes_value(const char *arg)
   return strcmp(arg, "-b") == 0 ||
          strcmp(arg, "-i") == 0 ||
          strcmp(arg, "-o") == 0 ||
+         strcmp(arg, "-p") == 0 ||
          strcmp(arg, "-r") == 0 ||
          strcmp(arg, "-w") == 0;
 }
