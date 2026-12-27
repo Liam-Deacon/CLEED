@@ -221,6 +221,25 @@ Mode selection
 
   Force the non-symmetrised implementation (equivalent to :code:`cleed_nsym`).
 
+Parts of a calculation
+^^^^^^^^^^^^^^^^^^^^^^
+
+:code:`-p <k>/<n>`
+
+  Calculate only the energies number *k*, *k* + *n*, *k* + 2 *n*, and so on. The numbers of the parts ``1/n`` to ``n/n``
+  together are, digit for digit, those of the complete calculation. Do not change ``ei:``, ``ef:`` and ``es:`` for this
+  purpose: the last energy also determines the number of beams.
+
+  This is useful to divide one calculation between several computers, or between the web workers of a web page
+  (:ref:`web_workers`). On one computer :envvar:`CLEED_THREADS` is simpler.
+
+  The line ``#en`` of the result file contains the number of all energies. Therefore :ref:`crfac` does not accept a
+  part. The option cannot be used with ``-r`` or ``-w``. For example, two parts and the complete result::
+
+      cleed -i Ni111_Cu.inp -b Ni111_Cu.bul -o part1.res -p 1/2 > part1.out
+      cleed -i Ni111_Cu.inp -b Ni111_Cu.bul -o part2.res -p 2/2 > part2.out
+      (grep '^#' part1.res; grep -hv '^#' part1.res part2.res | sort -n) > nicu.res
+
 Mode precedence
 ^^^^^^^^^^^^^^^
 

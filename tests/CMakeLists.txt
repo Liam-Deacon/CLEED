@@ -640,6 +640,19 @@ foreach(name nicu/Ni111_Cu nio/Ni111_2x2O)
             -DNAME=${label}
             -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_threads.cmake
     )
+    add_test(
+        NAME leed.parts_${label}
+        COMMAND ${CMAKE_COMMAND}
+            -DSYM=$<TARGET_FILE:cleed_sym>
+            -DNSYM=$<TARGET_FILE:cleed_nsym>
+            -DCLEED=$<TARGET_FILE:cleed>
+            -DCRFAC=$<TARGET_FILE:crfac>
+            -DINPUT=${models}/${name}.inp
+            -DBULK=${models}/${name}.bul
+            -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+            -DNAME=${label}
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_parts.cmake
+    )
 endforeach()
 add_executable(test_leed_energies test_leed_energies.c)
 target_include_directories(test_leed_energies PRIVATE ${CLEED_TEST_INCLUDE_DIRS})

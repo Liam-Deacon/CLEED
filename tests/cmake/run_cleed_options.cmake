@@ -213,9 +213,9 @@ if(NOT code EQUAL 0 OR NOT n_log EQUAL 3 OR err MATCHES "could not interpret lin
 endif()
 
 # the help texts contain exactly the options which exist
-set(options_NSYM "-V;-b;-e;-h;-i;-o")
-set(options_SYM "-V;-b;-e;-h;-i;-o;-r;-w")
-set(options_AUTO "--auto;--nsym;--sym;-V;-b;-e;-h;-i;-o;-r;-w")
+set(options_NSYM "-V;-b;-e;-h;-i;-o;-p")
+set(options_SYM "-V;-b;-e;-h;-i;-o;-p;-r;-w")
+set(options_AUTO "--auto;--nsym;--sym;-V;-b;-e;-h;-i;-o;-p;-r;-w")
 foreach(program NSYM SYM AUTO)
     foreach(option -h --help)
         run(${program} ${option})

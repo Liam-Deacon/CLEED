@@ -46,12 +46,78 @@ This is ``examples/webassembly/calculate.js``:
    :language: javascript
 
 - Each run needs a new program. Browsers keep the files in their cache, if the server allows it.
-- A calculation blocks the page. Start it in a `web worker
-  <https://developer.mozilla.org/docs/Web/API/Web_Workers_API>`_.
+- A calculation blocks the page. Start it in a web worker, see :ref:`web_workers`.
 - If ``cleed_nsym.wasm`` is not in the folder of the page or worker, add ``locateFile: (name) => "folder/" + name`` to the
   options of ``createProgram``.
 - ``csearch``, ``caoi_leed`` and ``caoi_rfac`` cannot start other programs in a web page. A page must do the search
   itself.
+
+.. _web_workers:
+
+Several processor cores in a web page
+=====================================
+
+One program uses one processor core, but a page can start several programs in `web workers
+<https://developer.mozilla.org/docs/Web/API/Web_Workers_API>`_. The page stays usable during the calculation. Copy
+``worker.js`` and ``pool.js`` from ``examples/webassembly`` to the folder with ``calculate.js``, ``cleed_nsym.js`` and
+``cleed_nsym.wasm``. Then, in the page:
+
+.. code-block:: html
+
+   <script src="pool.js"></script>
+   <script>
+     async function example(structures) {
+       const pool = await makePool("cleed_nsym.wasm", "worker.js", navigator.hardwareConcurrency);
+
+       // many structures: each worker takes the next one
+       const results = await Promise.all(structures.map((files) => pool.calculate(files)));
+
+       // one structure: each worker calculates a part of the energies
+       const result = await pool.calculateTogether(structures[0]);
+
+       pool.close();
+     }
+   </script>
+
+``files`` and the results are the same as in ``calculate.js``, and the intensities do not depend on the number of
+workers. Which function is better depends on the task:
+
+- ``calculate`` for structures which do not depend on each other: a scan of a coordinate, several start structures, or
+  several angles of incidence.
+- ``calculateTogether`` for a search which needs the result of one structure before it can choose the next one. It uses
+  the option ``-p`` of ``cleed_nsym``. The start of the calculation is repeated by each worker, so it is a little slower
+  for many structures.
+
+Seconds on an Apple M4 Max (12 fast and 4 slow cores, December 2026), without the start of the workers. The
+intensities are, digit for digit, those of the native program:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 20 20 20
+
+   * - Calculation
+     - Chromium 159
+     - WebKit 27.2
+     - Firefox 159
+   * - ``Ni111_Cu``, each of many structures, 1 worker
+     - 0.9
+     - 0.8
+     - 0.9
+   * - the same, 8 workers
+     - 0.2
+     - 0.3
+     - 0.3
+   * - ``Ni111_2x2O``, one structure, 1 worker
+     - 4.6
+     - 4.2
+     - 5.4
+   * - the same, 8 workers
+     - 1.1
+     - 1.6
+     - 1.6
+
+Each worker needs its own memory. Use fewer workers for large structures and on phones. The page does not need special
+HTTP headers, because the workers do not share memory.
 
 BLAS
 ====
@@ -106,7 +172,8 @@ What is different
 - A program can use up to 4 GB of memory.
 - The times in the output of the programs have no meaning.
 - A file with bulk matrices (``cleed_sym -w``) can only be read by the build which wrote it, because the last digits differ.
-- One thread only, also with a larger number in ``CLEED_THREADS``.
+- One thread only, also with a larger number in ``CLEED_THREADS``. A web page can use web workers instead, see
+  :ref:`web_workers`.
 - ``mkiv`` is not built, because it needs libtiff. ``-DBUILD_MKIV=ON`` tries it with a libtiff for WebAssembly.
 - There are only static libraries.
 - The browser must support SIMD instructions (all current browsers do).

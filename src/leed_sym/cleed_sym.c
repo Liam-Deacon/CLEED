@@ -76,6 +76,7 @@ char bul_file[STRSZ];                 /* input/output files */
 char par_file[STRSZ];
 char pro_name[STRSZ];
 char res_file[STRSZ];
+char part[STRSZ];                     /* value of the option -p */
 
 FILE *pro_stream;
 FILE *res_stream;
@@ -106,6 +107,7 @@ FILE *res_stream;
   strncpy(pro_name,"leed.pro", STRSZ);
 
   ctr_flag = FLAG_NONE;
+  run.part = run.n_parts = 1;
   early_return = 0;
 
 /*********************************************************************
@@ -120,6 +122,8 @@ FILE *res_stream;
                     with -w. All other parameters must be given as usual.
     -w <pro_name> - (output file) save the bulk reflection matrices.
     -e            - only read the input files, no calculation.
+    -p <k>/<n>    - calculate only every n-th energy, starting with number k.
+                    Not together with -r or -w.
 *********************************************************************/
 
  for (i_arg = 1; i_arg < argc; i_arg++)
@@ -129,7 +133,7 @@ FILE *res_stream;
 #ifdef ERROR
    fprintf(STDERR,"*** error (%s):\tsyntax error:\n", LEED_NAME);
    fprintf(STDERR,"\tusage: \tcleed_sym -i <par_file> -o <res_file>");
-   fprintf(STDERR," [-b <bul_file> -r <pro_name> -w <pro_name> -e -h -V]\n");
+   fprintf(STDERR," [-b <bul_file> -r <pro_name> -w <pro_name> -e -p <k>/<n> -h -V]\n");
 #endif
    exit(1);
   }
@@ -201,6 +205,13 @@ FILE *res_stream;
     early_return = 1;
    }
 
+/* Calculate only a part of the energies */
+   else if(strcmp(argv[i_arg], "-p") == 0)
+   {
+    leed_arg_value(part, STRSZ, argc, argv, &i_arg, LEED_NAME);
+    leed_energies_part(part, &run.part, &run.n_parts);
+   }
+
    else
    {
 #ifdef ERROR
@@ -246,6 +257,15 @@ FILE *res_stream;
 #ifdef ERROR
    fprintf(STDERR,
    "*** error (%s): there are no matrices for -w with the option -e\n", LEED_NAME);
+#endif
+   exit(1);
+ }
+
+ if( (run.n_parts > 1) && (ctr_flag != FLAG_NONE) )
+ {
+#ifdef ERROR
+   fprintf(STDERR,
+   "*** error (%s): the option -p is not possible with -r or -w\n", LEED_NAME);
 #endif
    exit(1);
  }

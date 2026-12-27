@@ -27,12 +27,13 @@ Changes:
  */
 void usage(FILE *output) {
     fprintf(output,"\tusage: \t%s -i <par_file> -o <res_file>", PROG);
-    fprintf(output," [-b <bul_file> -e]\n"); 
+    fprintf(output," [-b <bul_file> -e -p <k>/<n>]\n"); 
     fprintf(output, "Options:\n");
     fprintf(output, "  -i <par_file>        : filepath to parameter input file\n");
     fprintf(output, "  -o <res_file>        : filepath to output file\n");
     fprintf(output, "  -b <bul_file>        : filepath to bulk parameter file\n");
     fprintf(output, "  -e                   : only read the input files, no calculation\n");
+    fprintf(output, "  -p <k>/<n>           : calculate only every n-th energy, starting with number k\n");
     fprintf(output, "  -h --help            : print help and exit\n");
     fprintf(output, "  -V --version         : print version and information about this program\n");
     fprintf(output, "\n");

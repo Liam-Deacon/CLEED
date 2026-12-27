@@ -22,6 +22,8 @@ cleed \- calculate LEED intensities, with or without the symmetry of the surface
 ] [
 .B \-e
 ] [
+.BI "\-p " <k>/<n>
+] [
 .BI "\-r " <matrix_file>
 |
 .BI "\-w " <matrix_file>
@@ -66,6 +68,9 @@ Only for the symmetrised calculation. Read the reflection matrices which were wr
 .TP
 .B \-e
 Only read the input files, no calculation. The result file is empty. This is useful to check the input files.
+.TP
+.BI "\-p " <k>/<n>
+Calculate only a part of the energies: number k, k+n, k+2n, and so on. The numbers of the parts 1/n to n/n together are, digit for digit, those of the complete calculation. This is useful to divide one calculation between several computers or web workers. On one computer CLEED_THREADS is simpler. The line #en of the result file contains the number of all energies, therefore crfac does not accept a part. Not together with \-r or \-w.
 .TP
 .BR \-h ", " \-\-help
 Print a help text and stop.
