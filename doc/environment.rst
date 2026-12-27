@@ -87,6 +87,10 @@ LEED calculation
    256. The default is 1. Other values are an error. The results do not depend on
    the number of threads.
 
+   More threads are not always faster. On an Apple M4 Max with 12 fast cores, a
+   calculation with 105 beams and 15 energies was fastest with 4 to 8 threads. Try
+   a few values with your own structure.
+
    Each thread needs its own memory. ``cleed_sym`` uses one thread only if the
    bulk matrices are read or written (``-r`` or ``-w``).
 

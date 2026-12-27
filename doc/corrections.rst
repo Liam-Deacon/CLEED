@@ -351,7 +351,8 @@ Anisotropic vibrations with ``nd3``
 
    * - ``cleed_nsym``
      - The atoms were left out, with an error message in the output. If all atoms had ``nd3``, all intensities were 0.
-       Behind this fault, a factor of 1/2 was missing and the directions were exchanged.
+       Behind this fault, a factor of 1/2 was missing and the directions were exchanged. If a layer also had atoms with
+       another keyword for the vibrations, an atom could get the kind of vibration of another atom.
    * - ``cleed_sym``
      - ``nd3`` was ignored with a warning, so the atoms did not vibrate. This program cannot calculate ``nd3`` and now
        stops.
