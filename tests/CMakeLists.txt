@@ -729,6 +729,7 @@ add_test(
         -DPROGRAM=$<TARGET_FILE:test_leed_energies>
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_energies.cmake
 )
+add_test(NAME leed.energies_parts COMMAND test_leed_energies parts)
 
 add_test(
     NAME leed.bulk_stacking

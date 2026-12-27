@@ -4,9 +4,9 @@
    files: object with the names and texts of surface.inp, surface.bul, and the phase
           shift files which they use, for example {"Cu_BVH.phs": "100 9 neng lmax ..."}
    options: more options of cleed_nsym, for example ["-p", "1/4"] (not needed)
-   module: compiled cleed_nsym.wasm, if there is one already (not needed)
+   compiled: compiled cleed_nsym.wasm, only in a web worker (not needed)
    Returns the text of the result file. */
-async function calculate(createProgram, files, options = [], module = null) {
+async function calculate(createProgram, files, options = [], compiled = null) {
   const messages = [];
   const print = function (line) {
     messages.push(line);
@@ -15,11 +15,11 @@ async function calculate(createProgram, files, options = [], module = null) {
   const settings = {
     print: print,
     printErr: print,
-    preRun: [function (program) { program.ENV.CLEED_PHASE = "/"; }],
+    preRun: [function (module) { module.ENV.CLEED_PHASE = "/"; }],
   };
-  if (module) {
+  if (compiled) {
     settings.instantiateWasm = function (imports, done) {
-      WebAssembly.instantiate(module, imports).then((instance) => done(instance, module));
+      done(new WebAssembly.Instance(compiled, imports), compiled);
       return {};
     };
   }

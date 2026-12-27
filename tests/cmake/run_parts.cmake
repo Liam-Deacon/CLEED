@@ -6,7 +6,7 @@ set(dir "${CMAKE_CURRENT_BINARY_DIR}/parts_${NAME}")
 file(REMOVE_RECURSE "${dir}")
 file(MAKE_DIRECTORY "${dir}")
 
-# 9 energies with a step which has no exact binary number
+# 9 energies. The exact values of the energies are tested in test_leed_energies.c.
 file(READ "${BULK}" bulk)
 string(REGEX REPLACE "\nei:[^\n]*" "\nei: 40.1" bulk "${bulk}")
 string(REGEX REPLACE "\nef:[^\n]*" "\nef: 66.0" bulk "${bulk}")
@@ -75,17 +75,20 @@ endforeach()
 
 # the matrices of cleed_sym belong to all energies
 foreach(option -r -w)
-    run(SYM -o x.res -p 1/2 ${option} x.pro)
-    if(NOT code EQUAL 1 OR NOT err MATCHES "option -p is not possible" OR EXISTS "${dir}/x.pro")
-        message(FATAL_ERROR "cleed_sym ${option} -p: ${code} ${err}")
-    endif()
+    foreach(value 1/1 1/2)
+        run(SYM -o x.res -p ${value} ${option} x.pro)
+        if(NOT code EQUAL 1 OR NOT err MATCHES "option -p is not possible" OR EXISTS "${dir}/x.pro")
+            message(FATAL_ERROR "cleed_sym ${option} -p ${value}: ${code} ${err}")
+        endif()
+    endforeach()
 endforeach()
 
 # the common program: the value of -p is not one of its own options
 run(CLEED --nsym -o part.res -p 2/4)
 read_result(part.res)
-if(NOT code EQUAL 0 OR NOT n_rows EQUAL 2)
-    message(FATAL_ERROR "cleed --nsym -p 2/4: ${code}, ${n_rows} energies: ${err}")
+list(GET all_rows 1 5 expected)
+if(NOT code EQUAL 0 OR NOT "${rows}" STREQUAL "${expected}")
+    message(FATAL_ERROR "cleed --nsym -p 2/4: ${code} '${rows}' instead of '${expected}': ${err}")
 endif()
 
 # crfac must not use a part as if it were the complete result

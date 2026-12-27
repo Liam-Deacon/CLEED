@@ -30,7 +30,7 @@ typedef struct leed_energies_str
  leed_beam_t *beams_all, *beams_out;  /**< all beams, beams for the output */
  const leed_var_t *v_par;      /**< start values: each thread needs its own copy */
  int n_set;                    /**< number of beam sets */
- int part, n_parts;            /**< part of the energies, 1 and 1 for all energies */
+ int part, n_parts;            /**< part of the energies, 0 and 0 for all energies */
  int ctr_flag;            /**< cleed_sym: read or write bulk matrices */
  FILE *pro_stream;        /**< cleed_sym: file with the bulk matrices */
 

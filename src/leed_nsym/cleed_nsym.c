@@ -122,7 +122,7 @@ FILE *res_stream;
 *********************************************************************/
 
   ctr_flag = CTR_NORMAL;
-  run.part = run.n_parts = 1;
+  run.part = run.n_parts = 0;
 
   strncpy(bul_file,"---", STRSZ);
 

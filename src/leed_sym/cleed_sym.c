@@ -107,7 +107,7 @@ FILE *res_stream;
   strncpy(pro_name,"leed.pro", STRSZ);
 
   ctr_flag = FLAG_NONE;
-  run.part = run.n_parts = 1;
+  run.part = run.n_parts = 0;
   early_return = 0;
 
 /*********************************************************************
@@ -261,7 +261,7 @@ FILE *res_stream;
    exit(1);
  }
 
- if( (run.n_parts > 1) && (ctr_flag != FLAG_NONE) )
+ if( (run.n_parts > 0) && (ctr_flag != FLAG_NONE) )
  {
 #ifdef ERROR
    fprintf(STDERR,

@@ -52,7 +52,8 @@ struct leed_energies_state
  lock_t lock;
  signal_t written;
  void (*loop)(leed_energies_t *);
- real energy, step;
+ volatile real energy;          /* volatile: -ffast-math must not rearrange the sums */
+ real step;
  int i_next, i_write, n_eng;    /* next energy to calculate and to write */
  int n_parts;                   /* only every n_parts-th energy is calculated */
  FILE *res_stream;
@@ -265,6 +266,7 @@ void leed_energies_run(leed_energies_t *run, void (*loop)(leed_energies_t *),
  s.i_next = s.i_write = 0;
 /* The energies are added up as in the complete calculation: then they have the same
    rounding errors. */
+ if(run->n_parts == 0) run->part = run->n_parts = 1;
  s.n_parts = run->n_parts;
  for(i = 1; i < run->part; i ++) s.energy += s.step;
  n_eng = (n_eng < run->part) ? 0 : (n_eng - run->part) / run->n_parts + 1;
