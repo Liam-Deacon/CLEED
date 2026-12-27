@@ -115,8 +115,9 @@ include = [
   "/data/phase/Ni_BVH.phs",
   "/data/phase/Null.phs",
 ]
-# not used by a build: the graphical programs, and libraries of others
-exclude = ["/src/*-gui/", "/src/contrib/", "/src/scripts/set_env.c", "/CMakeModules/android.*", "__pycache__/", ".*"]
+# not used by a build: the graphical programs, libraries of others, and old versions of csearch
+exclude = ["/src/*-gui/", "/src/contrib/", "/src/scripts/set_env.c", "/CMakeModules/android.*", "__pycache__/", ".*",
+           "/src/search/*_mir*.c", "/src/search/*gsl.c"]
 
 # Packages for PyPI, see .github/workflows/wheels.yaml. There, "source" is the output of git archive and "package" the
 # content of the source archive.

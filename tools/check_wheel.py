@@ -33,8 +33,9 @@ SYSTEM_LIBRARIES = re.compile(
     r"|(kernel32|user32|advapi32|ws2_32|psapi|api-ms-win-crt-.*|vcruntime140(_1)?)\.dll", re.IGNORECASE)
 
 # folders of the computer which has compiled the programs, and home folders in the source code
-FOLDERS = re.compile(rb"(/(Users|home|private|root|tmp|project)|[A-Z]:\\(a|Users))[/\\][\w. /\\-]{3,}")
-HOME_FOLDERS = re.compile(rb"(/(Users|home)|[A-Z]:\\+Users)[/\\][\w. /\\-]{3,}")
+NAMES = rb"""[/\\]+[^\x00-\x1f"'`<>$%*{}|]{3,}"""
+FOLDERS = re.compile(rb"(/(Users|home|private|root|tmp|project)|(?i:[A-Z]:\\+(a|Users)))" + NAMES)
+HOME_FOLDERS = re.compile(rb"(/(Users|home)|(?i:[A-Z]:\\+Users))" + NAMES)
 
 # asctime() of C, for example "Sun Dec 27 18:48:25 2026"
 DATE = re.compile(rb"\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun) [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4}\b")
