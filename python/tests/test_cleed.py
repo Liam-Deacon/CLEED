@@ -1,4 +1,4 @@
-"""Tests with the real programs. Their folder is CLEED_BIN or PATH."""
+"""Tests with the real programs: those of CLEED_BIN, of the package, or of PATH."""
 
 import os
 import re
@@ -658,8 +658,9 @@ def test_folder_of_phase_shifts(bulk, monkeypatch, tmp_path):
     for name in ("Cu_BVH.phs", "Ni_BVH.phs"):
         shutil.copy(ROOT / "data" / "phase" / name, tmp_path)
     monkeypatch.setenv("CLEED_PHASE", str(tmp_path / "missing"))
-    with pytest.raises(cleed.CleedError):
-        cleed.calculate(NICU / "Ni111_Cu.inp", bulk)
+    for program in ("cleed_nsym", "cleed_sym"):
+        with pytest.raises(cleed.CleedError, match=r"missing.[CN][ui]_BVH\.phs.*CLEED_PHASE"):
+            cleed.calculate(NICU / "Ni111_Cu.inp", bulk, program=program)
     cleed.calculate(NICU / "Ni111_Cu.inp", bulk, phase=tmp_path)
 
 
@@ -687,6 +688,14 @@ def test_program_and_method_of_the_search(bulk, tmp_path, monkeypatch):
     assert command[1:] == ["-i", "x.inp", "-s", "pso", "-d", ".1"]
     assert "cleed_sym" in Path(environment["CSEARCH_LEED"]).name
     assert environment["CLEED_PHASE"] == str(tmp_path)
+    # the program for several angles starts another one
+    monkeypatch.setenv("CAOI_LEED", "cleed_nsym")
+    with pytest.raises(cleed.CleedError, match="stop"):
+        cleed.search(tmp_path / "x.inp", program="caoi_leed")
+    assert calls[1][1]["CAOI_LEED"] == cleed.find_program("cleed_nsym")
+    with pytest.raises(ValueError, match="caoi_leed writes one file for each angle"):
+        cleed.calculate(NICU / "Ni111_Cu.inp", bulk, program="caoi_leed")
+    assert len(calls) == 2  # nothing was calculated
 
 
 def test_search_with_the_command_line(bulk, tmp_path, monkeypatch):
@@ -723,7 +732,7 @@ def test_command_line(capsys):
     assert "cleed_nsym" in output and "not found" not in output.split("cleed_sym")[0]
     assert main(["rm"]) == 2
     command = [sys.executable, "-m", "cleed", "crfac", "-c", "missing.ctr", "-t", "missing.res"]
-    environment = {**os.environ, "PYTHONPATH": str(ROOT / "python")}
+    environment = {**os.environ, "PYTHONPATH": str(Path(cleed.__file__).parents[1])}
     assert subprocess.run(command, env=environment, capture_output=True).returncode == 1
 
 

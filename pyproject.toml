@@ -1,14 +1,15 @@
 [build-system]
-requires = ["setuptools>=77"]
-build-backend = "setuptools.build_meta"
+requires = ["scikit-build-core>=1.0"]
+build-backend = "scikit_build_core.build"
 
 [project]
 name = "cleed"
 dynamic = ["version"]
-description = "Python interface to the CLEED programs for low energy electron diffraction"
+description = "The CLEED programs for low energy electron diffraction, with a Python interface"
 readme = "Readme.md"
 requires-python = ">=3.9"
 license = "GPL-3.0-or-later"
+license-files = ["LICENSE.txt", "COPYING", "AUTHORS.txt"]
 authors = [{ name = "Liam Deacon" }]
 keywords = ["LEED", "diffraction", "surface", "crystallography"]
 classifiers = [
@@ -22,14 +23,130 @@ slabs = ["ase"]
 test = ["pytest", "ase"]
 
 [project.urls]
+Documentation = "https://liam-deacon.github.io/CLEED/"
 Source = "https://github.com/Liam-Deacon/CLEED"
 
-[tool.setuptools]
-package-dir = { "" = "python" }
-packages = ["cleed"]
+# Commands in the terminal, see python/cleed/_commands.py
+[project.scripts]
+caoi_leed = "cleed._commands:caoi_leed"
+caoi_rfac = "cleed._commands:caoi_rfac"
+cleed = "cleed._commands:cleed"
+cleed_nsym = "cleed._commands:cleed_nsym"
+cleed_sym = "cleed._commands:cleed_sym"
+crfac = "cleed._commands:crfac"
+csearch = "cleed._commands:csearch"
+debye = "cleed._commands:debye"
+ftsmooth = "cleed._commands:ftsmooth"
+latt = "cleed._commands:latt"
+patt = "cleed._commands:patt"
 
-[tool.setuptools.dynamic]
-version = { file = "VERSION" }
+[tool.scikit-build]
+minimum-version = "build-system.requires"
+# only the programs, the library for cleed.core, and the phase shifts of data/phase/ORIGINS.txt
+install.components = ["runtime", "python"]
+messages.after-failure = """
+CLEED was not compiled. There is no finished package for this computer, so pip needs a C and a C++ compiler:
+  Debian, Ubuntu   sudo apt-get install build-essential
+  Fedora           sudo dnf install gcc gcc-c++ make
+  macOS            xcode-select --install
+  Windows          Visual Studio Build Tools with "Desktop development with C++"
+Then try again. pip fetches CMake itself. Help: https://github.com/Liam-Deacon/CLEED/issues
+"""
+
+[tool.scikit-build.metadata.version]
+provider = "scikit_build_core.metadata.regex"
+input = "VERSION"
+regex = '^(?P<value>\S+)'
+
+[tool.scikit-build.wheel]
+py-api = "py3" # programs and ctypes, nothing depends on the version of Python
+packages = ["python/cleed"]
+install-dir = "cleed/_programs"
+exclude = ["*.a", "*.lib", "libcleed_core.*.dylib", "libcleed_core.so.*", "/cleed/_programs/bin/library.zip"]
+reproducible = true
+
+# The programs give the same results as those of a normal build. They are complete without other libraries: neither
+# LD_LIBRARY_PATH nor DYLD_LIBRARY_PATH can put a library of another CLEED into them. CLEED does not use OpenMP
+# (doc/settings.rst), and mkiv would need libtiff.
+[tool.scikit-build.cmake.define]
+BUILD_MKIV = "OFF"
+BUILD_SHARED_LIBS = "OFF"
+BUILD_TESTING = "OFF"
+CMAKE_SKIP_INSTALL_RPATH = "ON"
+INSTALL_DOC = "OFF"
+USE_OPENMP = "OFF"
+WITH_BLAS = "OFF"
+WITH_GSL = "OFF"
+WITH_PHASESHIFTS = "OFF"
+WITH_QT = "OFF"
+
+[tool.scikit-build.sdist]
+inclusion-mode = "explicit"
+include = [
+  "/AUTHORS.txt",
+  "/CMakeLists.txt",
+  "/CMakeModules/*.cmake",
+  "/CMakeModules/NSIS.template.cmake.in",
+  "/COPYING",
+  "/CPackOptions.cmake.in",
+  "/ChangeLog.txt",
+  "/LICENSE.txt",
+  "/REVISION",
+  "/Readme.md",
+  "/VERSION",
+  "/cmake_uninstall.cmake.in",
+  "/man/",
+  "/pyproject.toml",
+  "/python/cleed/*.py",
+  "/src/**/CMakeLists.txt",
+  "/src/**/*.c",
+  "/src/**/*.h",
+  "/src/**/*.hpp",
+  "/src/**/*.in",
+  "/src/**/*.ico",
+  "/src/scripts/set_env*.sh",
+  "/src/scripts/set_env.csh",
+  "/src/scripts/set_env.py",
+  "/src/scripts/set_env.cmd",
+  "/src/scripts/set_env_*.bat",
+  # the same files as in the table of data/phase/ORIGINS.txt
+  "/data/phase/ORIGINS.txt",
+  "/data/phase/Cu_BVH.phs",
+  "/data/phase/Ni_BVH.phs",
+  "/data/phase/Null.phs",
+]
+# not used by a build: the graphical programs, libraries of others, and old versions of csearch
+exclude = ["/src/*-gui/", "/src/contrib/", "/src/scripts/set_env.c", "/CMakeModules/android.*", "__pycache__/", ".*",
+           "/src/search/*_mir*.c", "/src/search/*gsl.c"]
+
+# Packages for PyPI, see .github/workflows/wheels.yaml. There, "source" is the output of git archive and "package" the
+# content of the source archive.
+[tool.cibuildwheel]
+build = ["cp39-*", "cp314-*"] # one package for all versions: made with the first, tested with both
+archs = "auto64"
+test-extras = "test"
+# a normal build with the same compiler
+before-all = [
+  'cmake -S "{project}/source" -B "{project}/normal/build" -DCMAKE_BUILD_TYPE=Release -DBUILD_MKIV=OFF -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF',
+  'cmake --build "{project}/normal/build" --config Release --parallel 3',
+  'cmake --install "{project}/normal/build" --config Release --prefix "{project}/normal/cleed"',
+]
+test-command = [
+  'python -I "{project}/source/tools/check_wheel.py" results "{project}/source" "{project}/normal/cleed"',
+  'python -m pytest -p no:cacheprovider "{project}/source/python/tests"',
+]
+
+# ASE needs scipy and matplotlib, which PyPI does not have for this system. The tests with ASE are skipped.
+[[tool.cibuildwheel.overrides]]
+select = "*-musllinux_aarch64"
+test-extras = []
+test-requires = ["pytest"]
+
+[tool.cibuildwheel.macos]
+environment = { MACOSX_DEPLOYMENT_TARGET = "11.0" }
+
+[tool.cibuildwheel.windows]
+repair-wheel-command = "" # it is for extension modules. check_wheel.py looks for missing libraries.
 
 [tool.pytest.ini_options]
 testpaths = ["python/tests"]

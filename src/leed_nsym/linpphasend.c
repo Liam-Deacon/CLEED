@@ -286,7 +286,8 @@ real eng_scale;
  {
 #ifdef ERROR
    fprintf(STDERR,
-  " *** error (leed_leed_inp_phase): could not open file \"%s\"\n",filename);
+  " *** error (leed_leed_inp_phase): could not open file \"%s\"%s\n", filename,
+   (*phaseinp != '/') ? ". The environment variable CLEED_PHASE sets this folder" : "");
 #endif
    exit(1);
  }

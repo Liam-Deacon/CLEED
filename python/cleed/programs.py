@@ -7,10 +7,11 @@ import re
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import threading
 import warnings
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple, Union
@@ -33,6 +34,13 @@ PROGRAMS = (
     "caoi_leed",
     "caoi_rfac",
 )
+
+#: programs which start others, with the variables for these and their defaults
+_STARTED = {
+    "csearch": {"CSEARCH_LEED": "cleed_nsym", "CSEARCH_RFAC": "crfac"},
+    "caoi_leed": {"CAOI_LEED": ""},
+    "caoi_rfac": {"CAOI_RFAC": ""},
+}
 
 InputType = Union[InputFile, PathType]
 
@@ -80,16 +88,33 @@ class SearchResult:
     penalty: float  #: penalty of the best structure for its distances and ranges (``rg`` in the ``.log`` file)
 
 
+def packaged_program(name: str) -> str | None:
+    """Path of a program which was installed together with this package, or ``None``."""
+    for folder in sys.modules[__package__].__path__:  # two folders after "pip install --editable"
+        path = Path(folder, "_programs", "bin", name + (".exe" if os.name == "nt" else ""))
+        if path.is_file() and os.access(path, os.X_OK):
+            return os.path.abspath(path)
+    return None
+
+
 def find_program(name: str) -> str:
     """Path of a CLEED program.
 
     It is searched in the folder ``CLEED_BIN`` (an environment variable, a build folder is
-    possible too) and then, if this is not set, in ``PATH``.
+    possible too). If this is not set, it is the program which was installed together with this
+    package. The last place is ``PATH``: there is a :class:`CleedWarning` if the other programs
+    are those of the package, because this one can belong to another version of CLEED.
     """
     folder = os.environ.get("CLEED_BIN")
     if not folder:
+        packaged = packaged_program(name)
+        if packaged:
+            return packaged
         found = shutil.which(name)
         if found:
+            if packaged_program("cleed_nsym"):
+                warnings.warn(f"{name} is not in the Python package, {found} is used. It can be another version of CLEED",
+                              CleedWarning, stacklevel=2)
             return os.path.abspath(found)  # the programs run in another folder
         raise CleedError(f"{name} not found: add its folder to PATH or set CLEED_BIN")
     for path in sorted(Path(folder).rglob(name + (".exe" if os.name == "nt" else ""))):
@@ -98,17 +123,75 @@ def find_program(name: str) -> str:
     raise CleedError(f"{name} not found in {folder} (CLEED_BIN)")
 
 
-def _environment(program: str, phase: PathType | None) -> dict[str, str]:
-    """Environment with CLEED_PHASE: the argument, the variable, or the installed files."""
-    environment = dict(os.environ)
-    phase = phase or environment.get("CLEED_PHASE")
+def environment_for(name: str, program: str, find: Callable[[str], str | None], phase: PathType | None = None,
+                    **variables: str) -> dict[str, str]:
+    """Environment for the program ``name`` with the path ``program``.
+
+    ``phase`` is the folder of the phase shifts, otherwise that of ``CLEED_PHASE``, or the folder beside the LEED program.
+    ``variables`` have priority over those of the user. ``find`` gives the path of a program which this one starts.
+    """
+    environment = {**os.environ, **variables}
+    started = _started_programs(name, environment, find)
+    for variable, path in started.items():
+        environment[variable] = _in_quotes(path) if os.path.isfile(path) else path
     if phase:
         environment["CLEED_PHASE"] = os.path.abspath(phase)
-    else:
-        installed = Path(program).resolve().parents[1] / "phase"
+    elif not environment.get("CLEED_PHASE"):
+        leed = started.get("CAOI_LEED") or started.get("CSEARCH_LEED") or program
+        installed = Path(shutil.which(leed) or leed).resolve().parent.parent / "phase"
         if installed.is_dir():
             environment["CLEED_PHASE"] = str(installed)
+    if os.name == "nt":  # vcruntime140.dll is beside python.exe, and Windows does not have it everywhere
+        environment["PATH"] = os.pathsep.join(filter(None, [environment.get("PATH"), sys.base_prefix]))
     return environment
+
+
+def _started_programs(program: str, environment: dict[str, str], find: Callable[[str], str | None],
+                      before: tuple[str, ...] = ()) -> dict[str, str]:
+    """The programs which ``csearch``, ``caoi_leed`` and ``caoi_rfac`` start, with the variables for them.
+
+    The name of a CLEED program and a command of this package stand for the program which ``find`` gives. Everything else
+    belongs to the user and stays what it is, with a message. It is an error if one of our programs would start itself.
+    """
+    before += (program,)
+    started = {}
+    for variable, default in _STARTED.get(program, {}).items():
+        value = environment.get(variable) or default
+        if not value:
+            continue
+        plain = re.sub(r"\.exe$", "", value, flags=re.I) if os.name == "nt" else value
+        name = os.path.normcase(os.path.basename(plain))
+        ours = name in PROGRAMS and (os.path.basename(plain) == plain or _is_command(plain))
+        if name in before and (ours or _same(value, packaged_program(name))):
+            raise CleedError(f"{program}: {variable} is {value}, so {name} would start itself without an end")
+        if ours:
+            value = find(name) or value
+        else:
+            if os.path.dirname(value) and os.path.isfile(value):
+                value = os.path.abspath(value)  # a search runs in another folder
+            if packaged_program("cleed_nsym") and not _same(value, packaged_program(name)):
+                print(f"{program}: {variable} is {value}, not the program of the Python package", file=sys.stderr)
+        started[variable] = value
+        if name not in before:
+            started.update(_started_programs(name, environment, find, before))
+    return started
+
+
+def _is_command(path: str) -> bool:
+    """Whether this is a command of this package (``[project.scripts]``), and not a program of the user beside them."""
+    path += ".exe" if os.name == "nt" else ""
+    folders = [os.path.dirname(other) for other in (sys.argv[0], sys.executable)]
+    return (any(_same(path, os.path.join(folder, os.path.basename(path))) for folder in folders)
+            and os.path.isfile(path) and b"cleed._commands" in Path(path).read_bytes())
+
+
+def _same(path: str, other: str | None) -> bool:
+    return other is not None and os.path.realpath(path) == os.path.realpath(other)
+
+
+def _in_quotes(path: str) -> str:
+    """The programs put the path into a command for the shell, between quotation marks."""
+    return path if os.name == "nt" else re.sub(r'([$`"\\])', r"\\\1", path)
 
 
 def _run(command: Sequence[str], cwd: PathType | None = None, env: dict | None = None) -> tuple[str, str]:
@@ -179,6 +262,8 @@ def calculate(
     ``phase`` is the folder with the phase shifts. ``options`` are further command line
     options of the program.
     """
+    if program == "caoi_leed":
+        raise ValueError("caoi_leed writes one file for each angle: use the command caoi_leed, or cleed.search")
     executable = find_program(program)
     with tempfile.TemporaryDirectory(prefix="cleed-") as name:
         work = Path(name)
@@ -186,7 +271,7 @@ def calculate(
         _write(bulk, work / "surface.bul")
         _, errors = _run(
             [executable, "-i", "surface.inp", "-b", "surface.bul", "-o", "surface.res", *options],
-            cwd=work, env=_environment(executable, phase),
+            cwd=work, env=environment_for(program, executable, find_program, phase or os.environ.get("CLEED_PHASE")),
         )
         try:
             curves = Curves.read(work / "surface.res")
@@ -204,10 +289,11 @@ def _crfac(control: PathType, curves: Curves | PathType, kind: str, options: Seq
         curves.write(theory)
     else:
         theory = os.path.abspath(curves)
+    executable = find_program("crfac")
     # the names of the experimental files are relative to the control file
     output, errors = _run(
-        [find_program("crfac"), "-c", str(control), "-t", str(theory), "-r", kind, *options],
-        cwd=control.parent,
+        [executable, "-c", str(control), "-t", str(theory), "-r", kind, *options],
+        cwd=control.parent, env=environment_for("crfac", executable, find_program),
     )
     lines = [line for line in output.splitlines() if re.search(r"#.*shift", line)]
     try:
@@ -279,9 +365,9 @@ def search(
     """
     surface = Path(os.path.abspath(surface))
     executable = find_program("csearch")
-    leed = find_program(program)
-    environment = _environment(leed, phase)
-    environment.update(CSEARCH_LEED=leed, CSEARCH_RFAC=find_program("crfac"))
+    environment = environment_for("csearch", executable, find_program, phase or os.environ.get("CLEED_PHASE"),
+                                  CSEARCH_LEED=program if program in PROGRAMS else find_program(program),
+                                  CSEARCH_RFAC="crfac")
     project = surface.parent / surface.name.split(".")[0]
     log, best, best_bulk, curves = files = [
         project.with_name(project.name + suffix) for suffix in (".log", ".pmin", ".bmin", ".rmin")

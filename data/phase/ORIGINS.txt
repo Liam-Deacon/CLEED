@@ -1,0 +1,33 @@
+Origin of the phase shift files
+===============================
+
+In the packages on PyPI
+-----------------------
+
+"pip install cleed" only has the files of this table. CMake reads the names from here. Add a file
+here, and in pyproject.toml (sdist.include), as soon as its origin and licence are clear.
+
+Cu_BVH.phs | distributed by Georg Held with CLEED, it is not known who calculated them
+Ni_BVH.phs | distributed by Georg Held with CLEED, it is not known who calculated them
+Null.phs   | all numbers are zero, no scattering
+
+The licence is that of CLEED (GPL, version 3 or later).
+
+Only in the source code and in an installation with CMake
+---------------------------------------------------------
+
+Calculated by Liam Deacon in 2012, not checked. Do not use them for a structure:
+
+  Zn.phs, ZnO0001_O.phs, ZnO0001_Zn.phs,
+  ZnO0001_huge_vac_O.phs, ZnO0001_huge_vac_Zn.phs, ZnO0001_ion_O.phs,
+  ZnO0001_ion_Zn.phs, ZnO0001_large_cell_O.phs, ZnO0001_large_cell_Zn.phs,
+  ZnO0001_large_cell_ion_O.phs, ZnO0001_large_cell_ion_Zn.phs, ZnO0001_large_vac_O.phs,
+  ZnO0001_large_vac_Zn.phs, ZnO0001_mufpot_SPA_O.phs, ZnO0001_mufpot_SPA_Zn.phs,
+  ZnO0001_no_vac_O.phs, ZnO0001_no_vac_Zn.phs, ZnO0001_small_MTR_O.phs,
+  ZnO0001_small_MTR_Zn.phs, ZnO0001_small_vac_O.phs, ZnO0001_small_vac_Zn.phs,
+  ZnO0001_space_vac_O.phs, ZnO0001_space_vac_Zn.phs, ZnO0001_test_O.phs,
+  ZnO0001_test_Zn.phs, ZnO0001_very_deep_O.phs, ZnO0001_very_deep_Zn.phs,
+  Zn_ZnO_O_ion.phs, Zn_ZnO_Zn_ion.phs
+
+All other files: the repository does not say who calculated them, or they come from a book or from
+other people and their permission is not recorded.

@@ -50,16 +50,16 @@ structure. This notebook shows how to notice it, and what helps.
 How to run them
 ===============
 
-Install the programs of CLEED (see :ref:`Installation <Installation>`). Then, in the folder of the source code:
+In the folder of the source code:
 
 .. code-block:: console
 
    $ pip install . jupyterlab matplotlib ipywidgets
+   $ export CLEED_PHASE="$PWD/data/phase"
    $ jupyter lab examples/notebooks
 
-The notebooks find the programs in ``PATH`` and the phase shifts beside them. If they are
-somewhere else, set ``CLEED_BIN`` to the folder of the programs and ``CLEED_PHASE`` to the folder of the
-phase shifts (``data/phase`` in the source code).
+The first command also compiles the programs, see :ref:`Python package <python_package>`. To use other programs, set
+``CLEED_BIN`` to their folder.
 
 .. toctree::
    :hidden:

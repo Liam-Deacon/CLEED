@@ -64,6 +64,9 @@ Set them before the program is started::
      - set by the scripts
      - none
 
+The commands of the :ref:`Python package <python_package>` have a default for three of them: its own folder of phase
+shifts, and its own programs ``cleed_nsym`` and ``crfac``.
+
 ``csearch``, ``caoi_leed`` and ``caoi_rfac`` give all variables on to the programs
 which they start. So :envvar:`CLEED_THREADS` and :envvar:`CLEED_PHASE` also work
 within a search.
@@ -79,7 +82,8 @@ LEED calculation
    input files are full paths (they start with ``/``). Otherwise the program stops:
    "environment variable CLEED_PHASE not defined".
 
-   The files of CLEED are in :file:`data/phase` of the source.
+   The files of CLEED are in :file:`data/phase` of the source. Some of them are not checked, see
+   :ref:`phase_shift_file`.
 
 .. envvar:: CLEED_THREADS
 
@@ -117,7 +121,8 @@ Search
 
    The program for the LEED calculations in :ref:`csearch`: ``cleed``,
    ``cleed_nsym``, ``cleed_sym`` or ``caoi_leed``. The name is enough if the
-   program is found in :envvar:`PATH`. Otherwise give the full path.
+   program is found in :envvar:`PATH`. Otherwise give the full path. (For the commands of the Python package, a name is
+   the program of the package.)
 
    Options are not possible here: ``CSEARCH_LEED="cleed --nsym"`` fails with
    "command not found". Use the program ``cleed_nsym`` or the variable

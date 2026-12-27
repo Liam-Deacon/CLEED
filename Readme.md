@@ -17,7 +17,15 @@ input files, on <https://github.com/Liam-Deacon/CLEED/issues> when you encounter
 Installation
 ------------
 
-CLEED needs a C compiler, CMake (3.21 or newer) and libtiff:
+The easiest way is the [Python package](https://liam-deacon.github.io/CLEED/python_package.html), which brings the
+programs with it. There is nothing to compile on Linux, macOS and Windows:
+
+    python3 -m pip install cleed
+
+(In preparation. Until the first version is on PyPI: `python3 -m pip install git+https://github.com/Liam-Deacon/CLEED.git`,
+which needs a C compiler.) It does not have the examples, most of the phase shifts, and `mkiv`.
+
+For an installation with everything, CLEED needs a C compiler, CMake (3.21 or newer) and libtiff:
 
 | System | Command |
 | --- | --- |

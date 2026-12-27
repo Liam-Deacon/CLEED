@@ -8,7 +8,8 @@ file(STRINGS "${PROJECT_SOURCE_DIR}/src/include/cleed_core.h" _abi REGEX "^#defi
 string(REGEX REPLACE ".* " "" _abi "${_abi}")
 
 set(_targets cleed_coreStatic)
-if(BUILD_SHARED_LIBS AND NOT EMSCRIPTEN)  # no shared libraries there
+# not for WebAssembly, which has no shared libraries. Python always needs it (SKBUILD, see pyproject.toml).
+if((BUILD_SHARED_LIBS OR SKBUILD) AND NOT EMSCRIPTEN)
     list(APPEND _targets cleed_core)
     add_library(cleed_core SHARED ${core_SRCS})
     target_compile_definitions(cleed_core PRIVATE CLEED_CORE_BUILD)

@@ -7,11 +7,12 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
+import warnings
 from pathlib import Path
 
 from . import __version__
 from .files import InputFile
-from .programs import PROGRAMS, CleedError, _environment, find_program
+from .programs import PROGRAMS, CleedError, CleedWarning, environment_for, find_program
 from .slabs import from_slab, to_slab
 
 
@@ -73,11 +74,13 @@ def _convert(arguments: list[str]) -> int:
 def main(arguments: list[str]) -> int:
     if not arguments:
         print(f"cleed {__version__}\n\nusage: python -m cleed <program> [options of the program]\n")
-        for name in PROGRAMS:
-            try:
-                print(f"  {name:<12}{find_program(name)}")
-            except CleedError:
-                print(f"  {name:<12}not found")
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", CleedWarning)  # the list shows where each program is
+            for name in PROGRAMS:
+                try:
+                    print(f"  {name:<12}{find_program(name)}")
+                except CleedError:
+                    print(f"  {name:<12}not found")
         print("\nConvert structures of other programs: python -m cleed from-slab -h, to-slab -h")
         return 0
     if arguments[0] in ("from-slab", "to-slab"):
@@ -87,11 +90,7 @@ def main(arguments: list[str]) -> int:
         return 2
     try:
         program = find_program(arguments[0])
-        environment = _environment(program, None)
-        if arguments[0] == "csearch":
-            for variable, name in (("CSEARCH_LEED", "cleed_nsym"), ("CSEARCH_RFAC", "crfac")):
-                if not environment.get(variable):
-                    environment[variable] = find_program(name)
+        environment = environment_for(arguments[0], program, find_program)
         code = subprocess.run([program, *arguments[1:]], env=environment, check=False).returncode
     except CleedError as error:
         print(error, file=sys.stderr)
