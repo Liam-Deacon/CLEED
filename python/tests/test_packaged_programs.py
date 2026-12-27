@@ -182,14 +182,13 @@ def test_search_in_the_terminal(tmp_path, monkeypatch):
 
 @needs_programs
 def test_phase_shifts_of_the_package(tmp_path, monkeypatch):
+    """The example of "Start here" needs no variable."""
     for name in ("CLEED_PHASE", "CLEED_BIN"):
         monkeypatch.delenv(name, raising=False)
-    (tmp_path / "zno.bul").write_text("c: ZnO\na1: 3.25 0 0\na2: -1.625 2.8146 0\na3: 0 0 -5.207\nm1: 1 0\nm2: 0 1\n"
-                                      "vr: -10\nvi: 4\npb: Zn 0 0 0 dr1 0.05\nei: 50\nef: 60\nes: 5\nit: 0\nip: 0\n"
-                                      "ep: 1.e-2\nlm: 6\n")
-    (tmp_path / "zno.inp").write_text("po: Zn 0 0 3 dr1 0.05\n")
-    subprocess.run([command("cleed_nsym"), "-i", "zno.inp", "-b", "zno.bul", "-o", "zno.res"], cwd=tmp_path,
+    shutil.copytree(NICU, tmp_path / "nicu")
+    monkeypatch.chdir(tmp_path / "nicu")
+    subprocess.run([command("cleed_nsym"), "-i", "Ni111_Cu.inp", "-b", "Ni111_Cu.bul", "-o", "Ni111_Cu.res"],
                    check=True, capture_output=True)
-    np_result = cleed.Curves.read(tmp_path / "zno.res")
-    assert list(np_result.energy) == [50, 55, 60]
-    assert (cleed.calculate(tmp_path / "zno.inp", tmp_path / "zno.bul").intensity == np_result.intensity).all()
+    intensity = cleed.Curves.read("Ni111_Cu.res").intensity
+    for phase in (None, ROOT / "data" / "phase"):
+        assert (cleed.calculate("Ni111_Cu.inp", "Ni111_Cu.bul", phase=phase).intensity == intensity).all()

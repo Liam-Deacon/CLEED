@@ -89,8 +89,8 @@ compares the results of the installed package with a normal build, runs the test
 keeps the files as artifacts. Its upload to PyPI is off; the comment above the job `publish` says
 what it needs.
 
-A new phase shift file is only in the package if its origin and licence are in
-[data/phase/ORIGINS.txt](data/phase/ORIGINS.txt) and it is in the list `sdist.include`.
+A new phase shift file is only in the package if it is in the table of
+[data/phase/ORIGINS.txt](data/phase/ORIGINS.txt), with its origin, and in the list `sdist.include`.
 
 ## Corrections which change results
 

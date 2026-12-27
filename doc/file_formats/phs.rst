@@ -10,6 +10,14 @@ Purpose
 A phase shift file contains the scattering phase shifts of one kind of atom. The files are read by the LEED
 programs. Examples are in :file:`data/phase`. New files can be made with :ref:`phsh`.
 
+The file :file:`data/phase/ORIGINS.txt` says what is known about the origin of the examples.
+
+.. warning::
+
+   29 files for zinc oxide, with "calculated by liam" in the first line (:file:`Zn.phs`, most of :file:`ZnO0001_*.phs`
+   and others, see the list in :file:`ORIGINS.txt`), were calculated by Liam Deacon in 2012 and are not checked. Do not
+   use them for a structure.
+
 Name
 ====
 

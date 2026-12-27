@@ -75,22 +75,19 @@ have a small R factor too. The right one must be clearly better than all others.
 Before you start
 ================
 
-:ref:`Install CLEED <Installation>`. Then tell the terminal where the phase shifts are, and copy
-the example, so that you can change it. **Phase shifts** describe how one atom of an element
-scatters electrons. CLEED has files for this example. For other elements see :ref:`phsh`.
+:ref:`Install CLEED <Installation>`. Then copy the example, so that you can change it.
 
-**After** ``python3 -m pip install cleed``, the terminal finds the programs. The example and its
-phase shifts are not in this package, they come with the source code:
+**After** ``python3 -m pip install cleed``, there is nothing to set. The example is not in this
+package, it comes with the source code:
 
 .. code-block:: console
 
    $ git clone --depth 1 https://github.com/Liam-Deacon/CLEED.git
-   $ export CLEED_PHASE="$PWD/CLEED/data/phase"
    $ cp -R CLEED/examples/models/nicu my-first-surface
    $ cd my-first-surface
 
-**After an installation with CMake**, the terminal must know where the programs are, too. This is
-for the folder ``~/cleed``:
+**After an installation with CMake**, tell the terminal where the programs and the phase shifts are.
+This is for the folder ``~/cleed``:
 
 .. code-block:: console
 
@@ -98,6 +95,9 @@ for the folder ``~/cleed``:
    $ export CLEED_PHASE="$HOME/cleed/phase"
    $ cp -R ~/cleed/examples/models/nicu my-first-surface
    $ cd my-first-surface
+
+**Phase shifts** describe how one atom of an element scatters electrons. CLEED has files for this
+example. For other elements see :ref:`phsh`.
 
 1. Look at the structure
 ========================
@@ -282,7 +282,8 @@ Something does not work?
      - ``PATH`` is not set in this terminal. Repeat the ``export`` lines, or activate the environment
        of Python in which you have installed the package.
    * - A phase shift file cannot be opened
-     - Check that ``$CLEED_PHASE`` contains ``Cu_BVH.phs`` and ``Ni_BVH.phs``.
+     - The message names the folder. Check that ``$CLEED_PHASE`` contains ``Cu_BVH.phs`` and
+       ``Ni_BVH.phs``. After ``pip install``, you can also remove the variable: ``unset CLEED_PHASE``.
    * - ``csearch`` stops immediately
      - ``CSEARCH_LEED`` and ``CSEARCH_RFAC`` need complete paths of the programs. With the Python
        package they must not be set: ``unset CSEARCH_LEED CSEARCH_RFAC``.

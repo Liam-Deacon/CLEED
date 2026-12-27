@@ -39,13 +39,13 @@ package.
 
 These parts are not in the package. :ref:`Install CLEED with CMake <Installation>` if you need them:
 
-* most phase shifts. The package only has those for zinc oxide whose origin and licence are known, listed in
-  ``data/phase/ORIGINS.txt``. All others are in the folder ``data/phase`` of the `source code
-  <https://github.com/Liam-Deacon/CLEED>`_. Set :envvar:`CLEED_PHASE` to this folder, or to your own one.
+* most phase shifts. The package only has ``Cu_BVH`` and ``Ni_BVH`` for the example, and ``Null``. All others are in the
+  folder ``data/phase`` of the `source code <https://github.com/Liam-Deacon/CLEED>`_, but not all of them are checked,
+  see :ref:`phase_shift_file`. Set :envvar:`CLEED_PHASE` to this folder, or to your own one.
 * the examples. They are in the folder ``examples`` of the source code.
 * :ref:`mkiv`, which needs libtiff.
 
-This is enough for the examples on this page:
+This is enough for the examples on this page. :envvar:`CLEED_PHASE` is only needed for the last one, with oxygen:
 
 .. code-block:: console
 
@@ -76,11 +76,11 @@ The commands in the terminal are always those of the package, if the terminal fi
 
 A command of the package never starts a program of another CLEED only because its name was found in ``PATH``. This is
 also true for ``CSEARCH_LEED=cleed_sym``, a name without a folder. With a full path or the name of another program,
-``csearch`` uses the given program and prints a message that it is not that of the package.
+``csearch`` uses the given program, and prints a message if it is not that of the package.
 
 The phase shifts are taken from :envvar:`CLEED_PHASE` or, without this variable, from the folder ``phase`` beside the
 programs. If you have used an older version of this package without :envvar:`CLEED_PHASE`: these were the files beside the
-programs in ``PATH``, now they are the few ones of the package. The message for a missing file names the folder.
+programs in ``PATH``, now they are the three files of the package. The message for a missing file names the folder.
 
 On Windows, the programs can only open files whose names and folders have characters of the language which is set for
 the system (its code page).

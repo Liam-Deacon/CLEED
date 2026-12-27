@@ -82,7 +82,8 @@ LEED calculation
    input files are full paths (they start with ``/``). Otherwise the program stops:
    "environment variable CLEED_PHASE not defined".
 
-   The files of CLEED are in :file:`data/phase` of the source.
+   The files of CLEED are in :file:`data/phase` of the source. Some of them are not checked, see
+   :ref:`phase_shift_file`.
 
 .. envvar:: CLEED_THREADS
 
