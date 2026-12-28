@@ -7,6 +7,7 @@
 #include <ctype.h>
 #include <math.h>
 #include <limits.h>
+#include "cleed_memory.h"
 #include "cleed_string.h"
 
 #ifndef PATH_MAX
@@ -90,13 +91,14 @@ void latt_parse_args(int argc, char *argv[], lattice_t *latt)
 {
   int i_arg; 
   int from_file = 0, type_given = 0, b_given = 0;
-  atom_t *atom_list = (atom_t*) malloc(sizeof(atom_t));
-  char *at_name = (char*) malloc(sizeof(char) * NAMSZ);
+  atom_t *atom_list = (atom_t*) cleed_need(malloc(sizeof(atom_t)));
+  char *at_name = (char*) cleed_need(malloc(sizeof(char) * NAMSZ));
   
   if (latt == NULL) latt = lattice_init(1);
   
   /* Carbon is default element */
   strcpy(at_name, "C");
+  free(latt->atoms);
   latt->atoms = atom_list;
   latt->atoms[0].element = at_name;
   latt->n_atoms = 1;

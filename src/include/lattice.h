@@ -100,14 +100,10 @@ lattice_t *lattice_alloc(size_t n_atoms);
 lattice_t *lattice_init(size_t n_atoms);
 int lattice_realloc(lattice_t *lat, size_t size);
 int lattice_set_input_filename(lattice_t *lat, const char *filename);
-int lattice_set_output_filename(lattice_t *lat, const char *filename);
-int lattice_set_script(lattice_t *lat, const char *script);
 void lattice_free(lattice_t *lat);
 void lattice_free_atom_list(lattice_t *lat);
 int lattice_read(lattice_t *lat, coord_t *a1, coord_t *a2, coord_t *a3,
                   coord_t *nor, coord_t **bas, char **bas_name, size_t *n_bas);
-int lattice_set_atom(lattice_t *lat, const atom_t *atom, size_t index);
-int lattice_set_atom_list(lattice_t *lat, const atom_t *atoms, size_t n_atoms);
 void lattice_printf(FILE *output, const lattice_t *lat);
 void lattice_debug(const lattice_t *lat);
 
@@ -125,7 +121,6 @@ const char *lattice_get_input_filename(const lattice_t *lat);
 const char *lattice_get_output_filename(const lattice_t *lat);
 size_t lattice_get_n_atoms(const lattice_t *lat);
 const atom_t *lattice_get_atom_list(const lattice_t *lat);
-atom_t *lattice_get_atom(const lattice_t *lat, size_t index);
 void lattice_atom_index_swap(const lattice_t *lat, size_t i, size_t j);
 
 /*

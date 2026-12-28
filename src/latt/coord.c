@@ -1,10 +1,11 @@
 #include "coord.h"
+#include "cleed_memory.h"
 #include <stdlib.h>
 #include <math.h>
 
 coord_t *coord_init()
 {
-  coord_t *pos = (coord_t*) malloc(sizeof(coord_t));
+  coord_t *pos = (coord_t*) cleed_need(malloc(sizeof(coord_t)));
   
   pos->x = 0.;
   pos->y = 0.;
@@ -16,7 +17,6 @@ coord_t *coord_init()
 void coord_free(coord_t *pos)
 {
   free(pos);
-  pos = NULL;
 }
 
 size_t coord_get_allocated_size(const coord_t *pos)
