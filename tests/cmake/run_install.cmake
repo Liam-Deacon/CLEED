@@ -90,6 +90,19 @@ foreach(program caoi_leed caoi_rfac)
     endif()
 endforeach()
 
+# a compiled program between the examples does not run on other systems, and stops the package for Debian
+string(REPLACE "[" "[[]" pattern "${prefix}/examples/")
+file(GLOB_RECURSE examples "${pattern}*")
+if(examples STREQUAL "")
+    message(FATAL_ERROR "the examples are missing")
+endif()
+foreach(file ${examples})
+    file(READ "${file}" start LIMIT 4 HEX)
+    if(start MATCHES "^(7f454c46|4d5a|cffaedfe|cefaedfe|cafebabe|0061736d)")
+        message(FATAL_ERROR "${file} is a compiled program")
+    endif()
+endforeach()
+
 # compile the example of the library with the installed files
 foreach(file include/cleed_core.h include/cleed_core.hpp)
     if(NOT EXISTS "${prefix}/${file}")

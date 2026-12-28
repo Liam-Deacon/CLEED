@@ -420,10 +420,10 @@ add_test(
 
 if (BUILD_PATT)
     # The spots, compared with an independent calculation (patt_reference.py), and all input files of the
-    # examples. The files of this list are no input files: figures of old versions, a help text and a program.
+    # examples. The files of this list are no input files: figures of old versions and a help text.
     file(GLOB patt_examples ${PROJECT_SOURCE_DIR}/examples/patt/*.patt)
     set(patt_no_input haitham.patt hcp0001_1x1.patt pattern.2r3.patt pattern.benz.patt pattern.info.patt
-        pattern.os.patt pattern.out.patt pattern.patt pattern.r7.patt test.out.patt)
+        pattern.os.patt pattern.out.patt pattern.r7.patt test.out.patt)
     foreach(name ${patt_no_input})
         list(REMOVE_ITEM patt_examples ${PROJECT_SOURCE_DIR}/examples/patt/${name})
     endforeach()
