@@ -320,6 +320,9 @@ Accuracy
        for 260 eV, with a warning. Phase shifts with larger *l* in the files are not used. The computing
        time increases quickly with ``lm``.
 
+``cleed converge project.inp`` of the :ref:`Python package <python_package>` tests if both are good enough for a structure,
+see :ref:`accuracy_settings`.
+
 .. _bul_symmetry:
 
 Symmetry

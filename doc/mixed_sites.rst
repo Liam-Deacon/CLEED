@@ -44,7 +44,7 @@ Which of the two do I need?
      - The intensities, after the calculation
    * - What you do
      - One calculation with the line above
-     - One calculation for each structure, then add the intensities, each multiplied by its share of the area
+     - One calculation for each structure, then ``cleed mix`` finds the share of each one: :ref:`mixtures`
 
 Does the choice matter? For a top layer with 50 % of each element, the two calculations differ by less than 1 % for
 copper and nickel, and by 25 to 127 % for platinum and nickel (at 100, 200 and 300 eV).

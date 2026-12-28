@@ -1,0 +1,333 @@
+"""Error bars: known answers for simple functions, and a made-up experiment with the real programs."""
+
+import csv
+import math
+import re
+from pathlib import Path
+
+import cleed
+import numpy as np
+import pytest
+from cleed import errors
+from cleed.__main__ import main
+
+ROOT = Path(__file__).resolve().parents[2]
+MODELS = ROOT / "examples" / "models"
+
+
+@pytest.fixture(autouse=True)
+def phase_shifts(monkeypatch):
+    monkeypatch.setenv("CLEED_PHASE", str(ROOT / "data" / "phase"))
+
+
+class Function:
+    """An R factor which is a formula. V_0i = 4 eV and dE = 1600 eV, so var(R) = 0.2 * 0.141421 = 0.0282843."""
+
+    parameters, others = (), ()
+
+    def __init__(self, formula, n, low=-9.0, high=9.0):
+        self.formula, self.low, self.high, self.known = formula, low, high, {}
+        self.names, self.start = [f"p{number}" for number in range(n)], np.ones(n)
+
+    def __call__(self, moves):
+        key = tuple(round(float(value), 6) for value in moves)
+        self.known[key] = cleed.RFactor(float(self.formula(np.array(key))), math.sqrt(32 / 1600), 0.0, 1600.0)
+        return self.known[key]
+
+    def limit(self, moves):
+        return "zr" if min(moves) < self.low - 1e-9 or max(moves) > self.high + 1e-9 else ""
+
+
+def calculate(formula, n, **limits):
+    function = Function(formula, n, **limits)
+    result = errors._error_bars(function, 4.0, 0.5, 2, lambda text: None)
+    smallest = min(value.value for value in function.known.values())
+    assert smallest <= result.r_factor.value <= smallest + 0.005 * result.variance
+    return result
+
+
+def distances(sides):
+    return tuple(side.distance for side in sides)
+
+
+VAR = 0.2 * 0.1414213562
+ONE = math.sqrt(VAR / 50)  # error bar for R = 0.2 + 50 x^2: 0.02378 angstrom
+
+
+def test_formula_of_pendry_by_hand():
+    """R = 0.2, V_0i = 4 eV and 1600 eV: 8 * 4 / 1600 = 0.02, its root is 0.141421."""
+    assert errors.variance(0.2, 4, 1600) == pytest.approx(0.0282843, abs=1e-7)
+    assert errors.variance(0.2, -4, 1600) == errors.variance(0.2, 4, 1600)
+    assert calculate(lambda p: 0.2 + p @ p, 1).variance == pytest.approx(VAR)
+
+
+def test_parabola_has_a_known_answer():
+    bar = calculate(lambda p: 0.2 + 50 * p[0] ** 2, 1).coordinates[0]
+    assert distances(bar.fixed + bar.refitted) == pytest.approx((ONE,) * 4, rel=1e-3)
+    assert bar.best == pytest.approx(1, abs=1e-5) and bar.check == pytest.approx((1, 1), abs=1e-3)
+
+
+@pytest.mark.parametrize("coupling", [-0.9, 0, 0.6, 0.97])
+def test_two_coordinates_which_depend_on_each_other(coupling):
+    """R = R0 + a x^2 + 2 c sqrt(a b) x y + b y^2: with the other one fitted again, each error grows by 1 / sqrt(1 - c^2)."""
+    a, b = 60.0, 15.0
+    result = calculate(lambda p: 0.2 + a * p[0]**2 + 2 * coupling * math.sqrt(a * b) * p[0] * p[1] + b * p[1]**2, 2)
+    for bar, curvature in zip(result.coordinates, (a, b)):
+        alone = math.sqrt(VAR / curvature)
+        assert distances(bar.fixed) == pytest.approx((alone, alone), rel=0.01)
+        assert distances(bar.refitted) == pytest.approx((alone / math.sqrt(1 - coupling**2),) * 2, rel=0.01)
+        assert bar.check == pytest.approx((1, 1), abs=0.02) and not bar.problem
+    # the distance x - y: its variance is that of x, plus that of y, minus twice the covariance
+    inverse = np.linalg.inv([[a, coupling * math.sqrt(a * b)], [coupling * math.sqrt(a * b), b]])
+    assert result.of([1, -1]) == pytest.approx(math.sqrt(VAR * (inverse[0, 0] + inverse[1, 1] - 2 * inverse[0, 1])), rel=0.01)
+
+
+def test_a_valley_which_only_one_diagonal_shows():
+    """Along y = x this R grows like a normal minimum, along y = -x it stays below 0.2025 to the end. The limit is 0.2283."""
+    def formula(p):
+        x, y = p
+        return 0.2 + 50 * ((x + y) ** 2 - 2 * x * y / (1 + 10000 * (x - y) ** 2))
+
+    assert formula((0.4, -0.4)) < 0.2025
+    result = calculate(formula, 2)
+    for bar in result.coordinates:
+        assert all(math.isnan(side.distance) or side.limit for side in bar.refitted), bar
+    assert all(math.isnan(number) or number > 0.4 for number in (result.of([1, 0]), result.of([0, 1])))
+
+
+@pytest.mark.parametrize("direction", [(1, 1, 1), (1, -1, 0.5), (2, 1, -1)])
+def test_a_valley_between_three_coordinates(direction):
+    """R grows in all directions, but far more slowly in one. Its end is far outside of the first error bars."""
+    valley = np.array(direction) / np.linalg.norm(direction)
+    result = calculate(lambda p: 0.2 + 50 * (p @ p - (p @ valley) ** 2) + 0.5 * (p @ valley) ** 2, 3)
+    for bar, part in zip(result.coordinates, valley):
+        expected = math.sqrt(VAR * (part**2 / 0.5 + (1 - part**2) / 50))
+        assert distances(bar.refitted) == pytest.approx((expected, expected), rel=0.02)
+        assert bar.check == pytest.approx((1, 1), abs=0.05)
+
+
+def test_search_which_stopped_beside_the_minimum():
+    """The minimum 0.2 is at 0.009 angstrom, and the given structure has 0.204. All numbers must belong to the minimum."""
+    result = calculate(lambda p: 0.2 + 50 * (p[0] - 0.009) ** 2, 1)
+    bar = result.coordinates[0]
+    assert result.given.value == pytest.approx(0.20405) and result.r_factor.value == pytest.approx(0.2, abs=5e-5)
+    assert result.variance == pytest.approx(VAR, rel=1e-3) and bar.best == pytest.approx(1.009, abs=2e-3)
+    assert distances(bar.fixed + bar.refitted) == pytest.approx((ONE,) * 4, abs=2e-3)
+    assert bar.check == pytest.approx((1, 1), abs=0.05)
+
+
+@pytest.mark.parametrize("distance", [0.01, 0.02, 0.03])
+def test_two_minima_have_no_error_bar(distance):
+    """The given structure is the maximum between two minima which are not further apart than the error bar."""
+    result = calculate(lambda p: 0.2 + 50 * (abs(p[0]) - distance / 2) ** 2, 1)
+    bar = result.coordinates[0]
+    assert bar.problem and all(math.isnan(side.distance) for side in bar.fixed + bar.refitted)
+    assert result.r_factor.value <= result.given.value and math.isnan(result.covariance[0, 0])
+
+
+def test_curve_which_is_no_parabola():
+    """R grows slower than a parabola far from the minimum, like a real one. The points at the ends must count."""
+    result = calculate(lambda p: 0.2 + 0.05 * np.tanh(math.sqrt(1000) * np.hypot(p[0], p[1] - 0.3 * p[0]) / 1.5) ** 2, 2)
+    for bar in result.coordinates:
+        assert not bar.problem and bar.check == pytest.approx((1, 1), abs=0.15)
+
+
+@pytest.mark.parametrize("n", [2, 3, 4])
+def test_two_minima_in_a_direction_by_chance(n):
+    """Two equal minima with the distance g in the direction d. R must not be below the limit outside of an error bar."""
+    random = np.random.default_rng(n)
+    numbers = 0
+    for _ in range(12):
+        d, g = random.normal(size=n), random.uniform(0.01, 0.06)
+        d /= np.linalg.norm(d)
+
+        def along(s, g=g):
+            return 2 * s**2 * (s - g) ** 2 / g**2
+
+        try:
+            result = calculate(lambda p, d=d: 0.2 + 50 * (p @ p - (p @ d) ** 2 + along(p @ d)), n)
+        except cleed.NoMinimumError:
+            continue
+        s = np.linspace(-0.1, 0.16, 5000)
+        room = np.maximum((result.r_factor.value + result.variance - 0.2) / 50 - along(s), 0)
+        for bar, part in zip(result.coordinates, d):
+            for side, sign in zip(bar.refitted, (-1, 1)):
+                places = (sign * (part * s - (bar.best - 1)) + np.sqrt(room * (1 - part**2)))[room > 0]
+                assert math.isnan(side.distance) or side.distance > 0.85 * places.max()
+                numbers += math.isfinite(side.distance)
+    assert numbers < 12 * n  # less than half of them have a number
+
+
+def test_a_second_minimum_behind_the_end():
+    """Near 0 this is the parabola with the error bar 0.0238. At 0.035 angstrom R is below the limit again."""
+    bar = calculate(lambda p: 0.2 + 50 * p[0]**2 - 0.045 * math.exp(-((abs(p[0]) - 0.035) / 0.004)**2), 1).coordinates[0]
+    assert "does not grow" in bar.problem and all(math.isnan(side.distance) for side in bar.fixed + bar.refitted)
+
+
+def test_coordinate_which_is_not_determined(capsys):
+    result = calculate(lambda p: 0.2 + 50 * p[0] ** 2 + 0.01 * p[1] ** 2, 2)
+    first, second = result.coordinates
+    assert distances(first.refitted) == pytest.approx((ONE, ONE), rel=0.01)
+    for side in second.fixed + second.refitted:
+        assert side.limit == "--range 0.5" and side.distance == pytest.approx(0.5, abs=1e-5)
+    errors._print(result)
+    output = capsys.readouterr().out
+    assert ">0.500" in output and "AT LEAST (>): p1:\nthe limit --range 0.5" in output and "AT LEAST (>): p0" not in output
+
+
+def test_only_the_sum_is_determined():
+    result = calculate(lambda p: 0.2 + 50 * (p[0] + p[1]) ** 2, 2)
+    for bar in result.coordinates:
+        assert distances(bar.fixed) == pytest.approx((ONE, ONE), rel=0.01)
+        assert [side.limit for side in bar.refitted] == ["--range 0.5"] * 2
+        assert distances(bar.refitted) == pytest.approx((0.5, 0.5), rel=0.02)
+
+
+def test_error_bar_which_crosses_a_limit_of_the_search():
+    """Without limits both error bars are 0.0546 angstrom. The search may not go below -0.030."""
+    result = calculate(lambda p: 0.2 + 50 * (p[0] ** 2 + p[1] ** 2 - 1.8 * p[0] * p[1]), 2, low=-0.03)
+    for bar in result.coordinates:
+        lower, upper = bar.refitted
+        assert lower.limit == "zr" and lower.distance == pytest.approx(0.03, abs=1e-3) and str(lower) == ">0.030"
+        assert not upper.limit and upper.distance == pytest.approx(ONE / math.sqrt(1 - 0.9**2), rel=0.01)
+        assert math.isnan(bar.check[0]) and bar.check[1] == pytest.approx(1, abs=0.05)
+
+
+@pytest.mark.parametrize("formula, text", [
+    (lambda p: 0.2 + 5 * p[0], "-0.020 angstrom for p0"),
+    (lambda p: 0.2 - 50 * p[0] ** 2, "angstrom for p0"),
+    (lambda p: 0.2 + 50 * (p[0] - 0.02) ** 2 - 0.02 + p[1] ** 2, r"\+0.020 angstrom for p0"),
+    # a minimum for each coordinate alone, but not for both together
+    (lambda p: 0.2 + 50 * (p[0] ** 2 + p[1] ** 2) - 130 * p[0] * p[1], "angstrom for p0, .* angstrom for p1"),
+])
+def test_no_minimum(formula, text):
+    with pytest.raises(cleed.NoMinimumError, match=text):
+        calculate(formula, 2)
+
+
+def test_coordinates_are_those_of_the_search():
+    """O on Ni(111) with a threefold axis: equivalent atoms move together, and csearch says how."""
+    folder = MODELS / "nio"
+    surface, bulk = (cleed.InputFile.read(folder / f"Ni111_2x2O{end}") for end in (".inp", ".bul"))
+    function = errors._Surface(surface, bulk, folder / "Ni111_2x2O.ctr", 4.0, None)
+    assert function.names == [
+        "z of atom 0 (O_CO_Pendry_cs)", "x of atom 1, 2, 4 (Ni_Wakoh_cs)", "y of atom 1, 2, 4 (Ni_Wakoh_cs)",
+        "z of atom 1, 2, 4 (Ni_Wakoh_cs)", "z of atom 3 (Ni_Wakoh_cs)", "x of atom 5, 6, 7 (Ni_Wakoh_cs)",
+        "y of atom 5, 6, 7 (Ni_Wakoh_cs)", "z of atom 5, 6, 7 (Ni_Wakoh_cs)", "z of atom 8 (Ni_Wakoh_cs)"]
+    assert not function.others and not function.parameters
+    moved = function._moved([0, 0.1, 0, 0, 0, 0, 0, 0, 0]) - function.positions
+    np.testing.assert_allclose(np.linalg.norm(moved, axis=1), [0, 0.1, 0.1, 0, 0.1, 0, 0, 0, 0], atol=1e-4)
+    np.testing.assert_allclose(moved.sum(axis=0), 0, atol=1e-4)  # threefold axis
+    assert moved[1] == pytest.approx((0.1, 0, 0))
+    assert function.options == ["-s", "-10.0,10.0,0.25", "-v", "4.0"]
+    # zr: 1.60 6.00, and atom 3 is at 4.1. The oxygen atom has 0.4 angstrom and the nickel atoms have 1.1 (rm)
+    assert function.limit([0, 0, 0, 0, 1.91, 0, 0, 0, 0]) == "zr" and function.limit([0, 0, 0, 0, 0.5, 0, 0, 0, 0]) == ""
+    assert function.limit([0, 0, 0, 0, 0, 0, 0, 0, 2.0]) == "rm"
+    surface.lines.append("rft: r2")
+    with pytest.raises(ValueError, match="only known for rp and rs"):
+        errors._Surface(surface, bulk, folder / "Ni111_2x2O.ctr", 4.0, None)
+
+
+@pytest.fixture
+def project(tmp_path):
+    """The files of a search whose "experiment" is a calculation with known heights, plus random errors."""
+    folder = MODELS / "nicu"
+    surface = cleed.InputFile.read(folder / "Ni111_Cu.inp")
+    bulk = cleed.InputFile.read(folder / "Ni111_Cu.bul")
+    bulk.lines += ["ef: 170", "es: 5", "lm: 5"]
+    truth = (6.13, 4.05, 2.04)
+    for index, z in enumerate(truth):
+        surface.move(index, z=z)
+    curves = cleed.calculate(surface, bulk)
+    random = np.random.default_rng(1)
+    lines = []
+    for h, k in ((1, 0), (0, 1), (1, 1)):
+        measured = curves[h, k] + 0.1 * curves[h, k].mean() * random.normal(size=len(curves.energy))
+        points = [f"{e} {i}\n" for e, i, exists in zip(curves.energy, measured, curves[h, k] > 0) if exists]
+        (tmp_path / f"{h}{k}.iv").write_text("".join(points))
+        lines.append(f"ef={h}{k}.iv:ti=({h},{k}):id=1:wt=1\n")
+    (tmp_path / "x.ctr").write_text("".join(lines))
+    surface.move(0, z=6.10)
+    surface.write(tmp_path / "x.inp")
+    bulk.write(tmp_path / "x.bul")
+    return tmp_path, truth
+
+
+def test_command_with_a_made_up_experiment(project, capsys):
+    folder, truth = project
+    assert main(["errors", str(folder / "x.inp")]) == 1  # these are the positions before the search
+    assert re.search(r"not a minimum.*\n.*angstrom for z of atom 0", capsys.readouterr().err)
+
+    cleed.search(folder / "x.inp", options=["-d", "0.03"])
+    before = {path.name: path.read_bytes() for path in folder.iterdir()}
+    assert main(["errors", str(folder / "x.inp"), "-p", "2", "-v", "4.5"]) == 0
+    output, messages = capsys.readouterr()
+    assert "only for the minimum which was found" in output
+    assert output.startswith("Structure: x.pmin\n") and "V_0i is 4.5 eV here" in messages
+    r_min, energies = (float(re.search(rf"{name} = ([\d.]+)", output)[1]) for name in ("R_min", "dE"))
+    allowed = float(re.search(r"dE\) = ([\d.]+)", output)[1])
+    assert allowed == pytest.approx(r_min * math.sqrt(8 * 4.5 / energies), abs=1e-4)
+    with open(folder / "x_errors.csv", encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    assert [row["coordinate"] for row in rows] == ["z of atom 0 (Cu_BVH)", "z of atom 1 (Ni_BVH)", "z of atom 2 (Ni_BVH)"]
+    for row, z in zip(rows, truth):
+        error = float(row["refitted_lower"])
+        assert abs(float(row["best"]) - z) < error < 0.2 and float(row["refitted_upper"]) == pytest.approx(error, rel=0.3)
+        assert error > 0.95 * min(float(row["fixed_lower"]), float(row["fixed_upper"]))
+        assert row["coordinate"] in output and not row["problem"]
+    assert {name: (folder / name).read_bytes() for name in before} == before  # the files of the search stay as they are
+
+    text = (folder / "x_errors_curves.csv").read_text("utf-8").splitlines()
+    points = [float(line.rsplit(",", 3)[1]) for line in text[1:] if "atom 0" in line]
+    assert points == sorted(points) and points[0] < 0 < points[-1]
+
+
+def with_parameters(surface, *lines):
+    """The same structure with parameters which are given by hand."""
+    lines = [line for line in surface.lines if not line.startswith(("sz:", "sr:"))] + list(lines)
+    return cleed.InputFile("\n".join(lines))
+
+
+def test_the_factor_of_a_parameter_does_not_change_the_error_in_angstrom(project):
+    folder, truth = project
+    surface, bulk = (cleed.InputFile.read(folder / name) for name in ("x.inp", "x.bul"))
+    surface.move(0, z=truth[0] + 0.04)  # near the minimum with these random errors
+    one, two, both = (
+        cleed.error_bars(with_parameters(surface, *lines), bulk, folder / "x.ctr") for lines in (
+            ("spn: 1", "spp: 0 z 1"), ("spn: 1", "spp: 0 z -2"), ("spn: 1", "spp: 0 z 2", "spp: 1 z 1")))
+    for result in (one, two):
+        assert [bar.name for bar in result.coordinates] == ["z of atom 0 (Cu_BVH)"] and not result.others
+    assert distances(two.coordinates[0].refitted) == pytest.approx(distances(one.coordinates[0].refitted), rel=0.05)
+    assert 0.005 < one.coordinates[0].refitted[0].distance < 0.2
+    assert two.parameters[0] == pytest.approx(one.parameters[0] / 2, rel=0.05) == pytest.approx(two.of([0.5]))
+    # atom 1 moves half as far as atom 0, so its error bar is half of it
+    assert [name for name, _, _ in both.others] == ["z of atom 1 (Ni_BVH)"]
+    assert both.others[0][2] == pytest.approx(both.of([1]) / 2, rel=1e-3)
+
+
+@pytest.mark.parametrize("lines, message", [
+    (("spn: 1", "spp: 0 z 0"), "parameter 1 of the search moves no atom"),
+    (("spn: 2", "spp: 0 z 1 0"), "parameter 2 of the search moves no atom"),
+    (("spn: 2", "spp: 0 z 1 2"), "move the atoms in the same way"),
+])
+def test_parameters_without_an_answer(project, lines, message):
+    folder, _ = project
+    surface, bulk = (cleed.InputFile.read(folder / name) for name in ("x.inp", "x.bul"))
+    with pytest.raises(ValueError, match=message):
+        cleed.error_bars(with_parameters(surface, *lines), bulk, folder / "x.ctr")
+
+
+def test_a_gap_in_a_measured_curve_is_refused(project, capsys):
+    """crfac draws a smooth curve through the gap and counts it as measured, so var(R) would be too small."""
+    folder, _ = project
+    lines = (folder / "01.iv").read_text().splitlines(keepends=True)
+    (folder / "01.iv").write_text("".join(line for line in lines if not 100 < float(line.split()[0]) < 130))
+    assert main(["errors", str(folder / "x.inp")]) == 1
+    assert "no measured point between 100 and 130 eV in 01.iv" in capsys.readouterr().err
+
+
+def test_atoms_of_another_search_are_refused(project, capsys):
+    folder, _ = project
+    (folder / "x.pmin").write_text("po: Ni_BVH 0 0 2 dr1 0.05\n")
+    assert main(["errors", str(folder / "x.inp")]) == 1
+    assert "other atoms" in capsys.readouterr().err

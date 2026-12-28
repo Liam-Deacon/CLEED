@@ -36,6 +36,9 @@ The programs
        calculation in a browser, where the page must manage any search.
      - Full calculation at normal or oblique incidence. :ref:`Six search methods <csearch>` for positions
        and angles. :ref:`One fit for several angles <caoi_leed>`. :ref:`Images to curves <mkiv>`.
+       :ref:`Error bars <accuracy_errors>` for fitted positions. :ref:`Fractions <mixtures>` of several structures.
+       :ref:`Mixed sites <mixed_sites>` with known concentrations.
+
        Supply phase shifts. :ref:`cleed symmetry <symmetry>` finds the symmetry, you put it into the files.
        No tensor search or fitting of vibration amplitudes.
 

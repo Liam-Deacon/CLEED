@@ -438,5 +438,6 @@ well as beam damage to the sample. As such an alternative route would
 be to use different angles of incidence. For more information see
 :ref:`caoi_leed` (the angle-of-incidence wrapper program).
 
-:ref:`csearch` does not calculate error bars of the coordinates. They follow from the
-R factors of geometries near the minimum and from :math:`RR`, see :ref:`crfac`.
+:ref:`csearch` does not calculate error bars of the coordinates. After the search,
+``cleed errors project.inp`` of the :ref:`Python package <python_package>` finds them from the
+R factors of geometries near the minimum and from :math:`RR`, see :ref:`accuracy_errors`.
