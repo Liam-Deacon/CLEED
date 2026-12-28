@@ -1042,7 +1042,8 @@ These ended with a message, a crash or an empty file. They are listed here to ex
      - 28 December 2026
    * - ``crfac``
      - A curve name such as ``$(command)`` in a control file was given to the shell, which ran the command. Do not use
-       control files of other people with older versions.
+       control files of other people with older versions. Now a compressed curve (``.Z``) with such a character in its name
+       is an error, see :ref:`control_file`.
      - 28 December 2026
    * - ``ftsmooth``, ``debye``
      - The output could be incomplete on a full disk, without an error.

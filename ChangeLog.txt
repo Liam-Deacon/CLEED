@@ -10,5 +10,9 @@ CLEED
     * 2026-12-27: the Python package brings the programs with it, as commands in the terminal. It uses them before those
       in PATH. "pip install ." now needs a C compiler. Without CLEED_PHASE it uses its own phase shifts, which are only
       Cu_BVH, Ni_BVH and Null, and not those beside the programs in PATH.
+    * 2026-12-28: crfac does not decompress measured curves (*.Z) with one of the characters " $ ` in their name. The shell
+      took such a name for a command. Rename the file or decompress it.
+    * 2026-12-28: crfac refuses result files with two lists of beams (#bn) or with a beam twice. csearch ends with an error
+      if its log file is not complete, for example on a full disk.
     * 2026-12-23 and 2026-12-24: corrections which change intensities and R factors. See
       https://liam-deacon.github.io/CLEED/corrections.html for the input which is concerned.
