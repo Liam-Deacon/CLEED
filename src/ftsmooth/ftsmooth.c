@@ -11,6 +11,7 @@ Changes:
 
 *********************************************************************/
 
+#include "cleed_memory.h"
 #include "ftsmooth.h"
 
 char line_buffer[STRSZ];
@@ -95,9 +96,9 @@ int ftsmooth(FILE *out_stream, double *x, double *fx, int n_x,
 
   N = (n_k-(n_k%STRSZ))*2; /* use blocks of 128^i */
   if(N<=0) N=STRSZ;
-  k =  (double *) malloc (N * sizeof(double) );
-  fk_s = (double *) malloc (N * sizeof(double) );
-  fk_c = (double *) malloc (N * sizeof(double) );
+  k =  (double *) cleed_need(malloc (N * sizeof(double) ));
+  fk_s = (double *) cleed_need(malloc (N * sizeof(double) ));
+  fk_c = (double *) cleed_need(malloc (N * sizeof(double) ));
 
 /* Fourier Transformation */
   for( i_k = 0; i_k < n_k; i_k ++)
