@@ -31,8 +31,9 @@ jobs:
 
     - name: Install the tools
       run: |
-        python -m pip install --only-binary :all: cppcheck==1.5.3 clang-tidy==23.1.8 ruff==0.17.8 bandit==1.9.4 \
-          shellcheck-py==0.12.0.1 actionlint-py==1.7.12.25
+        # actionlint-py has no wheel
+        python -m pip install --only-binary :all: --no-binary actionlint-py actionlint-py==1.7.12.25 \
+          cppcheck==1.5.3 clang-tidy==23.1.8 ruff==0.17.8 bandit==1.9.4 shellcheck-py==0.12.0.1
         npm install --no-save --ignore-scripts --no-audit --no-fund \
           eslint@9.39.5 @eslint/js@9.39.5 eslint-plugin-security@3.0.1 markdownlint-cli2@0.23.0
         sudo apt-get update
