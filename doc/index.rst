@@ -25,6 +25,7 @@ Contents:
    how_it_works
    try_it
    notebooks
+   accuracy
    background
    manual/index
    settings

@@ -196,7 +196,7 @@ Where it is wrong
 * **Steps and small islands.** If the areas are narrower than the transfer width, the waves of neighbouring areas
   interfere, and the sum of intensities is wrong. Atoms beside a step or at the border of an island also have other
   places than in the middle.
-* **Alloys.** Different atoms, mixed on the sites of *one* structure, are not a mixture of areas.
+* **Alloys.** Different atoms, mixed on the sites of *one* structure, are not a mixture of areas. See :ref:`mixed_sites`.
 * **Areas with another inner potential or work function.** ``mix`` moves all curves by the same energy. If you know the
   difference, calculate this structure with another ``vr:``.
 * **Many structures.** With each one, the error bars grow. The time grows too, from about 2 seconds for two structures to

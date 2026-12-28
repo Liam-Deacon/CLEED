@@ -93,7 +93,7 @@ Where do I set ...?
      - ``ep:`` (a smaller value gives more beams) and ``lm:`` (largest angular
        momentum) in the bulk file. The border between bulk and overlayer file
        should be in a gap of more than 1.5 Å.
-     - :ref:`bul_accuracy`, :ref:`close_layers`
+     - :ref:`bul_accuracy`, :ref:`close_layers`, test with :ref:`cleed converge <accuracy_settings>`
    * - 13
      - Search method
      - ``csearch -s simplex|powell|annealing|pso|de|scan``, default ``simplex``.

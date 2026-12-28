@@ -13,6 +13,8 @@ package writes their input and reads their output::
 
 from importlib.metadata import PackageNotFoundError, version
 
+from .convergence import Convergence, converge
+from .errors import ErrorBar, ErrorBars, NoMinimumError, error_bars
 from .files import Atom, Curves, InputFile
 from .mixtures import Mixture, combine, mix
 from .programs import (
@@ -40,15 +42,21 @@ __all__ = [
     "CleedError",
     "CleedWarning",
     "Comparison",
+    "Convergence",
     "Curves",
+    "ErrorBar",
+    "ErrorBars",
     "InputFile",
     "Mixture",
+    "NoMinimumError",
     "RFactor",
     "SearchResult",
     "Symmetry",
     "calculate",
     "combine",
     "compare",
+    "converge",
+    "error_bars",
     "find_program",
     "find_symmetry",
     "from_slab",

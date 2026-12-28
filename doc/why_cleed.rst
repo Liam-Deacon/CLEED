@@ -60,8 +60,10 @@ search programs. For cleedpy use ``python3 -m pip install cleedpy``. For ViPErLE
    * - Fit one structure to several angles of incidence
      - :ref:`caoi_leed` and :ref:`caoi_rfac` with :ref:`csearch` for full calculations,
        or :ref:`ATLMLEED <choose_sat>` for tensor LEED
-   * - Fit domains or estimate errors in atomic positions
+   * - Fit domains together with the atoms, or vibrations
      - :ref:`ViPErLEED with TensErLEED <choose_viper>`
+   * - Write "2.05 ± 0.02 Å" in a paper
+     - ViPErLEED after a fit there, or :ref:`cleed errors <accuracy_errors>` after a search with CLEED
    * - Refine many coordinates on a GPU
      - :ref:`viperleed-jax <choose_jax>`
    * - Fit many coordinates with a normal-incidence tensor search
@@ -74,6 +76,8 @@ search programs. For cleedpy use ``python3 -m pip install cleedpy``. For ViPErLE
      - ViPErLEED, which also keeps it during the fit, or :ref:`cleed symmetry <symmetry>` for files of CLEED
    * - Find how much of a surface has which structure
      - :ref:`cleed mix <mixtures>`, for any number of structures side by side
+   * - Calculate an alloy or empty sites, with the atoms at random places
+     - ViPErLEED, which can also fit the concentrations, or :ref:`a mixed site <mixed_sites>` in CLEED with known ones
    * - Try LEED without installing anything
      - :ref:`The calculator in this documentation <try_it>`
    * - Build your own web page that calculates I(V) curves
@@ -160,9 +164,8 @@ no tensor search. :ref:`cleed symmetry <symmetry>` finds the symmetry of a struc
 into the input files yourself. :ref:`cleed mix <mixtures>` fits the fractions of several structures,
 but not their atoms at the same time.
 
-:ref:`csearch` does not report error bars on atomic positions. The
-:doc:`error bars notebook <generated_notebooks/2_how_accurate>` shows how to estimate them
-for copper on nickel.
+:ref:`cleed errors <accuracy_errors>` calculates error bars for the positions of the atoms in a search. It does not
+do this for vibrations, angles or fractions, and it cannot see a second structure which fits as well.
 
 The :ref:`cleed_core library <library>` compares curves in memory. For full I(V) curves, run
 the programs directly or through :ref:`Python <python_package>`.

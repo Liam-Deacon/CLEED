@@ -291,7 +291,7 @@ imaginary component of the optical potential and :math:`\Delta E` is the energy 
 of the data. The program prints it for all types, but it was derived for :math:`R_p` [Pendry1980]_. For :math:`R_p`
 it provides the error bars: geometries with an R factor up to
 :math:`(1 + RR) \, R_{\text{min}}` cannot be excluded, where :math:`R_{\text{min}}`
-is the minimum R factor for the data.
+is the minimum R factor for the data. The command ``cleed errors`` finds these geometries, see :ref:`accuracy_errors`.
 
 .. [Pendry1980] J. B. Pendry, "Reliability factors for LEED calculations", J. Phys. C: Solid State Phys. 13,
    937 (1980).

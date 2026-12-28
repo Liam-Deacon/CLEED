@@ -3,8 +3,8 @@
 Each command is the program of this package with the same name, wherever ``PATH`` and ``CLEED_BIN`` lead to. It gets the
 phase shifts of the package if ``CLEED_PHASE`` is not set, and ``csearch`` starts the other programs of the package.
 
-``cleed mix`` and ``cleed symmetry`` are the same as with ``python -m cleed``. They are no programs, and the program
-``cleed`` has only options which start with "-".
+``cleed converge``, ``errors``, ``from-slab``, ``mix``, ``symmetry`` and ``to-slab`` are the commands of ``python -m cleed``.
+The program ``cleed`` refuses an argument without a ``-``, so nothing else can be meant.
 """
 
 from __future__ import annotations
@@ -15,13 +15,12 @@ import subprocess
 import sys
 from functools import partial
 
+from .__main__ import COMMANDS, main
 from .programs import PROGRAMS, CleedError, environment_for, packaged_program
 
 
 def _run(name: str) -> int:
-    if name == "cleed" and sys.argv[1:2] in (["mix"], ["symmetry"]):
-        from .__main__ import main
-
+    if name == "cleed" and sys.argv[1:2] and sys.argv[1] in COMMANDS:
         return main(sys.argv[1:])
     program = packaged_program(name)
     if program is None:

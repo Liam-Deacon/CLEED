@@ -277,16 +277,19 @@ Command line
 ``python3 -m cleed <program> [options]`` runs one of the programs, for example
 ``python3 -m cleed crfac -h``. The options and the exit status are those of the program.
 
-``python3 -m cleed symmetry <files>`` finds the symmetry of a surface, see :ref:`symmetry`.
+These commands are not programs, but parts of the package. ``cleed converge`` without ``python3 -m`` works too, if the terminal
+finds the ``cleed`` of the package:
 
-``python3 -m cleed mix`` is no program, but a part of the package. It fits the fractions of several structures which are
-side by side on the surface, see :ref:`mixtures`.
+* ``converge`` tests the settings ``lm`` and ``ep``, and ``errors`` gives the error bars of a search, see :ref:`accuracy`.
+* ``symmetry`` finds the symmetry of a surface, see :ref:`symmetry`.
+* ``mix`` fits the fractions of several structures which are side by side on the surface, see :ref:`mixtures`.
+* ``from-slab`` and ``to-slab`` convert structures, see above.
 
 Reference
 =========
 
 .. automodule:: cleed
-   :members: calculate, r_factor, compare, search, find_program, from_slab, to_slab
+   :members: calculate, r_factor, compare, search, converge, error_bars, find_program, from_slab, to_slab
    :noindex:
 
 .. autoclass:: cleed.InputFile
@@ -311,7 +314,24 @@ Reference
 .. autoclass:: cleed.Symmetry
    :members: files, replaced, equivalent_beams, check_control, text
 
+.. autoclass:: cleed.Convergence
+   :members: steps, settings, r_factor, finest, present, r_present, converged, highest_l, beams
+
+.. autoclass:: cleed.convergence.Step
+   :members: setting, value, change, r_factor, largest, seconds
+
+.. autoclass:: cleed.ErrorBars
+   :members: given, r_factor, vi, coordinates, covariance, others, parameters, calculations, variance, of
+
+.. autoclass:: cleed.ErrorBar
+   :members: name, best, fixed, refitted, check, problem, curve
+
+.. autoclass:: cleed.errors.Side
+   :members: distance, limit
+
 .. autoexception:: cleed.CleedError
+
+.. autoexception:: cleed.NoMinimumError
 
 .. autoexception:: cleed.CleedWarning
 

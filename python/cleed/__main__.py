@@ -1,7 +1,8 @@
 """``python -m cleed`` lists the programs, ``python -m cleed crfac -h`` runs one of them.
 
-``python -m cleed from-slab`` and ``to-slab`` convert structures of other programs, ``symmetry`` finds the symmetry of a
-surface, and ``mix`` fits the fractions of several structures on one surface."""
+``python -m cleed converge`` tests the accuracy of a calculation and ``errors`` gives the error bars of a search.
+``symmetry`` finds the symmetry of a surface, ``mix`` fits the fractions of several structures on one surface, and
+``from-slab`` and ``to-slab`` convert structures of other programs."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ import sys
 import warnings
 from pathlib import Path
 
-from . import __version__, mixtures
+from . import __version__, convergence, errors, mixtures
 from .files import Curves, InputFile
 from .programs import PROGRAMS, CleedError, CleedWarning, environment_for, find_program
 from .slabs import from_slab, to_slab
@@ -121,6 +122,23 @@ def _symmetry(arguments: list[str]) -> int:
     return 0
 
 
+def _analyse(command: str, arguments: list[str]) -> int:
+    def show(message: object, *_: object) -> None:
+        print(f"warning: {message}", file=sys.stderr)
+
+    with warnings.catch_warnings():
+        warnings.showwarning = show
+        try:
+            return {"converge": convergence.main, "errors": errors.main}[command](arguments)
+        except (CleedError, OSError, ValueError, KeyError) as error:
+            print(f"{type(error).__name__}: {error}", file=sys.stderr)
+            return 1
+
+
+#: commands of this file. The others are programs.
+COMMANDS = ("converge", "errors", "from-slab", "mix", "symmetry", "to-slab")
+
+
 def main(arguments: list[str]) -> int:
     if not arguments:
         print(f"cleed {__version__}\n\nusage: python -m cleed <program> [options of the program]\n")
@@ -131,16 +149,20 @@ def main(arguments: list[str]) -> int:
                     print(f"  {name:<12}{find_program(name)}")
                 except CleedError:
                     print(f"  {name:<12}not found")
-        print("\nConvert structures of other programs: python -m cleed from-slab -h, to-slab -h")
-        print("Find the symmetry of a surface:       python -m cleed symmetry -h")
-        print("Several structures on one surface:    python -m cleed mix -h")
+        print("\nAre lm and ep good enough?            python -m cleed converge -h"
+              "\nError bars of the result of a search: python -m cleed errors -h"
+              "\nFind the symmetry of a surface:       python -m cleed symmetry -h"
+              "\nSeveral structures on one surface:    python -m cleed mix -h"
+              "\nConvert structures of other programs: python -m cleed from-slab -h, to-slab -h")
         return 0
-    if arguments[0] in ("from-slab", "to-slab"):
-        return _convert(arguments)
+    if arguments[0] in ("converge", "errors"):
+        return _analyse(arguments[0], arguments[1:])
     if arguments[0] == "symmetry":
         return _symmetry(arguments[1:])
     if arguments[0] == "mix":
         return mixtures.main(arguments[1:])
+    if arguments[0] in COMMANDS:
+        return _convert(arguments)
     if arguments[0] not in PROGRAMS:
         print(f"unknown program '{arguments[0]}', known: {', '.join(PROGRAMS)}", file=sys.stderr)
         return 2
