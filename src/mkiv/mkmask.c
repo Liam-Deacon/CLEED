@@ -51,7 +51,7 @@ int mkmask(
     free(mask->imagedata);
     mask->rows = image->rows;
     mask->cols = image->cols;
-    mask->imagedata = (uint32 *)data;
+    mask->imagedata = (uint32_t *)data;
     return 0;
 }
 /**************************************************************************/

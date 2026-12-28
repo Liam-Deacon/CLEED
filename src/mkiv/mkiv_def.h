@@ -7,6 +7,7 @@ LD/28.02.14
 #ifndef MKIV_DEF_H
 #define MKIV_DEF_H
 
+#include <stdint.h>
 #include <tiffio.h>
 #include <float.h>
 #include <math.h>
@@ -155,9 +156,9 @@ typedef struct vector
 
 typedef struct imagematrix 
 {
-  uint32 rows;
-  uint32 cols;
-  uint32* imagedata;
+  uint32_t rows;
+  uint32_t cols;
+  uint32_t *imagedata;
 } ImageMatrix;
 
 typedef struct _tifvalues

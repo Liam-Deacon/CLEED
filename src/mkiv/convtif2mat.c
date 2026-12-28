@@ -98,6 +98,6 @@ int conv_tif2mat(tifvalues *tifval, ImageMatrix *mat_image)
     }
 
     free(mat_image->imagedata);
-    mat_image->imagedata = (uint32 *)data_ptr;
+    mat_image->imagedata = (uint32_t *)data_ptr;
     return 0;
 }
