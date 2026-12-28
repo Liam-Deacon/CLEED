@@ -3,7 +3,7 @@
 *********************************************************************/
 #include <stdio.h>
 #include <stdlib.h>
-#include "rfac.h"
+#include "crfac.h"
 
 int rf_ctr2out(char * ctr_file, FILE * out_stream)
 {
