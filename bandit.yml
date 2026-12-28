@@ -1,0 +1,15 @@
+# bandit checks our Python code for security: bandit -c bandit.yml -r python tools doc examples src/scripts
+# These rules are not used, because they are wrong for this code. All other rules are errors in the job "quality".
+skips:
+  # The package "cleed" and the tools start the programs of CLEED and tools of the developer. This is their purpose.
+  # No shell reads the commands, and the arguments are a list (B602, a command for a shell, is still an error).
+  - B404
+  - B603
+  - B606
+  # readelf and otool in tools/check_wheel.py come from the PATH of the developer
+  - B607
+  # Random numbers for tests and for the start of searches, not for passwords
+  - B311
+# pytest needs "assert"; in other files it is an error
+assert_used:
+  skips: ["*/python/tests/*.py", "*/test_*.py"]

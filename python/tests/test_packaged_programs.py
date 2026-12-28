@@ -145,7 +145,9 @@ def test_folder_with_special_characters(monkeypatch, tmp_path):
     monkeypatch.setattr(cleed, "__path__", [str(folder)])
     make_program(folder / "_programs" / "bin", "cleed_nsym")
     for path in started(CSEARCH_RFAC=make_program(folder, "old-rfac")).values():
-        assert subprocess.run(f'"{path}"', shell=True, stderr=subprocess.DEVNULL).returncode == 3
+        # the quotes are what is tested here, and the path is our own
+        assert subprocess.run(f'"{path}"', shell=True,  # nosec B602
+                              stderr=subprocess.DEVNULL).returncode == 3
 
 
 def test_phase_shifts_beside_the_leed_program(monkeypatch, tmp_path):

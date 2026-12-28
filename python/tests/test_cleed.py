@@ -377,7 +377,7 @@ def test_examples_of_the_manual(tmp_path, monkeypatch, capsys):
         slab.write("CONTCAR", format="vasp")
     for block in blocks:
         if "matplotlib" not in block and "cleed.search(" not in block:
-            exec(textwrap.dedent(block), names)
+            exec(textwrap.dedent(block), names)  # nosec B102: the examples of our own documentation
             done += 1
     assert (len(blocks), done) == (8, 6)
     output = capsys.readouterr().out.splitlines()

@@ -486,7 +486,6 @@ nitpick_ignore_regex = [
 
 def setup(app):
     """Emit warning when Doxygen XML is not available."""
-    import os
     import logging
     
     logger = logging.getLogger(__name__)

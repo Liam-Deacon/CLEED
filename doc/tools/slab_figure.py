@@ -23,15 +23,16 @@ INK, SECONDARY, GRID, BLUE = "#191919", "#666666", "#e7e7e7", "#257de0"
 RADIUS = {"Ni": 1.0, "O": 0.62}
 
 
-def column(axis, symbol, x, z, step, face, edge, shifts=range(-3, 6), style="-"):
-    for i in shifts:
+def column(axis, symbol, x, z, step, face, edge, style="-"):
+    for i in range(-3, 6):
         axis.add_patch(plt.Circle((x + i * step, z), RADIUS[symbol], fc=face, ec=edge, lw=1.2, ls=style, zorder=4 if symbol == "O" else 3))
 
 
 def y_in_plane(x, y, cell):
     """y of the equivalent atom in the drawn plane x = 0. All layers of Ni(111) have atoms in it."""
     n = np.rint(x / cell[1, 0])
-    assert abs(x - n * cell[1, 0]) < 1e-3
+    if abs(x - n * cell[1, 0]) > 1e-3:
+        raise ValueError("this atom has no equivalent atom in the plane")
     return y - n * cell[1, 1]
 
 
