@@ -43,9 +43,11 @@ jobs:
           tarball_url="https://github.com/${REPO}/archive/refs/tags/${tag}.tar.gz"
           sha256=$(curl -sL "${tarball_url}" | sha256sum | cut -d' ' -f1)
           
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
-          echo "sha256=${sha256}" >> "$GITHUB_OUTPUT"
-          echo "tarball_url=${tarball_url}" >> "$GITHUB_OUTPUT"
+          {
+            echo "version=${version}"
+            echo "sha256=${sha256}"
+            echo "tarball_url=${tarball_url}"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Generate formula
         env:

@@ -110,7 +110,7 @@ jobs:
           if [ $API_EXIT_CODE -ne 0 ]; then
             # Check if it's specifically a 404 (Pages not configured) vs other errors
             # Note: This pattern matching depends on GitHub's current error text format
-            if echo "$PAGES_INFO" | grep -q "Not Found\|HTTP 404"; then
+            if grep -q "Not Found\|HTTP 404" <<< "$PAGES_INFO"; then
               echo "::error::GitHub Pages is not enabled for this repository."
               echo "::error::To fix: Go to Settings > Pages > Source and select 'GitHub Actions'"
               echo "::error::Or run: gh api repos/${{ github.repository }}/pages -X POST -f build_type='workflow'"
