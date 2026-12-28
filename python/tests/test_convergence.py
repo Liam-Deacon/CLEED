@@ -42,7 +42,9 @@ def test_highest_l(tmp_path):
     assert convergence.highest_l("Ni_Wakoh_cs", PHASE) == 11
     path = tmp_path / "a.phs"
     path.write_text("# comment\n2 3 eV\n10.\n0.1-0.2 .3 .4\n20.\n-0.1-0.2 0.3\n\n")
-    assert convergence.highest_l(str(path)) == 2
+    assert convergence.highest_l("a", tmp_path) == 2
+    if str(path).startswith("/"):  # the LEED programs know a full path only by this sign, so not on Windows
+        assert convergence.highest_l(str(path)) == 2
 
 
 def test_beams_of_a_control_file(tmp_path):
