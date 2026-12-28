@@ -74,9 +74,10 @@ real k_r;
 *********************************************************/
 
 #ifdef CONTROL
+ int i_out = 0;
  fprintf(STDCTR,"(leed_output_int):\t     beam\t  intensity\n\t\t\t== %.2f eV ==\n", 
                 par->eng_v*HART);
- for (i_beams_now = 0, i_out = 0; i_beams_now < Int->rows; i_beams_now ++)
+ for (i_beams_now = 0; i_beams_now < Int->rows; i_beams_now ++)
  {
    if((beams_now + i_beams_now)->k_par <= k_r)
    {

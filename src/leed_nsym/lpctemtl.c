@@ -167,7 +167,7 @@ mat Jl;                        /* Bessel function */
      }  /* l3 */
    }  /* l2 */
 #ifdef CONTROL
-   kappa = R_sqrt(2* energy);
+   const real kappa = R_sqrt(2* energy);
    fprintf(STDCTR,
 "(leed_par_temp_tl): %d: tl_0=(%7.4f, %7.4f)\ttl_t=(%7.4f, %7.4f)\ttl_t/kappa=(%7.4f, %7.4f)\n", 
                   l1, tl_aux->rel[l1+1], tl_aux->iel[l1+1],

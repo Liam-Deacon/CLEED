@@ -546,7 +546,7 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
  fprintf(STDCTR,"phase shifts:\n");
  fprintf(STDCTR,"\t%d different sets of phase shifts used:\n", 
          over_par->ntypes);
- for(i_c = 0; i_c < over_par->ntypes; i_c ++)
+ for(int i_c = 0; i_c < over_par->ntypes; i_c ++)
    fprintf(STDCTR,"\t(%d) %s (%d energies, lmax = %d)\tV<dr^2>_T = %.3f A^2\n",
            i_c,
            (*(p_phs_shifts)+i_c)->input_file, 

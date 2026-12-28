@@ -38,7 +38,7 @@ jobs:
         env:
           REPO: ${{ github.repository }}
         run: |
-          curl -fsSL "https://github.com/$REPO/archive/refs/tags/$TAG.tar.gz" -o source.tar.gz
+          curl --proto '=https' -fsSL "https://github.com/$REPO/archive/refs/tags/$TAG.tar.gz" -o source.tar.gz
           sha256="$(sha256sum source.tar.gz | cut -d' ' -f1)"
           sed -e "s/__VERSION__/${TAG#v}/g" -e "s/__SHA256__/$sha256/g" packaging/homebrew/cleed.rb.template > cleed.rb
           cat cleed.rb
