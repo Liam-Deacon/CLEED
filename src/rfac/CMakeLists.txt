@@ -110,12 +110,14 @@ IF (WIN32)
         COMPONENT runtime
         RUNTIME DESTINATION bin
         LIBRARY DESTINATION bin
+        ARCHIVE DESTINATION lib COMPONENT libraries
     )
 ELSE (WIN32)
     INSTALL (TARGETS crfac rfac
         COMPONENT runtime
         RUNTIME DESTINATION bin
         LIBRARY DESTINATION lib
+        ARCHIVE DESTINATION lib COMPONENT libraries
     )
 ENDIF (WIN32)
 

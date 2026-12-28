@@ -1,0 +1,13 @@
+# find_package(cleed CONFIG) gives these targets:
+#   cleed::cleed_core          the R factor as a library, shared if this installation has the shared library
+#   cleed::cleed_core_static   always the static library. It is missing if CLEED was built with CLEED_CORE_STATIC=OFF
+@PACKAGE_INIT@
+
+include("${CMAKE_CURRENT_LIST_DIR}/cleed-shared-targets.cmake" OPTIONAL)
+include("${CMAKE_CURRENT_LIST_DIR}/cleed-static-targets.cmake" OPTIONAL)
+if(NOT TARGET cleed::cleed_core)
+    add_library(cleed::cleed_core INTERFACE IMPORTED)
+    set_target_properties(cleed::cleed_core PROPERTIES INTERFACE_LINK_LIBRARIES cleed::cleed_core_static)
+endif()
+
+check_required_components(cleed)

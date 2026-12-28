@@ -6,11 +6,12 @@
 cmake_minimum_required(VERSION 3.16)
 
 file(REMOVE_RECURSE "${DIR}")
-foreach(name CMakeLists.txt CMakeModules CPackOptions.cmake.in ChangeLog.txt LICENSE.txt Readme.md VERSION
+foreach(name CMakeLists.txt CMakeModules COPYING ChangeLog.txt LICENSE.txt Readme.md VERSION
         cmake_uninstall.cmake.in src)
     file(COPY "${SOURCE}/${name}" DESTINATION "${DIR}/source"
         PATTERN "contrib" EXCLUDE PATTERN "cleed-gui" EXCLUDE PATTERN "mkiv-gui" EXCLUDE)
 endforeach()
+file(COPY "${SOURCE}/data/phase/ORIGINS.txt" DESTINATION "${DIR}/source/data/phase")
 foreach(name examples/library examples/models/nicu tests)
     file(COPY "${SOURCE}/${name}/" DESTINATION "${DIR}/source/${name}")
 endforeach()
@@ -162,7 +163,10 @@ if(on MATCHES "OpenMP_C_FLAGS = ([^\n]+)\n")
     endif()
 endif()
 
-# all parts of the installation are in the packages, once
+# all parts of the installation are in the packages, once, or they are left out on purpose
+# (CMakeModules/CleedPackages.cmake): the internal libraries and header files, icons, and the folders with all examples
+# and all phase shifts, because the packages only have the phase shifts of known origin
+set(left_out associations examples explorer headers icons libraries phaseshifts)
 string(REGEX MATCH "CPACK_COMPONENTS_ALL \"([^\"]*)\"" components "${on}")
 set(components "${CMAKE_MATCH_1}")
 list(LENGTH components number)
@@ -176,8 +180,13 @@ if(NOT number EQUAL count OR parts LESS 6)
 endif()
 foreach(part IN LISTS used)
     string(REGEX REPLACE "^.*\"(.+)\"$" "\\1" part "${part}")
-    if(NOT part IN_LIST components)
+    if(NOT part IN_LIST components AND NOT part IN_LIST left_out)
         message(FATAL_ERROR "'${part}' is installed, but it is not in the packages: ${components}")
+    endif()
+endforeach()
+foreach(part IN LISTS left_out)
+    if(part IN_LIST components)
+        message(FATAL_ERROR "'${part}' must not be in the packages")
     endif()
 endforeach()
 
@@ -187,9 +196,80 @@ endif()
 
 # the tests can also be built without the optional programs
 file(MAKE_DIRECTORY "${DIR}/build_tests")
-list(TRANSFORM arguments REPLACE "/build$" "/build_tests")
-execute_process(COMMAND ${CMAKE_COMMAND} ${arguments} -DBUILD_TESTING=ON -DBUILD_PATT=OFF -DWITH_PHASESHIFTS=OFF
+list(TRANSFORM arguments REPLACE "/build$" "/build_tests" OUTPUT_VARIABLE tests)
+execute_process(COMMAND ${CMAKE_COMMAND} ${tests} -DBUILD_TESTING=ON -DBUILD_PATT=OFF -DWITH_PHASESHIFTS=OFF
     RESULT_VARIABLE code OUTPUT_QUIET ERROR_VARIABLE err)
 if(NOT code EQUAL 0 OR NOT EXISTS "${DIR}/build_tests/tests/CTestTestfile.cmake")
     message(FATAL_ERROR "tests without patt and mkiv: '${code}' ${err}")
+endif()
+
+# The licences of code from others are in the packages: MPIR for Windows, and the libraries of vcpkg in the program mkiv
+# with the address of their source.
+set(vcpkg "${DIR}/fake/vcpkg/x/share")
+file(WRITE "${vcpkg}/tiff/copyright" "licence\n")
+file(WRITE "${vcpkg}/tiff/vcpkg.spdx.json" "{\n  \"packages\": [\n    {\n      \"name\": \"tiff\",\n"
+    "      \"downloadLocation\": \"NOASSERTION\",\n      \"name\": \"libtiff/libtiff\",\n"
+    "      \"downloadLocation\": \"git+https://gitlab.com/libtiff/libtiff@v4.7.1\",\n    }\n  ]\n}\n")
+file(WRITE "${vcpkg}/vcpkg-cmake/copyright" "a tool\n")
+configure(text "-DBUILD_MKIV=ON;-DTIFF_LIBRARY=${gsl}/libgsl.a;-DTIFF_INCLUDE_DIR=${DIR}/fake;-DVCPKG_INSTALLED_DIR=${DIR}/fake/vcpkg;-DVCPKG_TARGET_TRIPLET=x"
+    OFF)
+file(READ "${DIR}/build/SOURCES.txt" sources)
+if(NOT text MATCHES "RENAME \"tiff.txt\"" OR NOT text MATCHES "SOURCES[.]txt" OR text MATCHES "vcpkg-cmake"
+        OR NOT sources MATCHES "\n\ntiff: git[+]https://gitlab.com/libtiff/libtiff@v4.7.1\n$")
+    message(FATAL_ERROR "the licence or the source of libtiff is missing: ${sources}")
+endif()
+file(MAKE_DIRECTORY "${DIR}/build_windows")
+list(TRANSFORM arguments REPLACE "/build$" "/build_windows" OUTPUT_VARIABLE windows)
+execute_process(COMMAND ${CMAKE_COMMAND} ${windows} -DCMAKE_SYSTEM_NAME=Windows -DWITH_PHASESHIFTS=OFF -DWITH_QT=OFF
+        -DCMAKE_C_COMPILER_WORKS=ON -DCMAKE_CXX_COMPILER_WORKS=ON -DCMAKE_RC_COMPILER=${CMAKE_COMMAND}
+    RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
+file(READ "${DIR}/build_windows/cmake_install.cmake" text)
+file(READ "${DIR}/source/src/leed_nsym/MPIR.txt" licence)
+if(NOT code EQUAL 0 OR NOT text MATCHES "/MPIR[.]txt\""
+        OR NOT licence MATCHES "MPIR Library is free software.*GNU LESSER GENERAL PUBLIC LICENSE")
+    message(FATAL_ERROR "the licence of MPIR is not in the package for Windows: '${code}' ${err}")
+endif()
+
+# A pre-release is not the release with the same numbers, for find_package and for pkg-config, but newer than 0.2.0.
+file(WRITE "${DIR}/source/VERSION" "0.3.0-rc.1\n")
+configure(text "" OFF)
+foreach(line "CPACK_PACKAGE_FILE_NAME \"cleed-0.3.0-rc.1-" "CPACK_DEBIAN_PACKAGE_VERSION \"0.3.0~rc.1\"")
+    string(FIND "${text}" "${line}" position)
+    if(position EQUAL -1)
+        message(FATAL_ERROR "a package of 0.3.0-rc.1 has another version: ${line} is missing")
+    endif()
+endforeach()
+set(files "${DIR}/build/src/cleed_core")
+macro(find_package_needs text major)            # as find_package(cleed <text> [EXACT])
+    set(PACKAGE_FIND_VERSION "${text}")
+    set(PACKAGE_FIND_VERSION_MAJOR "${major}")
+    set(PACKAGE_VERSION_EXACT FALSE)
+    include("${files}/cleed-config-version.cmake")
+endmacro()
+find_package_needs(0.3.0 0)
+if(PACKAGE_VERSION_COMPATIBLE OR PACKAGE_VERSION_EXACT OR NOT PACKAGE_VERSION STREQUAL "0.3.0-rc.1")
+    message(FATAL_ERROR "0.3.0-rc.1 is accepted as 0.3.0: ${PACKAGE_VERSION}")
+endif()
+find_package_needs(0.2.0 0)
+if(NOT PACKAGE_VERSION_COMPATIBLE)
+    message(FATAL_ERROR "0.3.0-rc.1 is not accepted for 0.2.0")
+endif()
+file(STRINGS "${files}/cleed_core.pc" version REGEX "^Version: ")
+if(NOT version STREQUAL "Version: 0.3.0~rc.1")
+    message(FATAL_ERROR "cleed_core.pc: ${version}")
+endif()
+find_program(PKG_CONFIG pkg-config)
+if(PKG_CONFIG)
+    execute_process(COMMAND "${PKG_CONFIG}" --version OUTPUT_VARIABLE version OUTPUT_STRIP_TRAILING_WHITESPACE)
+    set(ENV{PKG_CONFIG_PATH} "${files}")
+    foreach(text "0;--exact-version=0.3.0~rc.1" "1;--exact-version=0.3.0" "1;--atleast-version=0.3.0" "0;--atleast-version=0.2.0")
+        list(POP_FRONT text expected)
+        if(version VERSION_LESS 1 AND text STREQUAL "--atleast-version=0.3.0")
+            continue()                         # pkg-config 0.29 does not know "~", pkgconf does
+        endif()
+        execute_process(COMMAND "${PKG_CONFIG}" "${text}" cleed_core RESULT_VARIABLE code)
+        if(NOT code EQUAL expected)
+            message(FATAL_ERROR "pkg-config ${text}: ${code}")
+        endif()
+    endforeach()
 endif()

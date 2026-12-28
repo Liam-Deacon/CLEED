@@ -42,18 +42,57 @@ The same in C++, with :file:`cleed_core.hpp`. It needs C++11, and frees the memo
 .. literalinclude:: ../examples/library/compare.cpp
    :language: cpp
 
-With CMake:
+.. _library_packages:
 
-.. code-block:: cmake
+In your own project
+===================
 
-   find_library(CLEED_CORE cleed_core)
-   find_path(CLEED_INCLUDE cleed_core.h)
-   add_executable(compare compare.c)
-   target_include_directories(compare PRIVATE ${CLEED_INCLUDE})
-   target_link_libraries(compare PRIVATE ${CLEED_CORE} m)
+**CMake.** This is :file:`examples/library/CMakeLists.txt`, a complete project with the two programs from above:
 
-and call it with ``cmake -DCMAKE_PREFIX_PATH="$CLEED" ...``. On Windows, link without ``m`` if you use Visual Studio, and
-add the folder :file:`bin` of CLEED to ``PATH`` before you start the program, because the DLL is there.
+.. literalinclude:: ../examples/library/CMakeLists.txt
+   :language: cmake
+
+.. code-block:: console
+
+   $ cmake -S "$CLEED/examples/library" -B build -DCMAKE_PREFIX_PATH="$CLEED"
+   $ cmake --build build
+
+``cleed::cleed_core`` is the shared library, or the static one if the installation has no shared library.
+``cleed::cleed_core_static`` is always the static library. It does not exist in an installation with only the shared
+library (``-DCLEED_CORE_STATIC=OFF``, or a package of Conan or vcpkg with shared libraries). On Windows, add the folder :file:`bin` of CLEED to ``PATH``
+before you start a program with the shared library, because the DLL is there.
+
+**pkg-config**, for example in a Makefile:
+
+.. code-block:: console
+
+   $ export PKG_CONFIG_PATH="$CLEED/lib/pkgconfig"
+   $ eval "cc compare.c $(pkg-config --cflags --libs cleed_core)" '-Wl,-rpath,"$CLEED/lib" -o compare'
+
+``eval`` is for a folder with a blank in its name: ``pkg-config`` writes ``\\`` in front of the blank, and only ``eval``
+reads this. In a Makefile it is not necessary.
+
+You can move the folder of CLEED, both ways find the files again.
+
+A pre-release, for example 0.3.0-rc.1, is older than 0.3.0. ``find_package(cleed 0.3.0 CONFIG)`` and
+``pkg-config --atleast-version=0.3.0 cleed_core`` do not accept it, ``find_package(cleed CONFIG)`` does.
+
+The old ``pkg-config`` 0.29 (Ubuntu 22.04) has two limits. It does not work if the name of a folder has a blank, and
+it takes a pre-release for the release. Its successor ``pkgconf`` (Ubuntu 24.04, Homebrew) has neither.
+
+**Conan 2 and vcpkg.** CLEED is not in their public collections. Both need a copy of the source of CLEED, and make a
+package with ``cleed_core`` and the programs, but without :ref:`mkiv`, which needs libtiff:
+
+.. code-block:: console
+
+   $ conan create . --build=missing                          # static, for the shared library add -o "&:shared=True"
+   $ vcpkg install cleed --classic --overlay-ports=packaging/vcpkg
+
+Then ``find_package(cleed CONFIG REQUIRED)`` and ``cleed::cleed_core`` are the same as above. With Conan, require
+``cleed/`` and the version from the file :file:`VERSION`, with the generators ``CMakeDeps`` and ``CMakeToolchain``.
+
+The licence of CLEED is the GNU General Public License, version 3 or later. It also applies to the library: if you give
+others a program which contains it, the program needs a compatible licence.
 
 .. list-table:: Installed files
    :header-rows: 1
@@ -78,7 +117,24 @@ add the folder :file:`bin` of CLEED to ``PATH`` before you start the program, be
      - none
      - :file:`lib/libcleed_core.a`
 
-There is no shared library if CLEED was built with ``-DBUILD_SHARED_LIBS=OFF``. The Python module needs the shared one.
+There is no shared library if CLEED was built with ``-DBUILD_SHARED_LIBS=OFF``, unless you add ``-DCLEED_CORE_SHARED=ON``.
+The Python module needs the shared one.
+
+.. _library_old_headers:
+
+Programs which use ``leed.h``
+-----------------------------
+
+The header files of the programs, for example :file:`leed.h` and :file:`crfac.h`, are in the folder
+:file:`include/cleed` since 28 December 2026. Before, they were in :file:`include`, where another program could have a
+file with the same name. If your own program does not find them any more, do one of these:
+
+- write ``#include <cleed/leed.h>`` instead of ``#include <leed.h>``, the same for the other files,
+- or change nothing in your program, and add ``-I"$CLEED/include/cleed"`` to the options of the compiler. With CMake:
+  ``target_include_directories(program PRIVATE "${CLEED}/include/cleed")``.
+
+They are not made for other projects and can change with each version. :file:`cleed_core.h` and :file:`cleed_core.hpp`
+stay in :file:`include`.
 
 The library also works in WebAssembly, as :file:`libcleed_core.a` of an :ref:`Emscripten build <webassembly>`. C++ programs
 need the option ``-fexceptions`` of ``em++`` there, otherwise an error stops the program.

@@ -1,0 +1,11 @@
+prefix=${pcfiledir}/../..
+includedir=${prefix}/include
+libdir=${prefix}/@CLEED_CORE_LIBDIR@
+
+Name: cleed_core
+Description: R factor of LEED I(V) curves, from CLEED
+URL: https://github.com/Liam-Deacon/CLEED
+Version: @CLEED_CORE_PC_VERSION@
+Cflags: -I${includedir}
+Libs: -L${libdir} -l@CLEED_CORE_PC_LIBRARY@
+Libs.private: -lm

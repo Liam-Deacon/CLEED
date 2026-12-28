@@ -26,6 +26,14 @@ This license applies to all the programs included with the distribution, unless
 stated otherwise. Individual program copyright notices can be found using the 
 :code:`-V` command line argument for each program. 
 
+Code from others in the packages:
+
+- The programs for Windows contain one file of the MPIR library, :file:`src/leed_nsym/getrusage_win32.c`, under the GNU
+  Lesser General Public License, version 2.1 or later. Its notice and the text of the licence are in
+  :file:`src/leed_nsym/MPIR.txt` and in the package.
+- The program :ref:`mkiv` in the packages for download contains libtiff and the libraries which it needs. The folder
+  :file:`licenses` of the package has their licences, and :file:`SOURCES.txt` with the addresses of their sources.
+
 The philosophy behind releasing the CLEED package is to have
 an open source set of programs for making Low Energy Electron Diffraction I(V) 
 analysis both available to everyone and easy to use in the hope 

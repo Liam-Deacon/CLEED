@@ -1,0 +1,273 @@
+# The packages of a release: archives, .deb, .rpm, the installer for Windows and the WebAssembly programs. Each one is
+# tested on its system after it was unpacked or installed, and the last job compares the results of all systems. Also
+# the recipes for Conan and vcpkg. release.yaml calls this file, nothing is published here.
+name: Packages
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/packages.yaml
+      - CMakeLists.txt
+      - CMakeModules/**
+      - VERSION
+      - conanfile.py
+      - examples/library/**
+      - packaging/**
+      - src/**/CMakeLists.txt
+      - src/cleed_core/**
+      - test_package/**
+      - tests/data/**
+      - tools/check_version.py
+      - tools/compare_results.py
+      - vcpkg.json
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  VCPKG_REF: 2025.12.12 # the same as in cmake-build.yaml
+  VCPKG_DISABLE_METRICS: "1"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  programs:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include: # the oldest Linux of GitHub: programs also run with a newer C library, but not with an older one
+          - { name: linux-x86_64, os: ubuntu-22.04, triplet: x64-linux }
+          - { name: linux-aarch64, os: ubuntu-22.04-arm, triplet: arm64-linux }
+          - { name: macos-arm64, os: macos-15, triplet: arm64-osx }
+          - { name: macos-x86_64, os: macos-15-intel, triplet: x64-osx }
+          - { name: windows-x86_64, os: windows-2022, triplet: x64-windows-static-md }
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0" # also for the libraries which vcpkg builds
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/vcpkg-cache
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: python tools/check_version.py
+
+      - name: Tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ninja-build pkg-config rpm
+          if [ "$RUNNER_ARCH" = ARM64 ]; then echo "VCPKG_FORCE_SYSTEM_BINARIES=1" >> "$GITHUB_ENV"; fi
+      - name: Tools (macOS)
+        if: runner.os == 'macOS'
+        run: command -v pkg-config || brew install pkgconf
+
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: vcpkg-cache
+          key: vcpkg-static-${{ matrix.name }}-${{ env.VCPKG_REF }}-${{ hashFiles('vcpkg.json') }}
+      - name: vcpkg, for a static libtiff in mkiv
+        run: |
+          mkdir -p vcpkg-cache
+          git -c advice.detachedHead=false clone --depth 1 --branch "$VCPKG_REF" https://github.com/microsoft/vcpkg vcpkg
+          if [ "$RUNNER_OS" = Windows ]; then
+              vcpkg/bootstrap-vcpkg.bat -disableMetrics
+          else
+              vcpkg/bootstrap-vcpkg.sh -disableMetrics
+          fi
+
+      - name: Build
+        env:
+          TRIPLET: ${{ matrix.triplet }}
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+              -DCMAKE_TOOLCHAIN_FILE="$PWD/vcpkg/scripts/buildsystems/vcpkg.cmake" \
+              -DVCPKG_TARGET_TRIPLET="$TRIPLET" -DVCPKG_HOST_TRIPLET="$TRIPLET" \
+              -DBUILD_SHARED_LIBS=OFF -DCLEED_CORE_SHARED=ON -DUSE_OPENMP=OFF \
+              -DWITH_QT=OFF -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF
+          cmake --build build --config Release --parallel 4
+      - name: Test
+        run: ctest --test-dir build -C Release -j 4 --output-on-failure
+
+      - name: Archive, tested in another folder
+        run: |
+          mkdir dist unpacked
+          if [ "$RUNNER_OS" = Windows ]; then
+              (cd build && cpack -C Release -G ZIP)
+              mv build/cleed-*.zip dist
+              7z x -bso0 -ounpacked dist/cleed-*.zip
+          else
+              (cd build && cpack -G TGZ)
+              mv build/cleed-*.tar.gz dist
+              tar xzf dist/cleed-*.tar.gz -C unpacked
+          fi
+          packaging/check.sh unpacked/cleed-* results
+      - name: .deb and .rpm (tested in the next job)
+        if: runner.os == 'Linux'
+        run: |
+          cmake build -DCLEED_DATA_DIR=share/cleed
+          (cd build && cpack -G DEB)
+          cmake build -DCLEED_CORE_LIBDIR=lib64
+          (cd build && cpack -G RPM)
+          mv build/*.deb build/*.rpm dist
+          dpkg-deb --info dist/*.deb
+          rpm -qp --info --requires dist/*.rpm
+      - name: Installer (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          (cd build && cpack -C Release -G NSIS)
+          mv build/cleed-*.exe dist
+          # /S: without questions. /D has to be the last argument and without quotation marks
+          powershell -Command 'exit (Start-Process (Get-Item dist\cleed-*.exe) "/S /D=C:\cleed installed" -Wait -PassThru).ExitCode'
+          packaging/check.sh "/c/cleed installed"
+          powershell -Command 'exit (Start-Process "C:\cleed installed\Uninstall.exe" "/S" -Wait -PassThru).ExitCode'
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-${{ matrix.name }}
+          path: dist
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results-${{ matrix.name }}
+          path: results
+          if-no-files-found: error
+          retention-days: 14
+
+  linux:
+    name: ${{ matrix.image }} (${{ matrix.name }})
+    needs: programs
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.image }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["debian:12", "fedora:44"]
+        name: [linux-x86_64, linux-aarch64]
+        include:
+          - { name: linux-x86_64, os: ubuntu-24.04 }
+          - { name: linux-aarch64, os: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package-${{ matrix.name }}
+          path: dist
+      - name: Install and test
+        run: |
+          if command -v apt-get > /dev/null; then
+              apt-get update
+              apt-get install -y --no-install-recommends ./dist/*.deb cmake g++ make pkg-config python3
+          else
+              dnf install -y ./dist/*.rpm cmake gcc-c++ make pkgconf-pkg-config python3
+          fi
+          packaging/check.sh /usr
+
+  webassembly:
+    name: webassembly
+    runs-on: ubuntu-24.04
+    container: emscripten/emsdk:7.0.5
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Programs for Node, for the comparison
+        run: |
+          git config --global --add safe.directory "$PWD"
+          emcmake cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWITH_QT=OFF -DWITH_PHASESHIFTS=OFF \
+              -DINSTALL_DOC=OFF -DBUILD_TESTING=OFF
+          cmake --build build --parallel 4
+          cmake --install build --component runtime --prefix node
+          packaging/results.sh node/bin results
+      - name: Archive with the programs for web pages, tested in another folder
+        run: |
+          emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release -DWASM_FOR_WEB=ON -DWITH_QT=OFF \
+              -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=OFF
+          cmake --build build-web --parallel 4
+          (cd build-web && cpack -G TGZ)
+          mkdir dist unpacked
+          mv build-web/cleed-*.tar.gz dist
+          tar xzf dist/cleed-*.tar.gz -C unpacked
+          node examples/webassembly/test.js "$(echo "$PWD"/unpacked/cleed-*/bin)" results/nicu.res
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-webassembly
+          path: dist
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results-webassembly
+          path: results
+          if-no-files-found: error
+          retention-days: 14
+
+  results:
+    name: The same results on all systems
+    needs: [programs, webassembly]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: results-*
+          path: results
+      - name: Compare with Linux on Intel
+        run: |
+          status=0
+          for file in results/results-linux-x86_64/*.res; do
+              name="$(basename "$file")"
+              python3 tools/compare_results.py "$file" results/*/"$name" >> table.txt || status=1
+          done
+          { echo '```'; cat table.txt; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          exit $status
+
+  recipes:
+    name: Conan and vcpkg (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Conan
+        run: |
+          python -m pip install --disable-pip-version-check conan==2.36.0
+          conan profile detect
+          conan create . --build=missing
+          conan create . --build=missing -o "&:shared=True"
+      - name: vcpkg
+        if: ${{ !cancelled() }}
+        env:
+          TRIPLETS: ${{ runner.os == 'Windows' && 'x64-windows x64-windows-static' || 'x64-linux x64-linux-dynamic' }}
+        run: |
+          export VCPKG_ROOT="$VCPKG_INSTALLATION_ROOT"
+          # shellcheck disable=SC2086 # two arguments
+          packaging/vcpkg/check.sh $TRIPLETS

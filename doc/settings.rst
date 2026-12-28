@@ -228,6 +228,12 @@ These options belong to the command ``cmake -S . -B build``, for example ``-DWIT
    * - ``BUILD_SHARED_LIBS``
      - ``ON``
      - Build shared libraries (:file:`lib*.so`, :file:`*.dylib`, :file:`*.dll`), too. With ``OFF``, all libraries of CLEED are static, and the programs do not need the folder :file:`lib`. Most of them are then there twice with the same content, for example :file:`libleed.a` and :file:`libleedStatic.a`. The option is only for the libraries of CLEED: ``mkiv`` may still use a shared libtiff. The Python module :ref:`cleed.core <python_core>` needs ``ON``.
+   * - ``CLEED_CORE_SHARED``, ``CLEED_CORE_STATIC``
+     - ``OFF``, ``ON``
+     - For the library :ref:`cleed_core <library>` only: build the shared library also with ``BUILD_SHARED_LIBS=OFF``, and install the static library.
+   * - ``CLEED_DATA_DIR``, ``CLEED_CORE_LIBDIR``
+     - ``.``, ``lib``
+     - For packages which are installed into :file:`/usr`: the folder for examples, phase shifts and :ref:`set_env`, for example ``share/cleed``, and the folder for the library ``cleed_core``, for example ``lib64``.
 
 ``ON``, ``YES``, ``TRUE`` and ``1`` mean the same, and also ``OFF``, ``NO``, ``FALSE`` and ``0``. The commands for an installation are in :ref:`Installation`.
 

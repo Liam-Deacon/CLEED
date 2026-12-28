@@ -1,0 +1,4 @@
+cleed for CMake:
+
+    find_package(cleed CONFIG REQUIRED)
+    target_link_libraries(main PRIVATE cleed::cleed_core)

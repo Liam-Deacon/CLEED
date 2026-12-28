@@ -1,0 +1,18 @@
+{
+  "name": "cleed",
+  "version-semver": "0.2.0",
+  "description": "R factor of low-energy electron diffraction (LEED) as a library, and the programs of CLEED",
+  "homepage": "https://github.com/Liam-Deacon/CLEED",
+  "license": "GPL-3.0-or-later",
+  "supports": "!uwp & !(windows & arm) & !android & !ios",
+  "dependencies": [
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    },
+    {
+      "name": "vcpkg-cmake-config",
+      "host": true
+    }
+  ]
+}
