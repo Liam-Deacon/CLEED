@@ -53,10 +53,18 @@ LD/30.04.14  - removed dependence on 'cp' system call, now uses
 #endif
 
 
-#define SYS_ERROR_TO_LOG(x)   log_stream = fopen(log_file, "a"); \
+static FILE *open_log(const char *log_file)
+{
+ FILE *log_stream = fopen(log_file, "a");
+
+ if (log_stream == NULL) { OPEN_ERROR(log_file); exit(1); }
+ return log_stream;
+}
+
+#define SYS_ERROR_TO_LOG(x)   log_stream = open_log(log_file); \
      fprintf(log_stream,"*** system call \"%s\" failed ***", x); \
      fclose(log_stream); exit(1)
-     
+
 /* If the disk is full, the log file can be out of reach, too */
 #define COPY_ERROR_TO_LOG(x,y) \
      fprintf(STDERR, "*** error (sr_evalrf): could not copy \"%s\" to \"%s\"\n", x, y); \
@@ -203,7 +211,7 @@ static real calculate(const char *par_file, const char *log_file, int rough, rea
 
 /* Read R factor value from output file */
 
- sprintf(line_buffer, "%s.dum", sr_project);
+ (void)snprintf(line_buffer, sizeof(line_buffer), "%s.dum", sr_project);
  io_stream = fopen(line_buffer, "r");
 
  iaux = 0;
@@ -223,7 +231,7 @@ static real calculate(const char *par_file, const char *log_file, int rough, rea
 /* Stop with error message if reading error */
  if( iaux != 1)
  {
-   log_stream = fopen(log_file, "a");
+   log_stream = open_log(log_file);
    fprintf(log_stream,"*** error while reading output from %s\n",
            getenv("CSEARCH_RFAC"));
    fclose(log_stream);
@@ -287,8 +295,8 @@ FILE *log_stream;
   Set initial values
 ***********************************************************************/
  n_eval ++;
- sprintf(log_file,"%s.log", sr_project);
- sprintf(par_file,"%s.par", sr_project);
+ (void)snprintf(log_file, sizeof(log_file), "%s.log", sr_project);
+ (void)snprintf(par_file, sizeof(par_file), "%s.par", sr_project);
 
  check_environment();
 
@@ -325,7 +333,7 @@ FILE *log_stream;
    fprintf(STDCTR," return rfac_max: %.4f rtot = %.4f\n", 
            rfac_max, rgeo + rfac_max);
 #endif
-   log_stream = fopen(log_file, "a");
+   log_stream = open_log(log_file);
 
    fprintf(log_stream,"#%3d par:", n_eval);
    for(i_par=1; i_par <= sr_search->n_par; i_par++)
@@ -436,7 +444,7 @@ FILE *log_stream;
   Write parameters, R factor and time to *.log file
 ***********************************************************************/
 
- log_stream = fopen(log_file, "a");
+ log_stream = open_log(log_file);
 
  fprintf(log_stream,"#%3d par:", n_eval);
  log_parameters(log_stream, par);
