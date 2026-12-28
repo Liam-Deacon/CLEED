@@ -4,7 +4,7 @@
 #   2. the secret TAP_REPO_TOKEN in this repository: a fine-grained token with the permission "Contents: read and write"
 #      for homebrew-tap only.
 # Without the secret this workflow only makes the formula and shows it. It is not a part of release.yaml, so a release
-# does not fail because of it.
+# does not fail because of it. There is only one formula, so a pre-release does not change it.
 name: Update Homebrew Tap
 
 on:
@@ -22,6 +22,7 @@ permissions:
 
 jobs:
   update-tap:
+    if: ${{ !github.event.release.prerelease && !contains(inputs.tag || github.event.release.tag_name, '-') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
