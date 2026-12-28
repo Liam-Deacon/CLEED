@@ -45,12 +45,6 @@ OPT = -O3 -march=native -ffast-math -funroll-loops
 #DEFINES += -D_USE_OPENMP 
 #OPT += -fopenmp 
 #============================================================================
-#  header files
-#
-FILES.h = $(INCLUDEDIR)/stddefs.h \
-          $(INCLUDEDIR)/rfac.h \
-          $(INCLUDEDIR)/crfac.h
-#============================================================================
 
 STDLIB =  bgets.o \
           file2buffer.o
