@@ -339,3 +339,21 @@ crfac(-c same.ctr -t t.res -r r2 -s 0.00,0.00,0.25)
 if(NOT code EQUAL 0 OR NOT out MATCHES "^0.000000 [0-9.]+ 0.00 ")
     message(FATAL_ERROR "identical curves without a shift: ${code} ${out} ${err}")
 endif()
+
+# a list of beams with a line without the indices, or with the same beam twice: one theoretical curve has no indices
+file(WRITE "${dir}/all.ctr" "${curve_1}")
+foreach(line "#bi 1" "#bi 1 1.0" "#bi 0 1.0 0.0 0")
+    string(REPLACE "#bi 1 1.0 0.0 0" "${line}" text "${res}")
+    file(WRITE "${dir}/t.res" "${text}")
+    expect_error("beam [01] (has no indices|is there twice)" -r rp)
+endforeach()
+
+# the name of a curve goes to the shell ("uncompress"), which must not run a command inside of it
+file(WRITE "${dir}/t.res" "${res}")
+foreach(name "$(touch command_was_run)" "`touch command_was_run`" "x\";touch command_was_run;\"")
+    file(WRITE "${dir}/all.ctr" "ef=${name}:ti=(0,0)\n")
+    crfac(-c all.ctr -t t.res)
+    if(NOT code EQUAL 1 OR NOT err MATCHES "could not open" OR EXISTS "${dir}/command_was_run")
+        message(FATAL_ERROR "ef=${name}: ${code} ${out} ${err}")
+    endif()
+endforeach()

@@ -2,6 +2,7 @@
   GH/29.10.92
 *********************************************************************/
 #include <stdio.h>
+#include <stdlib.h>
 #include "rfac.h"
 
 int rf_ctr2out(char * ctr_file, FILE * out_stream)
@@ -12,6 +13,11 @@ int rf_ctr2out(char * ctr_file, FILE * out_stream)
   FILE *ctr_stream;
 
   ctr_stream = fopen(ctr_file, "r");
+  if (ctr_stream == NULL)
+  {
+    fprintf(STDERR, "*** error (rf_ctr2out): could not open file \"%s\"\n", ctr_file);
+    exit(1);
+  }
 
   fprintf (out_stream,"# Input control file \"%s\":\n", ctr_file);
   for (i=1; fgets(line_buffer, STRSZ, ctr_stream) != NULL; i++)

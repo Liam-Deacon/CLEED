@@ -100,6 +100,13 @@ return value: pointer to the IV curve (struct crelist). The
 
   /* Allocate STRSZ bytes for line_buffer to read non-data input */
   line_buffer = (char *)malloc( STRSZ * sizeof(char) + 1 );
+  if (line_buffer == NULL)
+  {
+    #ifdef ERROR
+    fprintf(STDERR, "*** error (cr_rdcleed): allocation error (line_buffer)\n");
+    #endif
+    exit(1);
+  }
 
   /* Reset n_beam, e_eng */
   n_beam = 0;
@@ -140,7 +147,8 @@ return value: pointer to the IV curve (struct crelist). The
         #endif
         exit(1);
       }
-      
+      for (i = 0; i < n_beam; i++) beam[i].index1 = 1.e30;          /* not read yet */
+
     } /* bn */
 
     /* Read beam indices */
@@ -159,15 +167,24 @@ return value: pointer to the IV curve (struct crelist). The
       sscanf(line_buffer+3, "%d", &i_beam);
       if((i_beam >= 0) && (i_beam < n_beam))
       {
+        const int first = (beam[i_beam].index1 > 1.e29);
+
         #ifdef REAL_IS_DOUBLE
-        sscanf(line_buffer+3, "%d %lf %lf",
+        iaux = sscanf(line_buffer+3, "%*d %lf %lf",
         #endif
         #ifdef REAL_IS_FLOAT
-        sscanf(line_buffer+3, "%d %f %f",
+        iaux = sscanf(line_buffer+3, "%*d %f %f",
         #endif
-              &iaux,                        /* not used */
               &beam[i_beam].index1,         /* beam indices */
               &beam[i_beam].index2 );
+        if (iaux != 2 || !first)            /* otherwise another beam would have no indices */
+        {
+          #ifdef ERROR
+          fprintf(STDERR, "*** error (cr_rdcleed): beam %d %s\n", i_beam,
+                  first ? "has no indices" : "is there twice");
+          #endif
+          exit(1);
+        }
         i_read ++;
 
         #ifdef CONTROL
