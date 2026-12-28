@@ -77,6 +77,9 @@ You can move the folder of CLEED, both ways find the files again.
 A pre-release, for example 0.3.0-rc.1, is older than 0.3.0. ``find_package(cleed 0.3.0 CONFIG)`` and
 ``pkg-config --atleast-version=0.3.0 cleed_core`` do not accept it, ``find_package(cleed CONFIG)`` does.
 
+The old ``pkg-config`` 0.29 (Ubuntu 22.04) has two limits. It does not work if the name of a folder has a blank, and
+it takes a pre-release for the release. Its successor ``pkgconf`` (Ubuntu 24.04, Homebrew) has neither.
+
 **Conan 2 and vcpkg.** CLEED is not in their public collections. Both need a copy of the source of CLEED, and make a
 package with ``cleed_core`` and the programs, but without :ref:`mkiv`, which needs libtiff:
 

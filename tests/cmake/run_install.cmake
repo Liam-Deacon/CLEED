@@ -163,6 +163,11 @@ if(GENERATOR)
 endif()
 find_program(PKG_CONFIG pkg-config)
 if(CC AND PKG_CONFIG)
+    execute_process(COMMAND "${PKG_CONFIG}" --version OUTPUT_VARIABLE version OUTPUT_STRIP_TRAILING_WHITESPACE)
+    if(version VERSION_LESS 1 AND NOT WIN32)   # the old program cannot read a blank in the name, pkgconf can
+        file(RENAME "${prefix}" "${CMAKE_CURRENT_BINARY_DIR}/install/c++moved")
+        set(prefix "${CMAKE_CURRENT_BINARY_DIR}/install/c++moved")
+    endif()
     set(ENV{PKG_CONFIG_PATH} "${prefix}/lib/pkgconfig")
     execute_process(COMMAND "${PKG_CONFIG}" --cflags --libs --static cleed_core
         RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err OUTPUT_STRIP_TRAILING_WHITESPACE)
@@ -187,11 +192,11 @@ if(CC AND PKG_CONFIG)
     string(REGEX REPLACE "^   [$] " "" command "${command}")
     file(COPY "${prefix}/examples/library/compare.c" DESTINATION "${work}")
     set(ENV{CLEED} "${prefix}")
-    set(cc cc)
     if(SYSROOT)
         set(ENV{SDKROOT} "${SYSROOT}")
     endif()
-    execute_process(COMMAND sh -c "${command} && ./compare nicu_11.smo2 nicu_11.fsm" WORKING_DIRECTORY "${work}"
+    # with the flags of this build, a library with checks of memory needs them in the program too
+    execute_process(COMMAND sh -c "cc() { command cc ${CFLAGS} \"$@\"; }; ${command} && ./compare nicu_11.smo2 nicu_11.fsm" WORKING_DIRECTORY "${work}"
         RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
     if(NOT code EQUAL 0 OR NOT out MATCHES "^Rp = 0[.]0028, ")
         message(FATAL_ERROR "pkg-config as in doc/library.rst: ${command}: ${out}${err}")
