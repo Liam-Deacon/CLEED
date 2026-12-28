@@ -67,6 +67,10 @@ for program in compare compare_static; do
 done
 
 case "$(uname -s)" in MINGW* | MSYS*) exit 0 ;; esac
+case "$prefix $(pkg-config --version)" in
+"/usr "*) ;;
+*" 0."*) mv "$prefix" "$work/moved" && prefix="$work/moved" ;; # the old pkg-config cannot read a blank, pkgconf can
+esac
 for lib in lib lib64; do
     if [ -d "$prefix/$lib/pkgconfig" ]; then PKG_CONFIG_PATH="$prefix/$lib/pkgconfig:${PKG_CONFIG_PATH:-}"; fi
 done
