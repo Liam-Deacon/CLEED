@@ -21,7 +21,7 @@
 #include "coord.h"
 #include "miller_index.h"
 
-#define BASIS_VECTOR_PTR(basis, i)  (basis->a+(i*sizeof(coord_t)))
+#define BASIS_VECTOR_PTR(basis, i)  (&(basis)->a[i])
 
 #define CALC_ROTATION_MATRIX(normal, R)                                         \
 {                                                                               \
