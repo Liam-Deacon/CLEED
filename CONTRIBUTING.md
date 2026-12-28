@@ -103,7 +103,7 @@ Nothing becomes public only because of a tag. `python/tests/test_workflows.py` c
 | Actions, Release | Nothing. The packages are built and tested, and are files of the run | Nobody has to |
 | "Publish release" on the page of a draft | The release and its tag. For Homebrew the formula, as soon as its repository and token exist, but not for a pre-release | The maintainer who presses the button |
 | Actions, Docker, with a tag | The image on `ghcr.io`. It gets the name `latest` only if this is chosen, and never for a pre-release | The person who starts it |
-| Actions, Wheels, with `publish`, for a tag | The Python package on PyPI, only if the variable `PYPI_UPLOAD` is `on` | The person who starts it, and the reviewer of the environment `pypi` |
+| Actions, Wheels, with `publish`, for a tag | The Python package on PyPI, only if the variable `PYPI_UPLOAD` is `on` | The person who starts it, and the reviewer of the environment `pypi`, as soon as the settings of the repository name one |
 
 ## Corrections which change results
 
