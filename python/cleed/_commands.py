@@ -2,6 +2,9 @@
 
 Each command is the program of this package with the same name, wherever ``PATH`` and ``CLEED_BIN`` lead to. It gets the
 phase shifts of the package if ``CLEED_PHASE`` is not set, and ``csearch`` starts the other programs of the package.
+
+``cleed mix`` and ``cleed symmetry`` are the same as with ``python -m cleed``. They are no programs, and the program
+``cleed`` has only options which start with "-".
 """
 
 from __future__ import annotations
@@ -16,6 +19,10 @@ from .programs import PROGRAMS, CleedError, environment_for, packaged_program
 
 
 def _run(name: str) -> int:
+    if name == "cleed" and sys.argv[1:2] in (["mix"], ["symmetry"]):
+        from .__main__ import main
+
+        return main(sys.argv[1:])
     program = packaged_program(name)
     if program is None:
         print(f"{name} is not in this installation of the Python package cleed", file=sys.stderr)

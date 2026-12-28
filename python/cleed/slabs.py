@@ -409,6 +409,25 @@ def _vector(file: InputFile, key: str, size: int) -> np.ndarray:
     return np.array(numbers + [0.0] * (size - len(numbers)))
 
 
+def _bulk_cell(bulk: InputFile, tolerance: float = 0.01) -> tuple[np.ndarray, np.ndarray]:
+    """The lattice vectors, with ``a3`` into the crystal, and the matrix of the superstructure."""
+    a = np.array([_vector(bulk, key, 3) for key in ("a1", "a2", "a3")])
+    if a[2, 2] == 0:
+        raise ValueError("a3 must point into the crystal")
+    a[2] *= -np.sign(a[2, 2])  # like CLEED
+    if "b1" in bulk and "b2" in bulk:
+        matrix = np.array([_vector(bulk, key, 2) for key in ("b1", "b2")]) @ np.linalg.inv(a[:2, :2])
+    else:
+        rows = zip(("m1", "m2"), np.eye(2))
+        matrix = np.array([_vector(bulk, key, 2) if key in bulk else row for key, row in rows])
+    whole = np.rint(matrix).astype(int)
+    if abs(matrix - whole).max() > tolerance:
+        raise ValueError("the superstructure is not a multiple of the lattice of the bulk")
+    if round(np.linalg.det(whole)) == 0:
+        raise ValueError("the superstructure matrix has the determinant 0")
+    return a, whole
+
+
 def _element(name: str, elements: Mapping[str, str]) -> str:
     from ase.data import atomic_numbers
 
@@ -442,20 +461,7 @@ def to_slab(
     if not 0 <= vacuum < np.inf:
         raise ValueError("the vacuum must be 0 or more")
     bulk = bulk or overlayer
-    a = np.array([_vector(bulk, key, 3) for key in ("a1", "a2", "a3")])
-    if a[2, 2] == 0:
-        raise ValueError("a3 must point into the crystal")
-    a[2] *= -np.sign(a[2, 2])  # like CLEED
-    if "b1" in bulk and "b2" in bulk:
-        matrix = np.array([_vector(bulk, key, 2) for key in ("b1", "b2")]) @ np.linalg.inv(a[:2, :2])
-    else:
-        rows = zip(("m1", "m2"), np.eye(2))
-        matrix = np.array([_vector(bulk, key, 2) if key in bulk else row for key, row in rows])
-    whole = np.rint(matrix).astype(int)
-    if abs(matrix - whole).max() > 0.01:
-        raise ValueError("the superstructure is not a multiple of the lattice of the bulk")
-    if round(np.linalg.det(whole)) == 0:
-        raise ValueError("the superstructure matrix has the determinant 0")
+    a, whole = _bulk_cell(bulk)
     lattice = whole @ a[:2, :2]
     if np.linalg.det(lattice) < 0:  # VASP needs a right-handed cell
         lattice = lattice[::-1]

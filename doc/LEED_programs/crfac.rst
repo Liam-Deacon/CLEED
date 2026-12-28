@@ -281,6 +281,8 @@ first lines contain the beam and its own R factor, then two columns follow: ener
 eV and intensity. The files can be plotted using a graphing package such as gnuplot,
 qtiplot, veusz or xmgrace.
 
+Several structures side by side on one surface: :ref:`mixtures`.
+
 Error of the R factor
 ---------------------
 

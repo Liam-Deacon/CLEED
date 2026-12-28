@@ -147,10 +147,13 @@ class Curves:
         for line in read_lines(path):
             words = line.split()
             if words and words[0] == "#bi":
-                beam = (float(words[2]), float(words[3]))
-                if int(words[1]) in beams or beam in beams.values():
+                try:
+                    number, beam = int(words[1]), (float(words[2]), float(words[3]))
+                except (IndexError, ValueError):
+                    raise ValueError(f"{path}: a beam needs a number and two indices: {line}") from None
+                if number in beams or beam in beams.values():
                     raise ValueError(f"{path} has the same beam twice: {line}")
-                beams[int(words[1])] = beam
+                beams[number] = beam
             elif words and words[0] in ("#en", "#bn"):
                 if words[0] == "#bn" and "bn" in counts:
                     raise ValueError(f"{path} has a second list of beams (#bn)")
@@ -179,6 +182,19 @@ class Curves:
         for energy, row in zip(self.energy, self.intensity):
             lines.append(" ".join(repr(float(value)) for value in (energy, *row)))
         Path(path).write_text("\n".join(lines) + "\n", encoding="latin-1")
+
+    def renamed(self, first: tuple[float, float], second: tuple[float, float]) -> Curves:
+        """The same curves with other names of the beams.
+
+        ``first`` and ``second`` are the names which the new beams (1,0) and (0,1) have now. An example is a domain which is
+        rotated by 180 degrees on a surface with a threefold axis: ``curves.renamed((0, 1), (1, 0))``. This is only
+        correct at normal incidence.
+        """
+        matrix = np.array([first, second], dtype=float)
+        if abs(np.linalg.det(matrix)) < 1e-6:
+            raise ValueError(f"{first} and {second} have the same direction")
+        beams = np.array(self.beams) @ np.linalg.inv(matrix)
+        return Curves(self.energy, [(float(h), float(k)) for h, k in np.round(beams, 6) + 0.0], self.intensity)
 
     def __getitem__(self, beam: tuple[float, float]) -> np.ndarray:
         """Intensities of one beam: ``curves[1, 0]``, or ``curves[0.33, 0]`` for 1/3."""

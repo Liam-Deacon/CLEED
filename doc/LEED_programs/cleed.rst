@@ -32,7 +32,8 @@ The scattering part of our implementation follows the algorithms developed by
 Van Hove and Tong [44]. A completely new development is the automated set up
 of the symmetry reduced list of beams according to the symmetry of the
 surface. The symmetry is given by one rotation axis (``sr:``) or by one, two,
-three, four or six mirror planes (``sm:``), see :ref:`bul_symmetry`.
+three, four or six mirror planes (``sm:``), see :ref:`bul_symmetry`. The command
+``cleed symmetry`` finds these lines for a structure, see :ref:`symmetry`.
 
 It does not include any linear approximations, such as tensor LEED [55][56],
 which are, in general, incompatible with global search strategies such as

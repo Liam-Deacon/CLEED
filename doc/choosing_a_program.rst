@@ -4,171 +4,210 @@
 Choosing a program
 ******************
 
-- **If you want one program for the whole analysis, take** `ViPErLEED`_. It finds the symmetry, makes the phase shifts,
-  and
-  runs the calculation and the search. For normal incidence `AQuaLEED`_ automates the analysis
-  too.
-- **If you want to test very many small changes of one structure, take a program with tensor LEED.** ViPErLEED does this
-  for
-  positions, vibrations and mixed occupations. For normal incidence there are also `SATLEED`_ and `AQuaLEED`_. CLEED has
-  no
-  tensor LEED and is :ref:`far slower here <choosing_speed>`.
-- **If you want I(V) curves of a given structure in a web page, take CLEED.** In a Python script both are possible: the
-  :ref:`Python package of CLEED <python_package>`, or the `interface of ViPErLEED for ASE
-  <https://www.viperleed.org/stable/content/api/aseapi.html>`__.
-- **If you want to compare structures which are far apart, take a program which calculates each one in full.** CLEED
-  always
-  does this, and :ref:`csearch` has search methods for a wide range. ViPErLEED needs a new full calculation for each.
-- **If a result is important, calculate the final structure with a second program which was written
-  independently.** CLEED itself
-  shows why: it had :ref:`faults <corrections>` for many years.
+See :doc:`why_cleed` for :ref:`what to install for your task <why_choose>` and when to use two programs together.
 
-We write CLEED, so read this page with that in mind. It compares features, terms and speed. It does not say which
-program
-has the more accurate results. All facts are from 27 December 2026. If one is wrong or old, please `open an issue
+We develop CLEED. We compare features, limits, terms, speed and memory use. We did not rank accuracy.
+For an important result, :ref:`check the calculation with an independent program <choosing_how>`.
+We checked the sources linked below on 27th and 28th December 2026. Please `report changes
 <https://github.com/Liam-Deacon/CLEED/issues>`_.
 
-*Full calculation* means that all multiple scattering is calculated for the given structure. *Tensor LEED* makes one
-full
-calculation, and then estimates the change of the intensities for small changes of this structure. That is much faster,
-but only right for small changes.
+A **full calculation** solves the multiple scattering problem for a given model.
+**Tensor LEED** starts from a full reference calculation and estimates how the intensities change
+for small changes to that model. This can make a search :ref:`much faster <choosing_speed>`.
+For a large change, calculate a new reference.
 
 The programs
 ============
 
 .. list-table::
+   :class: solver-comparison
    :header-rows: 1
-   :widths: 16 23 25 18 18
+   :widths: 34 40 26
 
-   * - Program
-     - What it can do
-     - Limits and speed
-     - Licence, language, systems
-     - Maintained? Checked how?
-   * - **CLEED** (this one)
-     - Full calculation for any angle of incidence. Search for positions and angles with :ref:`six methods <csearch>`.
-       :ref:`Data for several angles <caoi_leed>` in one fit. R factors. :ref:`I(V) curves from images <mkiv>`.
-       :ref:`Python package <python_package>`, :ref:`C library <library>` for the R factor. Runs in
-       :ref:`web pages <webassembly>`, but not the search.
-     - No tensor LEED. You must know the symmetry yourself. The search does not fit vibrations. Phase shifts come from
-       another program. The bulk needs a gap of 0.79 Å or more between two layers.
+   * - Program, installation and terms
+     - Calculation and limits
+     - Maintained?
+   * - **CLEED**
 
-       No fixed number of atoms, elements or highest l. But 48 atoms :ref:`in one layer <close_layers>` with l up to 8
-       took 1 minute for each energy.
+       :ref:`GPL 3 or later <license>`. C on Linux, macOS and Windows. The C solver can run with
+       just system libraries. BLAS is optional.
+       :ref:`mkiv` needs libtiff. The :ref:`Python package <python_package>` includes the calculation and search programs.
+       :ref:`cleed_core <library>` exposes R factors. :ref:`WebAssembly <webassembly>` runs the
+       calculation in a browser, where the page must manage any search.
+     - Full calculation at normal or oblique incidence. :ref:`Six search methods <csearch>` for positions
+       and angles. :ref:`One fit for several angles <caoi_leed>`. :ref:`Images to curves <mkiv>`.
+       Supply phase shifts. :ref:`cleed symmetry <symmetry>` finds the symmetry, you put it into the files.
+       No tensor search or fitting of vibration amplitudes.
 
-       :ref:`Speed <choosing_speed>`: 0.4 to 3.3 s for a small structure.
-     - GPL 3 or later. C.
+       The bulk needs a gap of at least 1.5 bohr (about 0.79 Å). No fixed cap on atoms, elements or
+       angular momentum. With 48 atoms :ref:`in one layer <close_layers>` and l up to 8, one energy took
+       a minute. :ref:`Small example <choosing_speed>`, 0.4 to 3.3 s.
+     - Yes. Source tree, 28th December 2026. First PyPI release in preparation.
 
-       Linux, macOS, Windows, browsers.
-     - Yes. No release yet, the package for PyPI is in preparation.
+       Automated tests and :ref:`three comparisons with TensErLEED <choosing_how>`.
+   * - .. _choose_viper:
 
-       Tests with each change. :ref:`Three surfaces <choosing_how>` against TensErLEED.
-   * - `cleedpy`_
-     - Its authors call it a Python port of CLEED. Full calculation. Search for the positions of the atoms in the
-       overlayer. R factors. One input file in YAML.
-     - Its documentation names no tensor LEED. Phase shifts come from another program. We found no statement about the
-       number of atoms.
+       `ViPErLEED`_ with `TensErLEED`_
 
-       :ref:`Speed <choosing_speed>`: 1.6 to 2.0 s for a small structure.
-     - MIT. Python 3.10 or newer, and C.
+       Python 3.7 or newer, `ASE interface`_, Fortran compiler. Linux, macOS, WSL recommended on Windows.
+       `Licence terms`_ give ViPErLEED GPL 3 or later. You need permission to pass on TensErLEED.
+       EEASiSSS has separate terms.
+     - `Full and tensor calculations`_. Finds and preserves symmetry. Phase shifts with EEASiSSS.
+       Fits positions, vibrations, occupations and domain fractions. Full calculations for the beam angle.
+       Error curves for individual parameters. ImageJ plugins extract experimental curves.
 
-       Ready to install on Linux (x86-64) and macOS (Apple silicon). Other systems compile it.
-     - Version 0.1.6 of 20 January 2026. The authors call it "pre-alpha".
+       `Tensor displacements`_ typically up to 0.2 Å, one path per atom per search. `Highest l`_ is 18.
+       :ref:`Small example <choosing_speed>`, 1.4 to 2.0 s for the reference, then about 0.0001 s per trial.
+     - Yes. `0.15.0 <https://pypi.org/project/viperleed/0.15.0/>`__, 23rd December 2026.
 
-       Automatic tests, with stored curves of two examples.
-   * - `ViPErLEED`_ with `TensErLEED`_
-     - Full calculation and tensor LEED. Finds the symmetry and keeps it. Phase shifts with EEASiSSS. Fits positions,
-       vibrations and occupations, and with full calculations the angle of incidence. Several domains. Also programs to
-       measure I(V) curves from images.
-     - Tensor LEED is `normally limited to shifts of 0.2 Å
-       <https://www.viperleed.org/stable/content/background/tensor_leed.html>`__, then it needs a new full calculation.
-       In one
-       run of the search each atom moves along one path, which you choose before. `Highest l
-       <https://www.viperleed.org/stable/content/calc/parameters/lmax.html>`__: 18. Needs a Fortran compiler.
+       Automated tests and the `ViPErLEED paper`_.
+   * - .. _choose_jax:
 
-       :ref:`Speed <choosing_speed>`: 1.4 to 2.0 s for a small structure, then 0.0001 s for each similar one.
-     - ViPErLEED: GPL 3 or later. Parts of TensErLEED, and EEASiSSS, are not under this licence, and
-       others may not pass them on.
-       Python 3.7 or newer, and Fortran.
+       `viperleed-jax`_
 
-       Linux, macOS. For Windows its authors recommend WSL, and say that the direct use is
-       experimental.
-     - Yes. Version 0.15.0 of 23 December 2026.
+       Plugin, `0.10.0 manual`_.
 
-       Automatic tests of both parts. `Article with an example <https://doi.org/10.1103/PhysRevResearch.7.013005>`__,
-       Fe\ :sub:`2`\ O\ :sub:`3`\ (1-102).
-   * - `SATLEED`_ of Barbieri and Van Hove
-     - Full calculation and tensor LEED. Fits 30 or more coordinates automatically. R factors. The same page has
-       variants for complex structures, for several angles (ATLMLEED), and for structures which exist side by side.
-     - Normal incidence only. It cannot use glide planes of the surface. The page speaks of errors in positions, which
-       very
-       rarely exceed 0.1 Å and are repaired in AQuaLEED. Phase shifts come from another program on the same page.
+       `Installation instructions`_ specify Python 3.11 or newer, the ``viperleed-jax-plugin`` branch
+       of ViPErLEED and a Fortran compiler for TensErLEED.
 
-       Speed not measured.
-     - Free to use, but not to pass on. Fortran 77, to compile yourself.
-     - Not developed further. The page of the authors recommends it as the most versatile of their packages.
+       GPL 3 or later for the plugin.
+     - Calculates tensor intensities on demand. Uses R-factor gradients for optimisation on a CPU or GPU.
+       TensErLEED supplies the full reference calculation.
 
-       It says that SATLEED is tested more thoroughly than its variant for complex structures.
-   * - `AQuaLEED`_ of J. Lachnitt
-     - Runs the whole analysis with the phase shift programs of Barbieri and Van Hove and with a changed version of
-       SATLEED.
-       Handles the symmetry. Layer doubling for layers which are close together.
-     - Normal incidence only. No domains of different structures side by side. Needs a Fortran compiler.
+       `Imre et al.`_ report under 15 min on one A100 GPU for three search stages on iron oxide.
+       On 128 CPU cores, under 5.5 h with JAX and about 8.5 h with TensErLEED.
+       These times exclude the full reference calculations.
+     - Yes. `Code update`_ on 27th December 2026.
 
-       Speed not measured.
-     - Free for academic and non-commercial use, but not to pass on. Python 3 and Fortran 77.
+       `Published comparison`_ with the TensErLEED search.
+   * - .. _choose_sat:
 
-       Linux, Windows.
-     - Yes. Newest snapshot of 7 March 2026, which the author recommends for research. For
-       learning, the author recommends the older release 2.0.3α, because its examples fit to its documentation.
+       `SATLEED`_
 
-       Three complete examples.
+       Barbieri and Van Hove, 1992 to 1995.
 
-.. _ViPErLEED: https://www.viperleed.org
+       Fortran 77. Free to use. Download your own copy and acknowledge the package in publications.
+       Permission is required to pass on copies.
+
+       The `odatse-LEED`_ adapter lets ODAT-SE use SATLEED for optimisation.
+     - Symmetrised full and tensor calculations. Fits 30 or more coordinates automatically. R factors.
+       Normal incidence only. Glide planes cannot be used for symmetry reduction.
+       Supply phase shifts separately.
+
+       Barbieri's **ATLMLEED** fits several angles together with tensor LEED, including oblique incidence.
+       Ketteler developed **MSATLEED** in 1999 to fit coexisting structures at normal incidence.
+     - The authors plan no further development.
+   * - .. _choose_aqua:
+
+       `AQuaLEED`_
+
+       J. Lachnitt recommends the latest snapshot for research and 2.0.3α for learning.
+
+       Python 3 and Fortran 77 on Linux and Windows. Free for academia and non-commercial research.
+       You need permission to pass on copies.
+     - Automates model preparation, symmetry, phase shifts and the tensor fit with modified
+       Barbieri and Van Hove programs. Supports layer doubling. Normal incidence only.
+       Handles symmetry-equivalent domains automatically. No inequivalent domains side by side.
+       See “Limitations” in :file:`doc/intro.html` in the `March snapshot (7z)`_.
+     - Yes. Snapshot of 7th March 2026.
+
+       Three worked examples.
+   * - .. _choose_cleedpy:
+
+       `cleedpy`_
+
+       `MIT licence`_. Python 3.10 or newer and C. Wheels for Linux (x86-64) and macOS (Apple silicon).
+       See the `build notes`_ for compilation.
+     - Full calculation, R factors and overlayer position search. One YAML file for structure and settings.
+       Separate phase shifts and measured curves. No documented tensor search.
+       See :ref:`how the two Python packages fit together <why_cleedpy>`.
+
+       :ref:`Small example <choosing_speed>`, 1.6 to 2.0 s.
+     - `0.1.6 <https://pypi.org/project/cleedpy/0.1.6/>`__ released on 20th January 2026.
+
+       The authors classify it as pre-alpha. Tests include stored curves.
+
+.. _ViPErLEED: https://www.viperleed.org/stable/
 .. _TensErLEED: https://github.com/viperleed/viperleed-tensorleed
-.. _cleedpy: https://github.com/empa-scientific-it/cleedpy
+.. _Full and tensor calculations: https://www.viperleed.org/stable/content/calc/work_segments.html
+.. _Tensor displacements: https://www.viperleed.org/stable/content/background/tensor_leed.html
+.. _Highest l: https://www.viperleed.org/stable/content/calc/parameters/lmax.html
+.. _ASE interface: https://www.viperleed.org/stable/content/api/aseapi.html
+.. _Licence terms: https://www.viperleed.org/stable/content/appendix/license.html
+.. _ViPErLEED paper: https://doi.org/10.1103/PhysRevResearch.7.013005
+.. _viperleed-jax: https://github.com/viperleed/viperleed-jax
+.. _Code update: https://github.com/viperleed/viperleed-jax/commit/faba9834ba939a58f157e617dc5b5449b8fca5cb
+.. _0.10.0 manual: https://www.viperleed.org/projects/viperleed-jax/latest/index.html
+.. _Installation instructions: https://www.viperleed.org/projects/viperleed-jax/latest/content/installation.html
+.. _Imre et al.: https://arxiv.org/abs/2512.09737
+.. _Published comparison: https://doi.org/10.1038/s41524-026-02318-0
 .. _SATLEED: https://www.icts.hkbu.edu.hk/VanHove_files/leed/leedpack.html
+.. _odatse-LEED: https://2dmat.github.io/odatse-LEED/manual/main/en/introduction.html
 .. _AQuaLEED: https://jan.lachnitt.cz/aqualeed.en.html
+.. _March snapshot (7z): https://jan.lachnitt.cz/files/AQuaLEED_snapshot20260307.7z
+.. _cleedpy: https://github.com/empa-scientific-it/cleedpy
+.. _MIT licence: https://github.com/empa-scientific-it/cleedpy/blob/v0.1.6/LICENSE
+.. _build notes: https://github.com/empa-scientific-it/cleedpy/wiki/For-Developers
+
+.. _other_solvers:
 
 Other programs
 --------------
 
-- `viperleed-jax <https://www.viperleed.org/projects/viperleed-jax/>`_ is a plugin for ViPErLEED, for tensor LEED with
-  gradients and on graphics cards. For one structure of Fe\ :sub:`2`\ O\ :sub:`3` its
-  authors `report <https://arxiv.org/abs/2512.09737>`__ less than 15 minutes on one graphics card. On 128 processor
-  cores it
-  took less than 5.5 hours, and ViPErLEED with TensErLEED about 8.5 hours.
-- `LEED90 <https://doi.org/10.1016/j.cpc.2004.05.002>`_ (2004) is a full calculation in Fortran 90. It can use molecules
-  as one scatterer, with `TMOL <https://doi.org/10.1016/j.cpc.2004.05.003>`_, and so can CLEED. The `source code
-  <https://data.mendeley.com/datasets/8ks43djgyb/1>`__ is free for non-profit use.
-- `CAVLEED <https://doi.org/10.1016/0010-4655(80)90005-3>`_ (1980) is a full calculation, too. The `source code
-  <https://data.mendeley.com/datasets/rds5ssmd7x/1>`__ has the same terms.
-- `DL_LEED <https://doi.org/10.1016/S0010-4655(01)00168-0>`_ (2001) is described in an article. We did not find a page
-  to
-  get it.
-- `SPR-KKR <https://arxiv.org/abs/1504.08198>`_ calculates LEED for magnetic surfaces with the spin of the electron. It
-  uses its own self-consistent potential.
-- `EasyLEED <https://github.com/andim/easyleed>`_ only measures I(V) curves from images.
+- `SPR-KKR <https://arxiv.org/abs/1504.08198>`_ treats spin-polarised LEED on magnetic surfaces.
+  The authors calculated scattering from clean and oxygen-covered Fe(001).
+- `MsSpec <https://ipr.univ-rennes.fr/departement-materiaux-nanosciences/msspec>`_ offers LEED among
+  its `multiple scattering calculations <https://doi.org/10.1016/j.cpc.2011.07.012>`_ for atomic clusters.
+  The `EDAC paper <https://doi.org/10.1103/PhysRevB.63.075404>`_ shows the calculated Si(111)-(7×7)
+  LEED pattern in Fig. 8. Figure 9 compares it with measurements at 50 and 75 eV.
+  The `online calculator <https://widgets.nanophotonics.es/edac/index.html>`_
+  is for photoelectron diffraction.
+- `LEEDFIT <https://doi.org/10.1088/2399-6528/ac2c31>`_ was used with EEASiSSS to refine surface
+  structures and scattering potentials (2021, Appendix B).
+- `LEED90 <https://doi.org/10.1016/j.cpc.2004.05.002>`_ (2004) is a full calculation in Fortran 90.
+  With `TMOL <https://doi.org/10.1016/j.cpc.2004.05.003>`_ it can treat a molecule as one scatterer.
+  Its `source code <https://data.mendeley.com/datasets/8ks43djgyb/1>`__ is free for non-profit use.
+- `CAVLEED <https://doi.org/10.1016/0010-4655(80)90005-3>`_ (1980) calculates diffracted intensities
+  in full. Its `source code <https://data.mendeley.com/datasets/rds5ssmd7x/1>`__ has the same terms.
+- `DL_LEED <https://doi.org/10.1016/S0010-4655(01)00168-0>`_ (2001) is a modular package from Daresbury.
+  It has a partial implementation of tensor LEED (`ViPErLEED paper`_, p. 013005-4, reference 39).
+  We found the paper but no current download.
+- `EasyLEED <https://github.com/andim/easyleed>`_ extracts measured I(V) curves from images.
 
 .. _choosing_how:
 
 How we compared
 ===============
 
-**Features, limits and terms.** We read the official pages, the documentation and the repositories of the programs in
-the
-table on 27 December 2026. For SATLEED we only read its page. The links are in the table.
+**Scope.** We checked the project pages, manuals and papers linked above. We also searched GitHub,
+PyPI and the literature for LEED I(V), tensor LEED and multiple scattering programs in use since
+2016. We counted a program as a solver if it calculates intensities from an atomic model.
+A published example does not establish that the software is still maintained.
 
-**CLEED against TensErLEED.** The intensities for Cu(111), for Ag(100) at oblique incidence and for Ir(100)-2×1-O agree
-within 0.06 %. This is about the version of CLEED from the end of December 2026. :ref:`This page <corrections>` has the
-details
-and what older versions did wrong.
+**Where the code comes from.** `Georg Held's account`_ dates CLEED to Cambridge in 1994.
+He describes writing it from scratch in C. The aim was to change the surface without recompiling.
+The :doc:`original manual <manual/part-2/ch06-program-description>` credits Pendry for layer
+doubling between layers and Van Hove and Tong for the combined-space method within a layer.
+
+**Checking an important result.** Repeat the calculation with an independent program.
+The `SATLEED`_ history traces its Fortran code through ATLEED to Van Hove and Tong.
+The `ViPErLEED paper`_ describes the same tradition for the TensErLEED reference calculation.
+TensErLEED gives a separate implementation check on CLEED. A common physical approximation
+or an input used in both is outside that check.
+
+**CLEED against TensErLEED.** In December 2026 the relative intensity difference was below 0.06 %
+for Cu(111), Ag(100) at oblique incidence and Ir(100)-2×1-O. This comparison combines beams
+and energies. It gives no bound for an individual beam or another surface.
+
+.. _Georg Held's account: https://github.com/empa-scientific-it/cleedpy/blob/v0.1.6/docs/index.md#cleedpy-package
 
 .. _choosing_speed:
 
-**Speed.** We measured on one computer (Apple M4 Max, December 2026), without the time to compile. Your structure and
-your
-computer give other numbers. For O on Ni(100) with 105 beams and 15 energies:
+Speed
+-----
+
+We timed the calculations on an Apple M4 Max in December 2026, excluding compilation.
+These results are for O on Ni(100) with 105 beams and 15 energies.
 
 .. list-table::
    :header-rows: 1
@@ -183,11 +222,11 @@ computer give other numbers. For O on Ni(100) with 105 beams and 15 energies:
    * - CLEED, built with :ref:`WITH_BLAS <settings>`
      - 1.3 s
      - 0.4 s (8 threads)
-   * - cleedpy: calculation, and together with the start of Python
+   * - cleedpy, calculation alone and including Python startup
      - 1.6 s, 2.0 s
      - not measured
 
-For a second structure of O on Ni(100), with 51 energies and one thread:
+For a second O on Ni(100) structure we used 51 energies and one thread.
 
 .. list-table::
    :header-rows: 1
@@ -203,24 +242,69 @@ For a second structure of O on Ni(100), with 51 energies and one thread:
      - 1.4 s, or 2.0 s with the tensors for a search
      - about 0.0001 s
 
-TensErLEED also needs some time before the search, about 0.1 s for each position of the three atoms which moved here. So
-for
-one structure like this both are about equally fast. For 3000 structures close to the first one, TensErLEED needs
-seconds and CLEED an
-hour. The simplex search of CLEED needs fewer structures than a search on a grid, but a full calculation for each of
-them.
+TensErLEED also needs some time before the search, about 0.1 s for each position of the three atoms which moved here.
+For one structure like this both are about equally fast. For 3000 structures close to the first one, TensErLEED needs
+seconds and CLEED an hour. CLEED’s simplex search can try fewer structures than a grid search.
+It still needs a full calculation for each one.
+
+Memory and installed size
+-------------------------
+
+We measured peak memory for each whole process on an Apple M4 Max on 28th December 2026.
+The figures for loading modules and starting Node.js are separate measurements.
+
+.. list-table::
+   :class: solver-comparison
+   :header-rows: 1
+   :widths: 31 38 31
+
+   * - Example
+     - Program
+     - Peak memory
+   * - O on Ni(100), 51 energies
+     - CLEED
+     - 27 MB
+   * -
+     - CLEED as WebAssembly in Node.js
+     - 74 MB (Node.js alone 39 MB)
+   * -
+     - TensErLEED reference calculation
+     - 7 MB. ViPErLEED used 140 MB just to load its Python modules.
+   * - O on Ni(111)-(2×2), 58 energies
+     - CLEED
+     - 53 MB
+   * -
+     - CLEED as WebAssembly in Node.js
+     - 93 MB
+   * -
+     - cleedpy with Python
+     - 169 MB (114 MB just to load it)
+
+On disk, CLEED as WebAssembly took 0.23 MB (0.09 MB compressed).
+The CLEED Python package took about 0.5 MB plus NumPy. With their Python dependencies,
+cleedpy took 182 MB and ViPErLEED took 160 MB. ViPErLEED also needs TensErLEED and a Fortran
+compiler.
+
+For these small examples, much of the space goes to Python and libraries such as NumPy,
+SciPy and ASE before the LEED calculation starts.
+
+Earlier CLEED results
+---------------------
+
+For results from older CLEED versions, see :ref:`CLEED's correction record <corrections>`.
+The :ref:`vibration correction <correction_displacements>` gives the details of the three
+comparisons with TensErLEED.
 
 What we did not test
 ====================
 
-- We calculated no intensities with SATLEED, AQuaLEED or any program under "Other programs". What we say about them is
-  from
-  their pages and articles.
-- We measured no speed for large unit cells, on Linux or Windows, or for ViPErLEED with several threads. For these see
-  the
-  `article about ViPErLEED <https://doi.org/10.1103/PhysRevResearch.7.013005>`__: a full calculation for
-  Fe\ :sub:`2`\ O\ :sub:`3`\ (1-102) took 63 minutes on one core and 2.5 minutes on 48.
+- We used the authors’ pages and papers for viperleed-jax, SATLEED, AQuaLEED and “Other programs”.
+  We did not run those calculations.
+- We measured no speed for large unit cells, on Linux or Windows, or for ViPErLEED with several threads.
+  In the `ViPErLEED paper`_ (Table I, p. 013005-12), the full reference calculation for
+  α-Fe\ :sub:`2`\ O\ :sub:`3`\ (1-102)-(1×1) took 63 minutes with ``N_CORES=1`` and 2.5 minutes
+  with ``N_CORES=48``. This setting counts logical cores for parallel work at different energies.
+  The authors allowed up to two LAPACK threads per calculation.
 - We did not analyse the same measured data with all programs. So this page cannot say which one finds the right
-  structure
-  more often, or how much work it is.
+  structure more often, or how much work it is.
 - We did not compare searches with sideways shifts, mixed occupations or several domains.

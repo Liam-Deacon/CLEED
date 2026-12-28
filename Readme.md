@@ -6,13 +6,11 @@ CLEED package
 Introduction
 ------------
 
-CLEED is a computational package for Low Energy Electron Diffraction (LEED) IV analysis. It fits
-experimental IV data curves with those simulated by the cleed program and a 'goodness' of fit is made
-with the R-Factor program crfac. Optimisation of the input parameters is performed by csearch.
+CLEED helps surface scientists test where atoms sit. It compares measured low-energy electron diffraction (LEED) curves with a full calculation for each trial structure. You can compare sites far apart.
+The same free C code runs in a terminal, from Python and in web pages. Choose ViPErLEED for symmetry, domains and error analysis, or cleedpy for an overlayer in Python with YAML input.
 
-A (still rather incomplete) documentation of the program package can be found
-in 'doc/CLEED_Manual.pdf', but it is probably best to open an issue, with all
-input files, on <https://github.com/Liam-Deacon/CLEED/issues> when you encounter any problems (I am sure you will ...)
+[Why CLEED?](https://liam-deacon.github.io/CLEED/why_cleed.html) explains what to install and when to use two programs together.
+See also the [original manual](https://github.com/Liam-Deacon/CLEED/blob/master/doc/CLEED_Manual.pdf) and the [issue tracker](https://github.com/Liam-Deacon/CLEED/issues).
 
 Installation
 ------------
@@ -72,7 +70,7 @@ step](https://liam-deacon.github.io/CLEED/start_here.html) and
 `cleed_nsym` calculates any surface. `cleed_sym` uses rotation axes and mirror planes and is
 faster for symmetric surfaces at normal incidence. The tests compare both programs.
 
-**Do you have results of an older version?** Corrections in December 2026 changed intensities and
+**Did you use an older version of CLEED?** Corrections to CLEED in December 2026 changed intensities and
 R factors. [This page](https://liam-deacon.github.io/CLEED/corrections.html) shows which input is
 concerned, how much, and what to calculate again.
 

@@ -6,15 +6,19 @@
 CLEED
 =====
 
-**Computational Low Energy Electron Diffraction Package**
+CLEED helps surface scientists test where atoms sit. It compares measured low-energy electron diffraction (LEED) curves with a full calculation for each trial structure. You can compare sites far apart.
+The same free C code runs in a terminal, from Python and in web pages. Choose ViPErLEED for symmetry, domains and error analysis, or cleedpy for an overlayer in Python with YAML input.
 
-Results of older versions can be wrong. :ref:`corrections` shows which input is concerned.
+:doc:`why_cleed` explains what to install and when to use two programs together.
+
+If you used an older version of CLEED, check :ref:`which calculations to repeat <corrections>`.
 
 Contents:
 
 .. toctree::
    :maxdepth: 2
 
+   why_cleed
    introduction
    choosing_a_program
    start_here
@@ -28,6 +32,8 @@ Contents:
    algorithms/index
    api/index
    python_package
+   symmetry
+   mixtures
    library
    webassembly
    file_formats

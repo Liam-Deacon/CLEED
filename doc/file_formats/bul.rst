@@ -326,7 +326,7 @@ Symmetry
 ========
 
 These lines are used by ``cleed_sym`` only. They must be in the bulk file, not in the overlayer file.
-Give either one rotation axis or mirror planes.
+Give either one rotation axis or mirror planes. The command ``cleed symmetry`` finds the right lines, see :ref:`symmetry`.
 
 .. list-table::
    :header-rows: 1
