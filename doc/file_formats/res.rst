@@ -53,6 +53,10 @@ Each data line contains the energy in eV (in the vacuum) and then the intensitie
 sequence of the ``#bi`` lines. The intensity is relative to the intensity of the incident beam. It is 0 if the
 beam does not exist at this energy, and also if it is smaller than about 1e-10.
 
+There is one list of beams in a file, and each beam is there once. ``crfac`` stops with an error if there is a second line
+``#bn``, for example in two results which were joined. Calculate all energies at once instead, or remove the second header
+if its beams have the same order, and correct ``#en``.
+
 With symmetry (``cleed_sym``) only one beam of each group of equivalent beams is in the file.
 
 Example

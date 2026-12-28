@@ -340,12 +340,32 @@ if(NOT code EQUAL 0 OR NOT out MATCHES "^0.000000 [0-9.]+ 0.00 ")
     message(FATAL_ERROR "identical curves without a shift: ${code} ${out} ${err}")
 endif()
 
-# a list of beams with a line without the indices, or with the same beam twice: one theoretical curve has no indices
+# a list of beams with a line without the indices, or with the same beam twice: it is not clear which column is meant
 file(WRITE "${dir}/all.ctr" "${curve_1}")
-foreach(line "#bi 1" "#bi 1 1.0" "#bi 0 1.0 0.0 0")
+foreach(test "#bi 1:beam 1 has no indices" "#bi 1 1.0:beam 1 has no indices" "#bi 0 1.0 0.0 0:beam 0 is there twice"
+        "#bi 1 0.0 0.0 0:beam 1 has the indices of another beam")
+    string(REPLACE ":" ";" test "${test}")
+    list(GET test 0 line)
+    list(GET test 1 message)
     string(REPLACE "#bi 1 1.0 0.0 0" "${line}" text "${res}")
     file(WRITE "${dir}/t.res" "${text}")
-    expect_error("beam [01] (has no indices|is there twice)" -r rp)
+    expect_error("${message}, see line 3 " -r rp)
+endforeach()
+# a second list of beams: between two beams, or in a file which was joined by hand with the number of all energies
+string(REPLACE "#bi 1 " "#bn 3\n#bi 1 " text "${res}")
+file(WRITE "${dir}/t.res" "${text}")
+expect_error("line 3 of the theoretical input begins a second list of beams" -r rp)
+string(REPLACE "#en 40" "#en 80" text "${res}")
+foreach(second "${res}" "# text #bn\n${res}")
+    file(WRITE "${dir}/unix.res" "${text}${second}")
+    configure_file("${dir}/unix.res" "${dir}/dos.res" NEWLINE_STYLE DOS)
+    string(REGEX MATCHALL "\n" lines "${text}${second}")
+    list(LENGTH lines lines)
+    math(EXPR line "${lines} - 44")                     # the last 45 lines are the second result
+    foreach(name unix dos)
+        file(RENAME "${dir}/${name}.res" "${dir}/t.res")
+        expect_error("line ${line} of the theoretical input begins a second list of beams" -r rp)
+    endforeach()
 endforeach()
 
 # the name of a curve goes to the shell ("uncompress"), which must not run a command inside of it

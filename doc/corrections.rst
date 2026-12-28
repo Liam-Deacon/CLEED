@@ -86,6 +86,9 @@ Look for the features which you have used.
    * - ``ti=`` with blanks, a weight in front of a beam, or a minus at the start
      - always
      - :ref:`correction_lists`
+   * - Result files (:file:`*.res`) which were joined or changed by hand
+     - if the list of beams is there twice, or a beam
+     - :ref:`correction_lists`
    * - Several angles of incidence (``sa: 2`` or more)
      - some options, or if a calculation failed
      - :ref:`correction_angles`
@@ -669,8 +672,21 @@ All entries are in the version of 2014.
        smoothing and in the interpolation: 0.250 instead of 0.248. Now there is a warning, and the average of such points
        counts.
      - `#116`_
+   * - Result file which was joined by hand from several calculations, with the number of all energies in the line
+       ``#en``
+     - Only the first list of beams was used, also for the energies of the other calculations. If these had their beams
+       in another order, the R factor was wrong: Rp was 0.10 instead of 0.82 in a test. Files which were only joined with
+       ``cat`` were an error, because ``#en`` was the number of the first part.
+     - 28 December 2026
+   * - Result file which was changed by hand, with a second line ``#bn`` between the beams, with a beam twice, or with a
+       line ``#bi`` without indices
+     - Another beam was lost, or only one of the two curves was used. In a test with a second ``#bn``, Rp was 1.92 instead
+       of 0.76.
+     - 28 December 2026
 
-If your control file has one of these forms, calculate the R factors again. See :ref:`control_file`.
+If your control file or your result file has one of these forms, calculate the R factors again. See :ref:`control_file`.
+The programs of CLEED do not write result files like in the last two entries, also not for several angles of incidence.
+Now such files are an error, which names the line.
 
 .. _correction_crfac_options:
 
@@ -1023,10 +1039,6 @@ These ended with a message, a crash or an empty file. They are listed here to ex
      - If a part of the :file:`.log` file or of the :file:`.ver` file was missing, for example because the disk was full,
        the search ended without an error. :file:`.pmin`, :file:`.bmin` and :file:`.rmin` were right. Now the last line is
        an error with the name of the file, and the exit status is 1.
-     - 28 December 2026
-   * - ``crfac``
-     - A list of beams with a beam twice, or a line ``#bi`` without indices, was accepted, and an R factor was written.
-       The LEED programs do not write such files. This concerns only files which were made or changed by hand.
      - 28 December 2026
    * - ``crfac``
      - A curve name such as ``$(command)`` in a control file was given to the shell, which ran the command. Do not use

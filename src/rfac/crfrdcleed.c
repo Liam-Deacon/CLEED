@@ -52,6 +52,9 @@ The input file must be compatible with the output from CLEED:
 
 NOTE:
 The number of beams must appear before the  the first beam index is read.
+There is one list of beams in the file, and each beam is there once. The programs
+write such files. A file with a second list, for example two results which were joined
+by hand, is an error: its columns can belong to other beams.
 
 Simultaneously it will be checked if the input list is ordered and
 equidistant according to energy.
@@ -78,6 +81,7 @@ return value: pointer to the IV curve (struct crelist). The
   int i_eng, i_beam;                /* counters */
   int lines, len;
   int n_beam, n_eng;
+  int line = 1;                     /* number of the line in line_buffer */
 
   long offs, data_offs;
   long buffer_len;
@@ -124,7 +128,7 @@ return value: pointer to the IV curve (struct crelist). The
 /************************************************
  Check the current line for usable information
 ************************************************/
-  while( *line_buffer == '#')
+  for( ; *line_buffer == '#'; line ++)
   {
  
     /* Read number of beams and allocate memory for list beam */
@@ -137,7 +141,17 @@ return value: pointer to the IV curve (struct crelist). The
         #endif
         exit(1);
       }
-      free(beam);
+      text = strstr(buffer + offs, "#bn");           /* offs is the start of the next line */
+      while( (text != NULL) && (text[-1] != '\n') && (text[-1] != '\r') ) text = strstr(text + 1, "#bn");
+      if( text != NULL )
+      {
+        #ifdef ERROR
+        for(line ++; text > buffer + offs; text --) line += (text[-1] == '\n');
+        fprintf(STDERR, "*** error (cr_rdcleed): line %d of the theoretical input begins a second list of beams (#bn). "
+                "Only one list can be used, and the columns behind the second one can be other beams\n", line);
+        #endif
+        exit(1);
+      }
       beam = (struct rfspot *) malloc( (n_beam+1)*sizeof(struct rfspot)*13);
      
       if( beam == NULL )
@@ -167,7 +181,7 @@ return value: pointer to the IV curve (struct crelist). The
       sscanf(line_buffer+3, "%d", &i_beam);
       if((i_beam >= 0) && (i_beam < n_beam))
       {
-        const int first = (beam[i_beam].index1 > 1.e29);
+        const char *reason = (beam[i_beam].index1 > 1.e29) ? NULL : "is there twice";
 
         #ifdef REAL_IS_DOUBLE
         iaux = sscanf(line_buffer+3, "%*d %lf %lf",
@@ -177,11 +191,17 @@ return value: pointer to the IV curve (struct crelist). The
         #endif
               &beam[i_beam].index1,         /* beam indices */
               &beam[i_beam].index2 );
-        if (iaux != 2 || !first)            /* otherwise another beam would have no indices */
+        if (iaux != 2) reason = "has no indices";
+        for (i = 0; (reason == NULL) && (i < n_beam); i++)
+        {
+          if ((i != i_beam) && (beam[i].index1 == beam[i_beam].index1) && (beam[i].index2 == beam[i_beam].index2))
+            reason = "has the indices of another beam";
+        }
+        if (reason != NULL)                 /* the curve of this beam would not be clear */
         {
           #ifdef ERROR
-          fprintf(STDERR, "*** error (cr_rdcleed): beam %d %s\n", i_beam,
-                  first ? "has no indices" : "is there twice");
+          fprintf(STDERR, "*** error (cr_rdcleed): beam %d %s, see line %d of the theoretical input\n",
+                  i_beam, reason, line);
           #endif
           exit(1);
         }
