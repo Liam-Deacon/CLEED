@@ -278,10 +278,10 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
        if ( !strncmp("wt=", line_buffer+i, 3) )
        {
          i+=3;
-         if (read_number(line_buffer+i, " \t:#", &(cur_list[i_cur].weight)) == NULL)
+         if ((read_number(line_buffer+i, " \t:#", &(cur_list[i_cur].weight)) == NULL) || (cur_list[i_cur].weight < 0.))
          {
 #ifdef ERROR
-           fprintf(STDERR, "*** error (cr_input): a number is expected behind \"wt=\": %s\n", line_buffer);
+           fprintf(STDERR, "*** error (cr_input): a number is expected behind \"wt=\", not a negative one: %s\n", line_buffer);
 #endif
            exit(1);
          }

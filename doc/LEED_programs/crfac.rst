@@ -139,6 +139,10 @@ If several curves are compared, the R factor is the mean value with the weights
 :math:`\Delta E_i` is the energy range which the two curves have in common. All curves
 have the same shift.
 
+:math:`RR = \sqrt{8 V_i / \sum \Delta E_i}`, where :math:`V_i` is the value of ``-v``. A curve with ``wt=0`` is not
+used: it changes neither the R factor nor :math:`RR` and the range. All other weights do not enter :math:`RR`, so it is
+only an estimate if the weights differ much.
+
 .. _crfac_groups:
 
 R factors of groups

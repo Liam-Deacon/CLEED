@@ -12,6 +12,8 @@ CLEED
       Cu_BVH, Ni_BVH and Null, and not those beside the programs in PATH.
     * 2026-12-28: the header files of the programs are installed in include/cleed, not in include. Write
       #include <cleed/leed.h>, or add this folder to the options of the compiler. cleed_core.h stays in include.
+    * 2026-12-28: crfac does not count the energy range of a curve with wt=0. RR and error bars were too small with such
+      curves, and with several angles of incidence the total R factor was wrong. A negative weight is an error.
     * 2026-12-28: crfac does not decompress measured curves (*.Z) with " $ ` or two backslashes in their name. The shell
       changes such a name, or takes it for a command. Rename the file or decompress it.
     * 2026-12-28: crfac refuses result files with two lists of beams (#bn) or with a beam twice. csearch ends with an error
