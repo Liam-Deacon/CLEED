@@ -161,7 +161,7 @@ int readvar(int verb, char *var_path, char *param_path,
         fprintf(fparam,"scale_b = %.3f \n",scale->yy);
         fprintf(fparam,"angle = %.1f \n",*angle);
         fprintf(fparam,"ratio = %.2f \n",*ratio);
-        if (fclose(fparam) != 0) mkiv_error("cannot write '%s'", param_path);
+        file_written(fparam, param_path);
         QQ {
             char *param_content = file_content(param_path); 
             if (param_content != NULL) printf("%s:\n%s\n", param_path, param_content);

@@ -337,6 +337,7 @@ endforeach()
 
 add_test(NAME csearch.files COMMAND ${CMAKE_COMMAND}
     -DPROGRAM=$<TARGET_FILE:csearch> -DLEED=$<TARGET_FILE:fake_csearch_leed> -DRFAC=$<TARGET_FILE:fake_csearch_rfac>
+    -DLIMIT=$<AND:$<BOOL:${UNIX}>,$<NOT:$<BOOL:${EMSCRIPTEN}>>>
     -DSTUB=${PROJECT_SOURCE_DIR}/tests/fixtures/csearch_stub -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_csearch_files.cmake)
 
 add_executable(program_without_output fakes/program_without_output.c)
@@ -598,6 +599,32 @@ add_test(
     COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:ftsmooth>
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_ftsmooth.cmake
 )
+# Results which are not complete are an error, in a file and in the output. (latt, patt, mkiv and csearch have own tests.)
+if(UNIX AND NOT EMSCRIPTEN)
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/full.dat" "10 1\n14 3\n18 2\n22 5\n26 1\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/full.ctr" "ef=full.dat:ti=(0,0):id=1:wt=1.\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/full.res" "#en 5\n#bn 1\n#bi 0 0. 0. 0\n10 1\n14 3\n18 2\n22 5\n26 1\n")
+    set(_leed "${PROJECT_SOURCE_DIR}/examples/models/nicu/Ni111_Cu")
+    file(READ "${_leed}.bul" _bulk)
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/full.bul" "${_bulk}\nsa: 2\nipt: 1 0. 0.\nipt: 2 0. 5.\n")
+    set(_leed -i "'${_leed}.inp'" -b full.bul -o)
+    foreach(_test "cleed_nsym;${_leed}" "cleed_sym;${_leed}" "caoi_leed;${_leed}" "ftsmooth;-m;s;-c;0.4;-i;full.dat;-o"
+            "ftsmooth;-m;s;-c;0.4;-i;full.dat" "crfac;-t;full.res;-c;full.ctr;-o" "crfac;-t;full.res;-c;full.ctr"
+            "debye;-D;343;-M;63.546;-o" "debye;-D;343;-M;63.546")
+        list(POP_FRONT _test _program)
+        set(_name "${_program}.full_disk")
+        set(_output "full_${_program}.txt")
+        if(NOT "-o" IN_LIST _test)
+            set(_name "${_name}_stdout")
+            set(_output "> full_${_program}_stdout.txt")
+        endif()
+        list(JOIN _test " " _test)
+        add_test(NAME ${_name} COMMAND sh -c
+            "trap '' XFSZ; ulimit -f 0; '$<TARGET_FILE:${_program}>' ${_test} 2>&1 ${_output}; echo status $?")
+        set_tests_properties(${_name} PROPERTIES PASS_REGULAR_EXPRESSION "error [(][a-zA-Z_]+[)]:? [^\n]*writ.*status 1"
+            ENVIRONMENT "CLEED_PHASE=${PROJECT_SOURCE_DIR}/data/phase;CAOI_LEED=$<TARGET_FILE:cleed_nsym>")
+    endforeach()
+endif()
 
 add_executable(leed_compare leed_compare.c)
 if(UNIX)

@@ -93,7 +93,7 @@ int ref_inp(int *naux, struct spot *aux, int verb, const char *pos_path)
         for (i=0; i<*naux; i++)
             fprintf(in_out, "%f %f\n%f %f\n",
                     aux[i].lind1, aux[i].lind2, aux[i].xx, aux[i].yy);
-        if (fclose(in_out) != 0) mkiv_error("cannot write '%s'", pos_path);
+        file_written(in_out, pos_path);
     }
     
     return 0;

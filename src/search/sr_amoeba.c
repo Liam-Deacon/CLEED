@@ -55,7 +55,7 @@ int sr_write_vertex_file(const real **p, const real *y, int ndim)
   (void)copy_file(ver_file, vbk_file);
 
   FILE *fp = fopen(ver_file, "w");
-  if (fp == NULL) return -1;
+  if (fp == NULL) { sr_vertex_incomplete = 1; return -1; }
 
   int mpts = ndim + 1;
   fprintf(fp, "%d %d %s\n", ndim, mpts, sr_project);
@@ -76,8 +76,9 @@ int sr_write_vertex_file(const real **p, const real *y, int ndim)
     }
   }
 
-  fclose(fp);
-  return 0;
+  sr_vertex_incomplete = ferror(fp);
+  if (fclose(fp) != 0) sr_vertex_incomplete = 1;
+  return sr_vertex_incomplete ? -1 : 0;
 }
 
 /**

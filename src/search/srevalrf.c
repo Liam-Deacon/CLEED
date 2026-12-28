@@ -234,7 +234,7 @@ static real calculate(const char *par_file, const char *log_file, int rough, rea
    log_stream = open_log(log_file);
    fprintf(log_stream,"*** error while reading output from %s\n",
            getenv("CSEARCH_RFAC"));
-   fclose(log_stream);
+   sr_close_log(log_stream);
    fprintf(STDERR,"*** error (sr_evalrf): no R factor in \"%s.dum\"\n", sr_project);
    exit(1);
  }
@@ -345,7 +345,7 @@ FILE *log_stream;
    l_time = localtime(&t_time);
    fprintf(log_stream," dt: %s", asctime(l_time) );
 
-   fclose(log_stream);
+   sr_close_log(log_stream);
    return(rfac_max + rgeo);
  }
 
@@ -455,7 +455,7 @@ FILE *log_stream;
  l_time = localtime(&t_time);
  fprintf(log_stream," dt: %s", asctime(l_time) );
 
- fclose(log_stream);
+ sr_close_log(log_stream);
 
 /***********************************************************************
   Return R factor
@@ -499,7 +499,7 @@ real sr_evalrf_rough(const real *par)
    fprintf(log_stream, "scan %d:", n_calc);
    log_parameters(log_stream, par);
    fprintf(log_stream, " rough:%.4f sh: %.2f rg:%.4f sum:%.4f\n", rfac, shift, rgeo, rfac + rgeo);
-   fclose(log_stream);
+   sr_close_log(log_stream);
  }
  return(rfac + rgeo);
 }

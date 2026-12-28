@@ -1019,6 +1019,11 @@ These ended with a message, a crash or an empty file. They are listed here to ex
        incomplete without a message. In our test the search then stopped, because the LEED program refuses a file
        without atoms. We did not test a file of more than 4 kB, which can end in the middle of the atoms.
      - 28 December 2026
+   * - ``csearch``
+     - If a part of the :file:`.log` file or of the :file:`.ver` file was missing, for example because the disk was full,
+       the search ended without an error. :file:`.pmin`, :file:`.bmin` and :file:`.rmin` were right. Now the last line is
+       an error with the name of the file, and the exit status is 1.
+     - 28 December 2026
    * - ``crfac``
      - A list of beams with a beam twice, or a line ``#bi`` without indices, was accepted, and an R factor was written.
        The LEED programs do not write such files. This concerns only files which were made or changed by hand.
@@ -1027,7 +1032,7 @@ These ended with a message, a crash or an empty file. They are listed here to ex
      - A curve name such as ``$(command)`` in a control file was given to the shell, which ran the command. Do not use
        control files of other people with older versions.
      - 28 December 2026
-   * - ``ftsmooth``
+   * - ``ftsmooth``, ``debye``
      - The output could be incomplete on a full disk, without an error.
      - 28 December 2026
    * - C functions

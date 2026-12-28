@@ -49,6 +49,8 @@ extern "C" {
 #include "gh_stddef.h"
 // cppcheck-suppress missingIncludeSystem
 #include <stdint.h>
+// cppcheck-suppress missingIncludeSystem
+#include <stdio.h>
 
 #define REAL_IS_DOUBLE
 #include "real.h"
@@ -100,6 +102,13 @@ extern int sr_scan_eval_limit;
 extern int sr_scan_iter_limit;
 extern int sr_scan_points;
 extern real sr_scan_span;
+
+/** @brief 1 if a part of the log file, or of the last vertex file, was not written. Then csearch ends with an error. */
+extern int sr_log_incomplete, sr_vertex_incomplete;
+
+/** @brief Close the log file and remember in `sr_log_incomplete` if it is not complete, e.g. because the disk is full. */
+void sr_close_log(FILE *log_stream);
+
 extern uint64_t sa_idum;
 
 /** @} */ /* end of search_core group */

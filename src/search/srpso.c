@@ -268,7 +268,7 @@ static void sr_pso_log_start(const char *log_file, const sr_pso_cfg *cfg)
     fprintf(log_stream, "=> swarm=%d inertia=%.3f c1=%.3f c2=%.3f vmax=%.3f\n",
             cfg->swarm_size, (double)cfg->inertia, (double)cfg->c1, (double)cfg->c2,
             (double)cfg->v_max);
-    fclose(log_stream);
+    sr_close_log(log_stream);
   }
 }
 
@@ -299,7 +299,7 @@ void sr_pso(int ndim, real dpos, const char *bak_file, const char *log_file)
     if (best_val > R_TOLERANCE)
       sr_optimizer_log_limit(log_stream, evals, (cfg.max_evals > 0) ? cfg.max_evals : MAX_EVAL_PSO);
     sr_optimizer_log_results(log_stream, "sr_pso", ndim, evals, best, best_val);
-    fclose(log_stream);
+    sr_close_log(log_stream);
   } else {
     OPEN_ERROR(log_file);
   }

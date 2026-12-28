@@ -246,7 +246,11 @@ int main(int argc, char *argv[]) {
     fprintf(fo, "<u>^2 (sq. m): %g\n", (double)displacement);
     fprintf(fo, "dr1 (1e-10 m): %f\n", (double)dr1); 
     
-    fclose(fo); 
+    i = ferror(fo);
+    if (fclose(fo) != 0 || i != 0) {
+      fprintf(stderr, "*** error (debye): could not write the file '%s' completely\n", out_str);
+      return 1;
+    }
   }
   
   if (verbose_flag) {
@@ -258,6 +262,10 @@ int main(int argc, char *argv[]) {
   }
   else {
     printf("%f\n", (double)dr1);
+  }
+  if (fflush(stdout) != 0 || ferror(stdout)) {
+    fprintf(stderr, "*** error (debye): could not write the output\n");
+    return 1;
   }
   return 0;
 }

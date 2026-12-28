@@ -248,7 +248,7 @@ void sr_er(int ndim, real dpos, const char *bak_file, const char *log_file)
 ***********************************************************************/
 
   fprintf(log_stream, "=> displace parameters from minimum:\n");
-  fclose(log_stream);
+  sr_close_log(log_stream);
 
   sr_er_init_minimum(&ctx);
 
@@ -280,7 +280,7 @@ void sr_er(int ndim, real dpos, const char *bak_file, const char *log_file)
     sr_er_write_error_bar_line(log_stream, &ctx, &a, i_par, pref);
   }
 
-  fclose(log_stream);
+  sr_close_log(log_stream);
 
   sr_er_free_buffers(&ctx, &a);
 } /* end of function sr_er */

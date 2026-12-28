@@ -8,7 +8,9 @@
 #     is large enough for matrices of 30 GB.
 #   signed-bitwise: flags in an int, never more than 16 bits.
 #   multi-level-implicit-pointer-conversion: only free() and qsort() of lists of pointers.
-#   cert-err33-c: 1546 calls of printf and similar. The output files are checked once, when they are closed.
+#   cert-err33-c: 1546 calls, nearly all of printf. An error stays in the stream, so the programs look at ferror() and at
+#     the result of fclose() once, at the end of each file with results. The rule cannot see this. The tests *.full_disk*,
+#     csearch.files and mkiv.cases check it for each program which writes results.
 #   unchecked-string-to-number-conversion (cert-err34-c): sscanf for lines of input files, where the number of values is
 #     checked. New code uses read_number.h, which also refuses incomplete numbers.
 #   unsafe-functions (cert-msc24-c, cert-msc33-c): asctime() of the current time and rewind().

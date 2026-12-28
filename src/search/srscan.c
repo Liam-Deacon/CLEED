@@ -60,7 +60,8 @@ int sr_scan_rough_bulk(const char *file)
   fprintf(stream, "\n");
   if ((lm < 1.) || (lm > SCAN_LM)) fprintf(stream, "lm: %d\n", SCAN_LM);
   if (ep < SCAN_EP) fprintf(stream, "ep: %g\n", SCAN_EP);
-  return (fclose(stream) == 0) ? 0 : -1;
+  const int failed = ferror(stream);
+  return ((fclose(stream) == 0) && !failed) ? 0 : -1;
 }
 
 /*===========================================================================*/
@@ -117,7 +118,7 @@ static void scan_log(const char *log_file, const char *text)
 
   if (log_stream == NULL) return;
   fputs(text, log_stream);
-  fclose(log_stream);
+  sr_close_log(log_stream);
 }
 
 void sr_scan_cfg_init(sr_scan_cfg *cfg, int ndim, real dpos)
@@ -252,7 +253,7 @@ void sr_scan(int ndim, real dpos, const char *bak_file, const char *log_file)
   log_stream = scan_open_log(log_file);
   fprintf(log_stream, "=> SCAN: up to %d rough structures, span %.3f, then up to %d simplex searches with %d calculations\n\n",
           cfg.points, cfg.span, cfg.max_searches, cfg.max_evals);
-  fclose(log_stream);
+  sr_close_log(log_stream);
 
   code = sr_scan_optimize(&cfg, ndim, sr_evalrf_rough, sr_evalrf, log_file, best, &best_val, &evals);
   if ((code != 0) && (code != SR_AMOEBA_MAX_EVALS))
@@ -264,6 +265,6 @@ void sr_scan(int ndim, real dpos, const char *bak_file, const char *log_file)
   log_stream = scan_open_log(log_file);
   if (code == SR_AMOEBA_MAX_EVALS) sr_optimizer_log_limit(log_stream, cfg.max_evals, cfg.max_evals);
   sr_optimizer_log_results(log_stream, "sr_scan", ndim, evals, best, best_val);
-  fclose(log_stream);
+  sr_close_log(log_stream);
   sr_free_vector(best);
 }

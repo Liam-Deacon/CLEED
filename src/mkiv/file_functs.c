@@ -87,6 +87,13 @@ int file_copy(const char *src_path, const char *dst_path)
     return failed ? -1 : 0;
 } 
 
+void file_written(FILE *file, const char *path)
+{
+    const int failed = ferror(file);
+
+    if (fclose(file) != 0 || failed) mkiv_error("cannot write '%s'", path);
+}
+
 /* convenience function for moving files */
 int file_move(const char *src_path, const char *dst_path)
 {
