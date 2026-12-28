@@ -27,6 +27,7 @@ GH/29.12.95 - insert dpos in parameter list: initial displacement
 // cppcheck-suppress missingIncludeSystem
 #include <string.h>
 
+#include "cleed_memory.h"
 #include "search.h"
 #include "search_optimizer.h"
 #include "sr_alloc.h"
@@ -78,8 +79,7 @@ static void sr_sx_log_final_simplex(FILE *log_stream, const sr_simplex_buffers *
   if (n_known < b->mpar) return;
 
   real avg_y = 0.0;
-  real *avg_p = sr_alloc_vector((size_t)b->ndim);
-  if (avg_p == NULL) return;
+  real *avg_p = (real *)cleed_need(sr_alloc_vector((size_t)b->ndim));
 
   sr_vertex_avg(b->y, b->p, b->ndim, b->mpar, &avg_y, avg_p);
 
