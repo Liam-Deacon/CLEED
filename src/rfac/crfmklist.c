@@ -72,11 +72,6 @@ RETURN VALUE:
 {
 int i_elo, i_eng, n_eng;
 real faux_e, faux_t;
-real e_max = 0., t_max = 0.;
-
-#ifdef WRITE
-FILE *str_e_int, *str_t_int;
-#endif
 
 /* Calculate density of energy points for expt. and theor. lists */
  faux_e = exp_leng / ( (exp_list+exp_leng-1)->energy - exp_list->energy );
@@ -106,8 +101,6 @@ FILE *str_e_int, *str_t_int;
      eng[n_eng]  = (exp_list+i_eng)->energy;
      e_int[n_eng] = (exp_list+i_eng)->intens;
      t_int[n_eng] = cr_splint(eng[n_eng] - shift, the_list, the_leng);
-     e_max = MAX(e_int[n_eng], e_max);
-     t_max = MAX(t_int[n_eng], t_max);
    }
 /* terminate lists */
    eng[n_eng]  = F_END_OF_LIST;
@@ -143,8 +136,6 @@ FILE *str_e_int, *str_t_int;
      eng[n_eng]  = (the_list+i_eng)->energy + shift;
      e_int[n_eng] = cr_splint(eng[n_eng], exp_list, exp_leng);
      t_int[n_eng] = (the_list+i_eng)->intens;
-     e_max = MAX(e_int[n_eng], e_max);
-     t_max = MAX(t_int[n_eng], t_max);
    }
 
 /* terminate lists */
@@ -156,17 +147,6 @@ FILE *str_e_int, *str_t_int;
    fprintf(STDCTR,"(cr_mklist): (the) n_eng: %d\n", n_eng);
 #endif
  } /* Higher density of energy points in theor. list */
- 
-#ifdef WRITE
- str_e_int = fopen("rfmklist.exp","w");
- str_t_int = fopen("rfmklist.the","w");
-
- for(i_eng = 0; i_eng < n_eng; i_eng++)
- {
-   fprintf(str_e_int,"%f %e\n", eng[i_eng], e_int[i_eng]/e_max);
-   fprintf(str_t_int,"%f %e\n", eng[i_eng], t_int[i_eng]/t_max);
- }
-#endif
 
  return(n_eng);
 }  /* end of function cr_mklist */
