@@ -6,7 +6,8 @@ set(dir "${CMAKE_CURRENT_BINARY_DIR}/mixed_sites")
 file(REMOVE_RECURSE "${dir}")
 file(MAKE_DIRECTORY "${dir}")
 include("${CMAKE_CURRENT_LIST_DIR}/clean_environment.cmake")
-set(ENV{CLEED_PHASE} "${PHASE}")
+file(COPY "${PHASE}/Cu_BVH.phs" "${PHASE}/Ni_BVH.phs" DESTINATION "${dir}")
+set(ENV{CLEED_PHASE} "${dir}")
 # new memory is not zero: glibc, macOS
 set(ENV{MALLOC_PERTURB_} 90)
 set(ENV{MallocPreScribble} 1)
@@ -71,8 +72,12 @@ foreach(program SYM NSYM)
     # atoms of the bulk
     same(${program} "Cu_BVH ${xyz}" "Cu_BVH ${xyz}" "Cu_BVH 0. 0. 0. dr1 0.05" "Ni_BVH*0+Cu_BVH*1 0. 0. 0. dr1 0.1/0.05")
     # an element with less l than the other one: the missing phase shifts are 0, as for ordinary atoms
-    same(${program} "${dir}/small.phs ${xyz}" "${dir}/small.phs*1+${dir}/other.phs*0 ${xyz}")
-    same(${program} "${dir}/other.phs ${xyz}" "${dir}/small.phs*0+${dir}/other.phs*1 ${xyz}")
+    same(${program} "small ${xyz}" "small*1+other*0 ${xyz}")
+    same(${program} "other ${xyz}" "small*0+other*1 ${xyz}")
+    # full paths start with "/", so there are none on Windows
+    if(dir MATCHES "^/")
+        same(${program} "other ${xyz}" "${dir}/small.phs*0+${dir}/other.phs*1 ${xyz}")
+    endif()
     # different concentrations are different sites
     run(${program} t "${bulk}" "Cu_BVH*0.3+Ni_BVH*0.7 ${xyz} dr1 0.05\npo: Cu_BVH*0.7+Ni_BVH*0.3 1.2450 -0.7188 6. dr1 0.05")
     set(expected "${curves}")
@@ -86,7 +91,7 @@ same(NSYM "Cu_BVH ${xyz} nd3 0.03 0.04 0.05" "Ni_BVH*0+Cu_BVH*1 ${xyz} nd3 0.1/0
 same(NSYM "Cu_BVH*0.3+vacancy*0.7 ${xyz} nd3 0.03 0.04 0.05" "vacancy*0.7+Cu_BVH*0.3 ${xyz} nd3 0/0.03 0/0.04 0/0.05")
 
 # with and without symmetry
-foreach(atom "Cu_BVH*0.3+Ni_BVH*0.7 ${xyz} dr1 0.05/0.06" "vacancy*0.4+Cu_BVH*0.25+${dir}/other.phs*0.35 ${xyz} dr1 0/0.05/0.06")
+foreach(atom "Cu_BVH*0.3+Ni_BVH*0.7 ${xyz} dr1 0.05/0.06" "vacancy*0.4+Cu_BVH*0.25+other*0.35 ${xyz} dr1 0/0.05/0.06")
     foreach(program SYM NSYM)
         run(${program} both "Cu_BVH*0.5+Ni_BVH*0.5 0. 0. 0. dr1 0.05/0.06" "${atom}")
         if(NOT code EQUAL 0)
