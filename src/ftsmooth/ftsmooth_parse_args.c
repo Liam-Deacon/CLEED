@@ -15,7 +15,7 @@ Changes:
 *********************************************************************/
 
 #include "ftsmooth.h"
-#include "cleed_cstring.h"
+#include <string.h>
 #include "cleed_string.h"
 
 

@@ -17,7 +17,7 @@ Changes:
 #include <strings.h>
 #include <malloc.h>
 
-#include "cleed_cstring.h"
+#include <string.h>
 #include "crfac.h"
 #include "read_number.h"
 
