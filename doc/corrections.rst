@@ -111,6 +111,9 @@ Look for the features which you have used.
    * - ``csearch`` with ``rft:`` or ``rfr:``
      - always, if they are not ``rp`` and 10
      - :ref:`correction_search_input`
+   * - ``csearch`` with ``nd3``, or with another word than ``dr1``, ``dr3`` or ``dmt`` behind the position of an atom
+     - always, these atoms did not vibrate
+     - :ref:`correction_search_input`
    * - ``csearch`` without ``zr:``
      - always, there was no search
      - :ref:`correction_search_input`
@@ -838,7 +841,7 @@ Lines of the search file
 ------------------------
 
 ``csearch`` read these lines of the :file:`.inp` file, but did something else than they say, or nothing. All entries are
-in the version of 2014 and were corrected on 24 December 2026 (`#112`_).
+in the version of 2014. If nothing else is said, they were corrected on 24 December 2026 (`#112`_).
 
 .. list-table::
    :header-rows: 1
@@ -873,6 +876,12 @@ in the version of 2014 and were corrected on 24 December 2026 (`#112`_).
      - ``rft:`` or ``rfr:`` in :file:`*.inp`. The text behind the numbers in the :file:`.dum` file names the type which was
        used (``Rp``). The numbers ``rf`` in the :file:`.log` file are Pendry R factors. Search again if you need the other
        type or range.
+   * - ``nd3`` behind the position of an atom (``po:``), or an unknown word, for example ``DR1 0.05``
+     - The atom did not vibrate in any calculation of the search. There was only the warning "Could not interpret input", and
+       the search went on with ``dr1 0``. All versions until 28 December 2026 (pull request `#130`_). For Cu on
+       Ni(111) with ``nd3 0.03 0.03 0.06``, R of the start structure is 0.292 with these vibrations and was 0.245 without.
+     - ``dr1 0.000000`` behind this atom in the :file:`.par` or :file:`.pmin` file. Search again. ``csearch`` now gives
+       ``nd3`` to the LEED program without a change. An unknown word is an error.
    * - No ``zr:``, or a start far outside of ``zr:`` or ``rm:``
      - No search. The penalty was infinite or very large, and such structures are not calculated. The exit status was 0, and
        :file:`.pmin` contains the start or another structure without meaning.
@@ -1335,3 +1344,4 @@ If you find a wrong result, please open an issue: https://github.com/Liam-Deacon
 .. _#118: https://github.com/Liam-Deacon/CLEED/pull/118
 .. _#125: https://github.com/Liam-Deacon/CLEED/pull/125
 .. _#127: https://github.com/Liam-Deacon/CLEED/pull/127
+.. _#130: https://github.com/Liam-Deacon/CLEED/pull/130

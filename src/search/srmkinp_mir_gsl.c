@@ -104,10 +104,10 @@ FILE *iv_bul_mir;
      z += faux * (sr_atoms + i_atoms)->z_par[i_par];
    }
 
-   fprintf(iv_par, "po: %s %f %f %f dr1 %f\n",
+   fprintf(iv_par, "po: %s %f %f %f %s\n",
                    (sr_atoms + i_atoms)->name,
                    x, y, z, 
-                   (sr_atoms + i_atoms)->dr);
+                   (sr_atoms + i_atoms)->vibration);
  } /* for i_atoms */
 
 

@@ -432,6 +432,8 @@ def _element(name: str, elements: Mapping[str, str]) -> str:
     from ase.data import atomic_numbers
 
     symbol = elements.get(name) or name.split("_")[0]
+    if "*" in name and name not in elements:
+        raise ValueError(f"'{name}' is a mixed site. Which element shall it get? For example elements={{'{name}': 'Ni'}}")
     if symbol not in atomic_numbers or symbol == "X":
         raise ValueError(f"which element is '{name}'? Give it, for example elements={{'{name}': 'Ni'}}")
     return symbol

@@ -27,6 +27,10 @@ The name in a ``pb:`` or ``po:`` line is:
   :envvar:`CLEED_PHASE` must be set then,
 - or a full path which starts with ``/``, with the ending if the file has one.
 
+At a :ref:`mixed site <mixed_sites>` the name has several elements with their concentrations,
+``Cu_BVH*0.3+Ni_BVH*0.7``. So the name of a file cannot contain ``*``, and the name ``vacancy`` before ``*`` means an
+empty site.
+
 Capital and small letters are different. If the file does not exist, the program stops with an error.
 
 Format

@@ -280,7 +280,19 @@ typedef struct cryst_str
   struct phs_str contains all parameters concerning the phase shifts
 *********************************************************************/
 /**
+ * @brief One element of a mixed site.
+ */
+typedef struct
+{
+ int  set;            /*!< number of the set of phase shifts of this element */
+ real part;           /*!< its concentration */
+} leed_mix_t;
+
+/**
  * @brief Contains the phase shifts and the thermal vibrations of one type of atoms.
+ *
+ * A mixed site is also a set. It has no phase shifts of its own, but the numbers of the
+ * sets of its elements, which are in front of it in the list.
  */
 typedef struct phs_str
 {
@@ -299,7 +311,9 @@ typedef struct phs_str
                        *   dr[1], dr[2], dr[3] = root mean square displacements
                        *   in x, y, z (BOHR), used for T_NOND and to find a set
                        *   which is already in the list */
- char *input_file;    /*!< name of input file */
+ char *input_file;    /*!< name of input file, for a mixed site the text of the input */
+ int n_mix;           /*!< number of the elements of a mixed site, without vacancies */
+ leed_mix_t *mix;     /*!< the elements of a mixed site, NULL for ordinary atoms */
 } leed_phs_t;
 
 /** @} */ /* end of leed_scattering group */

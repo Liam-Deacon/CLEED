@@ -37,6 +37,7 @@ Contents:
    library
    webassembly
    file_formats
+   mixed_sites
    LEED_programs
    aux_programs
    downloads

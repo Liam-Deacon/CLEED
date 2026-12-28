@@ -57,6 +57,8 @@ struct sratom_str
  real y;          /**< Offset for y position */
  real z;          /**< Offset for z position */
  real dr;         /**< Offset for thermal vibrations (Debye-Waller) */
+ char vibration[STRSZ]; /**< Vibrations for the LEED program: "dr1 0.050000", for each element of a mixed site
+                             "dr1 0.050000/0.060000", or nd3 with its values as in the input */
 
  real *x_par;     /**< Coefficients used to determine shifts in x */
  real *y_par;     /**< Coefficients used to determine shifts in y */

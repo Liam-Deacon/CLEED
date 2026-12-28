@@ -28,8 +28,8 @@ The structural parameters typically optimized include:
 - **Site occupancies** (in disordered systems)
 
 :ref:`csearch` varies the coordinates and, with ``sa: 1``, the angles of incidence. It does not vary the
-vibrations: compare several searches with different values for them. Occupancies other than 1 are not possible
-in CLEED.
+vibrations or the occupancies: compare several searches with different values for them, see
+:ref:`find_concentration`.
 
 The parameter space can be high-dimensional (10-50+ parameters for complex structures),
 with many local minima, making global optimization challenging.

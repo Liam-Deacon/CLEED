@@ -17,6 +17,10 @@ CLEED
     * 2026-12-28: crfac does not count the energy range of a curve with wt=0. RR and error bars were too small with such
       curves, and with several angles of incidence the total R factor was wrong. A negative weight is an error.
     * 2026-12-28: the documentation has a page "Try it here", which calculates curves and R factors in the browser.
+    * 2026-12-28: mixed sites for alloys and vacancies, with any number of elements, for example
+      "po: Cu_BVH*0.3+Ni_BVH*0.7 0. 0. 6.09 dr1 0.055/0.043".
+    * 2026-12-28: csearch gives anisotropic vibrations (nd3) to the LEED program. Before, these atoms did not vibrate in a
+      search. An unknown word behind the position of an atom is an error.
     * 2026-12-28: crfac does not decompress measured curves (*.Z) with " $ ` or two backslashes in their name. The shell
       changes such a name, or takes it for a command. Rename the file or decompress it.
     * 2026-12-28: crfac refuses result files with two lists of beams (#bn) or with a beam twice. csearch ends with an error

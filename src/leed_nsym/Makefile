@@ -111,6 +111,7 @@ MATOBJ =  matabs.o      \
 INPOBJ =  linpbullayer.o \
           linpdebtemp.o  \
           linpovllayer.o \
+          linpatom.o     \
           linpphasend.o  \
           linprdbulnd.o  \
           linprdpar.o    \
@@ -122,7 +123,6 @@ INPOBJSYM = linpbullaysym.o \
             linpovlaysym.o  \
             linprdbulsym.o  \
             linprdovlsym.o  \
-          # linpphase.o     \
             lbulkmat.o
 
 # output for LEED programs
@@ -146,7 +146,6 @@ PCOBJ =   lpcmktlnd.o \
           lpcupdate.o
 
 PCOBJSYM = lsymcheck.o
-         # lpcmktl.o
 
 # layer doubling:
 LDOBJ  = lld2n.o      \

@@ -30,8 +30,8 @@ point number, c: character):
 
 ``po: <phasestring> f f f c c c f {f f}``
   Atom parameters in overlayer (superstructure unit cell): same syntax as for the LEED program, see
-  :doc:`../part-2/ch08-input-files`. ``nd3`` is not possible in a search. Two atoms with the same name at the same
-  place are an error.
+  :doc:`../part-2/ch08-input-files`. ``nd3`` needs ``cleed_nsym`` or ``cleed`` as the LEED program.
+  Two atoms with the same name at the same place are an error.
 
 ``rm: <phasestring> f``
   Minimum radius of atoms specified by ``<phasestring>`` (the same name as in the ``po:`` lines) in Å. If the

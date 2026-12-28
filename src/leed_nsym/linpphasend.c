@@ -6,6 +6,8 @@
    Update the number of phase shifts.
   leed_leed_inp_phase_nd
    Read phase shifts from an input file and store them.
+  leed_inp_mixed
+   Store a mixed site.
 
 Changes:
 
@@ -121,6 +123,20 @@ char *str, *next;
  return(n_missing);
 } /* end of function leed_read_phase_row */
 
+/********************************************************************/
+
+/* Add an element with zeros to the list of phase shifts, and return its number */
+static int new_set(leed_phs_t **p_phs_shifts)
+{
+ *p_phs_shifts = (leed_phs_t *)leed_need(realloc(
+                  *p_phs_shifts, (i_phase + 2) * sizeof(leed_phs_t) ));
+ memset(*p_phs_shifts + i_phase, 0, sizeof(leed_phs_t));
+
+ i_phase ++;
+ (*p_phs_shifts + i_phase)->lmax = I_END_OF_LIST;             /* end of the list */
+ return(i_phase - 1);
+} /* end of function new_set */
+
 /*======================================================================*/
 
 /**
@@ -229,39 +245,25 @@ real eng_scale;
 
  if(*p_phs_shifts == NULL) i_phase = 0;     /* start of a new list */
 
- if(i_phase > 0)
- {
 /* 
   Compare filename, dr, and t_type with previous phaseshifts. Return the 
   corresponding phase shift number if the same combination has already 
   been read.
 */
-   for(i=0; i< i_phase; i++)
-     if( (!strcmp( (*p_phs_shifts + i)->input_file, filename) )         &&
-         ( R_fabs(dr[1] - (*p_phs_shifts + i)->dr[1]) < GEO_TOLERANCE ) &&
-         ( R_fabs(dr[2] - (*p_phs_shifts + i)->dr[2]) < GEO_TOLERANCE ) &&
-         ( R_fabs(dr[3] - (*p_phs_shifts + i)->dr[3]) < GEO_TOLERANCE ) &&
-         ( t_type == (*p_phs_shifts + i)->t_type ) 
-       )
-     {
-       return(i); 
-     }
-   i_phase ++;
-   *p_phs_shifts = (leed_phs_t *)leed_need(realloc( 
-                    *p_phs_shifts, (i_phase + 1) * sizeof(leed_phs_t) ));
- }
- else
- {
-   i_phase ++;
-   *p_phs_shifts = (leed_phs_t *) leed_need(malloc( 2 * sizeof(leed_phs_t) ));
- }
+ for(i=0; i< i_phase; i++)
+   if( ( (*p_phs_shifts + i)->mix == NULL )                           &&
+       (!strcmp( (*p_phs_shifts + i)->input_file, filename) )         &&
+       ( R_fabs(dr[1] - (*p_phs_shifts + i)->dr[1]) < GEO_TOLERANCE ) &&
+       ( R_fabs(dr[2] - (*p_phs_shifts + i)->dr[2]) < GEO_TOLERANCE ) &&
+       ( R_fabs(dr[3] - (*p_phs_shifts + i)->dr[3]) < GEO_TOLERANCE ) &&
+       ( t_type == (*p_phs_shifts + i)->t_type ) 
+     )
+   {
+     return(i); 
+   }
 
-/* Terminate list of phase shifts */
-  
- (*(p_phs_shifts) + i_phase)->lmax = I_END_OF_LIST;
-
-
- phs_shifts = *(p_phs_shifts) + i_phase-1;
+ i = new_set(p_phs_shifts);
+ phs_shifts = *p_phs_shifts + i;
 
 /* write dr and t_type to phs_shifts */
  for(i=0; i<=3; i++) phs_shifts->dr[i] = dr[i];
@@ -285,7 +287,8 @@ real eng_scale;
  {
 #ifdef ERROR
    fprintf(STDERR,
-  " *** error (leed_leed_inp_phase): could not open file \"%s\"%s\n", filename,
+  " *** error (leed_leed_inp_phase): could not open file \"%s\"%s%s\n", filename,
+   strcmp(phaseinp, "vacancy") ? "" : ". Write vacancy*1 for an empty site",
    (*phaseinp != '/') ? ". The environment variable CLEED_PHASE sets this folder" : "");
 #endif
    exit(1);
@@ -459,3 +462,77 @@ real eng_scale;
 
  return(i_phase - 1);
 } /* end of function leed_leed_inp_phase */
+
+/*======================================================================*/
+
+/* for qsort: the sequence of the sets */
+static int compare_sets(const void *a, const void *b)
+{
+ return( ((const leed_mix_t *)a)->set - ((const leed_mix_t *)b)->set );
+} /* end of function compare_sets */
+
+/**
+ * @brief Add a mixed site to the list of phase shifts.
+ *
+ * Its scattering matrix is the average of those of its elements, weighted with the
+ * concentrations (average t matrix), see leed_par_average_tl(). Elements with the same
+ * set are added together, and the sum of all concentrations is set to 1. If the list
+ * already has a site with the same elements and concentrations, in any sequence, its
+ * number is returned.
+ *
+ * @param[in] name    Text of the input, for messages.
+ * @param[in,out] mix The elements: number of the set, or -1 for a vacancy, and the
+ *                    concentration. The function keeps this memory (from malloc).
+ * @param[in] n       Number of the elements.
+ * @param[in] t_type  T_DIAG or T_NOND, the same for all elements.
+ * @param[in,out] p_phs_shifts  Address of the list of phase shifts, which already has
+ *                    the sets of the elements.
+ *
+ * @return Number of the set in the list, the type of the atoms.
+ *
+ * @ingroup leed_fn_input
+ */
+int leed_inp_mixed(const char *name, leed_mix_t *mix, int n, int t_type, leed_phs_t **p_phs_shifts)
+{
+int i, i_set, n_mix;
+real sum;
+leed_phs_t *site;
+
+ if(*p_phs_shifts == NULL) i_phase = 0;     /* start of a new list: there are only vacancies */
+
+ for(sum = 0., i = 0; i < n; i++) sum += mix[i].part;
+ qsort(mix, (size_t)n, sizeof(leed_mix_t), compare_sets);
+
+/* leave out the vacancies, and add equal elements */
+ for(n_mix = 0, i = 0; i < n; i++)
+ {
+   if(mix[i].set < 0) continue;
+   if( (n_mix > 0) && (mix[n_mix-1].set == mix[i].set) ) mix[n_mix-1].part += mix[i].part;
+   else mix[n_mix++] = mix[i];
+ }
+ for(i = 0; i < n_mix; i++) mix[i].part /= sum;
+
+/* is there already such a site? */
+ for(i_set = 0; i_set < i_phase; i_set++)
+ {
+   site = *p_phs_shifts + i_set;
+   if( (site->mix == NULL) || (site->n_mix != n_mix) || (site->t_type != t_type) ) continue;
+   for(i = 0; (i < n_mix) && (site->mix[i].set == mix[i].set) && IS_EQUAL_REAL(site->mix[i].part, mix[i].part); i++)
+   { ; }
+   if(i == n_mix)
+   {
+     free(mix);
+     return(i_set);
+   }
+ }
+
+ i_set = new_set(p_phs_shifts);
+ site = *p_phs_shifts + i_set;
+ site->t_type = t_type;
+ site->input_file = leed_need(strdup(name));
+ site->n_mix = n_mix;
+ site->mix = mix;
+ for(i = 0; i < n_mix; i++) site->lmax = MAX(site->lmax, (*p_phs_shifts + mix[i].set)->lmax);
+
+ return(i_set);
+} /* end of function leed_inp_mixed */

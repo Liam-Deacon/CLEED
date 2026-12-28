@@ -85,10 +85,13 @@ int leed_inp_overlayer_sym(leed_cryst_t *, leed_atom_t *);
    /* read a matrix with specified l1 m1 l2 m2 */
 mat leed_inp_mat_lm(mat , int , const char *);
 
-   /* read phase shifts; file linpphase.c */
+   /* read the line of an atom; file linpatom.c */
+void leed_inp_atom(const char *, int, leed_atom_t *, real *, leed_phs_t **);
+
+   /* read phase shifts; file linpphasend.c */
 int leed_inp_phase(char * , real * , leed_phs_t **);
-int leed_leed_inp_phase(char * , real * , leed_phs_t **);
 int leed_leed_inp_phase_nd(char * , real * , int , leed_phs_t **);
+int leed_inp_mixed(const char * , leed_mix_t * , int , int , leed_phs_t **);
 int leed_update_phase(int);
 
    /* read bulk parameters; file linprdbul.c */
@@ -141,11 +144,11 @@ int leed_beam_set(leed_beam_t **, leed_beam_t *, int);
     /* reset parameter structure (lpcreset.c) */
 int leed_par_reset(leed_var_t *, leed_cryst_t *);
 
-    /* update energy (lpcupdate.c) and tl (lpcmktl.c) */
+    /* update energy (lpcupdate.c) and tl (lpcmktlnd.c) */
 int leed_par_update(leed_var_t *, leed_phs_t *, real);
 int leed_par_update_nd(leed_var_t *, leed_phs_t *, real);
-mat *leed_par_mktl(mat *, leed_phs_t *, int, real);
 mat *leed_par_mktl_nd(mat *, leed_phs_t *, int, real);
+mat leed_par_average_tl(mat, const mat *, const leed_phs_t *, int);
 
     /* temperature dependent scattering factors */
 mat leed_par_temp_tl(mat , mat , real , real , int , int );
