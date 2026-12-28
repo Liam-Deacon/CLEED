@@ -79,9 +79,9 @@ long int nn;
  diff = 0.;
 
  if ( ( (M1->mat_type == MAT_NORMAL) || (M1->mat_type == MAT_SQUARE) ) &&
-      ( (M2->mat_type == MAT_NORMAL) || (M2->mat_type == MAT_SQUARE) ) )
+      ( (M1->mat_type == MAT_NORMAL) || (M1->mat_type == MAT_SQUARE) ) )
  {
-   nn = M1->rows * M1->cols;
+   nn = M1->cols * M1->cols;
    switch(M1->num_type)
    {
      case(NUM_REAL):
