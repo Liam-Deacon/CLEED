@@ -1009,6 +1009,31 @@ These ended with a message, a crash or an empty file. They are listed here to ex
      - ``matcol``, ``matrow``, ``matscal`` and ``leed_ld_potstep`` were wrong for some arguments. The programs do not
        use them in this way.
      - `#106`_
+   * - All programs
+     - Most of them crashed if there was not enough memory. In our test, which lets each request for memory fail once,
+       ``cleed_nsym``, ``cleed_sym``, ``latt`` and ``ftsmooth`` also went on in 9 of 225 cases and ended without an
+       error. Now each program ends with a message.
+     - 28 December 2026
+   * - ``csearch``
+     - Crash if :file:`.par`, :file:`.bsr` or :file:`.log` could not be written. On a full disk these files could be
+       incomplete without a message. In our test the search then stopped, because the LEED program refuses a file
+       without atoms. We did not test a file of more than 4 kB, which can end in the middle of the atoms.
+     - 28 December 2026
+   * - ``crfac``
+     - A list of beams with a beam twice, or a line ``#bi`` without indices, was accepted, and an R factor was written.
+       The LEED programs do not write such files. This concerns only files which were made or changed by hand.
+     - 28 December 2026
+   * - ``crfac``
+     - A curve name such as ``$(command)`` in a control file was given to the shell, which ran the command. Do not use
+       control files of other people with older versions.
+     - 28 December 2026
+   * - ``ftsmooth``
+     - The output could be incomplete on a full disk, without an error.
+     - 28 December 2026
+   * - C functions
+     - ``matdiff`` compared only a part of the elements, and ``basis_get_normal`` read outside of the unit cell. No
+       program uses them.
+     - 28 December 2026
 
 .. _file_versions:
 
