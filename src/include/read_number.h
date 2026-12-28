@@ -97,10 +97,10 @@ static inline void check_input_line(const char *line)
   if (found == 3)                           /* vibrations */
   {
    text += strspn(text, " \t");
-   if ( !strncmp(text, "dr1", 3) ) needed = 1;
-   else if ( !strncmp(text, "dmt", 3) ) needed = 2;     /* and the temperature, if there is one */
+   if ( strncmp(text, "dr1", 3) == 0 ) needed = 1;
+   else if ( strncmp(text, "dmt", 3) == 0 ) needed = 2;     /* and the temperature, if there is one */
    else if ( begins_like_number(text) ) found = -1;     /* a number without keyword */
-   else if ( strncmp(text, "dr3", 3) && strncmp(text, "nd3", 3) ) return;
+   else if ( (strncmp(text, "dr3", 3) != 0) && (strncmp(text, "nd3", 3) != 0) ) return;
    text += strcspn(text, " \t\r\n");
    if (found == 3) found = count_numbers(&text, (needed == 1) ? 1 : 3);
   }
@@ -174,7 +174,7 @@ static inline char *read_input_line(char *line, int size, FILE *file)
 
   if ( !isspace(first) && (strchr(comment, first) == NULL) && (strpbrk(line, comment) == NULL) &&
        (tolower((unsigned char)line[0]) != 'c') &&
-       ((size > 256) || strncasecmp(line, "spp:", 4)) )
+       ((size > 256) || (strncasecmp(line, "spp:", 4) != 0)) )
   {
    fprintf(STDERR, "*** error (read_input_line): a line has more than %d characters: %s\n", size - 1, line);
    exit(1);
@@ -199,7 +199,7 @@ static inline int can_read_twice(const char *name)
 {
  struct stat about;
 
- return( strncmp(name, "/dev/", 5) && (stat(name, &about) == 0) && ((about.st_mode & S_IFMT) == S_IFREG) );
+ return( (strncmp(name, "/dev/", 5) != 0) && (stat(name, &about) == 0) && ((about.st_mode & S_IFMT) == S_IFREG) );
 }
 
 /* Read the next line with a keyword, see has_keyword(), and check its numbers. */

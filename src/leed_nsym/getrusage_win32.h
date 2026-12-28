@@ -1,3 +1,4 @@
+/* cppcheck-suppress-file unusedStructMember ; used in the source files, see docs/static-analysis.md */
 
 #ifndef _GETRUSAGE_H
 #define _GETRUSAGE_H

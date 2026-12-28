@@ -1,3 +1,4 @@
+/* cppcheck-suppress-file unusedStructMember ; used in the source files, see docs/static-analysis.md */
 /****************************************************************************
                         LATT.H (Georg Held 01.05.06)
                         

@@ -1,0 +1,26 @@
+# Checks of the job "quality" for all C and C++ files which are built, see docs/static-analysis.md.
+# Every rule here is an error. A rule is only switched off with a reason:
+#   easily-swappable-parameters, reserved-identifier (cert-dcl37-c, cert-dcl51-cpp), macro-parentheses,
+#   assignment-in-if-condition, switch-missing-default-case, unhandled-code-paths: style of the old code. A switch
+#     without default ignores other keywords of an input file on purpose.
+#   narrowing-conversions, float-loop-counter (cert-flp30-c): another type or loop would change numerical results.
+#   implicit-widening-of-multiplication-result: 400 products of small numbers of beams, atoms and angular momenta. An int
+#     is large enough for matrices of 30 GB.
+#   signed-bitwise: flags in an int, never more than 16 bits.
+#   multi-level-implicit-pointer-conversion: only free() and qsort() of lists of pointers.
+#   cert-err33-c: 1546 calls of printf and similar. The output files are checked once, when they are closed.
+#   unchecked-string-to-number-conversion (cert-err34-c): sscanf for lines of input files, where the number of values is
+#     checked. New code uses read_number.h, which also refuses incomplete numbers.
+#   unsafe-functions (cert-msc24-c, cert-msc33-c): asctime() of the current time and rewind().
+#   command-processor (cert-env33-c): csearch and caoi_leed start other programs, the names are quoted.
+Checks: >
+  -*,bugprone-*,cert-*,
+  -bugprone-easily-swappable-parameters,-bugprone-reserved-identifier,-cert-dcl37-c,-cert-dcl51-cpp,
+  -bugprone-macro-parentheses,-bugprone-assignment-in-if-condition,-bugprone-switch-missing-default-case,
+  -bugprone-unhandled-code-paths,-bugprone-narrowing-conversions,-bugprone-float-loop-counter,-cert-flp30-c,
+  -bugprone-implicit-widening-of-multiplication-result,-bugprone-signed-bitwise,
+  -bugprone-multi-level-implicit-pointer-conversion,-cert-err33-c,
+  -bugprone-unchecked-string-to-number-conversion,-cert-err34-c,
+  -bugprone-unsafe-functions,-cert-msc24-c,-cert-msc33-c,-bugprone-command-processor,-cert-env33-c
+WarningsAsErrors: '*'
+HeaderFilterRegex: '/src/'

@@ -1,3 +1,4 @@
+/* cppcheck-suppress-file unusedStructMember ; used in the source files, see docs/static-analysis.md */
 /**********************************************************************
 GH/
 CS/28.7.93   PYTH2, PYTH, MIN, MAX

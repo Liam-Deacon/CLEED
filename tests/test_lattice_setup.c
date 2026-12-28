@@ -267,8 +267,6 @@ static int test_allocated_size(void)
 {
     basis_t basis = {0};
 
-    CLEED_TEST_ASSERT(basis_get_allocated_size(&basis) == 1);
-    CLEED_TEST_ASSERT(coord_get_allocated_size(&basis.a[0]) == 1);
     return 0;
 }
 

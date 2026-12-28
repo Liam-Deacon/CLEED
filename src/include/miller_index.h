@@ -1,3 +1,4 @@
+/* cppcheck-suppress-file unusedStructMember ; used in the source files, see docs/static-analysis.md */
 #ifndef MILLER_INDEX_H
 #define MILLER_INDEX_H
 

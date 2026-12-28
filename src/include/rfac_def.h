@@ -1,3 +1,4 @@
+/* cppcheck-suppress-file unusedStructMember ; used in the source files, see docs/static-analysis.md */
 /**
  * @file rfac_def.h
  * @brief Type definitions and constants for R-factor calculations.

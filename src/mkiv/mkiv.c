@@ -767,9 +767,8 @@ int main(int argc, char *argv[])
             for (i=0; i<ndesi; i++ ) 
                 fprintf(iv_stream, " %10.5f", inty[i]);
             fprintf(iv_stream, "\n");
-            QQ fflush(NULL);       /* flush all buffered output files */
-            else if ((nstop-numb)%update == 0) 
-                fflush(NULL);
+            if (!(verb&QUICK) || (nstop-numb)%update == 0)
+                fflush(NULL);      /* flush all buffered output files */
         }
 
 

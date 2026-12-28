@@ -28,12 +28,7 @@ static char *read_line(FILE *in_stream, char *buffer, size_t *size)
     if (n + 1 > *size)
     {
       *size = 2 * (*size) + STRSZ;
-      buffer = (char *) realloc(buffer, *size);
-      if (buffer == NULL)
-      {
-        fprintf(stderr, "***error (ftsmooth): allocation error\n");
-        exit(1);
-      }
+      buffer = (char *) cleed_need(realloc(buffer, *size));
     }
     c = fgetc(in_stream);
     buffer[n] = ((c == EOF) || (c == '\n')) ? '\0' : (char) c;

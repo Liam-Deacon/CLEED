@@ -1,3 +1,4 @@
+/* cppcheck-suppress-file unusedStructMember ; used in the source files, see docs/static-analysis.md */
 /**
  * @file search_def.h
  * @brief Type definitions and constants for SEARCH.

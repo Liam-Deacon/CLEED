@@ -66,11 +66,6 @@ void basis_copy(basis_t *dst, const basis_t *src)
   basis_set_vectors(dst, &tmp->a[0], &tmp->a[1], &tmp->a[2]);
 }
 
-size_t basis_get_allocated_size(const basis_t *basis)
-{
-	return (sizeof(*basis)/sizeof(basis_t));
-}
-
 void basis_get_vectors(const basis_t *basis, coord_t *a1, 
                        coord_t *a2, coord_t *a3)
 {

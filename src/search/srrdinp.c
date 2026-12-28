@@ -1163,7 +1163,7 @@ spp:
 
 /* read and store 2nd item: xyz */
        text += strspn(text, " \t");
-       i_c = *text;
+       i_c = (unsigned char)*text;
        if( (*text != '\0') && (strchr("xyz", *text) != NULL) && (strchr(" \t\r\n", text[1]) != NULL) )
          text ++;
        else

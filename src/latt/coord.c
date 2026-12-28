@@ -19,11 +19,6 @@ void coord_free(coord_t *pos)
   free(pos);
 }
 
-size_t coord_get_allocated_size(const coord_t *pos)
-{
-  return (sizeof(*pos)/sizeof(coord_t));
-}
-
 void coord_copy(coord_t *dst, const coord_t *src)
 {
   coord_set(dst, src->x, src->y, src->z);

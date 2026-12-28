@@ -274,8 +274,10 @@ real min_dist;           /* atoms with a smaller distance are in one layer */
  n_shift = R_nint(par->rel_area_sup);
  for(i = 0; i < n_shift * n_shift; i ++)
  {
-   a3_x = a3[1] + (i % n_shift) * a1x + (i / n_shift) * a2x;
-   a3_y = a3[2] + (i % n_shift) * a1y + (i / n_shift) * a2y;
+   const int i_1 = i % n_shift, i_2 = i / n_shift;             /* 0 ... n_shift-1 */
+
+   a3_x = a3[1] + i_1 * a1x + i_2 * a2x;
+   a3_y = a3[2] + i_1 * a1y + i_2 * a2y;
    if( stacking_has_symmetry(par, a3_x, a3_y) ) break;
  }
  if(i == n_shift * n_shift) { a3_x = a3[1]; a3_y = a3[2]; }
