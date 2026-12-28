@@ -37,15 +37,15 @@ ENDIF (PYTHONLIBS_FOUND AND BUILD_SET_ENV)
 IF (WIN32)
     INSTALL(FILES
         set_env.cmd set_env_aoi.bat set_env_csym.bat set_env_aoi_csym.bat set_env.py
-        DESTINATION bin
+        DESTINATION "${CLEED_DATA_DIR}/bin"
         COMPONENT applications
     )
 ELSE (WIN32)
     # (not set_env2exe.py, which belongs to the build with Python 2)
     INSTALL(PROGRAMS
         set_env.sh set_env_aoi.sh set_env_csym.sh set_env_aoi_csym.sh set_env.py
-        DESTINATION bin
+        DESTINATION "${CLEED_DATA_DIR}/bin"
         COMPONENT applications
     )
-    INSTALL(FILES set_env.csh DESTINATION bin COMPONENT applications)
+    INSTALL(FILES set_env.csh DESTINATION "${CLEED_DATA_DIR}/bin" COMPONENT applications)
 ENDIF (WIN32)

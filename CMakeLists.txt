@@ -18,7 +18,6 @@
 
 cmake_minimum_required(VERSION 3.16)
 MARK_AS_ADVANCED(CMAKE_BACKWARDS_COMPATIBILITY)
-INCLUDE(InstallRequiredSystemLibraries)
 # allow more human readable "if then else" constructs
 SET(CMAKE_ALLOW_LOOSE_LOOP_CONSTRUCTS TRUE )
 SET(CMAKE_COLOR_MAKEFILE ON)
@@ -62,6 +61,7 @@ SET(CLEED_VERSION "${CLEED_VERSION_MAJOR}.${CLEED_VERSION_MINOR}.${CLEED_VERSION
 MESSAGE(STATUS "CLEED version: ${CLEED_VERSION}")
 
 PROJECT(CLEED VERSION ${CLEED_VERSION_MAJOR}.${CLEED_VERSION_MINOR}.${CLEED_VERSION_PATCH} LANGUAGES C CXX)
+SET(CLEED_VERSION "${PROJECT_VERSION}${CLEED_VERSION_PRERELEASE}")     # PROJECT has set it without "-rc.1"
 
 # Default build type (Debug Release RelWithDebInfo MinSizeRel). With Debug and
 # RelWithDebInfo some programs print additional output.
@@ -100,29 +100,14 @@ IF (EMSCRIPTEN)
     ADD_LINK_OPTIONS(-sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=4GB -sSTACK_SIZE=8MB -sEXIT_RUNTIME=1 ${CLEED_WASM_FLAGS})
 ENDIF ()
 INCLUDE(CTest)
-SET(CPACK_PACKAGE_NAME "CLEED")
-SET(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Automated Surface Structure determination from LEED-IV curves")
+# for the help texts of the programs, and for the packages (CMakeModules/CleedPackages.cmake)
+SET(CPACK_PACKAGE_NAME cleed)
+SET(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Surface structures from low-energy electron diffraction (LEED)")
 SET(CPACK_PACKAGE_VENDOR "Liam Deacon")
 SET(CPACK_PACKAGE_CONTACT "https://github.com/Liam-Deacon/CLEED/issues")
-SET(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/LICENSE.txt")
-SET(CPACK_RESOURCE_FILE_README "${CMAKE_SOURCE_DIR}/Readme.md")
-IF (EXISTS "${CMAKE_SOURCE_DIR}/RELEASE_NOTES.txt")
-    SET(CPACK_RESOURCE_FILE_NOTES "${CMAKE_SOURCE_DIR}/RELEASE_NOTES.txt")
-ENDIF()
-SET(CPACK_RESOURCE_FILE_CHANGELOG "${CMAKE_SOURCE_DIR}/ChangeLog.txt")
 SET(CPACK_PACKAGE_VERSION_MAJOR "${CLEED_VERSION_MAJOR}")
 SET(CPACK_PACKAGE_VERSION_MINOR "${CLEED_VERSION_MINOR}")
 SET(CPACK_PACKAGE_VERSION_PATCH "${CLEED_VERSION_PATCH}")
-SET(CPACK_PACKAGE_INSTALL_DIRECTORY "CLEED")
-SET(CPACK_PACKAGE_INSTALL_REGISTRY_KEY 
-"CLEED ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}")
-SET(CPACK_PACKAGE_URL "http://www.reading.ac.uk/chemistry/about/staff/g-held.aspx")
-# (a Debian package needs the name and the address of a person here)
-SET(CPACK_DEBIAN_PACKAGE_MAINTAINER "${CPACK_PACKAGE_VENDOR} <Liam-Deacon@users.noreply.github.com>")
-SET(CPACK_INSTALL_CMAKE_PROJECTS "${CMAKE_BINARY_DIR};${CMAKE_PROJECT_NAME};ALL;/")
-
-# Set the options file that needs to be included inside CMakeCPackOptions.cmake
-#SET(CPACK_PROJECT_CONFIG_FILE "${CMAKE_BINARY_DIR}/CPackOptions.cmake") # File included at cpack time, once per generator after setting CPACK_GENERATOR to the actual generator being used; allows per-generator setting of CPACK_* variables at cpack time. ${PROJECT_BINARY_DIR}/CPackOptions.cmake
 
 # Branch
 SET(SOURCE_BRANCH "Development")
@@ -143,6 +128,7 @@ ELSE ()
     OPTION(BUILD_MKIV "Build mkiv (needs libtiff)" ON)
 ENDIF ()
 OPTION(BUILD_PATT "Build patt (drawings of LEED patterns)" ON)
+SET(CLEED_DATA_DIR "." CACHE STRING "Folder for examples, phase shifts and set_env.sh, share/cleed in packages for /usr")
 OPTION(BUILD_SET_ENV "Build set_env embedded-Python executable (legacy)" OFF)
 
 # Windows/MSVC doesn't have a separate libm; many subdirectories link against
@@ -156,8 +142,6 @@ IF (NOT CMAKE_MODULE_PATH)
     SET (CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/CMakeModules")
     #LIST (APPEND CMAKE_MODULE_PATH "${CMAKE_ROOT}/Modules")
 ENDIF (NOT CMAKE_MODULE_PATH)
-
-SET(EXTRA_COMPONENTS "")
 
 IF (WITH_QT)
     # Prefer modern CMake Qt packages when available.
@@ -211,10 +195,6 @@ IF (WITH_QT)
             ENDIF (QT4_FOUND)
         ENDIF (Qt5_FOUND)
     ENDIF (Qt6_FOUND)
-
-    IF (WITH_QT)        # it is OFF now if there is no Qt
-        LIST (APPEND EXTRA_COMPONENTS gui)
-    ENDIF()
 ENDIF ()
 
 # Check whether to build open source version of CLEED
@@ -747,7 +727,6 @@ ENDIF (USE_PHASESHIFTS STREQUAL "ON")
 
 # install documents
 IF (INSTALL_DOC)
-    LIST (APPEND EXTRA_COMPONENTS "documentation")
     FILE(GLOB_RECURSE DOCUMENTS  RELATIVE ${PROJECT_SOURCE_DIR}
         ${PROJECT_SOURCE_DIR}/doc/*.pdf)
     INSTALL(FILES ${DOCUMENTS} DESTINATION doc COMPONENT documentation)
@@ -755,8 +734,6 @@ IF (INSTALL_DOC)
     FILE(GLOB_RECURSE MAN_PAGES RELATIVE ${PROJECT_SOURCE_DIR} 
         ${PROJECT_SOURCE_DIR}/man/*.*)
     INSTALL(FILES ${MAN_PAGES} DESTINATION man COMPONENT documentation)
-
-    SET (CPACK_COMPONENT_DOCUMENTATION_DISPLAY_NAME "Documentation")
 ENDIF (INSTALL_DOC)
 
 IF (WIN32)
@@ -786,20 +763,6 @@ IF (WIN32)
             "<CMAKE_RC_COMPILER> -O coff <DEFINES> -i <SOURCE> -o <OBJECT>")
     ENDIF (MINGW)
 
-    # There is a bug in NSI that does not handle full unix paths properly. Make
-    # sure there is at least one set of four (4) backlasshes.
-    SET(CPACK_PACKAGE_ICON "${PROJECT_SOURCE_DIR}\\\\src\\\\res\\\\CLEED.ico")
-    SET(CPACK_NSIS_INSTALLED_ICON_NAME "bin\\\\cleed_nsym.exe")
-    SET(CPACK_NSIS_HELP_LINK "http://www.reading.ac.uk/web/FILES/chemistry/Georg_Held_LEED_Description.pdf")
-    SET(CPACK_NSIS_URL_INFO_ABOUT "http://www.reading.ac.uk/web/FILES/chemistry/Georg_Held_LEED_Description.pdf")
-    SET(CPACK_NSIS_CONTACT "${CPACK_PACKAGE_CONTACT}")
-    SET(CPACK_NSIS_MODIFY_PATH ON)
-    # SET(CPACK_PACKAGE_EXECUTABLES "cleed-gui;cleed-gui")
-    SET(CPACK_GENERATOR "NSIS;ZIP")
-    SET(CPACK_NSIS_DISPLAY_NAME "CLEED")
-    SET(CPACK_NSIS_INSTALLER_ICON_CODE "")
-    SET(CPACK_PACKAGE_SOURCE_DIR "${CMAKE_SOURCE_DIR}")
-    
 ELSE (WIN32)
 
     IF (UNIX)
@@ -820,10 +783,6 @@ ELSE (WIN32)
 
             ENABLE_TESTING()
             #ADD_TEST(cleed ${CMAKE_CURRENT_BINARY_DIR}/cleedtest)
-            
-            SET(CPACK_PACKAGE_INSTALL_DIRECTORY "cleed ${CMake_VERSION_MAJOR}.${CMake_VERSION_MINOR}")
-            SET(CPACK_PACKAGE_EXECUTABLES "cleed;cleed")
-            SET(CPACK_GENERATOR "TGZ")
             
             # `install_files()` was removed from CMake; keep runtime library installs
             # in the relevant per-platform targets instead.
@@ -850,65 +809,18 @@ ELSE (WIN32)
                 -DLINUX
             )
         
-            SET (CPACK_GENERATOR "TGZ;STGZ")  
-        
-            IF (CMAKE_SYSTEM_NAME MATCHES "Linux")
-                # Debian packaging (optional; module may not exist in-tree yet)
-                IF (EXISTS "${CMAKE_MODULE_PATH}/DpkgBuild.cmake")
-                    INCLUDE ("${CMAKE_MODULE_PATH}/DpkgBuild.cmake")
-                ELSE()
-                    SET(DPKG_FOUND OFF)
-                ENDIF()
-                
-                IF(DPKG_FOUND AND NOT WIN32)
-                    SET(CPACK_GENERATOR "${CPACK_GENERATOR};DEB")
-                    SET(CPACK_DEBIAN_PACKAGE_NAME ${CPACK_PACKAGE_NAME})
-                    SET(CPACK_DEBIAN_PACKAGE_VERSION ${CPACK_PACKAGE_VERSION})
-                    SET(CPACK_DEBIAN_PACKAGE_DESCRIPTION ${CPACK_PACKAGE_DESCRIPTION_SUMMARY})
-                    SET(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
-                    SET(CPACK_DEBIAN_PACKAGE_DEBUG ON)
-                    SET(CPACK_DEBIAN_PACKAGE_DEPENDS ${PACKAGE_REQUIRES})
-                    SET(CPACK_DEBIAN_PACKAGE_DEPENDS "libtiff ( >= 3.0 ), libpng, libz") # Specify dependencies here
-                    SET(CPACK_DEBIAN_PACKAGE_SUGGESTS "ImageMagick, Python")
-                    SET(CPACK_SET_DESTDIR TRUE)
-                ENDIF(DPKG_FOUND AND NOT WIN32)
-                
-                # RPM packaging (optional; module may not exist in-tree yet)
-                IF (EXISTS "${CMAKE_MODULE_PATH}/RpmBuild.cmake")
-                    INCLUDE ("${CMAKE_MODULE_PATH}/RpmBuild.cmake")
-                ELSE()
-                    SET(RPM_FOUND OFF)
-                ENDIF()
-                
-                IF (RPM_FOUND AND NOT WIN32)
-                    SET(CPACK_GENERATOR "${CPACK_GENERATOR};RPM")
-                    SET(CPACK_RPM_PACKAGE_NAME ${CPACK_PACKAGE_NAME})
-                    SET(CPACK_RPM_PACKAGE_VERSION ${CPACK_PACKAGE_VERSION})
-                    SET(CPACK_RPM_PACKAGE_DESCRIPTION ${CPACK_PACKAGE_DESCRIPTION_SUMMARY})
-                    SET(CPACK_RPM_PACKAGE_MAINTAINER "${CPACK_PACKAGE_VENDOR} <${CPACK_PACKAGE_CONTACT}>")
-                    SET(CPACK_RPM_PACKAGE_PRIORITY "optional")
-                    SET(CPACK_RPM_PACKAGE_LICENSE "${LICENSE}")
-                    SET(CPACK_RPM_PACKAGE_DEBUG ON)
-                    SET(CPACK_RPM_PACKAGE_REQUIRES ${PACKAGE_REQUIRES})
-                    SET(CPACK_RPM_PACKAGE_REQUIRES "libtiff ( >= 3.0 ), libpng, libz") # Specify dependencies here
-                    SET(CPACK_SET_DESTDIR TRUE)
-                    SET(CPACK_RPM_PACKAGE_SUGGESTS "ImageMagick, Python")
-                    SET(CPACK_RPM_PACKAGE_URL "${CPACK_PACKAGE_URL}")
-                ENDIF (RPM_FOUND AND NOT WIN32)
-                
-            ENDIF (CMAKE_SYSTEM_NAME MATCHES "Linux")
-        
             ENABLE_TESTING()
 
         ENDIF (APPLE)
     ENDIF (UNIX)
 ENDIF (WIN32)
 
-# install include files for external library use
-INSTALL ( DIRECTORY "${PROJECT_SOURCE_DIR}/src/include" DESTINATION . 
+# all header files of the programs, in a folder of their own: "leed.h" or "atom.h" could belong to another program
+INSTALL(DIRECTORY "${PROJECT_SOURCE_DIR}/src/include/" DESTINATION include/cleed
     COMPONENT headers
-    PATTERN "*~" EXCLUDE PATTERN "*CVS*" EXCLUDE 
+    PATTERN "*~" EXCLUDE PATTERN "*CVS*" EXCLUDE
     PATTERN "*.bak" EXCLUDE PATTERN "*.in" EXCLUDE
+    PATTERN "cleed_core.h*" EXCLUDE     # in the folder include
     # these two would hide the headers of the system in programs which use the folder
     PATTERN "strings.h" EXCLUDE PATTERN "malloc.h" EXCLUDE)
 
@@ -916,78 +828,20 @@ INSTALL ( DIRECTORY "${PROJECT_SOURCE_DIR}/src/include" DESTINATION .
 IF (UNIX AND NOT APPLE)
     INSTALL ( DIRECTORY "${PROJECT_SOURCE_DIR}/share" DESTINATION . OPTIONAL COMPONENT associations
         PATTERN "*~" EXCLUDE PATTERN "*CVS*" EXCLUDE PATTERN "*.bak" EXCLUDE)
-    SET (CPACK_COMPONENT_ASSOCIATIONS_DISPLAY_NAME "File Associations")
-    LIST (APPEND EXTRA_COMPONENTS "associations")
 ELSEIF(WIN32)
-    FILE(GLOB EXTRA_DIST "${PROJECT_SOURCE_DIR}/data/win32/dist/*.*")
-    INSTALL (FILES 
-        ${EXTRA_DIST}
-        DESTINATION bin 
-        COMPONENT runtime
-    )
-
+    IF (BUILD_SET_ENV)      # a library for Python 2
+        INSTALL(FILES "${PROJECT_SOURCE_DIR}/data/win32/dist/library.zip" DESTINATION bin COMPONENT runtime)
+    ENDIF ()
     INSTALL (DIRECTORY "${PROJECT_SOURCE_DIR}/data/win32/icons" DESTINATION . OPTIONAL COMPONENT icons)
-    SET (CPACK_COMPONENT_ICONS_DISPLAY_NAME "Icons")
-    SET (CPACK_COMPONENT_ICONS_GROUP_NAME "extra")
-    LIST (APPEND EXTRA_COMPONENTS "icons")
-    
     INSTALL (DIRECTORY "${PROJECT_SOURCE_DIR}/data/templates" DESTINATION . OPTIONAL COMPONENT explorer)
-    SET (CPACK_COMPONENT_EXPLORER_DISPLAY_NAME "Input file templates")
-    SET (CPACK_COMPONENT_EXPLORER_GROUP_NAME "extra")
-    LIST (APPEND EXTRA_COMPONENTS "explorer")
-    
-    SET (CPACK_COMPONENT_GROUP_EXTRA_DISPLAY_NAME "Extra Components") 
-    SET (CPACK_COMPONENT_GROUP_EXTRA_EXPANDED ON)
 ENDIF ()
 
 INSTALL (DIRECTORY "${PROJECT_SOURCE_DIR}/examples" DESTINATION . OPTIONAL COMPONENT examples)
 INSTALL (DIRECTORY "${PROJECT_SOURCE_DIR}/data/phase" DESTINATION . COMPONENT phaseshifts)
 
-# The Python package on PyPI only has the phase shifts with a known origin and licence
-IF (SKBUILD)
-    FILE(STRINGS "${PROJECT_SOURCE_DIR}/data/phase/ORIGINS.txt" _lines REGEX "^[^ ]+\\.phs +\\|")
-    FOREACH (_line ${_lines})
-        STRING(REGEX REPLACE " .*" "" _name "${_line}")
-        INSTALL (FILES "${PROJECT_SOURCE_DIR}/data/phase/${_name}" DESTINATION phase COMPONENT python)
-    ENDFOREACH ()
-    INSTALL (FILES "${PROJECT_SOURCE_DIR}/data/phase/ORIGINS.txt" DESTINATION phase COMPONENT python)
-ENDIF ()
-
 # include source code in package if desired
 IF (PACK_SOURCE)
     INSTALL (DIRECTORY "${PROJECT_SOURCE_DIR}/src" DESTINATION . COMPONENT source)
-    SET (CPACK_COMPONENT_SOURCE_DISPLAY_NAME "Source Code")
-    LIST (APPEND EXTRA_COMPONENTS "source")
 ENDIF (PACK_SOURCE)
 
-# specify CPack components
-SET (CPACK_COMPONENTS_ALL 
-    runtime applications examples phaseshifts libraries headers)
-SET (CPACK_COMPONENT_RUNTIME_DISPLAY_NAME "CLEED Runtime")
-SET (CPACK_COMPONENT_RUNTIME_REQUIRED ON)
-SET (CPACK_COMPONENT_APPLICATIONS_DISPLAY_NAME "Scripts for the environment")
-SET (CPACK_COMPONENT_HEADERS_DISPLAY_NAME "C/C++ Headers")
-SET (CPACK_COMPONENT_LIBRARIES_DISPLAY_NAME "Static Libraries")
-SET (CPACK_COMPONENT_EXAMPLES_DISPLAY_NAME "Examples")
-SET (CPACK_COMPONENT_PHASESHIFTS_DISPLAY_NAME "Phase Shifts Data")
-SET (CPACK_COMPONENT_GUI_DISPLAY_NAME "GUI (experimental)")
-
-# add extra components
-FOREACH(COMPONENT ${EXTRA_COMPONENTS})
-    LIST (APPEND CPACK_COMPONENTS_ALL ${COMPONENT})
-ENDFOREACH()
-
-INCLUDE(InstallRequiredSystemLibraries)
-
-# Hack to force 'CMAKE_*' variables at CMake configuration time
-SET (DOLLAR "$")
-SET (CPACK "@CPACK")
-SET (AT "@")
-CONFIGURE_FILE("${CMAKE_SOURCE_DIR}/CMakeModules/NSIS.template.cmake.in"
-    "${CMAKE_BINARY_DIR}/NSIS.template.in" @ONLY)
-# configure CPack - doesn't appear to work...
-CONFIGURE_FILE("${CMAKE_SOURCE_DIR}/CPackOptions.cmake.in"
-    "${CMAKE_BINARY_DIR}/CPackOptions.cmake" @ONLY)
-INCLUDE(CPack)
-
-#INCLUDE(CreateConfigLog)
+INCLUDE("${PROJECT_SOURCE_DIR}/CMakeModules/CleedPackages.cmake")

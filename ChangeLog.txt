@@ -10,6 +10,8 @@ CLEED
     * 2026-12-27: the Python package brings the programs with it, as commands in the terminal. It uses them before those
       in PATH. "pip install ." now needs a C compiler. Without CLEED_PHASE it uses its own phase shifts, which are only
       Cu_BVH, Ni_BVH and Null, and not those beside the programs in PATH.
+    * 2026-12-28: the header files of the programs are installed in include/cleed, not in include. Write
+      #include <cleed/leed.h>, or add this folder to the options of the compiler. cleed_core.h stays in include.
     * 2026-12-28: crfac does not decompress measured curves (*.Z) with " $ ` or two backslashes in their name. The shell
       changes such a name, or takes it for a command. Rename the file or decompress it.
     * 2026-12-28: crfac refuses result files with two lists of beams (#bn) or with a beam twice. csearch ends with an error

@@ -1,19 +1,38 @@
+# Writes the text of the next release into a draft, from the pull requests. Start it by hand, before the workflow
+# Release. Nothing is public after that.
 name: Release Drafter
 
 on:
-  push:
-    branches: ["master"]
   workflow_dispatch:
 
 permissions:
   contents: write
   pull-requests: read
 
+concurrency: # not at the same time as release.yaml
+  group: release
+  cancel-in-progress: false
+
 jobs:
   update_release_draft:
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
-      - uses: release-drafter/release-drafter@7cf306f56b79636bb76931494ccf29fc893763bd # v6.1.0
+      # It would move a draft with the packages of release.yaml to a newer commit, and also change one of another branch
+      - name: Is there a draft which must stay as it is?
+        id: drafts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          fixed="$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[] | select(.draft and ((.assets | length > 0)
+              or (.target_commitish | test("^(refs/heads/)?master$") | not))) | .tag_name')"
+          if [ -n "$fixed" ]; then
+              echo "::notice::the text is not updated, because of the draft of ${fixed//$'\n'/, }"
+              echo "fixed=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.drafts.outputs.fixed == ''
+        uses: release-drafter/release-drafter@7cf306f56b79636bb76931494ccf29fc893763bd # v6.1.0
         with:
           config-name: release-drafter.yml
         env:

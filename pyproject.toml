@@ -9,7 +9,7 @@ description = "The CLEED programs for low energy electron diffraction, with a Py
 readme = "Readme.md"
 requires-python = ">=3.9"
 license = "GPL-3.0-or-later"
-license-files = ["LICENSE.txt", "COPYING", "AUTHORS.txt"]
+license-files = ["LICENSE.txt", "COPYING", "AUTHORS.txt", "src/leed_nsym/MPIR.txt"]
 authors = [{ name = "Liam Deacon" }]
 keywords = ["LEED", "diffraction", "surface", "crystallography"]
 classifiers = [
@@ -86,9 +86,7 @@ include = [
   "/AUTHORS.txt",
   "/CMakeLists.txt",
   "/CMakeModules/*.cmake",
-  "/CMakeModules/NSIS.template.cmake.in",
   "/COPYING",
-  "/CPackOptions.cmake.in",
   "/ChangeLog.txt",
   "/LICENSE.txt",
   "/REVISION",
@@ -104,6 +102,7 @@ include = [
   "/src/**/*.hpp",
   "/src/**/*.in",
   "/src/**/*.ico",
+  "/src/leed_nsym/MPIR.txt",
   "/src/scripts/set_env*.sh",
   "/src/scripts/set_env.csh",
   "/src/scripts/set_env.py",

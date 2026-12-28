@@ -126,21 +126,18 @@ template: |
 
   | Platform | Architecture | Package |
   |----------|--------------|---------|
-  | Linux | x86_64 | `.deb`, `.rpm`, `.tar.gz` |
-  | Linux | arm64 | `.deb`, `.rpm`, `.tar.gz` |
-  | macOS | Intel (x86_64) | `.dmg`, `.tar.gz` |
-  | macOS | Apple Silicon (arm64) | `.dmg`, `.tar.gz` |
+  | Linux (glibc 2.35 or newer) | x86_64 | `.deb`, `.rpm`, `.tar.gz` |
+  | Linux (glibc 2.35 or newer) | arm64 | `.deb`, `.rpm`, `.tar.gz` |
+  | macOS 11 or newer | Intel (x86_64) | `.tar.gz` |
+  | macOS 11 or newer | Apple Silicon (arm64) | `.tar.gz` |
   | Windows | x86_64 | `.exe` (installer), `.zip` |
+  | Web pages | WebAssembly | `.tar.gz` |
+
+  Check the files with `sha256sum --check --ignore-missing SHA256SUMS`.
 
   ### Docker
   ```bash
   docker pull ghcr.io/$OWNER/cleed:$RESOLVED_VERSION
-  ```
-
-  ### Homebrew (macOS)
-  ```bash
-  brew tap Liam-Deacon/tap
-  brew install cleed
   ```
 
   ## Contributors

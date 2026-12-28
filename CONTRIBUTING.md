@@ -92,18 +92,63 @@ what it needs.
 A new phase shift file is only in the package if it is in the table of
 [data/phase/ORIGINS.txt](data/phase/ORIGINS.txt), with its origin, and in the list `sdist.include`.
 
-## What is published, and who agrees
+## Packages for users of C and C++
+
+[doc/library.rst](doc/library.rst) says how a project uses them. The files of each package are chosen in
+[CMakeModules/CleedPackages.cmake](CMakeModules/CleedPackages.cmake). The recipes are
+[conanfile.py](conanfile.py) for Conan and [packaging/vcpkg](packaging/vcpkg) for vcpkg (`vcpkg.json`
+in the main folder is something else: the libraries which CLEED needs). To test them here:
+
+```bash
+conan create . --build=missing
+VCPKG_ROOT=<folder of vcpkg> packaging/vcpkg/check.sh arm64-osx      # or x64-linux, x64-windows
+packaging/check.sh <folder with an unpacked archive of a release>
+```
+
+The workflow [Packages](.github/workflows/packages.yaml) makes and tests all packages on all systems.
+Its last job compares the results of cleed_nsym and cleed_sym from all systems with
+[tools/compare_results.py](tools/compare_results.py). The numbers are not equal bit for bit, because
+compilers and mathematical libraries round differently. The program says where its limit comes from. If
+a system is above the limit, look for the reason and do not make the limit larger.
+
+## Release
+
+1. Write the new version into the files `VERSION` and `packaging/vcpkg/cleed/vcpkg.json`, for example
+   `0.3.0` or `0.3.0-rc.1`. `python tools/check_version.py` compares them.
+2. Actions, Release, Run workflow, with this version. It tests everything and makes a draft of the
+   release with all packages and `SHA256SUMS`. Look at the draft and try the package for your system.
+3. Publish the draft: with the button on its page, or run the workflow again with `publish`. GitHub makes
+   the tag then.
+4. Start Docker by hand, it asks for the tag. If you used the button, Wheels and Homebrew start by
+   themselves. After `publish` start them by hand too. For Wheels choose the tag in the menu.
+5. The upload to PyPI is a separate step, see the comment in
+   [wheels.yaml](.github/workflows/wheels.yaml).
+
+A release and its draft need the branch `master`. For the packages of another branch, run Packages. If
+something was merged after step 2, run Release again: the packages and the tag belong to the commit of
+that run. If there is a draft of the same version for another branch, the workflow stops and changes
+nothing. The text of the release comes from the
+pull requests. To change it, edit the draft, or start Release Drafter before step 2: later it does not
+change a draft which has packages.
+
+Homebrew needs a repository and a token which do not exist yet, see the comment in
+[homebrew-update.yaml](.github/workflows/homebrew-update.yaml).
+
+### What is published, and who agrees
 
 Nothing becomes public only because of a tag. `python/tests/test_workflows.py` checks this.
 
 | Step | What becomes public | Who agrees |
 | ---- | ------------------- | ---------- |
-| Merge into `master` | The web page of the documentation. The text of the next release is updated too, but it is a draft, which only maintainers see | The person who merges |
+| Merge into `master` | The web page of the documentation | The person who merges |
 | A tag `v*` | Nothing. The wheels are built and tested | Nobody has to |
-| Actions, Release | Nothing. The packages are built and tested, and are files of the run | Nobody has to |
-| "Publish release" on the page of a draft | The release and its tag. For Homebrew the formula, as soon as its repository and token exist, but not for a pre-release | The maintainer who presses the button |
+| Actions, Packages | Nothing. The packages are built and tested, and are files of the run | Nobody has to |
+| Actions, Release Drafter | Nothing. It writes the text of the next release into a draft, which only maintainers see | The person who starts it, only for `master` |
+| Actions, Release | Nothing. The packages are in the draft | The person who starts it, only for `master` |
+| "Publish release" on the page of the draft, or Release with `publish` | The release, its packages and its tag. A pre-release never gets the mark "Latest" | The maintainer who presses the button. For `publish` the person who starts it, and the reviewer of the environment `release`, as soon as the settings of the repository name one |
+| Actions, Homebrew, or by itself after the button | The formula, as soon as its repository and its token exist, but not for a pre-release | The maintainer who published the release |
 | Actions, Docker, with a tag | The image on `ghcr.io`. It gets the name `latest` only if this is chosen, and never for a pre-release | The person who starts it |
-| Actions, Wheels, with `publish`, for a tag | The Python package on PyPI, only if the variable `PYPI_UPLOAD` is `on` | The person who starts it, and the reviewer of the environment `pypi`, as soon as the settings of the repository name one |
+| Actions, Wheels, with `publish`, for a tag | The Python package on PyPI, only if the variable `PYPI_UPLOAD` is `on` | The person who starts it, and the reviewer of the environment `pypi`, as soon as the settings name one |
 
 ## Corrections which change results
 
