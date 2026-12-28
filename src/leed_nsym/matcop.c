@@ -72,7 +72,8 @@ long int size;
 #ifdef CONTROL
   fprintf(STDCTR," (matcop) M1 = NULL \n");
 #endif
-  M1 = ( mat )malloc( sizeof( struct mat_str ));
+  M1 = ( mat )leed_need(malloc( sizeof( struct mat_str )));
+  M1->blk_type = BLK_SINGLE;
   M1->rel = NULL;
   M1->iel = NULL;
  }
@@ -106,7 +107,7 @@ long int size;
    /*
     real matrix
    */
-   M1->rel = (real *)malloc( size );
+   M1->rel = (real *)leed_need(malloc( size ));
 
    memcpy(M1->rel, M2->rel, size );
  }
@@ -115,8 +116,8 @@ long int size;
    /*
     complex matrix
    */
-   M1->rel = (real *)malloc( size );
-   M1->iel = (real *)malloc( size );
+   M1->rel = (real *)leed_need(malloc( size ));
+   M1->iel = (real *)leed_need(malloc( size ));
    
    memcpy(M1->rel, M2->rel, size );
    memcpy(M1->iel, M2->iel, size );

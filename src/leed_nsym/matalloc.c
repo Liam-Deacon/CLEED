@@ -189,7 +189,7 @@ real *ptr, *ptr_end;
 #ifdef CONTROL_X
    fprintf(STDCTR,"(matalloc): create new matrix structure\n");
 #endif
-   M = ( mat )malloc(sizeof(struct mat_str));
+   M = ( mat )leed_need(malloc(sizeof(struct mat_str)));
    M->blk_type = BLK_SINGLE;
  }
  else  /* M != NULL */

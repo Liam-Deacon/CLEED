@@ -254,7 +254,7 @@ leed_beam_t *bm_off;
 **********************************************************************/
  
  n_set = (int) R_nint(b_par->rel_area_sup);
- bm_off = (leed_beam_t *)calloc(n_set, sizeof(leed_beam_t));
+ bm_off = (leed_beam_t *)leed_need(calloc(n_set, sizeof(leed_beam_t)));
 
  (bm_off+0)->ind_1 = 0.;
  (bm_off+0)->ind_2 = 0.;
@@ -647,22 +647,22 @@ needed in the routines bravelsym and complsym
         (beams + i_beams)->Akz_r = 1./b_par->area;
 
         (beams + i_beams)->eout_b_r = 
-          (real*)malloc((b_par->nlayers)*sizeof(real));
+          (real*)leed_need(malloc((b_par->nlayers)*sizeof(real)));
         (beams + i_beams)->eout_b_i = 
-          (real*)malloc((b_par->nlayers)*sizeof(real));
+          (real*)leed_need(malloc((b_par->nlayers)*sizeof(real)));
         (beams + i_beams)->eout_s_r = 
-          (real*)malloc((o_par->nlayers)*sizeof(real));
+          (real*)leed_need(malloc((o_par->nlayers)*sizeof(real)));
         (beams + i_beams)->eout_s_i = 
-          (real*)malloc((o_par->nlayers)*sizeof(real));
+          (real*)leed_need(malloc((o_par->nlayers)*sizeof(real)));
 
         (beams + i_beams)->ein_b_r = 
-          (real *)malloc((2*l_max+1)*(b_par->nlayers)*sizeof(real));
+          (real *)leed_need(malloc((2*l_max+1)*(b_par->nlayers)*sizeof(real)));
         (beams + i_beams)->ein_b_i = 
-          (real *)malloc((2*l_max+1)*(b_par->nlayers)*sizeof(real));
+          (real *)leed_need(malloc((2*l_max+1)*(b_par->nlayers)*sizeof(real)));
         (beams + i_beams)->ein_s_r = 
-          (real *)malloc((2*l_max+1)*(o_par->nlayers)*sizeof(real));
+          (real *)leed_need(malloc((2*l_max+1)*(o_par->nlayers)*sizeof(real)));
         (beams + i_beams)->ein_s_i = 
-          (real *)malloc((2*l_max+1)*(o_par->nlayers)*sizeof(real));
+          (real *)leed_need(malloc((2*l_max+1)*(o_par->nlayers)*sizeof(real)));
 
 
 /* bulk layers */
@@ -1277,22 +1277,22 @@ needed in the routines bravelsym and complsym
        (beams + i_beams)->Akz_r = 1./b_par->area;
 
        (beams + i_beams)->eout_b_r = 
-          (real*)malloc((b_par->nlayers)*sizeof(real));
+          (real*)leed_need(malloc((b_par->nlayers)*sizeof(real)));
        (beams + i_beams)->eout_b_i = 
-          (real*)malloc((b_par->nlayers)*sizeof(real));
+          (real*)leed_need(malloc((b_par->nlayers)*sizeof(real)));
        (beams + i_beams)->eout_s_r = 
-          (real*)malloc((o_par->nlayers)*sizeof(real));
+          (real*)leed_need(malloc((o_par->nlayers)*sizeof(real)));
        (beams + i_beams)->eout_s_i = 
-          (real*)malloc((o_par->nlayers)*sizeof(real));
+          (real*)leed_need(malloc((o_par->nlayers)*sizeof(real)));
 
        (beams + i_beams)->ein_b_r = 
-          (real *)malloc((2*l_max+1)*(b_par->nlayers)*sizeof(real));
+          (real *)leed_need(malloc((2*l_max+1)*(b_par->nlayers)*sizeof(real)));
        (beams + i_beams)->ein_b_i = 
-          (real *)malloc((2*l_max+1)*(b_par->nlayers)*sizeof(real));
+          (real *)leed_need(malloc((2*l_max+1)*(b_par->nlayers)*sizeof(real)));
        (beams + i_beams)->ein_s_r = 
-          (real *)malloc((2*l_max+1)*(o_par->nlayers)*sizeof(real));
+          (real *)leed_need(malloc((2*l_max+1)*(o_par->nlayers)*sizeof(real)));
        (beams + i_beams)->ein_s_i = 
-          (real *)malloc((2*l_max+1)*(o_par->nlayers)*sizeof(real));
+          (real *)leed_need(malloc((2*l_max+1)*(o_par->nlayers)*sizeof(real)));
 
 
 /* bulk layers */

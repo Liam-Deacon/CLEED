@@ -90,7 +90,7 @@ real *ptr, *ptr_end;
  Yxmat = mattrans( Yxmat, Ymat);
 
  size = Yxmat->cols * sizeof(real);
- buffer = (real*)malloc(size);
+ buffer = (real*)leed_need(malloc(size));
  
  l_max = (int)(R_sqrt((real) Yxmat->rows ) + 0.1) - 1;
 #ifdef CONTROL
@@ -183,7 +183,7 @@ real *ptr, *ptr_end;
  Yxmat = mattrans( Yxmat, Ymat);
 
  size = Yxmat->cols * sizeof(real);
- buffer = (real*)malloc(size);
+ buffer = (real*)leed_need(malloc(size));
  
  l_max = (int)(R_sqrt((real) Yxmat->rows ) + 0.1) - 1;
 

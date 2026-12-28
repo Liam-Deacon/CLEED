@@ -38,6 +38,7 @@ defined(__WIN32__) || defined(__MINGW__) || defined(_WIN64)
 
 #include "gh_stddef.h"
 #include "leed_energies.h"
+#include "mat_func.h"
 
 #ifndef MBYTE
 #define MBYTE 1048576
@@ -67,8 +68,8 @@ static LEED_THREAD_LOCAL char *hostname;
 
  if (r_usage == NULL) 
  {
-   r_usage = (struct rusage *) malloc (sizeof(struct rusage));
-   hostname = (char *) malloc (STRSZ * sizeof(char));
+   r_usage = (struct rusage *) leed_need(malloc (sizeof(struct rusage)));
+   hostname = (char *) leed_need(malloc (STRSZ * sizeof(char)));
    if (gethostname(hostname, STRSZ) != 0)
    {
      snprintf(hostname, STRSZ, "unknown");

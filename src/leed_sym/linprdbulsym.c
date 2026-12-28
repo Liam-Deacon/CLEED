@@ -129,10 +129,9 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
 /********************************************************************
   If bulk_par or phs_shifts is NULL: allocate memory and copy back to;
 *********************************************************************/
- bulk_par = NULL;
  if (*p_bulk_par == NULL) 
-   bulk_par = *p_bulk_par = 
-                (leed_cryst_t *)malloc( sizeof(leed_cryst_t) );
+   *p_bulk_par = (leed_cryst_t *)leed_need(malloc( sizeof(leed_cryst_t) ));
+ bulk_par = *p_bulk_par;
 
 /********************************************************************
   Preset parameters
@@ -145,14 +144,14 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
   - set symmetry flags to no symmetry.
 ********************************************************************/
 
- atoms_rd = (leed_atom_t *)malloc(2 * sizeof(leed_atom_t) );
+ atoms_rd = (leed_atom_t *)leed_need(malloc(2 * sizeof(leed_atom_t) ));
  i_atoms = 0;
 
- bulk_par->m_plane = (real *)malloc( sizeof(real));
+ bulk_par->m_plane = (real *)leed_need(malloc( sizeof(real)));
  i_plane = 0;
- bulk_par->alpha = (real *)malloc( sizeof(real));
+ bulk_par->alpha = (real *)leed_need(malloc( sizeof(real)));
 
- bulk_par->comments = (char * *)malloc( sizeof(char *));
+ bulk_par->comments = (char * *)leed_need(malloc( sizeof(char *)));
  *(bulk_par->comments) = NULL;
  i_com = 0;
 
@@ -400,14 +399,14 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
        if( (*(linebuffer+i_str+1) != 'b') && (*(linebuffer+i_str+1) != 'B') )
          break;
 
-       atoms_rd = ( leed_atom_t *) realloc( 
-                   atoms_rd, (i_atoms+2) * sizeof(leed_atom_t) );
+       atoms_rd = ( leed_atom_t *) leed_need(realloc( 
+                   atoms_rd, (i_atoms+2) * sizeof(leed_atom_t) ));
 
 #ifdef REAL_IS_DOUBLE
-       iaux = sscanf(linebuffer+i_str+3 ," %s %lf %lf %lf %s %lf %lf %lf",
+       iaux = sscanf(linebuffer+i_str+3 ," %255s %lf %lf %lf %255s %lf %lf %lf",
 #endif
 #ifdef REAL_IS_FLOAT
-       iaux = sscanf(linebuffer+i_str+3 ," %s %f %f %f %s %f %f %f",
+       iaux = sscanf(linebuffer+i_str+3 ," %255s %f %f %f %255s %f %f %f",
 #endif
               phaseinp, 
               atoms_rd[i_atoms].pos+1, 
@@ -601,10 +600,10 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
       {
    /**allocate**/  
          i_plane++;
-         bulk_par->m_plane = (real *)realloc
-                 (bulk_par->m_plane , (2*i_plane + 1) * sizeof(real));
-         bulk_par->alpha = (real *)realloc
-                 (bulk_par->alpha , (i_plane + 1) * sizeof(real));
+         bulk_par->m_plane = (real *)leed_need(realloc
+                 (bulk_par->m_plane , (2*i_plane + 1) * sizeof(real)));
+         bulk_par->alpha = (real *)leed_need(realloc
+                 (bulk_par->alpha , (i_plane + 1) * sizeof(real)));
  
          i = 2 *i_plane -1;
          j = 2 *i_plane -2; 

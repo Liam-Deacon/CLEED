@@ -266,7 +266,7 @@ leed_beam_t *bm_off;
 **********************************************************************/
  
  n_set = (int) R_nint(c_par->rel_area_sup);
- bm_off = (leed_beam_t *)calloc(n_set, sizeof(leed_beam_t));
+ bm_off = (leed_beam_t *)leed_need(calloc(n_set, sizeof(leed_beam_t)));
 
  (bm_off+0)->ind_1 = 0.;
  (bm_off+0)->ind_2 = 0.;

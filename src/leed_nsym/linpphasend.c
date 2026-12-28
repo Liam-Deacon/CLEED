@@ -54,9 +54,9 @@ Changes:
  */
 char *strdup(const char *str)
 {
-    int n = strlen(str) + 1;
+    size_t n = strlen(str) + 1;
     char *dup = malloc(n);
-    if(dup) strcpy(dup, str);
+    if(dup) memcpy(dup, str, n);
     return dup;
 }
 #endif
@@ -248,13 +248,13 @@ real eng_scale;
        break;
      }
    i_phase ++;
-   *p_phs_shifts = (leed_phs_t *)realloc( 
-                    *p_phs_shifts, (i_phase + 1) * sizeof(leed_phs_t) );
+   *p_phs_shifts = (leed_phs_t *)leed_need(realloc( 
+                    *p_phs_shifts, (i_phase + 1) * sizeof(leed_phs_t) ));
  }
  else
  {
    i_phase ++;
-   *p_phs_shifts = (leed_phs_t *) malloc( 2 * sizeof(leed_phs_t) );
+   *p_phs_shifts = (leed_phs_t *) leed_need(malloc( 2 * sizeof(leed_phs_t) ));
  }
 
 /* Terminate list of phase shifts */
@@ -292,7 +292,7 @@ real eng_scale;
    exit(1);
  }
 
- phs_shifts->input_file = strdup(filename);
+ phs_shifts->input_file = leed_need(strdup(filename));
 
 /********************************************************************
   Read the first line of the input file which contains the number of 
@@ -315,7 +315,7 @@ real eng_scale;
 #endif
    exit(1);
  }
- else if( (sscanf(linebuffer, "%d %d %s", &neng, &lmax, eng_type) < 2) ||
+ else if( (sscanf(linebuffer, "%d %d %255s", &neng, &lmax, eng_type) < 2) ||
           (neng < 1) || (lmax < 0) || (lmax == INT_MAX) ||
           (neng > INT_MAX / (lmax + 1)) )
  {

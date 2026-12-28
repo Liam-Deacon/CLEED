@@ -115,7 +115,7 @@ char linebuffer[STRSZ];         /* input buffer */
    fprintf(STDCTR,"(leed_inp_leed_read_par): allocate var_par\n");
 #endif
    var_par = *p_var_par = 
-                (leed_var_t *)malloc( sizeof(leed_var_t) );
+                (leed_var_t *)leed_need(malloc( sizeof(leed_var_t) ));
  }
  else
    var_par = *p_var_par;
@@ -123,7 +123,7 @@ char linebuffer[STRSZ];         /* input buffer */
  if (*p_eng_par == NULL) 
  {
    eng_par = *p_eng_par = 
-                (leed_energy_t *)malloc( sizeof(leed_energy_t) );
+                (leed_energy_t *)leed_need(malloc( sizeof(leed_energy_t) ));
  }
  else
    eng_par = *p_eng_par;

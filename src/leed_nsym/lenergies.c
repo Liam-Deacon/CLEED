@@ -104,6 +104,21 @@ void leed_exit(int status)
 }
 
 /**
+ * @brief End the program with leed_exit() if an allocation failed.
+ *
+ * @param[in] memory  Result of malloc, calloc or realloc.
+ *
+ * @return memory
+ *
+ * @ingroup leed_fn_program
+ */
+void *leed_need(void *memory)
+{
+ if(memory == NULL) failed("not enough memory");
+ return(memory);
+}
+
+/**
  * @brief Number of threads for the energy loop from the environment variable
  * CLEED_THREADS.
  *

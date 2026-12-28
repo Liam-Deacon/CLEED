@@ -152,8 +152,8 @@ mat Hl;                        /* Hankel function */
 */
 
 
- expm_r = (real *)calloc ( l_max+1, sizeof(real) );
- expm_i = (real *)calloc ( l_max+1, sizeof(real) );
+ expm_r = (real *)leed_need(calloc ( l_max+1, sizeof(real) ));
+ expm_i = (real *)leed_need(calloc ( l_max+1, sizeof(real) ));
 
  Ylm = r_ylm(Ylm, 0., 0., l_max);
 
@@ -169,35 +169,6 @@ mat Hl;                        /* Hankel function */
      faux_r = -faux_r;
    }
  }
-
-#ifdef NOT
-
- if (l_max > l_max_y)
- {
-   Ylm = r_ylm(Ylm, 0., 0., l_max);
-   l_max_y = l_max;
-
-   for(l = 0, i = 1; l <= l_max; l ++)
-   {
-     faux_r = M1P(l)*4.*PI;
-     for(m = -l; m <= l; m++, i++)
-     {
-   /*
-     Ylm(0,0) is purely real => only multiply Ylm->rel
-   */
-       Ylm->rel[i] *= faux_r;
-       faux_r = -faux_r;
-     }
-   } 
-
-   if (expm_r == NULL) expm_r = (real *)calloc (l_max+1, sizeof(real) );
-   else         expm_r = (real *)realloc(expm_r, l_max+1*sizeof(real) );
-
-   if (expm_i == NULL) expm_i = (real *)calloc (l_max+1, sizeof(real) );
-   else         expm_i = (real *)realloc(expm_i, l_max+1*sizeof(real) );
- }
-
-#endif
 
 /*
   Some often used values

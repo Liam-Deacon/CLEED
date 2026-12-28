@@ -59,7 +59,7 @@ int tot_size;
  else 
  {
    if(check == 0) 
-     M = (mat) malloc( sizeof(struct mat_str) );
+     M = (mat) leed_need(malloc( sizeof(struct mat_str) ));
    else
    {
      free(M->rel); M->rel = NULL;
