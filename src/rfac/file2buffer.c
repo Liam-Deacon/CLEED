@@ -31,11 +31,11 @@ static void check_name(const char *filename, int size)
 #endif
   exit(1);
  }
- if( strpbrk(filename, "\"$`") != NULL )
+ if( (strpbrk(filename, "\"$`") != NULL) || (strstr(filename, "\\\\") != NULL) )
  {
 #ifdef ERROR
-  fprintf(stderr, " *** error: could not open \"%s\". A compressed file cannot have one of the characters \" $ ` "
-          "in its name: rename the file or decompress it\n", filename);
+  fprintf(stderr, " *** error: could not open \"%s\". A compressed file cannot have \" $ ` or two "
+          "backslashes in its name: rename the file or decompress it\n", filename);
 #endif
   exit(1);
  }

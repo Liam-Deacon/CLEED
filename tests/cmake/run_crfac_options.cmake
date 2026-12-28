@@ -368,9 +368,17 @@ foreach(second "${res}" "# text #bn\n${res}")
     endforeach()
 endforeach()
 
+# a comment behind the curves which begins with the same letters is not a second list
+file(WRITE "${dir}/t.res" "${res}#bnote: my note\n#bn\n")
+file(WRITE "${dir}/note.ctr" "ef=2.dat:ti=(0,0)\n")
+crfac(-c note.ctr -t t.res -r r2 -s 0,0,1)
+if(NOT code EQUAL 0 OR NOT out MATCHES "^0.000000 ")
+    message(FATAL_ERROR "a comment #bnote: ${code} ${out} ${err}")
+endif()
+
 # the name of a curve goes to the shell ("uncompress"), which must not run a command inside of it
 file(WRITE "${dir}/t.res" "${res}")
-foreach(name "$(touch command_was_run)" "`touch command_was_run`" "x\";touch command_was_run;\"")
+foreach(name "$(touch command_was_run)" "`touch command_was_run`" "x\";touch command_was_run;\"" "x\\\\y")
     file(WRITE "${dir}/all.ctr" "ef=${name}:ti=(0,0)\n")
     crfac(-c all.ctr -t t.res)
     if(NOT code EQUAL 1 OR NOT err MATCHES "could not open .*rename the file or decompress it\n$"
