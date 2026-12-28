@@ -2,22 +2,21 @@
    Data: nicu_data.js. No libraries. */
 (function () {
   "use strict";
+  /* eslint-disable security/detect-object-injection -- all indices are numbers which this file counts */
   var INK = "#191919", GREY = "#666666", GRID = "#e7e7e7", THEORY = "#257de0";
   var COPPER = "#f47230", NICKEL = "#c9c9c9";
   var NS = "http://www.w3.org/2000/svg";
 
   function add(parent, name, attributes, text) {
     var element = document.createElementNS(NS, name);
-    Object.keys(attributes || {}).forEach(function (key) { element.setAttribute(key, attributes[key]); });
+    Object.entries(attributes).forEach(function (item) { element.setAttribute(item[0], item[1]); });
     if (text !== undefined) { element.textContent = text; }
     parent.appendChild(element);
     return element;
   }
 
   function label(parent, x, y, text, more) {
-    var attributes = { x: x, y: y, fill: GREY, "font-size": 12 };
-    Object.keys(more || {}).forEach(function (key) { attributes[key] = more[key]; });
-    return add(parent, "text", attributes, text);
+    return add(parent, "text", Object.assign({ x: x, y: y, fill: GREY, "font-size": 12 }, more), text);
   }
 
   function path(values, x, y) {
@@ -38,13 +37,14 @@
       '<svg class="cleed-curves" viewBox="0 0 520 330" role="img" aria-label="Measured and calculated I(V) curves"></svg>' +
       "</div>" +
       '<label for="cleed-height">Height of the copper atoms: <span class="cleed-z"></span></label>' +
-      '<input id="cleed-height" type="range" min="0" max="' + (structures.length - 1) + '" step="1">' +
+      '<input id="cleed-height" type="range" min="0" step="1">' +
       '<p class="cleed-result"></p>' +
       '<svg class="cleed-minimum" viewBox="0 0 760 190" role="img" aria-label="R factor against the height"></svg>' +
       '<button type="button">Show all heights</button> <span class="cleed-all" role="status"></span>' +
       '<details><summary>Table of all heights</summary><table><thead><tr><th scope="col">height (Å)</th>' +
       '<th scope="col">R factor</th><th scope="col">energy shift (eV)</th></tr></thead><tbody></tbody></table></details>';
     var slider = root.querySelector("input");
+    slider.max = structures.length - 1;
 
     /* structure: 1 angstrom = 26 pixels; the vertical movement is drawn three times larger */
     var model = root.querySelector(".cleed-model"), copper, arrow, height, side = 65;

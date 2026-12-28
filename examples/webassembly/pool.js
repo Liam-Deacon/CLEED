@@ -67,6 +67,7 @@ function makePool(workerFile, size) {
       const energies = lines.map((part) => part.filter((line) => line[0] !== "#"));
       const result = lines[0].filter((line) => line[0] === "#");
       energies[0].forEach(function (_, i) {
+        // eslint-disable-next-line security/detect-object-injection -- i is the number of the line
         energies.forEach(function (part) { if (i < part.length) { result.push(part[i]); } });
       });
       return result.join("\n") + "\n";
