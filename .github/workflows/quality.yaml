@@ -73,9 +73,17 @@ jobs:
       run: xargs -P 4 -n 8 clang-tidy -p build --quiet < build/clang-tidy.txt
 
   sanitizers:
-    name: sanitizers
+    name: sanitizers, ${{ matrix.build }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - build: Release
+          without: '^$'
+        - build: RelWithDebInfo    # the programs write their debug output, and two tests compare the whole output
+          without: '^(crfac[.]options|cleed[.]revision)$'
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
@@ -87,9 +95,9 @@ jobs:
       run: |
         sudo apt-get update
         sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libtiff-dev
-        cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-          -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all" \
-          -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all" \
+        cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.build }} \
+          -DCMAKE_C_FLAGS="-g -fsanitize=address,undefined -fno-sanitize-recover=all" \
+          -DCMAKE_CXX_FLAGS="-g -fsanitize=address,undefined -fno-sanitize-recover=all" \
           -DWITH_QT=OFF -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
         cmake --build build --parallel 4
-        ctest --test-dir build -j 4 --output-on-failure
+        ctest --test-dir build -j 4 --output-on-failure -E '${{ matrix.without }}'

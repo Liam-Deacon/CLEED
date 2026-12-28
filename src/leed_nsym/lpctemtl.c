@@ -170,7 +170,7 @@ mat Jl;                        /* Bessel function */
    const real kappa = R_sqrt(2* energy);
    fprintf(STDCTR,
 "(leed_par_temp_tl): %d: tl_0=(%7.4f, %7.4f)\ttl_t=(%7.4f, %7.4f)\ttl_t/kappa=(%7.4f, %7.4f)\n", 
-                  l1, tl_aux->rel[l1+1], tl_aux->iel[l1+1],
+                  l1, (l1 <= l_max_0) ? tl_aux->rel[l1+1] : 0., (l1 <= l_max_0) ? tl_aux->iel[l1+1] : 0.,
                       tl_t->rel[l1+1], tl_t->iel[l1+1],
                       -(tl_t->rel[l1+1])/kappa, -(tl_t->iel[l1+1])/kappa);
 #endif
