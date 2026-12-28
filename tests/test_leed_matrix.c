@@ -260,6 +260,20 @@ static int product_with_number(void)
     return failed;
 }
 
+/* the sum of all differences, for 2 rows with 3 columns and for 3 rows with 2 columns */
+static int difference_of_matrices(void)
+{
+    int failed = 0, rows, i;
+
+    for (rows = 2; rows <= 3; rows++) {
+        mat a = matalloc(NULL, rows, 5 - rows, NUM_COMPLEX), b = matalloc(NULL, rows, 5 - rows, NUM_COMPLEX);
+        for (i = 1; i <= 6; i++) { a->rel[i] = i; b->rel[i] = 2. * i; b->iel[i] = -1.; }
+        failed += check("difference", rows, 5 - rows, 0, fabs(matdiff(a, b) - 27.), 1.e-12);
+        matfree(a); matfree(b);
+    }
+    return failed;
+}
+
 int main(void)
 {
     static const int size[] = {1, 2, 3, 4, 5, 31, 47, 48, 49, 50, 95, 96, 97, 130, 200};
@@ -318,5 +332,6 @@ int main(void)
     failed += inverse_with_modulus();
     failed += rows_and_columns();
     failed += product_with_number();
+    failed += difference_of_matrices();
     return failed ? 1 : 0;
 }

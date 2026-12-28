@@ -122,6 +122,9 @@ Look for the features which you have used.
    * - ``latt``, ``patt-gui``
      - some kinds of input
      - :ref:`correction_tools`
+   * - Your own C program with the function ``matdiff`` or ``leed_inp_mat_lm``
+     - matrices which are not square, incomplete lines
+     - :ref:`correction_library`
    * - None of these, only intensities without vibrations or with ``dmt``
      - 0.5 to 2 %
      - :ref:`correction_small`
@@ -944,6 +947,31 @@ All entries are in the version of 2014. Sizes which are not in the table were no
      - Domains missing for large cells, some labels with the wrong sign.
      - `#63`_
 
+.. _correction_library:
+
+Functions of the library
+========================
+
+These are functions of the library, no program of CLEED uses them. The entries are only for your own programs in C.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 60 22
+
+   * - Function
+     - Fault
+     - Since, corrected
+   * - ``matdiff``
+     - If your own program compares matrices which are not square with it: it compared only cols x cols elements. With more
+       rows than columns, a difference in the other elements was not seen: two real matrices with 3 rows and 2 columns
+       gave 0, although one element was different by 7. With more columns than rows it also read numbers behind the end
+       of the matrices. Square matrices were right.
+     - 2014 (15 September) to 28 December 2026
+   * - ``leed_inp_mat_lm``
+     - In a file with the matrix of an atom, a line with too few numbers got the missing ones from the line before. Now
+       such a line is an error.
+     - 2014 (15 September) to 28 December 2026
+
 .. _correction_messages:
 
 Faults which could not give a wrong result
@@ -1049,8 +1077,7 @@ These ended with a message, a crash or an empty file. They are listed here to ex
      - The output could be incomplete on a full disk, without an error.
      - 28 December 2026
    * - C functions
-     - ``matdiff`` compared only a part of the elements, and ``basis_get_normal`` read outside of the unit cell. No
-       program uses them.
+     - ``basis_get_normal`` read outside of the unit cell. No program uses it.
      - 28 December 2026
 
 .. _file_versions:
