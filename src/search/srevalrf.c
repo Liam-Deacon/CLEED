@@ -229,7 +229,7 @@ static real calculate(const char *par_file, const char *log_file, int rough, rea
  }
 
 /* Stop with error message if reading error */
- if( iaux != 1)
+ if( (io_stream == NULL) || (iaux != 1) )
  {
    log_stream = open_log(log_file);
    fprintf(log_stream,"*** error while reading output from %s\n",

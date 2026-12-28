@@ -70,7 +70,6 @@ int l1, l2, l3;
 int l3_min, l3_max;
 
 real alpha_4e;
-real kappa;
 real faux_r, faux_i;
 real fac_l1, fac_l2, fac_l3, fac_l12;
 mat tl_aux;                    /* backup of original scattering factors */

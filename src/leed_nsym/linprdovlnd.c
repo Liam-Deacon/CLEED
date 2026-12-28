@@ -94,7 +94,7 @@ char phaseinp[STRSZ];
 char whatnext[STRSZ];
 
 int i,j, iaux;                /* counter, dummy  variables */
-int i_c, i_str;
+int i_str;
 int i_com;
 int i_atoms;
 

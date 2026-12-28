@@ -94,7 +94,6 @@ int n_set;
 int n_eng, n_threads;
 leed_energies_t run;
 
-char linebuffer[STRSZ];
 
 char bul_file[STRSZ];                 /* input/output files */
 char par_file[STRSZ];
