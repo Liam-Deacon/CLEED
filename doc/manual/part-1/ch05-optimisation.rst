@@ -109,9 +109,10 @@ more function evaluations than local methods.
 5.4.3 Particle Swarm and Differential Evolution
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-These two methods also work with a population of structures. Particle swarm optimisation (option ``-s pso``, see
+These two methods also work with a population of structures. Particle swarm optimisation :cite:p:`ch5-Kennedy1995`
+(option ``-s pso``, see
 :ref:`algorithm-pso`) moves each structure towards the best places which it and the whole swarm have found.
-Differential evolution (option ``-s de``, see :ref:`algorithm-de`) is related to genetic algorithms. It makes new
+Differential evolution :cite:p:`ch5-Storn1997` (option ``-s de``, see :ref:`algorithm-de`) is related to genetic algorithms. It makes new
 structures from the differences of others. Both need many more calculations than the simplex method. The usual
 number of structures in the population is ten times the number of parameters.
 
@@ -188,3 +189,7 @@ References
 .. [52] \D. E. Goldberg, "Genetic Algorithms in Search, Optimization and Machine Learning", Addison-Wesley, 1989.
 .. [55] \P. J. Rous and J. B. Pendry, Surf. Sci. 219 (1989) 355.
 .. [56] \P. J. Rous, M. A. Van Hove, and G. A. Somorjai, Surf. Sci. 226 (1990) 15.
+
+.. bibliography::
+   :filter: docname in docnames
+   :keyprefix: ch5-

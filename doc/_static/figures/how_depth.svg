@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 188" id="how-depth" role="img" aria-labelledby="depth-title depth-desc">
+<title id="depth-title">How much of a path survives?</title>
+<desc id="depth-desc">Round-trip intensity attenuation at 150 eV for reflection into beam (1,0). Bar length is the fraction left compared with the same path without absorption.</desc>
+<style>
+#how-depth {background:#fff;color:#182d41;font:13px sans-serif;--blue:#0069b4;--cu:#ba5017}
+#how-depth text {fill:currentColor}
+#how-depth .bar {fill:var(--blue)}
+#how-depth .base {stroke:currentColor;stroke-width:10;opacity:.1}
+</style>
+<text x="8" y="19">Depth below Cu</text><text x="164" y="19">Intensity left on return</text>
+<g fill="#819ab2">
+ <circle cx="20" cy="49" r="8" fill="var(--cu)"/><circle cx="30" cy="77" r="8"/>
+ <circle cx="10" cy="105" r="8"/><circle cx="20" cy="133" r="8"/><circle cx="30" cy="161" r="8"/>
+</g>
+<text x="44" y="54">Cu   0 Å</text><text x="44" y="82">Ni    2.03</text><text x="44" y="110">Ni    4.06</text>
+<text x="44" y="138">Ni    6.09</text><text x="44" y="166">Ni    8.12</text>
+<path class="base" d="M131 49h162M131 77h162M131 105h162M131 133h162M131 161h162"/>
+<g class="bar">
+ <rect x="131" y="44" width="162" height="10"/>
+ <rect x="131" y="72" width="80.29" height="10"/>
+ <rect x="131" y="100" width="39.79" height="10"/>
+ <rect x="131" y="128" width="19.72" height="10"/>
+ <rect x="131" y="156" width="9.76" height="10"/>
+</g>
+<g text-anchor="end">
+ <text x="351" y="54" data-depth="0">100%</text>
+ <text x="351" y="82" data-depth="2.03">49.6%</text>
+ <text x="351" y="110" data-depth="4.06">24.6%</text>
+ <text x="351" y="138" data-depth="6.09">12.2%</text>
+ <text x="351" y="166" data-depth="8.123">6.0%</text>
+</g>
+</svg>

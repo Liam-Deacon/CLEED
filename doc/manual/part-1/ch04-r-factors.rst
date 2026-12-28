@@ -55,6 +55,10 @@ Pendry's R-factor is then defined as:
               {\int (Y_{\text{exp}}^2 + Y_{\text{th}}^2) \, dE}
    \tag{4.3}
 
+In the discrete sum, ``crfrp.c`` uses the slope between consecutive points and
+their mean intensity. See :eq:`how-y` and :eq:`how-pendry` for the formula at
+a minimum and an example with measured intensities.
+
 The range of :math:`R_P` is from 0 (perfect agreement) to approximately 2 (anti-correlation).
 Curves which have nothing to do with each other give about 1.
 Typical values for good structural determinations are:
@@ -145,24 +149,33 @@ also prints this average for each group of curves with the same ``id=``, see :re
 4.6 Error Estimation
 --------------------
 
-Pendry proposed a variance formula to estimate structural parameter uncertainties:
+Pendry [23]_ called this quantity a “variance”. It measures uncertainty
+on the same scale as the R factor, so “variation” is a better description.
+The resulting interval gives a rough indication of confidence in the fitted
+coordinate :cite:p:`ch4-Imre2026`.
 
 .. math::
 
-   \text{var}(R_P) \approx R_{P,\min} \sqrt{\frac{8 V_i}{\Delta E_{\text{total}}}}
+   \Delta R_P \approx R_{P,\min} \sqrt{\frac{8 V_i}{\Delta E_{\text{total}}}}
    \tag{4.8}
 
-where :math:`\Delta E_{\text{total}}` is the cumulative energy range of all
-I-V curves which are used, so not of those with ``wt=0``. Parameters within the range where :math:`R_P < R_{P,\min} + \text{var}(R_P)`
-are considered statistically equivalent. ``crfac`` prints the relative error
-:math:`RR = \sqrt{8 V_i / \Delta E_{\text{total}}}` behind the R factor. The formula is only valid for
-:math:`R_P`, but it is printed for all types.
+Here :math:`\Delta E_{\text{total}}` is the sum of the compared energy ranges
+in eV, without curves with ``wt=0``. The estimate assumes independent data.
+``crfac`` prints the square root as ``RR`` for all types, although the estimate
+applies only to Pendry's R. Structures with
+:math:`R_P < R_{P,\min} + \Delta R_P` count as equally good.
 
-Typical uncertainties for well-optimized structures are:
+For a coordinate :math:`z`, find the two crossings of
+:math:`R_{P,\min}+\Delta R_P` around the minimum. Their distances from the
+best value estimate the lower and upper errors. Refit correlated coordinates
+as :math:`z` varies. The estimate omits systematic errors such as an incorrect
+choice of phase shifts. See :ref:`how-search` for measured curves and a height scan.
 
-- Vertical positions: ±0.02-0.05 Å
-- Lateral positions: ±0.05-0.10 Å
-- Interlayer spacings: ±0.02-0.04 Å
+The `earlier manual <https://github.com/Liam-Deacon/CLEED/blob/8fc88922a7860340522fedc0254754d91d2b5f27/doc/manual/part-1/ch04-r-factors.rst?plain=1#L161-L164>`_
+gives typical errors of ±0.02 to 0.05 Å vertically and ±0.05 to 0.10 Å
+laterally. Treat these as guides only. For CO on Ni(111), Held reports
+0.03 Å vertically and 0.09 Å laterally for nickel. The lighter adsorbates
+have lateral errors up to 0.20 Å :cite:p:`ch4-Held2010`.
 
 .. seealso::
 
@@ -173,3 +186,7 @@ References
 ----------
 
 .. [23] \J. B. Pendry, J. Phys. C 13 (1980) 937.
+
+.. bibliography::
+   :filter: docname in docnames
+   :keyprefix: ch4-

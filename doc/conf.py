@@ -12,6 +12,7 @@
 # All configuration values have a default; values that are commented out
 # serve to show the default.
 
+import json
 import os
 import shutil
 import sys
@@ -59,6 +60,25 @@ _copies = os.path.join(_here, 'generated_notebooks')  # made new with each build
 shutil.rmtree(_copies, ignore_errors=True)
 shutil.copytree(os.path.join(_here, '..', 'examples', 'notebooks'), _copies,
                 ignore=shutil.ignore_patterns('.*'))
+
+# The page try_it.rst calculates in the browser of the visitor. Its programs are optional: without them (see
+# doc/tools/build_web_programs.sh) the page shows a fixed picture.
+_try = os.path.join(_here, 'generated_static', 'try_it')
+shutil.rmtree(os.path.dirname(_try), ignore_errors=True)
+os.makedirs(_try)
+for _name in ('calculate.js', 'pool.js'):
+    shutil.copy(os.path.join(_here, '..', 'examples', 'webassembly', _name), _try)
+if os.path.isdir(os.path.join(_here, 'web_programs')):
+    shutil.copytree(os.path.join(_here, 'web_programs'), _try, dirs_exist_ok=True)
+_input = {}
+_model = os.path.join(_here, '..', 'examples', 'models', 'nicu')
+_phase = os.path.join(_here, '..', 'data', 'phase')
+for _name in ('Ni111_Cu.inp', 'Ni111_Cu.bul', 'Ni111_Cu.ctr', 'nicu_11.smo2', 'nicu_10.fsm', 'nicu_01.fsm',
+              'nicu_02.fsm', 'nicu_20.fsm', 'Cu_BVH.phs', 'Ni_BVH.phs'):
+    with open(os.path.join(_phase if _name.endswith('.phs') else _model, _name), encoding='utf-8') as _file:
+        _input[_name] = _file.read()
+with open(os.path.join(_try, 'input.json'), 'w', encoding='utf-8') as _file:
+    json.dump(_input, _file)
 
 # The Python package is documented without its dependencies
 autodoc_mock_imports = ['numpy']
@@ -226,7 +246,7 @@ html_favicon = "CLEED_logo.ico"
 # Add any paths that contain custom static files (such as style sheets) here,
 # relative to this directory. They are copied after the builtin static files,
 # so a file named "default.css" will overwrite the builtin "default.css".
-html_static_path = ['_static']
+html_static_path = ['_static', 'generated_static']
 html_css_files = ['cleed.css']
 
 # Add any extra paths that contain custom files (such as robots.txt or

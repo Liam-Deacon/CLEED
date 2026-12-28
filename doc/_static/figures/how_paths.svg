@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 245"
+ role="img" aria-labelledby="how-paths-title how-paths-desc" class="how-plot">
+<title id="how-paths-title">One encounter or many?</title>
+<desc id="how-paths-desc">Single scattering overestimates the peak near 130 eV and underestimates intensity at 150 eV.</desc>
+<style>
+.how-plot {background:#fff;color:#182d41;font:13px sans-serif;--wave:#0069b4;--alt:#ae480d}
+.how-plot text {fill:currentColor}
+.how-plot path {stroke:currentColor;fill:none;stroke-width:1.6}
+.how-plot .grid {stroke-width:.65;opacity:.35}
+.how-plot .wave {stroke:var(--wave);stroke-width:2}
+.how-plot .alt {stroke:var(--alt);stroke-dasharray:6 3}
+.how-plot .dots {stroke-dasharray:2 2}
+.how-plot circle {fill:var(--wave)}
+</style>
+<path class="wave" d="M24 16h23"/><text x="52" y="20" text-anchor="start">cleed_nsym</text>
+<path class="alt" d="M169 16h23"/><text x="197" y="20" text-anchor="start">single scattering</text>
+<text x="9" y="47" text-anchor="start">Beam (1,0), % of incident flux</text>
+<text x="45" y="213" text-anchor="middle">110</text>
+<text x="118" y="213" text-anchor="middle">130</text>
+<text x="191" y="213" text-anchor="middle">150</text>
+<text x="264" y="213" text-anchor="middle">170</text>
+<text x="337" y="213" text-anchor="middle">190</text>
+<text x="39" y="200.0" text-anchor="end">0</text>
+<path class="grid" d="M45 196.0h292"/>
+<text x="39" y="165.8" text-anchor="end">1</text>
+<path class="grid" d="M45 161.8h292"/>
+<text x="39" y="131.5" text-anchor="end">2</text>
+<path class="grid" d="M45 127.5h292"/>
+<text x="39" y="97.2" text-anchor="end">3</text>
+<path class="grid" d="M45 93.2h292"/>
+<text x="39" y="63.0" text-anchor="end">4</text>
+<path class="grid" d="M45 59.0h292"/>
+<path class="wave" d="M45.0,193.1 59.6,185.9 74.2,177.4 88.8,172.1 103.4,155.1 118.0,121.9 132.6,119.3 147.2,138.3 161.8,148.0 176.4,157.6 191.0,167.8 205.6,177.1 220.2,186.1 234.8,191.4 249.4,192.9 264.0,192.1 278.6,191.2 293.2,185.9 307.8,178.0 322.4,176.3 337.0,179.1"/>
+<path class="alt" d="M45.0,194.6 59.6,193.2 74.2,190.2 88.8,182.7 103.4,158.6 118.0,88.1 132.6,109.1 147.2,158.6 161.8,177.2 176.4,185.0 191.0,188.6 205.6,190.4 220.2,191.3 234.8,191.7 249.4,191.8 264.0,191.6 278.6,190.9 293.2,189.7 307.8,187.7 322.4,184.7 337.0,179.8"/>
+<text x="190" y="235" text-anchor="middle">Gun energy (eV)</text>
+</svg>

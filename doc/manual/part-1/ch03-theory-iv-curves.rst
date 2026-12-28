@@ -5,6 +5,8 @@ Chapter 3: Theory: Calculating I-V curves
    The printed manual contains only the title of this chapter. The text was written later. It
    follows Pendry [4]_ and Van Hove and Tong [5]_, and was compared with the source code.
 
+For a numerical example from the gun to one spot, see :ref:`how_it_works`.
+
 3.1 Introduction to Multiple Scattering Theory
 ----------------------------------------------
 
@@ -75,6 +77,33 @@ are pre-calculated using self-consistent atomic potential programs, for example 
 3.4 Layer Scattering Matrices
 -----------------------------
 
+For one site per cell, the dimensionless atomic matrix :math:`\tau=-\kappa t` and the
+return field :math:`G` give the layer response :math:`X` in spherical waves
+:cite:p:`ch3-McRae1966`. For a site at the origin the lattice sum is
+
+.. _ch3-lattice:
+
+.. math::
+   :nowrap:
+
+   \begin{equation*}
+   \begin{aligned}
+   L_{lm} &= 4\pi(-1)^m Y_{lm}(\pi/2,0)\sum_{\mathbf R\ne0}
+         h_l^{(1)}(\kappa |\mathbf R|)\,
+         e^{i(\mathbf k_\parallel\cdot\mathbf R-m\phi_{\mathbf R})},\\
+   (1-\tau G)X &= \tau .
+   \end{aligned}
+   \tag{3.3a}
+   \end{equation*}
+
+Here :math:`\mathbf R` is a translation within the layer, :math:`\phi_{\mathbf R}` its
+azimuth and :math:`\mathbf k_\parallel` the incident parallel wave vector.
+:math:`h_l^{(1)}` is the outgoing spherical Hankel function. The first argument
+of the spherical harmonic here is the polar angle. The routine takes its cosine.
+For the construction of :math:`G` from :math:`L` see
+:doc:`../part-2/ch10-leed-specific-functions`. For several sites, the combined-space
+method couples these responses before converting back to plane waves :cite:p:`ch3-Tong1977`.
+
 For a layer of atoms, the scattering is described by reflection and transmission
 matrices :math:`R` and :math:`T` that relate incoming and outgoing plane wave amplitudes.
 For a wave incident from above (+) or below (-):
@@ -98,19 +127,33 @@ and then the incoming wave. So ``Rpm`` is :math:`R^{++}`, ``Rmp`` is :math:`R^{-
 ----------------------------
 
 The layer doubling algorithm efficiently combines the scattering matrices of
-successive layers to build up the semi-infinite crystal. Starting with single-layer
-matrices, pairs of layers are combined recursively:
+successive layers to build up the semi-infinite crystal. Each step combines two stacks.
+
+Let :math:`(\mathbf s,d)` point from layer 2 to layer 1 above it, with :math:`d>0`.
+The diagonal propagators for beam :math:`g` are :math:`P^+` going up and :math:`P^-`
+going down. Both use :math:`q_g=\sqrt{\kappa^2-|\mathbf k_{\parallel,g}|^2}`
+with positive imaginary part. Including the gap, the reflection from above is
+:cite:p:`ch3-Adams1983`
+
+.. _ch3-propagator:
 
 .. math::
+   :nowrap:
 
-   R_{12} = R_1 + T_1^{+-}(1 - R_2 R_1)^{-1} R_2 T_1^{-+}
+   \begin{equation*}
+   \begin{aligned}
+   P_g^\pm &= \exp[i(q_gd\pm\mathbf k_{\parallel,g}\cdot\mathbf s)],\\
+   U &= P^+R_2^{++}P^-,\\
+   R_{12}^{++} &= R_1^{++}+T_1^{+-}U(1-R_1^{--}U)^{-1}T_1^{-+}.
+   \end{aligned}
    \tag{3.5}
+   \end{equation*}
 
-Layer 1 is above layer 2. All reflections are for a wave from above, apart from :math:`R_1` in the
-bracket, which is the reflection of layer 1 from below. The factors for the propagation of the waves from
-one layer to the other are left out here.
+Here the superscripts on :math:`R,T` name sides as in (3.4).
+The factor :math:`R_1^{--}` reflects from the underside of layer 1.
+For a worked example see :ref:`how-stack`.
 
-This geometric series accounts for all multiple scattering between layers.
+The geometric series for the inverse accounts for all multiple scattering between layers.
 The algorithm is :math:`O(\log N)` in the number of layers, making it highly
 efficient for deep bulk penetration. For the bulk, the program doubles the number of layers until the
 mean modulus of the elements of the transmission matrix is not larger than :math:`10^{-4}`. Only before the first
@@ -137,7 +180,7 @@ where :math:`\langle r^2 \rangle = \langle x^2 \rangle + \langle y^2 \rangle +
 \langle z^2 \rangle` is the mean square displacement. The length of both wave vectors in this factor is
 :math:`\sqrt{2 m (E - V_r)}/\hbar`, without the imaginary part of the potential. The factor depends on the
 scattering angle, so each temperature dependent matrix element :math:`t_l` contains contributions of
-several angular momenta. The displacement is related to the Debye temperature
+several angular momenta. See :cite:p:`ch3-Moritz1995` for directional vibrations. The displacement is related to the Debye temperature
 :math:`\Theta_D` and sample temperature :math:`T` by:
 
 .. math::
@@ -176,3 +219,7 @@ References
 
 .. [4] \J. B. Pendry, "Low Energy Electron Diffraction", Academic Press, London, 1974.
 .. [5] \M. A. Van Hove and S. Y. Tong, "Surface Crystallography by LEED", Springer, Berlin, 1979.
+
+.. bibliography::
+   :filter: docname in docnames
+   :keyprefix: ch3-

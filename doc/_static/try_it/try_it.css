@@ -1,0 +1,99 @@
+/* Page try_it.rst. The colours are those of the other figures. */
+.cleed-try {
+  --paper: #fff;
+  --ink: #182d41;
+  --grey: #52616e;
+  --grid: #dfe5ea;
+  --theory: #0069b4;
+  --copper: #ba5017;
+  --nickel: #aebac4;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--grid);
+  border-radius: 6px;
+  padding: 16px;
+  margin-bottom: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cleed-try-note {
+  border-left: 3px solid #4183ae;
+  padding-left: 12px;
+}
+
+.cleed-try svg { display: block; font: 13px sans-serif; overflow: hidden; }
+.cleed-try svg text { fill: var(--ink); }
+.cleed-try svg text.grey { fill: var(--grey); }
+.cleed-try svg .grid { stroke: var(--grid); }
+.cleed-try svg .size { stroke: var(--ink); stroke-width: 1.5; }
+.cleed-try svg .halo { stroke: var(--paper); stroke-width: 4; paint-order: stroke; }
+.cleed-try svg .copper { fill: var(--copper); }
+.cleed-try svg .nickel { fill: var(--nickel); }
+.cleed-try svg .measured { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.cleed-try svg .theory { fill: none; stroke: var(--theory); stroke-width: 2; }
+.cleed-try svg .scan { fill: none; stroke-width: 2; }
+.cleed-try svg .mark { stroke-width: 2; }
+.cleed-try svg .fcc { stroke: var(--theory); }
+.cleed-try svg .hcp { stroke: var(--copper); stroke-dasharray: 7 4; }
+.cleed-try svg .top { stroke: var(--grey); stroke-dasharray: 2 4; }
+.cleed-try svg .mark.fcc { fill: var(--theory); }
+.cleed-try svg .mark.hcp { fill: var(--paper); stroke-dasharray: none; }
+.cleed-try svg .mark.top { fill: var(--grey); stroke-dasharray: none; }
+.cleed-try svg .here { fill: none; stroke: var(--ink); stroke-width: 2; }
+
+/* the settings have changed, and their calculation is not ready */
+.cleed-try-old svg :is(.measured, .theory, .here) { opacity: .35; stroke: var(--grey); }
+.cleed-try-old .cleed-try-result { color: var(--grey); }
+
+.cleed-try-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.cleed-try-model { flex: 1 1 190px; min-width: 0; }
+.cleed-try-curves { flex: 3 1 330px; min-width: 0; }
+
+.cleed-try-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 4px 24px;
+  margin-bottom: 12px;
+}
+
+.cleed-try label { color: inherit; margin: 8px 0 0; font-weight: bold; font-size: 90%; }
+.cleed-try output { font-weight: normal; float: right; }
+.cleed-try input[type="range"] { display: block; width: 100%; height: 32px; margin: 0; padding: 0; accent-color: var(--theory); }
+
+.cleed-try select {
+  display: block;
+  width: 100%;
+  height: 40px;
+  padding: 4px 8px;
+  font: inherit;
+  color: inherit;
+  background: var(--paper);
+  border: 1px solid var(--grey);
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.cleed-try p { margin: 8px 0 12px; }
+.cleed-try .cleed-try-result { font-weight: bold; min-height: 3em; }
+
+.cleed-try button {
+  min-height: 40px;
+  margin: 0 8px 8px 0;
+  padding: 6px 14px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--grey);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.cleed-try button:disabled { opacity: .45; cursor: default; }
+.cleed-try button.main { color: var(--paper); background: var(--theory); border-color: var(--theory); }
+.cleed-try :is(button, select, input, summary):focus-visible { outline: 3px solid var(--copper); outline-offset: 2px; }
+.cleed-try table { color: inherit; margin-top: 8px; }
+.cleed-try td, .cleed-try th { padding: 2px 16px 2px 0; text-align: right; }
+.cleed-try .cleed-try-version { font-size: 85%; color: var(--grey); margin-bottom: 0; }
+
+.cleed-try-check { margin-bottom: 24px; }
+.cleed-try-check summary { cursor: pointer; line-height: 1.5; }

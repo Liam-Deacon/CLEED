@@ -61,6 +61,35 @@ jobs:
           mkdir -p _build/doxygen
           doxygen doxyfile.conf
 
+      # For the page "Try it here". Without them it has a fixed picture. The compiler is that of cmake-build.yaml.
+      - name: Cache the programs for web pages
+        uses: actions/cache@v4
+        id: web-programs
+        with:
+          path: doc/web_programs
+          key: web-programs-emsdk-7.0.5-${{ hashFiles('src/**', 'CMakeLists.txt', 'CMakeModules/**', 'VERSION', 'doc/tools/build_web_programs.sh') }}
+
+      - name: Compile the programs for web pages
+        if: steps.web-programs.outputs.cache-hit != 'true'
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" --volume "$PWD:/src" --workdir /src emscripten/emsdk:7.0.5 \
+            doc/tools/build_web_programs.sh
+
+      - name: Warning if there are no programs for web pages
+        id: programs
+        run: |
+          cd doc
+          if ! { [ -s web_programs/cleed_nsym.js ] && [ -s web_programs/cleed_nsym.wasm ] &&
+                 [ -s web_programs/crfac.js ] && [ -s web_programs/crfac.wasm ]; }; then
+            rm -rf web_programs
+            echo "missing=yes" >> "$GITHUB_OUTPUT"
+            text="The programs were not compiled. The page \"Try it here\" is published with a fixed picture and cannot calculate."
+            echo "::warning title=No programs for web pages::$text"
+            echo ":warning: $text" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       # No cache of Sphinx's own files: with -j its saved state multiplies from build to build (8 s became 43 min).
       - name: Build docs with Sphinx
         run: |
@@ -69,6 +98,13 @@ jobs:
 
       - name: Interactive figure in a browser
         run: python doc/tools/test_interactive.py
+
+      - name: Page which calculates in a browser
+        run: |
+          python -m pip install playwright==1.65.3
+          python doc/tools/test_try_it.py ${MISSING:+--without-programs} doc/_build/html
+        env:
+          MISSING: ${{ steps.programs.outputs.missing }}
 
       - name: Upload Pages artifact
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
