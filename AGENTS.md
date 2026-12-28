@@ -26,6 +26,7 @@ cd ../cleed-wt/<short-name>
 ```
 
 Suggested branch prefixes:
+
 - `fix/...` for bugfixes
 - `chore/...` for tooling/docs work
 - `feat/...` for user-visible features
@@ -34,16 +35,18 @@ Suggested branch prefixes:
 
 Use **Conventional Commits** with a scope where it adds clarity:
 
-```
+```text
 <type>(<scope>): <summary>
 ```
 
 Examples:
+
 - `fix(build): restore clean CMake configure on macOS`
 - `chore(ci): add linux+windows build matrix`
 - `docs(manual): convert pdf sources to markdown`
 
 Keep commit bodies concise:
+
 - what changed
 - why it changed
 - how it was tested
@@ -92,6 +95,7 @@ gh pr create --fill
 ```
 
 PR descriptions must cover:
+
 - **Problem statement** + motivation
 - **Solution summary**
 - **Testing performed** (commands + platforms)
@@ -122,6 +126,7 @@ For small one-liners, `--body "..."` is fine, but prefer `--body-file` for anyth
 ### 5) Keep issues actionable
 
 Include these in issues:
+
 - environment (OS/toolchain versions)
 - reproduction steps
 - expected vs actual behavior
@@ -146,6 +151,6 @@ Include these in issues:
 
 For large initiatives (Qt6 migration, NR removal, packaging automation), split work into:
 
-```
+```text
 investigation → tests (lock behavior) → refactor/replace → CI verification → packaging/release
 ```

@@ -1,7 +1,5 @@
 ## What and why
 
-
-
 ## Can this change a result?
 
 Intensities, R factors, the structure which a search finds, or values from images.
@@ -10,5 +8,3 @@ Intensities, R factors, the structure which a search finds, or values from image
 - [ ] Yes. `doc/corrections.rst` has an entry: which input, how large, since when, what to calculate again.
 
 ## Tests
-
-

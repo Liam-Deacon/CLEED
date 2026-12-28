@@ -1,0 +1,5 @@
+# Used by Codacy and by the job "quality". All other rules are active.
+MD013: false # long lines: tables and links
+MD046: false # both styles of code blocks
+MD003: false # both styles of headings, ATX and underlined
+MD041: false # the template of a pull request has no title
