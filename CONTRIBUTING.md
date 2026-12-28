@@ -97,7 +97,7 @@ A new phase shift file is only in the package if it is in the table of
 Nothing becomes public only because of a tag. `python/tests/test_workflows.py` checks this.
 
 | Step | What becomes public | Who agrees |
-|------|---------------------|------------|
+| ---- | ------------------- | ---------- |
 | Merge into `master` | The web page of the documentation. The text of the next release is updated too, but it is a draft, which only maintainers see | The person who merges |
 | A tag `v*` | Nothing. The wheels are built and tested | Nobody has to |
 | Actions, Release | Nothing. The packages are built and tested, and are files of the run | Nobody has to |
