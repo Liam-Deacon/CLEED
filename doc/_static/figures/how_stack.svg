@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 193" role="img" aria-labelledby="title desc">
+<title id="title">Paths into and out of two layers</title>
+<desc id="desc">Side view sketch. The top layer can reflect the wave immediately, let it pass twice, or reflect it from underneath for another round trip.</desc>
+<style>
+svg {background:#fff;color:#182d41;--blue:#0069b4;--cu:#ba5017;font:13px sans-serif}
+text {fill:currentColor;text-anchor:middle}
+path.ray {fill:none;stroke:var(--blue);stroke-width:2.2;marker-end:url(#tip)}
+</style>
+<defs>
+ <marker id="tip" markerWidth="5" markerHeight="6" refX="4" refY="3" orient="auto"><path fill="var(--blue)" d="M0 0L5 3 0 6Z"/></marker>
+ <g id="pair"><rect x="-49" y="62" width="98" height="12" fill="var(--cu)" opacity=".6" rx="5"/>
+ <rect x="-49" y="132" width="98" height="12" fill="#819ab2" rx="5"/></g>
+</defs>
+<use href="#pair" x="60"/><use href="#pair" x="180"/><use href="#pair" x="300"/>
+<text x="60" y="19">Direct</text><text x="180" y="19">One return</text><text x="300" y="19">Two returns</text>
+<path class="ray" d="M39 32L60 68 80 33"/>
+<path class="ray" d="M143 32L180 138 215 33"/>
+<path class="ray" d="M253 32L281 138 300 68 319 138 347 33"/>
+<text x="60" y="92">Cu</text><text x="60" y="124">Ni</text>
+<text x="180" y="180">Sketch · add the waves before squaring</text>
+</svg>

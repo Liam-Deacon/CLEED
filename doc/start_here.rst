@@ -191,6 +191,8 @@ curve belongs to two calculated beams, (1,1) and (2,-1), which are added.
    <script src="_static/interactive/nicu_data.js"></script>
    <script src="_static/interactive/surface.js"></script>
 
+On the page :ref:`try_it` your browser calculates the curves itself, and you can change more than the height.
+
 Can you find the best height? And do you see the second minimum near 5.84 Å? A search which
 starts there ends in the wrong structure. Its R factor of more than 0.5 shows that
 something is wrong.

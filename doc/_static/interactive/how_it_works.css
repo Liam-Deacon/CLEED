@@ -1,0 +1,27 @@
+#how-route, #how-depth, .how-plot {
+    display: block;
+    width: 100%;
+    max-width: 34rem;
+    margin: 0 auto 1rem;
+}
+.how-controls { margin: 1rem 0; }
+.how-controls label { font-weight: bold; }
+.how-controls input { width: 100%; height: 2rem; }
+.how-controls select { font: inherit; padding: .35rem; height: auto; }
+.how-controls output { font-variant-numeric: tabular-nums; }
+.how-extra, .how-check { margin: 0 0 1.5rem; padding-left: .8rem; border-left: 3px solid #4183ae; }
+.how-extra summary, .how-check summary { cursor: pointer; line-height: 1.5; font-weight: bold; }
+.how-check p { margin: .5rem 0; }
+.how-scores { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.wy-table-responsive table.how-table td, .wy-table-responsive table.how-table th {
+    white-space: normal;
+    vertical-align: top;
+    padding: .45rem;
+    overflow-wrap: break-word;
+}
+.wy-table-responsive table.how-stack-values td:not(:first-child) {
+    white-space: nowrap;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.wy-table-responsive table.how-table code { white-space: normal; }

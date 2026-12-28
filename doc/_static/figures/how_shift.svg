@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 294"
+ role="img" aria-labelledby="how-shift-title how-shift-desc" class="how-plot">
+<title id="how-shift-title">The change in alignment after fitting the structure</title>
+<desc id="how-shift-desc">The dashed input curve has its lowest score at −6 eV. The solid fitted curve has a much lower minimum at −0.5 eV.</desc>
+<style>
+.how-plot {background:#fff;color:#182d41;font:13px sans-serif;--wave:#0069b4;--alt:#ae480d}
+.how-plot text {fill:currentColor}
+.how-plot path {stroke:currentColor;fill:none;stroke-width:1.6}
+.how-plot .grid {stroke-width:.65;opacity:.35}
+.how-plot .wave {stroke:var(--wave);stroke-width:2}
+.how-plot .alt {stroke:var(--alt);stroke-dasharray:6 3}
+.how-plot .dots {stroke-dasharray:2 2}
+.how-plot circle {fill:var(--wave)}
+</style>
+<path class="alt" d="M44 14h23"/><text x="72" y="18" text-anchor="start">Input 6.09 Å</text>
+<path class="wave" d="M194 14h23"/><text x="222" y="18" text-anchor="start">Fit 6.16 Å</text>
+<text x="9" y="46" text-anchor="start">Pendry R for all five curves</text>
+<text x="45" y="216" text-anchor="middle">-10</text>
+<text x="118" y="216" text-anchor="middle">-5</text>
+<text x="191" y="216" text-anchor="middle">0</text>
+<text x="264" y="216" text-anchor="middle">5</text>
+<text x="337" y="216" text-anchor="middle">10</text>
+<text x="39" y="203.0" text-anchor="end">0</text>
+<path class="grid" d="M45 199.0h292"/>
+<text x="39" y="156.0" text-anchor="end">0.4</text>
+<path class="grid" d="M45 152.0h292"/>
+<text x="39" y="109.0" text-anchor="end">0.8</text>
+<path class="grid" d="M45 105.0h292"/>
+<text x="39" y="62.0" text-anchor="end">1.2</text>
+<path class="grid" d="M45 58.0h292"/>
+<path class="alt" d="M45.0,155.0 52.3,158.1 59.6,161.0 66.9,163.5 74.2,165.7 81.5,167.4 88.8,168.7 96.1,169.5 103.4,169.8 110.7,169.6 118.0,168.8 125.3,167.3 132.6,165.3 139.9,162.7 147.2,159.5 154.5,155.9 161.8,151.8 169.1,147.4 176.4,142.6 183.7,137.6 191.0,132.3 198.3,126.9 205.6,121.5 212.9,116.0 220.2,110.7 227.5,105.5 234.8,100.5 242.1,95.8 249.4,91.3 256.7,87.2 264.0,83.4 271.3,80.0 278.6,77.0 285.9,74.3 293.2,71.9 300.5,69.9 307.8,68.2 315.1,66.8 322.4,65.7 329.7,64.8 337.0,64.1"/>
+<path class="wave" d="M45.0,108.0 52.3,112.5 59.6,117.3 66.9,122.3 74.2,127.5 81.5,132.9 88.8,138.5 96.1,144.1 103.4,149.8 110.7,155.4 118.0,160.9 125.3,166.3 132.6,171.4 139.9,176.1 147.2,180.4 154.5,184.1 161.8,187.1 169.1,189.2 176.4,190.6 183.7,191.0 191.0,190.5 198.3,189.1 205.6,186.8 212.9,183.8 220.2,180.0 227.5,175.8 234.8,171.0 242.1,165.8 249.4,160.3 256.7,154.6 264.0,148.8 271.3,143.0 278.6,137.2 285.9,131.6 293.2,126.1 300.5,120.9 307.8,115.9 315.1,111.2 322.4,106.9 329.7,102.8 337.0,99.0"/>
+<text x="190" y="237" text-anchor="middle">Shift added to theory (eV)</text>
+<g data-offset="-10" data-input="0.374073" data-fit="0.774183" display="none"><path class="dots" d="M45.0 58V199"/><rect x="42.0" y="152.0" width="6" height="6" fill="var(--alt)"/><circle cx="45.0" cy="108.0" r="3.5"/></g>
+<g data-offset="-9.5" data-input="0.347679" data-fit="0.736027" display="none"><path class="dots" d="M52.3 58V199"/><rect x="49.3" y="155.1" width="6" height="6" fill="var(--alt)"/><circle cx="52.3" cy="112.5" r="3.5"/></g>
+<g data-offset="-9" data-input="0.323523" data-fit="0.695556" display="none"><path class="dots" d="M59.6 58V199"/><rect x="56.6" y="158.0" width="6" height="6" fill="var(--alt)"/><circle cx="59.6" cy="117.3" r="3.5"/></g>
+<g data-offset="-8.5" data-input="0.302038" data-fit="0.652958" display="none"><path class="dots" d="M66.9 58V199"/><rect x="63.9" y="160.5" width="6" height="6" fill="var(--alt)"/><circle cx="66.9" cy="122.3" r="3.5"/></g>
+<g data-offset="-8" data-input="0.283652" data-fit="0.608503" display="none"><path class="dots" d="M74.2 58V199"/><rect x="71.2" y="162.7" width="6" height="6" fill="var(--alt)"/><circle cx="74.2" cy="127.5" r="3.5"/></g>
+<g data-offset="-7.5" data-input="0.268753" data-fit="0.562498" display="none"><path class="dots" d="M81.5 58V199"/><rect x="78.5" y="164.4" width="6" height="6" fill="var(--alt)"/><circle cx="81.5" cy="132.9" r="3.5"/></g>
+<g data-offset="-7" data-input="0.257684" data-fit="0.515297" display="none"><path class="dots" d="M88.8 58V199"/><rect x="85.8" y="165.7" width="6" height="6" fill="var(--alt)"/><circle cx="88.8" cy="138.5" r="3.5"/></g>
+<g data-offset="-6.5" data-input="0.250728" data-fit="0.467315" display="none"><path class="dots" d="M96.1 58V199"/><rect x="93.1" y="166.5" width="6" height="6" fill="var(--alt)"/><circle cx="96.1" cy="144.1" r="3.5"/></g>
+<g data-offset="-6" data-input="0.248147" data-fit="0.419042" display="none"><path class="dots" d="M103.4 58V199"/><rect x="100.4" y="166.8" width="6" height="6" fill="var(--alt)"/><circle cx="103.4" cy="149.8" r="3.5"/></g>
+<g data-offset="-5.5" data-input="0.250257" data-fit="0.371030" display="none"><path class="dots" d="M110.7 58V199"/><rect x="107.7" y="166.6" width="6" height="6" fill="var(--alt)"/><circle cx="110.7" cy="155.4" r="3.5"/></g>
+<g data-offset="-5" data-input="0.257380" data-fit="0.323891" display="none"><path class="dots" d="M118.0 58V199"/><rect x="115.0" y="165.8" width="6" height="6" fill="var(--alt)"/><circle cx="118.0" cy="160.9" r="3.5"/></g>
+<g data-offset="-4.5" data-input="0.269673" data-fit="0.278275" display="none"><path class="dots" d="M125.3 58V199"/><rect x="122.3" y="164.3" width="6" height="6" fill="var(--alt)"/><circle cx="125.3" cy="166.3" r="3.5"/></g>
+<g data-offset="-4" data-input="0.287049" data-fit="0.234879" display="none"><path class="dots" d="M132.6 58V199"/><rect x="129.6" y="162.3" width="6" height="6" fill="var(--alt)"/><circle cx="132.6" cy="171.4" r="3.5"/></g>
+<g data-offset="-3.5" data-input="0.309264" data-fit="0.194492" display="none"><path class="dots" d="M139.9 58V199"/><rect x="136.9" y="159.7" width="6" height="6" fill="var(--alt)"/><circle cx="139.9" cy="176.1" r="3.5"/></g>
+<g data-offset="-3" data-input="0.335992" data-fit="0.158106" display="none"><path class="dots" d="M147.2 58V199"/><rect x="144.2" y="156.5" width="6" height="6" fill="var(--alt)"/><circle cx="147.2" cy="180.4" r="3.5"/></g>
+<g data-offset="-2.5" data-input="0.366865" data-fit="0.126799" display="none"><path class="dots" d="M154.5 58V199"/><rect x="151.5" y="152.9" width="6" height="6" fill="var(--alt)"/><circle cx="154.5" cy="184.1" r="3.5"/></g>
+<g data-offset="-2" data-input="0.401471" data-fit="0.101529" display="none"><path class="dots" d="M161.8 58V199"/><rect x="158.8" y="148.8" width="6" height="6" fill="var(--alt)"/><circle cx="161.8" cy="187.1" r="3.5"/></g>
+<g data-offset="-1.5" data-input="0.439354" data-fit="0.083051" display="none"><path class="dots" d="M169.1 58V199"/><rect x="166.1" y="144.4" width="6" height="6" fill="var(--alt)"/><circle cx="169.1" cy="189.2" r="3.5"/></g>
+<g data-offset="-1" data-input="0.480020" data-fit="0.071910" display="none"><path class="dots" d="M176.4 58V199"/><rect x="173.4" y="139.6" width="6" height="6" fill="var(--alt)"/><circle cx="176.4" cy="190.6" r="3.5"/></g>
+<g data-offset="-0.5" data-input="0.522940" data-fit="0.068435" display="inline"><path class="dots" d="M183.7 58V199"/><rect x="180.7" y="134.6" width="6" height="6" fill="var(--alt)"/><circle cx="183.7" cy="191.0" r="3.5"/></g>
+<g data-offset="0" data-input="0.567555" data-fit="0.072711" display="none"><path class="dots" d="M191.0 58V199"/><rect x="188.0" y="129.3" width="6" height="6" fill="var(--alt)"/><circle cx="191.0" cy="190.5" r="3.5"/></g>
+<g data-offset="0.5" data-input="0.613290" data-fit="0.084579" display="none"><path class="dots" d="M198.3 58V199"/><rect x="195.3" y="123.9" width="6" height="6" fill="var(--alt)"/><circle cx="198.3" cy="189.1" r="3.5"/></g>
+<g data-offset="1" data-input="0.659627" data-fit="0.103682" display="none"><path class="dots" d="M205.6 58V199"/><rect x="202.6" y="118.5" width="6" height="6" fill="var(--alt)"/><circle cx="205.6" cy="186.8" r="3.5"/></g>
+<g data-offset="1.5" data-input="0.706039" data-fit="0.129532" display="none"><path class="dots" d="M212.9 58V199"/><rect x="209.9" y="113.0" width="6" height="6" fill="var(--alt)"/><circle cx="212.9" cy="183.8" r="3.5"/></g>
+<g data-offset="2" data-input="0.751844" data-fit="0.161374" display="none"><path class="dots" d="M220.2 58V199"/><rect x="217.2" y="107.7" width="6" height="6" fill="var(--alt)"/><circle cx="220.2" cy="180.0" r="3.5"/></g>
+<g data-offset="2.5" data-input="0.795949" data-fit="0.197829" display="none"><path class="dots" d="M227.5 58V199"/><rect x="224.5" y="102.5" width="6" height="6" fill="var(--alt)"/><circle cx="227.5" cy="175.8" r="3.5"/></g>
+<g data-offset="3" data-input="0.838366" data-fit="0.238554" display="none"><path class="dots" d="M234.8 58V199"/><rect x="231.8" y="97.5" width="6" height="6" fill="var(--alt)"/><circle cx="234.8" cy="171.0" r="3.5"/></g>
+<g data-offset="3.5" data-input="0.878668" data-fit="0.282677" display="none"><path class="dots" d="M242.1 58V199"/><rect x="239.1" y="92.8" width="6" height="6" fill="var(--alt)"/><circle cx="242.1" cy="165.8" r="3.5"/></g>
+<g data-offset="4" data-input="0.916499" data-fit="0.329357" display="none"><path class="dots" d="M249.4 58V199"/><rect x="246.4" y="88.3" width="6" height="6" fill="var(--alt)"/><circle cx="249.4" cy="160.3" r="3.5"/></g>
+<g data-offset="4.5" data-input="0.951578" data-fit="0.377787" display="none"><path class="dots" d="M256.7 58V199"/><rect x="253.7" y="84.2" width="6" height="6" fill="var(--alt)"/><circle cx="256.7" cy="154.6" r="3.5"/></g>
+<g data-offset="5" data-input="0.983703" data-fit="0.427181" display="none"><path class="dots" d="M264.0 58V199"/><rect x="261.0" y="80.4" width="6" height="6" fill="var(--alt)"/><circle cx="264.0" cy="148.8" r="3.5"/></g>
+<g data-offset="5.5" data-input="1.012761" data-fit="0.476785" display="none"><path class="dots" d="M271.3 58V199"/><rect x="268.3" y="77.0" width="6" height="6" fill="var(--alt)"/><circle cx="271.3" cy="143.0" r="3.5"/></g>
+<g data-offset="6" data-input="1.038720" data-fit="0.525911" display="none"><path class="dots" d="M278.6 58V199"/><rect x="275.6" y="74.0" width="6" height="6" fill="var(--alt)"/><circle cx="278.6" cy="137.2" r="3.5"/></g>
+<g data-offset="6.5" data-input="1.061620" data-fit="0.573952" display="none"><path class="dots" d="M285.9 58V199"/><rect x="282.9" y="71.3" width="6" height="6" fill="var(--alt)"/><circle cx="285.9" cy="131.6" r="3.5"/></g>
+<g data-offset="7" data-input="1.081552" data-fit="0.620416" display="none"><path class="dots" d="M293.2 58V199"/><rect x="290.2" y="68.9" width="6" height="6" fill="var(--alt)"/><circle cx="293.2" cy="126.1" r="3.5"/></g>
+<g data-offset="7.5" data-input="1.098652" data-fit="0.664921" display="none"><path class="dots" d="M300.5 58V199"/><rect x="297.5" y="66.9" width="6" height="6" fill="var(--alt)"/><circle cx="300.5" cy="120.9" r="3.5"/></g>
+<g data-offset="8" data-input="1.113087" data-fit="0.707184" display="none"><path class="dots" d="M307.8 58V199"/><rect x="304.8" y="65.2" width="6" height="6" fill="var(--alt)"/><circle cx="307.8" cy="115.9" r="3.5"/></g>
+<g data-offset="8.5" data-input="1.124954" data-fit="0.746981" display="none"><path class="dots" d="M315.1 58V199"/><rect x="312.1" y="63.8" width="6" height="6" fill="var(--alt)"/><circle cx="315.1" cy="111.2" r="3.5"/></g>
+<g data-offset="9" data-input="1.134534" data-fit="0.784244" display="none"><path class="dots" d="M322.4 58V199"/><rect x="319.4" y="62.7" width="6" height="6" fill="var(--alt)"/><circle cx="322.4" cy="106.9" r="3.5"/></g>
+<g data-offset="9.5" data-input="1.142026" data-fit="0.818953" display="none"><path class="dots" d="M329.7 58V199"/><rect x="326.7" y="61.8" width="6" height="6" fill="var(--alt)"/><circle cx="329.7" cy="102.8" r="3.5"/></g>
+<g data-offset="10" data-input="1.147677" data-fit="0.851160" display="none"><path class="dots" d="M337.0 58V199"/><rect x="334.0" y="61.1" width="6" height="6" fill="var(--alt)"/><circle cx="337.0" cy="99.0" r="3.5"/></g>
+<text x="180" y="262" text-anchor="middle">Input minimum   0.248 at -6 eV</text>
+<text x="180" y="282" text-anchor="middle">Fit minimum   0.068 at -0.5 eV</text>
+</svg>

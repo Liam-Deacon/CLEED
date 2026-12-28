@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 224" role="img" aria-labelledby="title desc">
+<title id="title">Which beams escape at 126 eV?</title>
+<desc id="desc">Sketch. The open beam carries current above the surface. The trapped beam propagates inside but decays outside. The last beam decays on its way to the surface.</desc>
+<style>
+svg {background:#fff;color:#182d41;font:13px sans-serif}
+text {text-anchor:middle;fill:currentColor}
+.wave {stroke:#0069b4;stroke-width:2.5;fill:none;marker-end:url(#arrow)}
+.bars {stroke:#0069b4;stroke-width:4}
+</style>
+<defs>
+ <marker id="arrow" markerWidth="5" markerHeight="6" refX="4" refY="3" orient="auto"><path fill="#0069b4" d="M0 0L5 3 0 6Z"/></marker>
+ <g id="fade" class="bars"><path d="M-19 0H19M-12 -10H12M-7 -20H7M-4 -30H4M-2 -40H2"/></g>
+</defs>
+<rect x="3" y="116" width="354" height="76" rx="4" fill="#e9e6f3"/>
+<path d="M3 116H357" stroke="#72549d" stroke-width="2"/>
+<g font-weight="bold">
+ <text x="60" y="18">Open</text><text x="180" y="18">Trapped</text><text x="300" y="18">Evanescent</text>
+</g>
+<text x="60" y="37">(1,0)</text><text x="180" y="37">(2,0)</text><text x="300" y="37">(2,1)</text>
+<text x="299" y="102">Vacuum</text>
+<text x="299" y="134">Crystal</text>
+<path class="wave" d="M40 179L56 116 79 53"/>
+<circle cx="80" cy="50" r="4" fill="#182d41"/>
+<text x="50" y="57">Spot</text>
+<path class="wave" d="M136 179L180 121"/>
+<use href="#fade" x="180" y="106"/>
+<use href="#fade" x="300" y="182"/>
+<g fill="#ba5017"><circle cx="40" cy="182" r="5"/><circle cx="134" cy="182" r="5"/></g>
+<text x="180" y="214">Sketch at 126 eV · shorter bars mean less amplitude</text>
+</svg>

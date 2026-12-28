@@ -65,6 +65,19 @@ async function main() {
   delete wrong["Cu_BVH.phs"];
   check((await message(calculate(createProgram, wrong))).includes("Cu_BVH"), "no message for the missing file");
 
+  // the same memory for several calculations, the first one ends with an error
+  const memory = new WebAssembly.Memory({ initial: 256, maximum: 65536 });
+  check((await message(calculate(createProgram, wrong, [], null, memory))).includes("Cu_BVH"), "no message for the missing file");
+  for (let i = 0; i < 2; i++) {
+    check(values(await calculate(createProgram, files, [], null, memory)) === native, "the same memory: other intensities");
+  }
+  check(memory.buffer.byteLength > 256 * 65536, "the programs have not used this memory");
+
+  // a page can also use the other functions of Emscripten
+  const states = [];
+  await createProgram({ setStatus: (text) => states.push(text) });
+  check(states.length > 0, "setStatus was not called");
+
   // more structures than workers, two of them are wrong
   useWorkers(path.resolve(folder, "cleed_nsym.wasm"));
   const higher = { ...files, "surface.inp": files["surface.inp"].replace(/(po: Cu_BVH\s+\S+\s+\S+\s+)\S+/, "$14.2") };

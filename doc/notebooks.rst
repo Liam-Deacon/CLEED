@@ -47,6 +47,19 @@ structure. This notebook shows how to notice it, and what helps.
 
 :doc:`Open this notebook <generated_notebooks/3_search>`
 
+4. From an atom to a curve
+==========================
+
+.. image:: _static/figures/how_atom.svg
+   :alt: Copper phase shifts and scattering as a function of angle
+   :target: generated_notebooks/4_from_atom_to_curve.html
+   :width: 360px
+
+Follow :ref:`how_it_works` in Python. Read the Cu phase shifts, vary one setting
+at a time and reconstruct Pendry's R factor from the five pairs of curves.
+
+:doc:`Open this notebook <generated_notebooks/4_from_atom_to_curve>`
+
 How to run them
 ===============
 
@@ -67,3 +80,4 @@ The first command also compiles the programs, see :ref:`Python package <python_p
    generated_notebooks/1_first_surface
    generated_notebooks/2_how_accurate
    generated_notebooks/3_search
+   generated_notebooks/4_from_atom_to_curve

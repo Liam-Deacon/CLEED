@@ -78,7 +78,8 @@ IF (EMSCRIPTEN)
     IF (WASM_FOR_WEB)
         SET(CMAKE_EXECUTABLE_SUFFIX ".js")
         SET(CLEED_WASM_FLAGS -sMODULARIZE=1 -sEXPORT_NAME=createProgram -sINVOKE_RUN=0
-            -sFORCE_FILESYSTEM=1 -sEXPORTED_RUNTIME_METHODS=FS,ENV,callMain)
+            -sFORCE_FILESYSTEM=1 -sEXPORTED_RUNTIME_METHODS=FS,ENV,callMain
+            -sIMPORTED_MEMORY=1)       # a page can give the memory, see examples/webassembly/calculate.js
         # these programs do not start by themselves
         SET(BUILD_TESTING OFF CACHE BOOL "Build the testing tree." FORCE)
     ELSE ()

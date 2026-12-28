@@ -123,7 +123,8 @@ The files ``O_H2O.phs`` and ``Ru.phs`` are in the folder ``data/phase`` of CLEED
   the atom does not vibrate. See also :ref:`displacements`.
 
   ``dmt f f {f}``: input of Debye temperature (:math:`\Theta_D` in K), mass (in amu),
-  temperature (T in K). Without the temperature the last one before is used, or 300 K. (The printed manual calls
+  temperature (T in K). Without the temperature the last one before is used, also that of an atom which
+  the program does not need, or 300 K. Write the temperature for each atom, then nothing can go wrong. (The printed manual calls
   this input ``dtm`` and gives the wrong sequence temperature, mass. The programs do not know ``dtm``: the atom does
   not vibrate, and there is a warning.) From these values the isotropic radial root mean square displacement
 

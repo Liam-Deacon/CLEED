@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 322" id="how-route" role="group" aria-labelledby="route-title route-desc">
+<title id="route-title">From the gun to a trial structure and back</title>
+<desc id="route-desc">Linked sketch. The electron hits copper on nickel. Atoms scatter into other atoms and layers. Compare the computed beam with a measured spot, change the height and try again.</desc>
+<style>
+#how-route {background:#fff;color:#182d41;--blue:#0069b4;--cu:#ba5017;font:13px sans-serif}
+#how-route text {fill:#182d41}
+#how-route a .link {fill:var(--blue);font-weight:bold;text-decoration:underline}
+#how-route a:focus .link,#how-route a:hover .link {fill:var(--cu)}
+#how-route .ray {fill:none;stroke:var(--blue);stroke-width:2}
+#how-route .atom {fill:var(--cu)}
+</style>
+<defs>
+ <marker id="route-tip" markerWidth="5" markerHeight="6" refX="4" refY="3" orient="auto"><path fill="var(--blue)" d="M0 0L5 3 0 6Z"/></marker>
+ <g id="route-row"><circle cx="0" r="6"/><circle cx="25" r="6"/><circle cx="50" r="6"/><circle cx="75" r="6"/><circle cx="100" r="6"/></g>
+</defs>
+<text x="10" y="20">Gun</text>
+<rect x="46" y="8" width="16" height="17" rx="3" fill="currentColor"/>
+<path class="ray" d="M54 28V85" marker-end="url(#route-tip)"/>
+<path class="ray" d="M60 89L105 39" marker-end="url(#route-tip)"/>
+<circle cx="111" cy="32" r="5" fill="currentColor"/>
+<text x="76" y="18">Spot</text>
+<use href="#route-row" x="29" y="97" class="atom"/>
+<use href="#route-row" x="20" y="126" fill="#819ab2"/>
+<use href="#route-row" x="12" y="155" fill="#819ab2"/>
+<path class="ray" d="M60 97H96" marker-end="url(#route-tip)"/>
+<path class="ray" d="M108 104L95 126 112 149 119 135" marker-end="url(#route-tip)"/>
+<path d="M14 186H131M14 174V186" fill="none" stroke="currentColor"/>
+<path class="ray" d="M17 183Q37 183 43 172T61 176T92 174T127 179"/>
+<path stroke="currentColor" stroke-dasharray="2 2" fill="none" stroke-width="2" d="M17 229Q33 226 40 212T64 220T88 218T127 221"/>
+<path class="ray" d="M17 231Q37 231 43 220T61 224T92 222T127 227"/>
+<text x="10" y="253">Sketch</text>
+<path class="ray" d="M146 282H140V75H79V87" stroke-dasharray="3 3" marker-end="url(#route-tip)"/>
+
+<text x="72" y="287">Move Cu</text>
+<a href="#how-beams"><text x="149" y="20" class="link">1   Choose a beam</text><text x="149" y="37">cleed_nsym · .bul + .inp</text></a>
+<a href="#how-atom"><text x="149" y="65" class="link">2   Scatter at one atom</text><text x="149" y="82">cleed_nsym · Cu, Ni .phs</text></a>
+<a href="#how-layer"><text x="149" y="110" class="link">3   Solve one layer</text><text x="149" y="127">cleed_nsym · in memory</text></a>
+<a href="#how-stack"><text x="149" y="155" class="link">4   Stack the layers</text><text x="149" y="172">cleed_nsym · in memory</text></a>
+<a href="#how-spot"><text x="149" y="200" class="link">5   Record spot intensity</text><text x="149" y="217">cleed_nsym · .res</text></a>
+<a href="#how-fit"><text x="149" y="245" class="link">6   Compare with data</text><text x="149" y="262">crfac · .ctr + .res + data</text></a>
+<a href="#how-search"><text x="149" y="290" class="link">7   Vary the structure</text><text x="149" y="307">csearch · .log + .pmin + .rmin</text></a>
+</svg>

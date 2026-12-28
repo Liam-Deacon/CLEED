@@ -18,6 +18,8 @@ Contents:
    introduction
    choosing_a_program
    start_here
+   how_it_works
+   try_it
    notebooks
    background
    manual/index

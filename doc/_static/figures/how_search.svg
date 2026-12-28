@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 259"
+ role="img" aria-labelledby="how-search-title how-search-desc" class="how-plot">
+<title id="how-search-title">Cut through the minimum</title>
+<desc id="how-search-desc">The error level crosses the scan on either side of 6.16 Å. Nickel heights stay fixed.</desc>
+<style>
+.how-plot {background:#fff;color:#182d41;font:13px sans-serif;--wave:#0069b4;--alt:#ae480d}
+.how-plot text {fill:currentColor}
+.how-plot path {stroke:currentColor;fill:none;stroke-width:1.6}
+.how-plot .grid {stroke-width:.65;opacity:.35}
+.how-plot .wave {stroke:var(--wave);stroke-width:2}
+.how-plot .alt {stroke:var(--alt);stroke-dasharray:6 3}
+.how-plot .dots {stroke-dasharray:2 2}
+.how-plot circle {fill:var(--wave)}
+</style>
+<path class="wave" d="M26 15h23"/><text x="54" y="19" text-anchor="start">height scan</text>
+<path class="alt" d="M193 15h23"/><text x="221" y="19" text-anchor="start">error level</text>
+<text x="9" y="47" text-anchor="start">Rₚ for five curves, nickel fixed</text>
+<text x="45" y="228" text-anchor="middle">6.12</text>
+<text x="118" y="228" text-anchor="middle">6.14</text>
+<text x="191" y="228" text-anchor="middle">6.16</text>
+<text x="264" y="228" text-anchor="middle">6.18</text>
+<text x="337" y="228" text-anchor="middle">6.2</text>
+<text x="39" y="215.0" text-anchor="end">0.06</text>
+<path class="grid" d="M45 211.0h292"/>
+<text x="39" y="171.6" text-anchor="end">0.1</text>
+<path class="grid" d="M45 167.6h292"/>
+<text x="39" y="117.3" text-anchor="end">0.15</text>
+<path class="grid" d="M45 113.3h292"/>
+<text x="39" y="63.0" text-anchor="end">0.2</text>
+<path class="grid" d="M45 59.0h292"/>
+<path class="wave" d="M45.0,83.1 81.5,133.8 118.0,171.1 154.5,194.8 191.0,200.6 227.5,188.4 264.0,160.6 300.5,122.0 337.0,73.8"/>
+<circle cx="45.0" cy="83.1" r="3"/>
+<circle cx="81.5" cy="133.8" r="3"/>
+<circle cx="118.0" cy="171.1" r="3"/>
+<circle cx="154.5" cy="194.8" r="3"/>
+<circle cx="191.0" cy="200.6" r="3"/>
+<circle cx="227.5" cy="188.4" r="3"/>
+<circle cx="264.0" cy="160.6" r="3"/>
+<circle cx="300.5" cy="122.0" r="3"/>
+<circle cx="337.0" cy="73.8" r="3"/>
+<path class="alt" d="M45.0,189.8 337.0,189.8"/>
+<path class="dots" d="M146.7,189.8 146.7,211.0"/>
+<path class="dots" d="M223.4,189.8 223.4,211.0"/>
+<text x="190" y="249" text-anchor="middle">Copper height (Å)</text>
+</svg>

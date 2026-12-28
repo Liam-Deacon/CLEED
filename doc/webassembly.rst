@@ -6,7 +6,7 @@ WebAssembly
 
 CLEED can be compiled for WebAssembly with `Emscripten <https://emscripten.org>`_. The programs then
 run in a web page or in Node, without an installation. They print the same intensities as the native
-programs.
+programs. The page :ref:`try_it` uses them.
 
 Programs for Node
 =================
@@ -45,7 +45,12 @@ This is ``examples/webassembly/calculate.js``:
 .. literalinclude:: ../examples/webassembly/calculate.js
    :language: javascript
 
+- ``runProgram`` starts any other program in the same way, for example :ref:`crfac` with ``crfac.js`` and ``crfac.wasm``
+  from ``build-web/src/rfac``. See ``doc/_static/try_it/worker.js``.
 - Each run needs a new program. Browsers keep the files in their cache, if the server allows it.
+- The memory of a run stays occupied for a while. If a worker calculates often, give all its runs the same
+  ``WebAssembly.Memory``, see ``calculate.js``. With this, :ref:`try_it` needs up to 550 MB instead of 730 MB (three
+  workers, the highest value during six scans in Chromium).
 - A calculation blocks the page. Start it in a web worker, see :ref:`web_workers`.
 - If ``cleed_nsym.wasm`` is not in the folder of the page or worker, add ``locateFile: (name) => "folder/" + name`` to the
   options of ``createProgram``.

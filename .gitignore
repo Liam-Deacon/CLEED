@@ -23,6 +23,8 @@ config.status
 
 # Sphinx docs build output, and its copy of examples/notebooks
 doc/generated_notebooks/
+doc/generated_static/
+doc/web_programs/
 doc/_build/
 docs/_build/
 
