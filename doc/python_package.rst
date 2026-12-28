@@ -277,6 +277,11 @@ Command line
 ``python3 -m cleed <program> [options]`` runs one of the programs, for example
 ``python3 -m cleed crfac -h``. The options and the exit status are those of the program.
 
+``python3 -m cleed symmetry <files>`` finds the symmetry of a surface, see :ref:`symmetry`.
+
+``python3 -m cleed mix`` is no program, but a part of the package. It fits the fractions of several structures which are
+side by side on the surface, see :ref:`mixtures`.
+
 Reference
 =========
 
@@ -300,6 +305,11 @@ Reference
 
 .. autoclass:: cleed.SearchResult
    :members: r_factors, surface, bulk, curves, r_factor, penalty
+
+.. autofunction:: cleed.find_symmetry
+
+.. autoclass:: cleed.Symmetry
+   :members: files, replaced, equivalent_beams, check_control, text
 
 .. autoexception:: cleed.CleedError
 

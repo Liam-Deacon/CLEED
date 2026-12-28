@@ -7,6 +7,8 @@ CLEED
     * 2014-05-27: added preliminary Cython compilation support.
     * 2026-12-24: result files name the commit of the source (line #rv).
     * 2026-12-25: new search method "scan" in csearch.
+    * 2026-12-28: new command "cleed symmetry" (Python package): plane group of a surface, lines for cleed_sym and csearch,
+      atoms which nearly have the symmetry, sums of equal beams for the control file, and a check of these sums.
     * 2026-12-27: the Python package brings the programs with it, as commands in the terminal. It uses them before those
       in PATH. "pip install ." now needs a C compiler. Without CLEED_PHASE it uses its own phase shifts, which are only
       Cu_BVH, Ni_BVH and Null, and not those beside the programs in PATH.
@@ -19,5 +21,6 @@ CLEED
       changes such a name, or takes it for a command. Rename the file or decompress it.
     * 2026-12-28: crfac refuses result files with two lists of beams (#bn) or with a beam twice. csearch ends with an error
       if its log file is not complete, for example on a full disk.
+    * 2026-12-28: "python3 -m cleed mix" fits the fractions of several structures which are side by side on the surface.
     * 2026-12-23 and 2026-12-24: corrections which change intensities and R factors. See
       https://liam-deacon.github.io/CLEED/corrections.html for the input which is concerned.

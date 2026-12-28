@@ -9,3 +9,15 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* Keep each program's name beside the start of its description. */
+.wy-table-responsive table.solver-comparison td {
+  vertical-align: top;
+}
+
+@media (max-width: 480px) {
+  .wy-table-responsive table.solver-comparison th,
+  .wy-table-responsive table.solver-comparison td {
+    padding: 6px 4px;
+  }
+}

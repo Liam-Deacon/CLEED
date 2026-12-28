@@ -14,6 +14,7 @@ package writes their input and reads their output::
 from importlib.metadata import PackageNotFoundError, version
 
 from .files import Atom, Curves, InputFile
+from .mixtures import Mixture, combine, mix
 from .programs import (
     CleedError,
     CleedWarning,
@@ -27,6 +28,7 @@ from .programs import (
     search,
 )
 from .slabs import from_slab, to_slab
+from .symmetry import Symmetry, find_symmetry
 
 try:
     __version__ = version("cleed")
@@ -40,12 +42,17 @@ __all__ = [
     "Comparison",
     "Curves",
     "InputFile",
+    "Mixture",
     "RFactor",
     "SearchResult",
+    "Symmetry",
     "calculate",
+    "combine",
     "compare",
     "find_program",
+    "find_symmetry",
     "from_slab",
+    "mix",
     "r_factor",
     "search",
     "to_slab",

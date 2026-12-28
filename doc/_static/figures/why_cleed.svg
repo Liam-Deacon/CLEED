@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 446" role="img" aria-labelledby="title desc">
+  <title id="title">From LEED images to the fcc site of copper on nickel</title>
+  <desc id="desc">Compare measured and calculated intensities, then adjust the trial structure.
+    The fcc hollow gives R = 0.07. CLEED and ViPErLEED have image tools. ViPErLEED and AQuaLEED
+    find symmetry and calculate phase shifts. CLEED, ViPErLEED, SATLEED, AQuaLEED and cleedpy
+    calculate full curves, compare and fit them. The JAX plugin takes a reference from TensErLEED.</desc>
+  <style>
+    svg { font: 14px Helvetica, Arial, sans-serif; text-anchor: middle; fill: #192c40 }
+    .paper { fill: #f6f9fc }
+    .heading { font-weight: bold; font-size: 16px }
+    .screen { fill: #12263a; stroke: #557590 }
+    .spot { fill: #daf9ec }
+    .copper { fill: #f47230; stroke: #a8461a }
+    .nickel { fill: #9dc8f7; stroke: #1757ac }
+    .link { fill: none; stroke: #52677b; stroke-width: 1.4; marker-end: url(#tip) }
+    .tip { fill: #52677b }
+    .curve { fill: none; stroke: #192c40; stroke-width: 2.3; stroke-linecap: round }
+    .theory { stroke: #1655a3; stroke-dasharray: 5 4 }
+    .note { fill: #40566e }
+    .stripe { fill: #e5edf6 }
+    .rule { stroke: #95a9bf }
+    .yes { stroke: #14604d; stroke-width: 2.6; fill: none; stroke-linecap: round }
+    @media (prefers-color-scheme: dark) {
+      svg { fill: #f2f6fa }
+      .paper { fill: #162332 }
+      .screen { fill: #06111e; stroke: #8eacbf }
+      .link { stroke: #a4b8ce }
+      .tip { fill: #a4b8ce }
+      .curve { stroke: #f2f6fa }
+      .theory { stroke: #8ec1ff }
+      .note { fill: #c1d2e4 }
+      .stripe { fill: #22354b }
+      .rule { stroke: #5c7791 }
+      .yes { stroke: #87e4be }
+    }
+  </style>
+  <defs>
+    <marker id="tip" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+      <path class="tip" d="M0 0 6 3 0 6Z"/>
+    </marker>
+    <g id="row">
+      <circle r="7"/><circle cx="19" r="7"/><circle cx="38" r="7"/><circle cx="57" r="7"/>
+    </g>
+    <path id="check" class="yes" d="M-5 -5l3 4 8-9"/>
+  </defs>
+  <rect class="paper" width="360" height="446" rx="8"/>
+
+  <text class="heading" x="82" y="22">LEED images</text>
+  <circle class="screen" cx="82" cy="60" r="29"/>
+  <g class="spot">
+    <circle cx="82" cy="60" r="3" fill="none" stroke="#daf9ec"/>
+    <circle cx="62" cy="60" r="2.5"/><circle cx="102" cy="60" r="3.5"/>
+    <circle cx="72" cy="43" r="3.5"/><circle cx="92" cy="77" r="2.5"/>
+    <circle cx="72" cy="77" r="3.5"/><circle cx="92" cy="43" r="2.5"/>
+  </g>
+  <circle cx="102" cy="60" r="7" fill="none" stroke="#ffbd76" stroke-width="1.5"/>
+  <text class="heading" x="249" y="22">Trial structure</text>
+  <g transform="translate(220 35)">
+    <use href="#row" class="copper"/>
+    <use href="#row" class="nickel" x="6" y="17"/>
+    <use href="#row" class="nickel" x="12" y="34"/>
+    <use href="#row" class="nickel" y="51"/>
+  </g>
+  <text x="196" y="40">Cu</text>
+  <text x="196" y="73">Ni</text>
+
+  <text x="82" y="108">Measured I(V)</text>
+  <text x="249" y="108">Calculated I(V)</text>
+  <path class="curve" d="M32 143C45 143 43 121 53 121S62 144 76 144 87 116 97 116 106 141 115 141 123 134 132 134"/>
+  <path class="curve theory" d="M199 143C212 143 214 126 223 126S234 144 247 144 257 116 270 116 279 141 288 141 292 135 299 135"/>
+  <text class="note" x="165" y="134">sketch</text>
+  <path class="link" d="M82 151v17h15"/>
+  <path class="link" d="M249 151v17h-15"/>
+  <text class="heading" x="165" y="173">Compare by R</text>
+  <path class="link" d="M165 180v13"/>
+  <text class="heading" x="165" y="212">fcc hollow, R = 0.07</text>
+  <path class="link" d="M211 181H342V60h-35"/>
+  <text transform="translate(333 114) rotate(-90)">Move atoms</text>
+
+  <path class="rule" d="M8 225h344"/>
+  <g font-weight="bold">
+    <text x="9" y="273" text-anchor="start">Program</text>
+    <text x="120" y="273">Images</text>
+    <text x="190" y="241">Symmetry</text>
+    <text x="190" y="257">and phase</text>
+    <text x="190" y="273">shifts</text>
+    <text x="249" y="257">Full</text>
+    <text x="249" y="273">I(V)</text>
+    <text x="282" y="273">R</text>
+    <text x="326" y="273">Fit</text>
+  </g>
+  <path class="stripe" d="M5 279h350v23H5z M5 327h350v23H5z M5 375h350v23H5z"/>
+  <g text-anchor="start">
+    <text x="9" y="296">CLEED</text>
+    <text x="9" y="320">ViPErLEED</text>
+    <text x="9" y="344">viperleed-jax</text>
+    <text x="9" y="368">SATLEED</text>
+    <text x="9" y="392">AQuaLEED</text>
+    <text x="9" y="416">cleedpy</text>
+  </g>
+  <g transform="translate(120 296)">
+    <text>mkiv</text><text y="24">ImageJ</text>
+    <text y="48">–</text><text y="72">–</text><text y="96">–</text><text y="120">–</text>
+  </g>
+  <g transform="translate(190 296)">
+    <text>–</text><use href="#check" y="24"/><text y="48">–</text>
+    <text y="72">–</text><use href="#check" y="96"/><text y="120">–</text>
+  </g>
+  <g transform="translate(249 296)">
+    <use href="#check"/><use href="#check" y="24"/><text y="48">–</text>
+    <use href="#check" y="72"/><use href="#check" y="96"/><use href="#check" y="120"/>
+  </g>
+  <g transform="translate(282 296)">
+    <use href="#check"/><use href="#check" y="24"/><use href="#check" y="48"/>
+    <use href="#check" y="72"/><use href="#check" y="96"/><use href="#check" y="120"/>
+  </g>
+  <g transform="translate(326 296)">
+    <text>full</text><text y="24">tensor</text><text y="48">tensor</text>
+    <text y="72">tensor</text><text y="96">tensor</text><text y="120">full</text>
+  </g>
+  <text class="note" x="180" y="438">A dash means you supply this step separately.</text>
+</svg>

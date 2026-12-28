@@ -1,6 +1,7 @@
 """``python -m cleed`` lists the programs, ``python -m cleed crfac -h`` runs one of them.
 
-``python -m cleed from-slab`` and ``to-slab`` convert structures of other programs."""
+``python -m cleed from-slab`` and ``to-slab`` convert structures of other programs, ``symmetry`` finds the symmetry of a
+surface, and ``mix`` fits the fractions of several structures on one surface."""
 
 from __future__ import annotations
 
@@ -10,10 +11,11 @@ import sys
 import warnings
 from pathlib import Path
 
-from . import __version__
-from .files import InputFile
+from . import __version__, mixtures
+from .files import Curves, InputFile
 from .programs import PROGRAMS, CleedError, CleedWarning, environment_for, find_program
 from .slabs import from_slab, to_slab
+from .symmetry import find_symmetry
 
 
 def _pair(text: str) -> tuple[str, str]:
@@ -71,6 +73,54 @@ def _convert(arguments: list[str]) -> int:
     return 0
 
 
+def _symmetry(arguments: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m cleed symmetry",
+        description="Find the plane group of a surface and the lines for the input files.",
+    )
+    parser.add_argument("files", nargs="+", metavar="file", help=".bul and .inp file, or one file with all atoms")
+    parser.add_argument("--tolerance", type=float, default=0.01,
+                        help="of the positions in angstrom (default: %(default)s)")
+    parser.add_argument("--write", metavar="NAME", help="write NAME.inp and NAME.bul with the axis at the origin")
+    parser.add_argument("--result", metavar="FILE.res", help="show the sums ti= for the beams in this result file")
+    parser.add_argument("--control", metavar="FILE.ctr", help="check the sums ti= in this control file")
+    options = parser.parse_args(arguments)
+    try:
+        files = [InputFile.read(name) for name in options.files]
+        overlayer, bulk = (
+            [number for number, file in enumerate(files)
+             if any(line.lower().lstrip(" \t").startswith(key) for line in file.lines)]
+            for key in ("po:", "pb:")
+        )
+        if len(files) > 2 or len(overlayer) != 1 or len(bulk) != 1:
+            raise ValueError("this needs one file with bulk atoms (pb:) and one with overlayer atoms (po:)")
+        new = [(options.write + ending, options.files[number]) for ending, (number,) in
+               ((".inp", overlayer), (".bul", bulk))][:len(files)] if options.write else []
+        for path, _ in new:
+            if Path(path).exists():
+                raise FileExistsError(f"{path} exists")
+        result = find_symmetry(files[overlayer[0]], files[bulk[0]] if len(files) == 2 else None, options.tolerance)
+        curves = Curves.read(options.result) if options.result else None
+        print(result.text(curves))
+        if options.control:
+            print(f"\nControl file {options.control}")
+            for line in result.check_control(InputFile.read(options.control), curves and curves.beams):
+                print(f"  {line}")
+        old = result.replaced if new else []
+        if old:
+            print("Warning: these lines are replaced. They stay as comments in the new files.", *old[:6],
+                  *[f"... and {len(old) - 6} more"] * (len(old) > 6), sep="\n  ", file=sys.stderr)
+        for (path, source), file in zip(new, result.files()):
+            newline = "\r\n" if b"\r\n" in Path(source).read_bytes() else "\n"
+            with open(path, "x", encoding="latin-1", newline=newline) as stream:
+                stream.write(str(file))
+            print(f"Written: {path}")
+    except (OSError, ValueError) as error:
+        print(f"{type(error).__name__}: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(arguments: list[str]) -> int:
     if not arguments:
         print(f"cleed {__version__}\n\nusage: python -m cleed <program> [options of the program]\n")
@@ -82,9 +132,15 @@ def main(arguments: list[str]) -> int:
                 except CleedError:
                     print(f"  {name:<12}not found")
         print("\nConvert structures of other programs: python -m cleed from-slab -h, to-slab -h")
+        print("Find the symmetry of a surface:       python -m cleed symmetry -h")
+        print("Several structures on one surface:    python -m cleed mix -h")
         return 0
     if arguments[0] in ("from-slab", "to-slab"):
         return _convert(arguments)
+    if arguments[0] == "symmetry":
+        return _symmetry(arguments[1:])
+    if arguments[0] == "mix":
+        return mixtures.main(arguments[1:])
     if arguments[0] not in PROGRAMS:
         print(f"unknown program '{arguments[0]}', known: {', '.join(PROGRAMS)}", file=sys.stderr)
         return 2
