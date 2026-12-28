@@ -317,8 +317,9 @@ def from_slab(
 
     ``names`` are the phase shift files, for example ``{"Ni": "Ni_BVH"}`` (otherwise the symbol of the
     element), ``vibrations`` the displacements, for example ``{"Ni": "dmt 450 58.7 300"}``, and
-    ``parameters`` the other lines of the bulk file, for example ``{"ef": 400}``. The displacement and the
-    potential which are used without these arguments are only rough values.
+    ``parameters`` the other lines of the bulk file, for example ``{"ef": 400}``, or
+    ``{"vr": "rundgren -11.89 -0.14 -89.19 18.12"}`` for a potential which depends on the energy. The
+    displacement and the potential which are used without these arguments are only rough values.
 
     Returns the overlayer and the bulk, the first two arguments of ``cleed.calculate``.
     """

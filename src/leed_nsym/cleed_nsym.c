@@ -279,6 +279,7 @@ FILE *res_stream;
   }
 
   leed_out_head(res_stream);
+  leed_out_vr(res_stream, &v_par->vr_energy);
   leed_output_beam_list(&beams_out, beams_all, eng, v_par, res_stream);
 
 #ifdef CONTROL

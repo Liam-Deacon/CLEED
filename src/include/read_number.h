@@ -63,6 +63,17 @@ static inline int count_numbers(const char **text, int n)
  return(n);
 }
 
+/* Text behind the word of "vr: rundgren c0 c1 c2 c3", the potential which depends on the energy, or NULL */
+static inline const char *vr_formula(const char *text)
+{
+ static const char word[] = "rundgren";
+ const size_t length = sizeof(word) - 1;
+
+ text += strspn(text, " \t");
+ if ( (strncasecmp(text, word, length) != 0) || ((text[length] != ' ') && (text[length] != '\t')) ) return(NULL);
+ return(text + length);
+}
+
 /* Check the numbers of one line of the input files for the LEED programs and the search, for example
    "ei: 70." or "po: Ni_BVH 0. 0. 1.5 dr1 0.05". Stops the program if the colon or a number is missing, or if a number
    is not complete. */
@@ -125,8 +136,18 @@ static inline void check_input_line(const char *line)
  }
  else
  {
-  needed = 1;
-  found = count_numbers(&text, most + 1);
+  const int potential = !strcmp(key, "vr ");
+  const char *formula = potential ? vr_formula(text) : NULL;
+
+  if (formula != NULL) text = formula;
+  needed = (formula != NULL) ? 4 : 1;
+  found = count_numbers(&text, (formula != NULL) ? 4 : most + 1);
+  if ( potential && (found == needed) && begins_like_number(text + strspn(text, " \t")) )
+  {
+   fprintf(STDERR, "*** error: the potential is one number, or the word \"rundgren\" and four numbers. "
+                   "Here is one more number: %s\n", line);
+   exit(1);
+  }
  }
 
  if (found < needed)

@@ -55,7 +55,8 @@ GH/29.09.00 - calculate dr2 for dmt input in function leed_inp_debye_temp
  * - @c m1, @c m2: superstructure matrix; only used without @c b1;
  * - @c c: comment;
  * - @c pb: phase shifts, position and vibrations of a bulk atom (see below);
- * - @c vi, @c vr: imaginary and real part of the optical potential in eV.
+ * - @c vi, @c vr: imaginary and real part of the optical potential in eV,
+ *   see leed_inp_vr().
  *
  * Line for an atom: name of the phase shifts, position x, y, z in Angstrom, and
  * one of these for the thermal vibrations:
@@ -170,6 +171,7 @@ leed_atom_t * atoms_rd;   /* this vector of structure atom_str is
  for(i_c = 0; i_c < 4; i_c ++) a1[i_c] = a2[i_c] = a3[i_c] = 0.;
  for(i_c = 0; i_c < 5; i_c ++) bulk_par->b[i_c] = 0.;
  bulk_par->vr = bulk_par->vi = 0.;
+ bulk_par->vr_energy.used = bulk_par->vr_energy.lines = 0;
 
  bulk_par->temp = DEF_TEMP;
 
@@ -441,24 +443,7 @@ leed_atom_t * atoms_rd;   /* this vector of structure atom_str is
            break; }
 
          case('r'): case('R'): {
-#ifdef REAL_IS_DOUBLE
-           sscanf(linebuffer+i_str+3 ," %lf", &(bulk_par->vr));
-#endif
-#ifdef REAL_IS_FLOAT
-           sscanf(linebuffer+i_str+3 ," %f", &(bulk_par->vr));
-#endif
-           (bulk_par->vr) /= HART;
-      /* make sure, vr is < 0. */
-           if (bulk_par->vr > 0.)
-           {
-             bulk_par->vr = -bulk_par->vr;
-#ifdef WARNING
-             fprintf(STDWAR, "* warning (leed_inp_read_bul):");
-             fprintf(STDWAR,
-               "Vr must be negative, use the negative value of input %.1f\n",
-               bulk_par->vr*HART);
-#endif
-           }
+           leed_inp_vr(linebuffer+i_str+3, bulk_par);
            break; }
        }
        break;

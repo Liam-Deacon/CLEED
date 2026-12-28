@@ -81,6 +81,7 @@ real faux_r;
 *********************************************************/
 
  v_par->eng_v = energy;
+ v_par->vr = leed_vr(&v_par->vr_energy, v_par->vr, energy);
  v_par->eng_r = energy - v_par->vr;
 
  if (v_par->eng_r < VI_START)

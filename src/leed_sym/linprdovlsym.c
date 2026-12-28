@@ -202,36 +202,6 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
        break;
      } /* case 'p' */
 
-     case ('v'): case ('V'):
-   /***********************************
-     input of optical potentials
-   ***********************************/
-     {
-/* go on if 2nd letter is different from 'r' */
-       if( (*(linebuffer+i_str+1) != 'r') && (*(linebuffer+i_str+1) != 'R') )
-         break;
-
-#ifdef REAL_IS_DOUBLE
-       sscanf(linebuffer+i_str+3 ," %lf", &(over_par->vr));
-#endif
-#ifdef REAL_IS_FLOAT
-       sscanf(linebuffer+i_str+3 ," %f", &(over_par->vr));
-#endif
-       (over_par->vr) /= HART;
-/* make sure, vr is < 0. */
-       if (over_par->vr > 0.)
-       {
-         over_par->vr = -over_par->vr;
-#ifdef WARNING
-         fprintf(STDWAR, "* warning (leed_read_overlayer):");
-         fprintf(STDWAR,
-           "Vr must be negative, use the negative value of input %.1f\n",
-           over_par->vr*HART);
-#endif
-       }
-       break;
-     } /* case 'v' */
-
 
    /***********************************
      comments not to be stored and 
@@ -244,6 +214,7 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
      case ('a'): case ('A'): 
      case ('b'): case ('B'): 
      case ('m'): case ('M'): 
+     case ('v'): case ('V'):
      case ('s'): case ('S'):
    /***********************************
      identifiers used in leed_inp_leed_read_par
@@ -396,11 +367,10 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
  }
 
 /************************************************************************
- Adjust structure elements dmin, vr, and ntypes in bulk_par.
+ Adjust structure elements dmin and ntypes in bulk_par.
 *************************************************************************/
 
  bulk_par->dmin = over_par->dmin;
- bulk_par->vr = over_par->vr;
  bulk_par->ntypes = over_par->ntypes;
  bulk_par->n_rot = over_par->n_rot;
  bulk_par->n_mir = over_par->n_mir;     /**perhaps also for planes**/

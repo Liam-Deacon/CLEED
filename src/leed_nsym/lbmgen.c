@@ -140,7 +140,8 @@ const real tolerance = 1.e-6;
  *                         superstructure and @c dmin, the smallest distance
  *                         between two layers.
  * @param[in] v_par        Parameters of the energy loop. Used: @c vr (real part of
- *                         the optical potential), @c theta and @c phi (angles of
+ *                         the optical potential, or its lowest value if it
+ *                         depends on the energy), @c theta and @c phi (angles of
  *                         incidence), and @c epsilon (smallest amplitude which can
  *                         propagate between two layers; it determines the largest
  *                         parallel component).

@@ -49,11 +49,10 @@ GH/29.09.00 - calculate dr2 for dmt input in function leed_inp_debye_temp
  *
  * - @c c: comment;
  * - @c po: phase shifts, position and vibrations of an overlayer atom, in the same
- *   format as @c pb in leed_inp_read_bul_nd();
- * - @c vr: real part of the optical potential in eV.
+ *   format as @c pb in leed_inp_read_bul_nd().
  *
- * Lines which start with a, b, m, e, f, i or l belong to the other input functions and are
- * ignored here, as well as @c pb, @c vi, empty lines and lines which start with "#".
+ * Lines which start with a, b, m, v, e, f, i or l belong to the other input functions and are
+ * ignored here, as well as @c pb, empty lines and lines which start with "#".
  *
  * The overlayer gets the unit cells and the other general parameters of the bulk. Only
  * its temperature @c temp is always DEF_TEMP (300 K). The temperature of a line with
@@ -68,7 +67,7 @@ GH/29.09.00 - calculate dr2 for dmt input in function leed_inp_debye_temp
  *                              atoms are added.
  * @param[in,out] bulk_par      Bulk parameters from leed_inp_read_bul_nd(). They
  *                              are also changed: @c dmin (smallest distance
- *                              between layers including the overlayer), @c vr,
+ *                              between layers including the overlayer),
  *                              @c ntypes, @c n_rot and @c temp.
  * @param[in] filename          Name of the file.
  *
@@ -212,36 +211,6 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
        break;
      } /* case 'p' */
 
-     case ('v'): case ('V'):
-   /***********************************
-     input of optical potentials
-   ***********************************/
-     {
-/* go on if 2nd letter is different from 'r' */
-       if( (*(linebuffer+i_str+1) != 'r') && (*(linebuffer+i_str+1) != 'R') )
-         break;
-
-#ifdef REAL_IS_DOUBLE
-       sscanf(linebuffer+i_str+3 ," %lf", &(over_par->vr));
-#endif
-#ifdef REAL_IS_FLOAT
-       sscanf(linebuffer+i_str+3 ," %f", &(over_par->vr));
-#endif
-       (over_par->vr) /= HART;
-/* make sure, vr is < 0. */
-       if (over_par->vr > 0.)
-       {
-         over_par->vr = -over_par->vr;
-#ifdef WARNING
-         fprintf(STDWAR, "* warning (leed_read_overlayer):");
-         fprintf(STDWAR,
-           "Vr must be negative, use the negative value of input %.1f\n",
-           over_par->vr*HART);
-#endif
-       }
-       break;
-     } /* case 'v' */
-
    /***********************************
      comments not to be stored and 
      new line characters
@@ -253,6 +222,7 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
      case ('a'): case ('A'): 
      case ('b'): case ('B'): 
      case ('m'): case ('M'): 
+     case ('v'): case ('V'):
    /***********************************
      identifiers used in leed_inp_leed_read_par
    ***********************************/
@@ -386,11 +356,10 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
  }
 
 /************************************************************************
- Adjust structure elements dmin, vr, and ntypes in bulk_par.
+ Adjust structure elements dmin and ntypes in bulk_par.
 *************************************************************************/
 
  bulk_par->dmin = over_par->dmin;
- bulk_par->vr = over_par->vr;
  bulk_par->ntypes = over_par->ntypes;
  bulk_par->n_rot = over_par->n_rot;
 

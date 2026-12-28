@@ -197,6 +197,16 @@ typedef struct layer_str
                           * (or Bravais) layers */
 } leed_layer_t;
 
+/**
+ * @brief Real part of the optical potential which depends on the energy, see leed_vr().
+ */
+typedef struct vr_str
+{
+ int lines;       /*!< number of lines "vr:" in the bulk file */
+ int used;        /*!< 0: the potential is constant */
+ real c[4];       /*!< c0 to c3 of the input line "vr: rundgren c0 c1 c2 c3" (eV) */
+} leed_vr_t;
+
 /*********************************************************************
   struct cryst_str contains all crystal specific program parameters
 *********************************************************************/
@@ -208,6 +218,7 @@ typedef struct cryst_str
 
 /* general parameters */
  real vr;         /*!< real part of the optical potential (Hartree, negative) */
+ leed_vr_t vr_energy; /*!< used instead of vr if it depends on the energy */
  real vi;         /*!< imaginary part optical potential (Hartree, positive) */
  real temp;       /*!< crystal temperature (K) */
 
@@ -388,7 +399,10 @@ typedef struct var_str
  real eng_r;    /*!< current energy in crystal (real  part, Hartree) */
  real eng_i;    /*!< current energy in crystal (imag. part, Hartree) */
  real eng_v;    /*!< current vacuum energy (Hartree) */
- real vr;       /*!< real part of the optical potential (Hartree) */
+ real vr;       /*!< real part of the optical potential at the current energy
+                 *   (Hartree). Before the first energy: the lowest value of all
+                 *   energies, for the list of beams */
+ leed_vr_t vr_energy; /*!< how vr depends on the energy */
  real vi_pre;   /*!< prefactor: imag. part of the optical potential (Hartree) */
  real vi_exp;   /*!< exponent: imag. part of the optical potential */
 

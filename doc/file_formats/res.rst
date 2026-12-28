@@ -37,6 +37,10 @@ Lines which start with ``#`` are the header, all other lines are data.
    * - ``#ts``
      - text
      - Date and time of the start.
+   * - ``#vr``
+     - ``rundgren`` c0 c1 c2 c3
+     - Only if the potential changes with the energy: the values of the line ``vr:`` of the bulk file, see
+       :ref:`bul_potential_energy`. Without this line the potential was one number, or the file is from an older version.
    * - ``#en``
      - n ei ef es
      - Number of energies, first energy, upper limit (``ef``) and step in eV. The last energy can be less than the

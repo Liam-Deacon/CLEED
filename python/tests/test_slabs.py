@@ -167,6 +167,16 @@ def test_first_vector_is_the_azimuth():
     np.testing.assert_allclose(*curves, rtol=1e-3)
 
 
+def test_potential_which_depends_on_the_energy():
+    curves = []
+    for potential in ("rundgren -9.5 0 -90 30", -7.5, -9.5):  # the first one is -7.5 eV at 114 eV
+        files = cleed.from_slab(nickel(), names=NAMES, parameters={**FAST, "ei": 114, "ef": 114, "vr": potential})
+        assert files[1]["vr"] == str(potential)
+        curves.append(cleed.calculate(*files).intensity)
+    np.testing.assert_array_equal(curves[0], curves[1])
+    assert abs(curves[0] / curves[2] - 1).max() > 0.01
+
+
 def test_hollow_sites_are_different(reference):
     assert abs(intensities(nickel(oxygen="hcp")) / reference - 1).max() > 0.1
 

@@ -39,18 +39,19 @@ Each line contains one keyword with a colon and its values, separated by blanks:
 - Lines beginning with ``#`` or ``c:`` are comments. The LEED programs print the comments with ``c:`` on the screen, but
   not into the result file. Text behind the values is ignored. For ``spp:``, and directly behind the position of
   an atom in a search, it must begin with ``#``, ``!`` or ``;``. Otherwise it can be a wrong number or a wrong keyword.
+  For ``vr:`` a further number is an error, and a word is ignored: ``vr: -8.0 eV`` is correct.
 - The sequence of the lines is arbitrary, with two exceptions: ``spn:`` must be before ``spp:``, and ``dmt`` without a
   temperature takes the one of the line before. If a keyword occurs several times, the last one is
-  used. Atoms (``pb:``, ``po:``), mirror planes (``sm:``), radii (``rm:``) and ``spp:`` are lists:
-  all lines are used.
+  used. For ``vr:`` a warning names this line. Atoms (``pb:``, ``po:``), mirror planes (``sm:``), radii (``rm:``) and
+  ``spp:`` are lists: all lines are used.
 - A line has at most 255 characters. Blanks at both ends and comments do not count, and ``spp:`` can have 1023
   characters.
 - If a program does not use a line, it can give the warning "could not interpret line". This is normal, because the
   same file is read by several programs.
 - A line without a known keyword, for example ``lx: 8`` instead of ``lm: 8``, has no effect. The
   LEED programs and :ref:`csearch` give the warning "unknown keyword", see :ref:`unknown_keyword`. They also give a
-  warning for lines in the wrong file: ``pb:``, ``ei:``, ``ef:``, ``es:``, ``ep:``, ``lm:`` or ``ve:`` in the file of
-  ``-i``, and ``po:`` in the one of ``-b``. This is not checked if the file is a pipe or the standard input.
+  warning for lines in the wrong file: ``pb:``, ``ei:``, ``ef:``, ``es:``, ``ep:``, ``lm:``, ``ve:``, ``vi:`` or ``vr:``
+  in the file of ``-i``, and ``po:`` in the one of ``-b``. This is not checked if the file is a pipe or the standard input.
 - Write numbers as ``0.0001`` or ``1.e-4``. A number which is missing or not complete is an error, for example ``1.d-4``
   from a Fortran program or ``0,1`` with a comma. Versions until December 2026 used the part which they could read,
   here 1 and 0, without a message.
