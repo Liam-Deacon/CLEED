@@ -521,12 +521,16 @@ else()
     target_link_libraries(test_leed_inputs PRIVATE leed m)
 endif()
 add_test(NAME leed.inputs COMMAND test_leed_inputs)
-# a file which contains only comments
+# files with the matrix of an atom which contain only comments, too few numbers, or m > l
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/only_comments.dat" "# 1 2.\n# text\n")
-add_test(NAME leed.inputs_only_comments
-    COMMAND ${CMAKE_COMMAND} "-DPROGRAM=$<TARGET_FILE:test_leed_inputs>"
-        "-DFLAG=${CMAKE_CURRENT_BINARY_DIR}/only_comments.dat"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_missing_value.cmake")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/short_line.dat" "1 2.\n1 -1 1 1 0 0 0.5 -0.25\n1 -1 1 0 0 0\n")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/wrong_m.dat" "1 2.\n1 -1 1 1 0 0 0.5 -0.25\n1 -30 1 1 0 0 0.5 -0.25\n")
+foreach(name only_comments short_line wrong_m)
+    add_test(NAME leed.inputs_${name}
+        COMMAND ${CMAKE_COMMAND} "-DPROGRAM=$<TARGET_FILE:test_leed_inputs>"
+            "-DFLAG=${CMAKE_CURRENT_BINARY_DIR}/${name}.dat"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_missing_value.cmake")
+endforeach()
 
 add_executable(test_leed_lattice_sum
     test_leed_lattice_sum.c

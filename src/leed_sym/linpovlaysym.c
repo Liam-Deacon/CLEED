@@ -176,8 +176,6 @@ real vaux[2];
    set up new atom position.
    in case of composite layer keep track of the new origin.
   ***********************************************************************/
-   atom_list[i_atoms -1].pos[1] = atom_list[i_atoms -1].pos[1];
-   atom_list[i_atoms -1].pos[2] = atom_list[i_atoms -1].pos[2];
    no_of_atoms[i_layer]++;
    atom_list[i_atoms].layer = i_layer;
    if(no_of_atoms[i_layer] > 1)
@@ -191,9 +189,6 @@ real vaux[2];
   Set up the last inter layer vector to point from the last layer to the
   first one of the next unit cell.
 *************************************************************************/
-
- atom_list[n_atoms -1].pos[1] = atom_list[n_atoms -1].pos[1];
- atom_list[n_atoms -1].pos[2] = atom_list[n_atoms -1].pos[2];
 
  if(no_of_atoms[i_layer] > 1)
  {

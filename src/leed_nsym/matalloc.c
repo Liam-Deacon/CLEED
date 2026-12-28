@@ -214,7 +214,7 @@ real *ptr, *ptr_end;
   case(NUM_REAL):
   {
 #ifdef CONTROL_X
-    fprintf(STDCTR,"(matalloc): allocate %d real matrix elements\n", no_of_elts);
+    fprintf(STDCTR,"(matalloc): allocate %lu real matrix elements\n", (unsigned long)no_of_elts);
 #endif
     M->iel = NULL;
     M->rel = (real*)calloc( no_of_elts, sizeof(real));
@@ -237,8 +237,8 @@ real *ptr, *ptr_end;
   case(NUM_COMPLEX):
   {
 #ifdef CONTROL_X
-    fprintf(STDCTR,"(matalloc): allocate 2 * %d complex matrix elements\n",
-            no_of_elts);
+    fprintf(STDCTR,"(matalloc): allocate 2 * %lu complex matrix elements\n",
+            (unsigned long)no_of_elts);
 #endif
     M->rel = (real*)calloc( no_of_elts, sizeof(real));
     M->iel = (real*)calloc( no_of_elts, sizeof(real));

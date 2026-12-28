@@ -53,7 +53,7 @@ mat matmul( mat Mr, mat M1, mat M2 )
 {
 
 long int i_c2, i_r1;
-long int i_cr1, i_cr2;
+long int i_cr1;
 
 mat Maux;
 
@@ -119,7 +119,6 @@ Maux = NULL;
     register real *ptrr;
 
     i_cr1 = M1->rows * M1->cols;
-    i_cr2 = M2->rows * M2->cols;
   
 #ifdef CONTROL
     fprintf(STDCTR," (matmul) entering real loop\n");
@@ -150,7 +149,6 @@ Maux = NULL;
    case (NUM_COMPLEX):
    {
      i_cr1 = M1->rows * M1->cols;
-     i_cr2 = M2->rows * M2->cols;
  
 #ifdef CONTROL
      fprintf(STDCTR,"(matmul): entering complex loop\n");
@@ -271,6 +269,4 @@ Maux = NULL;
   Mr = matcop(Mr, Maux);
   matfree(Maux);
   return(Mr);
-  
-  i_cr2 = i_cr2 * 1;
 }  /* end of function matmul */

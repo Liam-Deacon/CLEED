@@ -97,7 +97,6 @@ int i,j, iaux;                /* counter, dummy  variables */
 int i_c, i_str;
 int i_com;
 int i_atoms;
-int i_layer;
 
 real faux;                    /* dummy variable */
 real vaux[4];                 /* dummy vector */
@@ -458,7 +457,7 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
  - Find the minimum interlayer distance.
 *************************************************************************/
 
-    i_layer = leed_inp_overlayer(over_par, atoms_rd);
+    (void)leed_inp_overlayer(over_par, atoms_rd);
 
   free(atoms_rd);
   
@@ -566,5 +565,4 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
  *p_over_par = over_par;
 
  return(1);
- i_layer = i_layer * 1;
 }

@@ -91,7 +91,6 @@ int i,j, iaux;                /* counter, dummy  variables */
 int i_str;
 int i_com;
 int i_atoms;
-int i_layer;
 
 real faux;                    /* dummy variable */
 real vaux[4];                 /* dummy vector */
@@ -458,11 +457,11 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
 *************************************************************************/
 
  if(bulk_par->n_rot >= 1 || bulk_par->n_mir > 0)
-    i_layer = leed_inp_overlayer_sym(over_par, atoms_rd);
+    (void)leed_inp_overlayer_sym(over_par, atoms_rd);
 
 /********************
  else if(bulk_par->n_rot = 1 && bulk_par->n_mir < 1)
-    i_layer = leed_inp_overlayer(over_par, atoms_rd);
+    (void)leed_inp_overlayer(over_par, atoms_rd);
 **********************/
 
  else
@@ -470,11 +469,10 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
 #ifdef ERROR
    fprintf(STDERR,"(leed_read_overlayer): n_rot is not set to a real positve number\n");
    fprintf(STDERR,"(leed_read_overlayer): check the inputfile.\n exit now\n");
-   exit(0);
 #endif
+   exit(1);
  }
   
-  i_layer = i_layer; /* remove unused variable warning */
 
   free(atoms_rd);
   

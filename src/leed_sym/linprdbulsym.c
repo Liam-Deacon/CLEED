@@ -109,7 +109,6 @@ int i,j, iaux;                /* counter, dummy  variables */
 int i_c, i_str;
 int i_com;
 int i_atoms;
-int i_layer;
 int i_plane;                  /*i_plane is only for mirrorplanes
                                 do not use it otherwise */  
 
@@ -1121,11 +1120,11 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
    if the test is negative the program break
 *************************************************************************/
  if(bulk_par->n_rot >= 1 || bulk_par->n_mir > 0)
-    i_layer = leed_leed_inp_bul_layer_sym(bulk_par, atoms_rd, a3);
+    (void)leed_leed_inp_bul_layer_sym(bulk_par, atoms_rd, a3);
 
 /**************
  else if(bulk_par->n_rot = 1 && bulk_par->n_mir < 1)
-     i_layer = leed_inp_bul_layer(bulk_par, atoms_rd, a3);
+     (void)leed_inp_bul_layer(bulk_par, atoms_rd, a3);
 ***************/
  else
  {
@@ -1136,7 +1135,6 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
   exit(1);
  }
  
- i_layer = i_layer; /* remove unused warning */
  
  free(atoms_rd);
 
