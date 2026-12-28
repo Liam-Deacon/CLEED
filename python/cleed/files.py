@@ -146,13 +146,13 @@ class Curves:
         beams, rows, counts = {}, [], {}
         for line in read_lines(path):
             words = line.split()
-            if line.startswith("#bi"):
+            if words and words[0] == "#bi":
                 beam = (float(words[2]), float(words[3]))
                 if int(words[1]) in beams or beam in beams.values():
                     raise ValueError(f"{path} has the same beam twice: {line}")
                 beams[int(words[1])] = beam
-            elif line.startswith(("#en", "#bn")):
-                if line.startswith("#bn") and "bn" in counts:
+            elif words and words[0] in ("#en", "#bn"):
+                if words[0] == "#bn" and "bn" in counts:
                     raise ValueError(f"{path} has a second list of beams (#bn)")
                 counts[line[1:3]] = int(words[1])
             elif words and not line.startswith("#"):

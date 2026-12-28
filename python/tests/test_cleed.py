@@ -201,6 +201,12 @@ def test_result_file_with_two_lists_of_beams(text, message, tmp_path):
         cleed.Curves.read(tmp_path / "x.res")
 
 
+def test_comments_which_begin_like_a_list_of_beams(tmp_path):
+    (tmp_path / "x.res").write_text(
+        "#bn 1\n#bnote: my note\n#bigger: a note\n#bi 0 0. 0. 0\n#ending 5\n70. 1.\n#bnote: 2\n74. 1.\n")
+    assert cleed.Curves.read(tmp_path / "x.res").beams == [(0, 0)]
+
+
 def test_beams_have_the_number_of_their_line(tmp_path):
     (tmp_path / "x.res").write_text(
         "#bi 1 1. 0. 0\n#bi 0 0. 0. 0\n#bi 2 .333333 0. 0\n70.004 1e-3 2e-3 3e-3\n"

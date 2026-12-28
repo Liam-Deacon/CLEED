@@ -142,7 +142,9 @@ return value: pointer to the IV curve (struct crelist). The
         exit(1);
       }
       text = strstr(buffer + offs, "#bn");           /* offs is the start of the next line */
-      while( (text != NULL) && (text[-1] != '\n') && (text[-1] != '\r') ) text = strstr(text + 1, "#bn");
+      /* only a line which begins with "#bn" and a number is a list, "#bnote" is a comment */
+      while( (text != NULL) && ( ((text[-1] != '\n') && (text[-1] != '\r')) || (sscanf(text + 3, "%d", &i) != 1) ) )
+        text = strstr(text + 1, "#bn");
       if( text != NULL )
       {
         #ifdef ERROR
