@@ -307,4 +307,5 @@ What we did not test
   The authors allowed up to two LAPACK threads per calculation.
 - We did not analyse the same measured data with all programs. So this page cannot say which one finds the right
   structure more often, or how much work it is.
-- We did not compare searches with sideways shifts, mixed occupations or several domains.
+- We did not compare searches with sideways shifts, mixed occupations or several domains. CLEED can calculate
+  :ref:`mixed sites <mixed_sites>`, but its search does not vary the concentrations.

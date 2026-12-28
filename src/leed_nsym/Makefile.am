@@ -58,6 +58,7 @@ libleed_la_SOURCES =               \
     linpdebtemp.c                   \    
     linpbullayer.c                  \
     linpovllayer.c                  \
+    linpatom.c                      \
     linpphasend.c                   \
     linprdbulnd.c                   \
     linprdpar.c                     \
@@ -68,7 +69,6 @@ libleed_la_SOURCES =               \
     ../leed_sym/linpovlaysym.c      \
     ../leed_sym/linprdbulsym.c      \
     ../leed_sym/linprdovlsym.c      \
-    ../leed_sym/linpphase.c         \     
     ../leed_sym/lbulkmat.c          \
     ../leed_sym/lsymcheck.c         \
 # output for LEED programs    
@@ -89,7 +89,6 @@ libleed_la_SOURCES =               \
     lpcupdatend.c                   \
     ../leed_sym/lsymcheck.c         \
     ../leed_sym/lpcupdate.c         \
-    ../leed_sym/lpcmktl.c           \
 # layer doubling    
     lld2n.c                         \
     lld2lay.c                       \

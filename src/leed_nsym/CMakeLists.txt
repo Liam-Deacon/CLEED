@@ -77,6 +77,7 @@ SET (DEBOBJ ${cleed_nsym_SOURCE_DIR}/linpdebtemp.c)
 SET (INPOBJ 
     ${cleed_nsym_SOURCE_DIR}/linpbullayer.c 
     ${cleed_nsym_SOURCE_DIR}/linpovllayer.c 
+    ${cleed_nsym_SOURCE_DIR}/linpatom.c
     ${cleed_nsym_SOURCE_DIR}/linpphasend.c  
     ${cleed_nsym_SOURCE_DIR}/linprdbulnd.c  
     ${cleed_nsym_SOURCE_DIR}/linprdpar.c    
@@ -92,7 +93,6 @@ SET (INPOBJSYM
     ${cleed_sym_SOURCE_DIR}/linpovlaysym.c  
     ${cleed_sym_SOURCE_DIR}/linprdbulsym.c  
     ${cleed_sym_SOURCE_DIR}/linprdovlsym.c  
-    ${cleed_sym_SOURCE_DIR}/linpphase.c     
     ${cleed_sym_SOURCE_DIR}/lbulkmat.c
     ${cleed_sym_SOURCE_DIR}/lsymcheck.c
 )
@@ -131,7 +131,6 @@ SET (PCOBJ
 SET (PCOBJSYM 
     ${cleed_sym_SOURCE_DIR}/lsymcheck.c
     ${cleed_sym_SOURCE_DIR}/lpcupdate.c
-    ${cleed_sym_SOURCE_DIR}/lpcmktl.c
 )
 
 # layer doubling:

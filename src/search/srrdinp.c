@@ -117,6 +117,118 @@ static size_t sr_rdinp_word(const char *text, const char *line)
  return(length);
 }
 
+/* Copy "nd3" and its three values from the line of an atom, without a change. text: the line from the name on.
+   Does nothing if the line has another keyword. */
+static void sr_rdinp_nd3(const char *text, const char *line, char *vibration)
+{
+ int begin = 0, end = 0;
+
+ (void)sscanf(text, "%*s %*s %*s %*s %n%*s %*s %*s %*s%n", &begin, &end);
+ if( (end == 0) || (strncmp(text+begin, "nd3", 3) != 0) ) return;
+ if(end - begin >= STRSZ) sr_rdinp_stop("the values of nd3 have more than 255 characters", line);
+ (void)snprintf(vibration, STRSZ, "%.*s", end - begin, text+begin);
+}
+
+/* Read the line of an atom of one element from its name on: position and vibrations. line: for the message */
+static void sr_rdinp_atom(const char *text, const char *line, struct sratom_str *atom, real *temp)
+{
+ char whatnext[STRSZ];
+ real vaux[4];
+ int iaux;
+
+/* 255 = STRSZ - 1 */
+ #ifdef REAL_IS_DOUBLE
+   iaux = sscanf(text," %255s %lf %lf %lf %255s %lf %lf %lf",
+ #endif
+ #ifdef REAL_IS_FLOAT
+   iaux = sscanf(text," %255s %f %f %f %255s %f %f %f",
+ #endif
+        atom->name,
+        &(atom->x),
+        &(atom->y),
+        &(atom->z),
+        whatnext, 
+        vaux+1, vaux+2, vaux+3);
+ if( (iaux >= 5) && (strlen(whatnext) >= STRSZ - 1) )
+   sr_rdinp_stop("a name with more than 255 characters", line);
+  
+
+ /**********************************
+ Input of phaseshifts and displacements due to thermal vibrations:
+
+ Eventually, the vector vaux will contain
+
+   vaux[0] = <dr^2> = <dx^2> + <dy^2> + <dz^2>;
+   vaux[1] = sqrt(<dx^2>),
+   vaux[2] = sqrt(<dy^2>),
+   vaux[3] = sqrt(<dz^2>),
+
+ In the case of isotropic vibrations
+
+   sqrt(<dx^2>) = sqrt(<dy^2>) = sqrt(<dz^2>) = sqrt(<dr^2>/3)
+ **********************************/
+
+ if ( (iaux <= 4) || (strchr("#!;", *whatnext) != NULL) )      /* no vibrations, or a comment */
+   atom->dr = 0.;
+ else
+ {
+
+   /* input of the isotropic root mean square displacement */
+   if( ( !strncmp(whatnext, "dr1", 3) ) && (iaux >= 6) )
+   {
+     atom->dr = vaux[1];
+   }
+
+
+   /* input of root mean square displacements for each direction */
+   else if( ( !strncmp(whatnext, "dr3", 3) ) && (iaux >= 8) )
+   {
+     atom->dr = 
+       R_sqrt( SQUARE(vaux[1]) + SQUARE(vaux[2]) + SQUARE(vaux[3]) );
+   }
+
+   /*
+
+  Input of Debye temperature, atomic mass and temperature:
+    vaux[1] = Debye temperature
+    vaux[2] = atomic mass
+    vaux[3] = temperature (has to be specified only for the first atom;
+              if not specified, 300 K is used)
+
+    <r^2> (in atomic units ) is calculated in leed_inp_debye_temp
+    
+   */
+   else if( ( !strncmp(whatnext, "dmt", 3) ) && (iaux >= 7) )
+   {
+     if(iaux >= 8) *temp = vaux[3];
+     else if( IS_EQUAL_REAL(*temp, DEF_TEMP))
+     {
+       #ifdef WARNING
+         fprintf(STDWAR, "* warning (sr_rdinp): "
+                "temperature input is missing %.1f K used instead.\n",
+                *temp);
+       #endif
+       ;
+     }
+
+     /* a vacancy of a mixed site has neither a Debye temperature nor a mass */
+     vaux[0] = strcmp(atom->name, "vacancy") ? leed_inp_debye_temp(vaux[1], vaux[2], *temp) : 0.;
+     atom->dr = R_sqrt(vaux[0]) * BOHR;
+     
+     #ifdef CONTROL
+       fprintf(STDCTR, "(sr_rdinp): temp = %.1f dr = %.3f\n",
+       *temp, atom->dr);
+     #endif
+   }
+   /* different displacements in x, y and z: only the LEED program uses them, see sr_rdinp_nd3 */
+   else if( ( !strncmp(whatnext, "nd3", 3) ) && (iaux >= 8) )
+     atom->dr = 0.;
+
+   else
+     sr_rdinp_stop("the word behind the position must be dr1, dr3, nd3 or dmt, and a comment must begin with #", line);
+ }
+}
+
 /* Lattice vectors of the superstructure: b = m*a */
 static void super_lattice(real *b, const real *m, const real *a1, const real *a2)
 {
@@ -163,7 +275,6 @@ static void sr_rdinp_check_bulk(const char *line)
 /* input buffers */
 char buf[BUFSZ]; 
 char atom_name[STRSZ];
-char whatnext[STRSZ];
 
 static const char *sr_rdinp_basename(const char *path)
 {
@@ -266,7 +377,8 @@ real bul_lat[5];             /* superstructure lattice of the bulk file */
 int is_one_file;             /* both inputs are in the same file */
 
 real faux;                   /* dummy variable */
-real vaux[4];                /* dummy vector */
+const char *site;            /* name of a site, and the rest of its line */
+struct sratom_str *atom;     /* atom of the line */
 real *paux;                  /* dummy pointer */
 
 struct type_str
@@ -748,102 +860,29 @@ po:
      (sr_atoms+n_atoms)->nref = I_END_OF_LIST;
 
      (void)sr_rdinp_word(buf+i_str+3 + strspn(buf+i_str+3, " \t"), buf);
-
-/* 255 = STRSZ - 1 */
-     #ifdef REAL_IS_DOUBLE
-       iaux = sscanf(buf+i_str+3 ," %255s %lf %lf %lf %255s %lf %lf %lf",
-     #endif
-     #ifdef REAL_IS_FLOAT
-       iaux = sscanf(buf+i_str+3 ," %255s %f %f %f %255s %f %f %f",
-     #endif
-            (sr_atoms+n_atoms)->name,
-            &((sr_atoms+n_atoms)->x),
-            &((sr_atoms+n_atoms)->y),
-            &((sr_atoms+n_atoms)->z),
-            whatnext, 
-            vaux+1, vaux+2, vaux+3);
-     if( (iaux >= 5) && (strlen(whatnext) >= STRSZ - 1) )
-       sr_rdinp_stop("a name with more than 255 characters", buf);
-  
-
- /**********************************
-     Input of phaseshifts and displacements due to thermal vibrations:
-
-     Eventually, the vector vaux will contain
-
-       vaux[0] = <dr^2> = <dx^2> + <dy^2> + <dz^2>;
-       vaux[1] = sqrt(<dx^2>),
-       vaux[2] = sqrt(<dy^2>),
-       vaux[3] = sqrt(<dz^2>),
-
-     In the case of isotropic vibrations
-
-       sqrt(<dx^2>) = sqrt(<dy^2>) = sqrt(<dz^2>) = sqrt(<dr^2>/3)
- **********************************/
-
-     if (iaux <= 5) 
-       (sr_atoms+n_atoms)->dr = 0.;
-     else
+     site = buf+i_str+3 + strspn(buf+i_str+3, " \t");
+     atom = sr_atoms+n_atoms;
+     if( !is_mixed_site(site) )
      {
-
-   /* input of the isotropic root mean square displacement */
-       if( ( !strncmp(whatnext, "dr1", 3) ) && (iaux >= 6) )
-       {
-         (sr_atoms+n_atoms)->dr = vaux[1];
-       }
-
-
-   /* input of root mean square displacements for each direction */
-       else if( ( !strncmp(whatnext, "dr3", 3) ) && (iaux >= 8) )
-       {
-         (sr_atoms+n_atoms)->dr = 
-           R_sqrt( SQUARE(vaux[1]) + SQUARE(vaux[2]) + SQUARE(vaux[3]) );
-       }
-
-   /*
-
-      Input of Debye temperature, atomic mass and temperature:
-        vaux[1] = Debye temperature
-        vaux[2] = atomic mass
-        vaux[3] = temperature (has to be specified only for the first atom;
-                  if not specified, 300 K is used)
-
-        <r^2> (in atomic units ) is calculated in leed_inp_debye_temp
-        
-   */
-       else if( ( !strncmp(whatnext, "dmt", 3) ) && (iaux >= 7) )
-       {
-         if(iaux >= 8) temp = vaux[3];
-         else if( IS_EQUAL_REAL(temp, DEF_TEMP))
-         {
-           #ifdef WARNING
-             fprintf(STDWAR, "* warning (sr_rdinp): "
-                    "temperature input is missing %.1f K used instead.\n",
-                    temp);      
-           #endif
-           ;
-         }
-
-         vaux[0] = leed_inp_debye_temp(vaux[1], vaux[2], temp);
-         (sr_atoms+n_atoms)->dr = R_sqrt(vaux[0]) * BOHR;
-         
-         #ifdef CONTROL
-           fprintf(STDCTR, "(sr_rdinp): temp = %.1f dr = %.3f\n",
-           temp, (sr_atoms+n_atoms)->dr);
-         #endif
-       }
-       else
-       {
-         #ifdef WARNING
-           fprintf(STDWAR, "* warning (sr_rdinp):"
-                   " Could not interpret input: %s", whatnext);
-           for(i_str=1; i_str<=iaux-5; i_str++) 
-             fprintf(STDWAR," %.3f", vaux[i_str]);
-           fprintf(STDWAR,"\n");
-         #endif
-         (sr_atoms+n_atoms)->dr = 0.;
-       }
+       sr_rdinp_atom(site, buf, atom, &temp);
+       (void)snprintf(atom->vibration, STRSZ, "dr1 %f", atom->dr);
      }
+     else                                      /* once for each element, as if the others were not there */
+     {
+       const int n = count_elements(site, buf);
+       char line[BUFSZ];
+       size_t used = 0;
+
+       for(i_c = 0; i_c < n; i_c ++)
+       {
+         (void)write_element_line(site, n, i_c, line, sizeof(line));
+         sr_rdinp_atom(line, buf, atom, &temp);
+         used += (size_t)snprintf(atom->vibration + used, STRSZ - used, (i_c == 0) ? "dr1 %f" : "/%f", atom->dr);
+         if(used >= STRSZ) sr_rdinp_stop("a mixed site with too many elements", buf);
+       }
+       (void)snprintf(atom->name, STRSZ, "%.*s", (int)sr_rdinp_word(site, buf), site);
+     }
+     sr_rdinp_nd3(site, buf, atom->vibration);
 
   /* 
      Check type list for current atom name 
@@ -1330,6 +1369,28 @@ zr:
  for(i_atoms = 0; i_atoms < n_atoms; i_atoms ++)
  {
    i_types = (sr_atoms+i_atoms)->type;
+/* a mixed site without a radius of its own: the largest one of its elements */
+   if( IS_EQUAL_REAL((types+i_types)->r_min, F_END_OF_LIST) && is_mixed_site((types+i_types)->name) )
+   {
+     mixed_element_t element;
+
+     site = (types+i_types)->name;
+     do
+     {
+       site = read_element(site, &element);
+       for(i_par = 0; i_par < n_types; i_par ++)
+         if( !strncmp((types+i_par)->name, element.name, (size_t)element.length) &&
+             ((types+i_par)->name[element.length] == '\0') ) break;
+       if( (i_par < n_types) && !IS_EQUAL_REAL((types+i_par)->r_min, F_END_OF_LIST) )
+         (types+i_types)->r_min = MAX((types+i_types)->r_min, (types+i_par)->r_min);
+       #ifdef WARNING
+       else if( !is_vacancy(&element) )
+         fprintf(STDWAR, "* warning (sr_rdinp): no minimum radius for \"%.*s\" in the mixed site %s\n",
+                 element.length, element.name, (types+i_types)->name);
+       #endif
+     } while(*site++ == '+');
+   }
+
    if( IS_EQUAL_REAL((types+i_types)->r_min, F_END_OF_LIST) )
    {
      #ifdef WARNING

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 336" role="img" aria-labelledby="t d"
+ font-family="sans-serif" font-size="14" fill="#191919">
+<title id="t">R factor against the concentration</title>
+<desc id="d">For copper in nickel, the R factor is between 0.08 and 0.10 at all concentrations. For platinum in nickel, it has a deep minimum at 30 percent and rises to 0.14 at 0 percent and to 0.61 at 100 percent.</desc>
+<rect width="520" height="336" fill="#fff"/>
+<g stroke="#e2e2e2">
+<path d="M58 280H420"/>
+<path d="M58 214H420"/>
+<path d="M58 148H420"/>
+<path d="M58 82H420"/>
+<path d="M58 16H420"/>
+</g>
+<text x="48" y="285" text-anchor="end" fill="#191919">0.0</text>
+<text x="48" y="219" text-anchor="end" fill="#191919">0.2</text>
+<text x="48" y="153" text-anchor="end" fill="#191919">0.4</text>
+<text x="48" y="87" text-anchor="end" fill="#191919">0.6</text>
+<text x="48" y="21" text-anchor="end" fill="#191919">0.8</text>
+<text x="58" y="302" text-anchor="middle" fill="#191919">0</text>
+<text x="130.4" y="302" text-anchor="middle" fill="#191919">20</text>
+<text x="202.8" y="302" text-anchor="middle" fill="#191919">40</text>
+<text x="275.2" y="302" text-anchor="middle" fill="#191919">60</text>
+<text x="347.6" y="302" text-anchor="middle" fill="#191919">80</text>
+<text x="420" y="302" text-anchor="middle" fill="#191919">100</text>
+<text x="239" y="326" text-anchor="middle" fill="#191919">concentration in %</text>
+<text x="0" y="0" text-anchor="middle" fill="#191919" transform="translate(17 148) rotate(-90)">R factor</text>
+<polyline points="58.0,247.2 94.2,248.0 130.4,248.7 166.6,249.4 202.8,250.0 239.0,250.6 275.2,251.1 311.4,251.6 347.6,252.0 383.8,252.4 420.0,252.7" fill="none" stroke="#b4530a" stroke-width="2.5"/>
+<circle cx="166.6" cy="249.4" r="4.5" fill="#b4530a"/>
+<circle cx="202.8" cy="250.0" r="4.5" fill="#b4530a"/>
+<circle cx="239.0" cy="250.6" r="4.5" fill="#b4530a"/>
+<circle cx="275.2" cy="251.1" r="4.5" fill="#b4530a"/>
+<circle cx="311.4" cy="251.6" r="4.5" fill="#b4530a"/>
+<circle cx="347.6" cy="252.0" r="4.5" fill="#b4530a"/>
+<circle cx="383.8" cy="252.4" r="4.5" fill="#b4530a"/>
+<circle cx="420.0" cy="252.7" r="4.5" fill="#b4530a"/>
+<text x="428" y="257.721" text-anchor="start" fill="#b4530a">Cu, measured</text>
+<polyline points="58.0,234.6 94.2,253.1 130.4,266.5 166.6,272.7 202.8,269.4 239.0,253.5 275.2,227.8 311.4,202.2 347.6,163.0 383.8,118.5 420.0,79.2" fill="none" stroke="#1f6fc9" stroke-width="2.5" stroke-dasharray="7 4"/>
+<circle cx="166.6" cy="272.7" r="4.5" fill="#1f6fc9"/>
+<text x="428" y="84.1736" text-anchor="start" fill="#1f6fc9">Pt, made up</text>
+</svg>

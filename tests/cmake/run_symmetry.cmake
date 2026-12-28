@@ -248,10 +248,10 @@ file(APPEND "${dir}/oblique.bul" "it: 5.\n")
 expect_error(oblique "only for normal incidence")
 string(REPLACE "dr1 0.05" "nd3 0.05 0.05 0.05" directions "${one}")
 write(directions_overlayer "${square}" "${1x1}" "${axis}" "${directions}" "${square_bulk}")
-expect_error(directions_overlayer "overlayer.: nd3 is only possible with cleed_nsym")
+expect_error(directions_overlayer "nd3 is only possible with cleed_nsym: +Ni 0. 0. 2. nd3 0.05 0.05 0.05")
 string(REPLACE "dr1 0.05" "nd3 0.05 0.05 0.05" directions "${square_bulk}")
 write(directions_bulk "${square}" "${1x1}" "${axis}" "${one}" "${directions}")
-expect_error(directions_bulk "bul.: nd3 is only possible with cleed_nsym")
+expect_error(directions_bulk "nd3 is only possible with cleed_nsym: +Ni 0. 0. 0. nd3 0.05 0.05 0.05")
 
 # cleed selects the program itself. "Symmetry" in the first lines of the results differs.
 function(check_selection name expected)

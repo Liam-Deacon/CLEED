@@ -776,6 +776,56 @@ foreach(cell "4 0:0 5:3.9 0.6" "4 0:0 5:-0.1 0.6" "4 0:0 5:7.9 0.6" "4 0:0 5:-4.
     message(FATAL_ERROR "atoms with a distance of 0.3 A, ${cell} (rc=${rc}): ${log_contents} ${stderr}")
   endif()
 endforeach()
+# A mixed site has the largest radius of its elements, or its own one. The other lines are the same for the LEED program.
+structure(input "4 0" "0 5" "" "X_test 0.2 0.6 1." "W_test*0.3+vacancy*0.2+Y_test*0.5 3.9 0.6 1. dr1 0.05/0/0.06")
+string(REPLACE "_test 0.02" "_test 0.3" input "${input}")
+foreach(lines "rm: W_test 0.1:12.5000" "rm: W_test 0.3\nrm: Y_test 0.1:12.5000" ":12.5000"
+    "rm: W_test*0.3+vacancy*0.2+Y_test*0.5 0.02:0.1953")                    # (10 * 0.02 / 0.32)^2 / 2 atoms
+  string(REGEX MATCH "(.*):([0-9.]*)$" lines "${lines}")
+  set(rg "${CMAKE_MATCH_2}")
+  search(mixed "${input}${CMAKE_MATCH_1}\n" -s sx --max-evals 1)
+  file(READ "${workdir}/mixed.par" atoms)
+  if(NOT log_contents MATCHES " rg:${rg} "
+      OR NOT atoms MATCHES "po: W_test\\*0.3\\+vacancy\\*0.2\\+Y_test\\*0.5 [ 0-9.]+ dr1 0.050000/0.000000/0.060000\n")
+    message(FATAL_ERROR "a mixed site, ${lines} (rc=${rc}): ${atoms} ${log_contents} ${stderr}")
+  endif()
+  if(stderr MATCHES "no minimum radius" AND NOT lines STREQUAL ":12.5000")
+    message(FATAL_ERROR "a mixed site, ${lines}: ${stderr}")
+  endif()
+endforeach()
+# a vacancy has no Debye temperature and no mass
+string(REPLACE "dr1 0.05/0/0.06" "dmt 343/0/450 63.5/0/58.7 200" debye "${input}")
+search(mixed "${debye}" -s sx --max-evals 1)
+file(READ "${workdir}/mixed.par" atoms)
+if(NOT rc EQUAL 1 OR NOT atoms MATCHES "po: W_test[^ ]* [ 0-9.]+ dr1 0.[0-9]*[1-9][0-9]*/0.000000/0.[0-9]*[1-9][0-9]*\n")
+  message(FATAL_ERROR "a vacancy with a Debye temperature of 0 (rc=${rc}): ${atoms} ${stderr}")
+endif()
+search(mixed "${input}" -s sx --max-evals 1)
+if(NOT stderr MATCHES "no minimum radius for .W_test. in the mixed site W_test")
+  message(FATAL_ERROR "no radius for one element: ${stderr}")
+endif()
+search(mixed "${input}po: X_test*0.8 0.2 3. 1.\n" -s sx --max-evals 1)
+if(NOT rc EQUAL 1 OR NOT stderr MATCHES "must have the sum 1, not 0.8: po: X_test")
+  message(FATAL_ERROR "wrong sum of the concentrations (rc=${rc}): ${stderr}")
+endif()
+# the LEED program gets the vibrations of the input: nd3 without a change, the others as dr1
+foreach(atom "X_test: nd3 0.05 0.06  0.07:nd3 0.05 0.06  0.07" "X_test: nd3 .05 6.e-2 0.07 # text:nd3 .05 6.e-2 0.07"
+    "W_test*0.3+Y_test*0.7: nd3 0.05/0.06 0.07 0.09/0.1:nd3 0.05/0.06 0.07 0.09/0.1" "X_test: dr3 0.03 0. 0.04:dr1 0.050000"
+    "X_test::dr1 0.000000" "X_test: # text 0.1:dr1 0.000000" "X_test: ! text:dr1 0.000000")
+  string(REGEX MATCH "(.*):(.*):(.*)" atom "${atom}")
+  set(line "po: ${CMAKE_MATCH_1} 0.200000 0.600000 1.000000 ${CMAKE_MATCH_3}\n")
+  structure(input "4 0" "0 5" "" "${CMAKE_MATCH_1} 0.2 0.6 1.${CMAKE_MATCH_2}")
+  search(mixed "${input}" -s sx --max-evals 1)
+  file(READ "${workdir}/mixed.par" atoms)
+  string(FIND "${atoms}" "${line}" found)
+  if(found EQUAL -1)
+    message(FATAL_ERROR "vibrations of ${atom} (rc=${rc}), expected ${line}: ${atoms} ${stderr}")
+  endif()
+endforeach()
+foreach(word "nd1 0.05" "DR1 0.05" "nd 0.05 0.05 0.05" "dtm 90 58.7 300" "text")
+  structure(input "4 0" "0 5" "" "X_test 0.2 0.6 1. ${word}")
+  expect_stop("must be dr1, dr3, nd3 or dmt, and a comment must begin with #: po: X_test 0.2 0.6 1. ${word}" "${input}")
+endforeach()
 # all images of an atom count which are close enough: in an oblique cell, and more than one cell away
 foreach(cell "4 0:8 4:1.1:0 1.9:1.0331" "4 0:8 4:1.1:4 1.9:1.0331" "4 0:0 4:1.1:0 1.9:1.0331" "1 0:0 9:1.25:0 0.5:65.6331"
     "4 0:0 100:50:0.5 0:833.5625")

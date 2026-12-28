@@ -394,14 +394,14 @@ atom does not vibrate.
    * - ``nd3``
      - three numbers in Å
      - Root mean square displacements in x, y and z, for an anisotropic vibration (non-diagonal t-matrix). Only for
-       ``cleed_nsym``, ``cleed_sym`` stops with an error message. :ref:`csearch` does not know it.
+       ``cleed_nsym``, ``cleed_sym`` stops with an error message. It takes several times longer than ``dr1``.
    * - ``dmt``
      - Debye temperature in K, mass in amu, [temperature in K]
      - The radial displacement is calculated from these values. If the temperature is missing, the last
        temperature of a line before is used, or 300 K. A temperature below 0 or a Debye temperature or mass
        of 0 is an error.
 
-An unknown token gives a displacement of 0, with a warning if a number follows. A token without its numbers is an
+An unknown token gives a displacement of 0, with a warning if a number follows. For ``po:`` in a search it is an error. A token without its numbers is an
 error. ``dmt`` uses the Debye model with the zero-point motion. With the mass *m*
 in amu and the displacement in bohr² it is
 
@@ -413,7 +413,10 @@ in amu and the displacement in bohr² it is
 
 :ref:`debye` calculates the same.
 
-In a search all displacements of ``po:`` are written as ``dr1`` to the :file:`*.par` file. They are not varied.
+In a search the displacements of ``po:`` are written to the :file:`*.par` file as ``dr1``, or as ``nd3`` with the values
+of the input. They are not varied.
+
+At a :ref:`mixed site <mixed_sites>` each element can have its own values, with ``/`` between them: ``dr1 0.055/0.043``.
 
 .. note::
 

@@ -704,6 +704,15 @@ add_test(
         -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_close_layers.cmake
 )
+add_test(
+    NAME leed.mixed_sites
+    COMMAND ${CMAKE_COMMAND}
+        -DSYM=$<TARGET_FILE:cleed_sym>
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DCOMPARE=$<TARGET_FILE:leed_compare>
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_mixed_sites.cmake
+)
 # bulk repeat vector with a component parallel to the surface
 add_leed_example(Si111_Er_r1 ${models}/sier/Si111_Er.inp ${models}/sier/Si111_Er_r1.bul)
 # layer across the boundary of the bulk unit cell

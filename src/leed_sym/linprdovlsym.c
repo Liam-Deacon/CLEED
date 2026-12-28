@@ -43,10 +43,6 @@ GH/29.09.00 - calculate dr2 for dmt input in function leed_inp_debye_temp
                                             and Debye temperature: 9/(m*k_B) */
 #endif
 
-#ifndef SQRT3                                            
-#define SQRT3   1.73205080756887729352   /* sqrt(3) */
-#endif
-
 /********************************************************************/
 
 int leed_read_overlayer_sym(leed_cryst_t **p_over_par, 
@@ -70,7 +66,7 @@ int leed_read_overlayer_sym(leed_cryst_t **p_over_par,
 
   FUNCTION CALLS
 
-   - leed_leed_inp_phase
+   - leed_inp_atom
    - leed_inp_overlayer
 
   RETURN VALUES
@@ -84,8 +80,6 @@ FILE *inp_stream;
 
 /* input buffers */
 char linebuffer[STRSZ];  
-char phaseinp[STRSZ];
-char whatnext[STRSZ];
 
 int i,j, iaux;                /* counter, dummy  variables */
 int i_str;
@@ -201,114 +195,7 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
        atoms_rd = ( leed_atom_t *) leed_need(realloc( 
                    atoms_rd, (i_atoms+2) * sizeof(leed_atom_t) ));
 
-#ifdef REAL_IS_DOUBLE
-       iaux = sscanf(linebuffer+i_str+3 ," %255s %lf %lf %lf %255s %lf %lf %lf",
-#endif
-#ifdef REAL_IS_FLOAT
-       iaux = sscanf(linebuffer+i_str+3 ," %255s %f %f %f %255s %f %f %f",
-#endif
-              phaseinp, 
-              atoms_rd[i_atoms].pos+1, 
-              atoms_rd[i_atoms].pos+2, 
-              atoms_rd[i_atoms].pos+3,
-              whatnext, vaux+1, vaux+2, vaux+3);
-
-
-       for(i=1; i<=3; i++) atoms_rd[i_atoms].pos[i] /= BOHR;
-       
-     /**********************************
-       Input of phaseshifts and displacements due to thermal vibrations:
-
-       Eventually, the vector vaux will contain
-
-         vaux[0] = <dr^2> = <dx^2> + <dy^2> + <dz^2>;
-         vaux[1] = sqrt(<dx^2>), 
-         vaux[2] = sqrt(<dy^2>), 
-         vaux[3] = sqrt(<dz^2>),
-
-       In the case of isotropic vibrations
-
-         sqrt(<dx^2>) = sqrt(<dy^2>) = sqrt(<dz^2>) = sqrt(<dr^2>/3)
-     **********************************/
-
-       if (iaux <= 5) for(i=0; i<=3; i++) vaux[i] = 0.;
-       else
-       {
-
-     /* input of the isotropic root mean square displacement */
-
-         if( ( !strncmp(whatnext, "dr1", 3) ) && (iaux >= 6) )
-           {
-             vaux[0] = vaux[1]/BOHR;
-             vaux[1] = vaux[2] = vaux[3] = vaux[0]/SQRT3;
-             vaux[0] *= vaux[0];
-#ifdef CONTROL_X
-             fprintf(STDCTR, "(leed_read_overlayer): dr_x = %.3f dr = %.3f\n",
-             vaux[1]*BOHR, R_sqrt(vaux[0])*BOHR);
-#endif
-           }
-
-     /* input of root mean square displacements for each direction */
-
-         else if( ( !strncmp(whatnext, "dr3", 3) ) && (iaux >= 8) )
-           {
-             for(i=1; i<=3; i++) vaux[i] /= BOHR;
-             vaux[0] = SQUARE(vaux[1]) + SQUARE(vaux[2]) + SQUARE(vaux[3]);
-           }
-
-     /* 
-        Input of Debye temperature, atomic mass and temperature:
-          vaux[1] = Debye temperature
-          vaux[2] = atomic mass
-          vaux[3] = temperature (has to be specified only for the first atom; 
-                    if not specified, 300 K is used)
-
-          <r^2> is calculated in leed_inp_debye_temp
-        
-     */
-         else if( ( !strncmp(whatnext, "dmt", 3) ) && (iaux >= 7) )
-           {
-             if(iaux >= 8) bulk_par->temp = vaux[3];
-
-         /* changed GH/29.09.00
-             faux = bulk_par->temp/vaux[1];
-             vaux[0] = PREF_DEBWAL / (vaux[2] * vaux[1]) *
-                       R_sqrt(0.0625 + faux*faux);
-             vaux[0] = 0.5 * PREF_DEBWAL / (vaux[2] * vaux[1]) *
-                       R_sqrt(0.0625 + faux*faux);
-         */
-
-             vaux[0] = leed_inp_debye_temp(vaux[1] , vaux[2] , bulk_par->temp );
-             vaux[1] = vaux[2] = vaux[3] = R_sqrt(vaux[0])/SQRT3;
-
-#ifdef CONTROL_X
-             fprintf(STDCTR, "(leed_read_overlayer): temp = %.1f dr = %.3f\n", 
-             bulk_par->temp, vaux[1] * SQRT3 * BOHR);
-#endif
-           }
-     /* different displacements in each direction are not possible here */
-         else if( !strncmp(whatnext, "nd3", 3) )
-           {
-#ifdef ERROR
-             fprintf(STDERR, "*** error (leed_read_overlayer): nd3 is only possible with cleed_nsym\n");
-#endif
-             exit(1);
-           }
-         else
-           {
-#ifdef WARNING
-             fprintf(STDWAR,
-                 "* warning (leed_read_overlayer): Could not interpret input: ");
-             fprintf(STDWAR,"%s", whatnext);
-             for(i=1; i<=iaux-5; i++) fprintf(STDWAR," %.3f", vaux[i]);
-             fprintf(STDWAR,"\n");
-#endif
-             for(i=0; i<=3; i++) vaux[i] = 0.;
-           }
-       }
-
-     /* input of atomic phase shifts */
-       atoms_rd[i_atoms].type = leed_leed_inp_phase(phaseinp, vaux, p_phs_shifts);
+       leed_inp_atom(linebuffer+i_str+3, 0, atoms_rd+i_atoms, &(bulk_par->temp), p_phs_shifts);
        over_par->ntypes = MAX(atoms_rd[i_atoms].type+1, over_par->ntypes);
 
        i_atoms ++;

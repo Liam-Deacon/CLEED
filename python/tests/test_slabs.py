@@ -80,6 +80,23 @@ def test_example_there_and_back(name, tmp_path):
         np.testing.assert_allclose(after[beam], before[beam], rtol=1e-3, atol=1e-7)
 
 
+def test_mixed_site_there_and_back():
+    name, vibration = "Cu_BVH*0.3+Ni_BVH*0.7", "dr1 0.05/0.06"
+    overlayer, bulk = cleed.from_slab(
+        nickel(oxygen=None), names={"Ni": name}, vibrations={"Ni": vibration}, parameters=FAST
+    )
+    assert {atom.name for atom in overlayer.atoms + bulk.atoms} == {name}
+    assert all(line.endswith(vibration) for line in bulk.lines if line.startswith("pb:"))
+    with pytest.raises(ValueError, match="is a mixed site. Which element shall it get"):
+        cleed.to_slab(overlayer, bulk)
+    slab = cleed.to_slab(overlayer, bulk, elements={name: "Ni"})
+    assert set(slab.get_chemical_symbols()) == {"Ni"}
+    curves = cleed.calculate(overlayer, bulk)
+    pure = cleed.calculate(*cleed.from_slab(slab, names={"Ni": "Ni_BVH"}, parameters=FAST))
+    assert sorted(curves.beams) == sorted(pure.beams)
+    assert not np.allclose(curves[(1, 0)], pure[(1, 0)], rtol=1e-3)
+
+
 # ---- the same crystal, described in different ways
 
 @pytest.fixture(scope="module")

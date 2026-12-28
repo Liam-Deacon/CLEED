@@ -22,7 +22,7 @@ up to its first dot. Files of an earlier search with the same name are overwritt
      - Protocol of the search, see below.
    * - :file:`<project>.par`
      - each calculation
-     - Atoms of the present geometry as ``po:`` lines, with the displacements as ``dr1``. It is the overlayer
+     - Atoms of the present geometry as ``po:`` lines, with the displacements as ``dr1`` or ``nd3``. It is the overlayer
        file for the LEED program.
    * - :file:`<project>.bsr`
      - each calculation

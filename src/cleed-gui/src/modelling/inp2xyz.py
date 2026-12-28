@@ -19,6 +19,9 @@ def inp2xyz(filename, output=None):
             element, x, y, z, = [t(s) for (t, s) in 
                                  zip((str, float, float, float),
                                  line.split()[0:5])]
+            if '*' in element:
+                raise ValueError("***error (inp2xyz): '%s' is a mixed site, "
+                                 "it has more than one element" % element)
             element = element.split('_')[0]
             try:
                 if element in ELEMENTS:

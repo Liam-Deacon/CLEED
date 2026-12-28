@@ -1491,6 +1491,10 @@ int lattice_read(lattice_t *lat, coord_t *a1, coord_t *a2, coord_t *a3,
   for (i = 0; i < i_bas; ++i)
   {
     const char *name = *bas_name + i * NAMSZ;
+    if (strchr(name, '*') != NULL && (i == 0 || strcmp(name, name - NAMSZ) != 0))
+    {
+      fprintf(stderr, "*** warning (latt): all atoms of the mixed site '%s' are written as the first element\n", name);
+    }
     if (!lattice_is_element(name) && (i == 0 || strcmp(name, name - NAMSZ) != 0))
     {
       fprintf(stderr, "*** warning (latt): '%s' does not start with the symbol of an element, other "

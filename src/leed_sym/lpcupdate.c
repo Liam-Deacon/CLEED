@@ -39,7 +39,7 @@ int leed_par_update(leed_var_t *v_par,
                 energy loop (for details see "leed_def.h").
                 The parameter structure must exist and must be preset already.
   leed_phs_t *phs_shifts - phase shifts (will be handed to function
-                leed_par_mktl)
+                leed_par_mktl_nd)
   real energy - new energy (vacuum energy)
 
  RETURN VALUES:
@@ -70,7 +70,7 @@ int leed_par_update(leed_var_t *v_par,
   k_in(y) = sin(phi_in) * |k_in|
   
  FUNCTION CALLS:
-  leed_par_mktl
+  leed_par_mktl_nd
 
 *************************************************************************/
 {
@@ -115,10 +115,10 @@ real faux_r;
 #endif
 
 /*********************************************************
-  Update phase shifts (leed_par_mktl)
+  Update phase shifts (leed_par_mktl_nd)
 *********************************************************/
 
- v_par->p_tl = leed_par_mktl(v_par->p_tl, phs_shifts, v_par->l_max, v_par->eng_r);
+ v_par->p_tl = leed_par_mktl_nd(v_par->p_tl, phs_shifts, v_par->l_max, v_par->eng_r);
 
  return(1);
 }  /* end of function leed_par_update */

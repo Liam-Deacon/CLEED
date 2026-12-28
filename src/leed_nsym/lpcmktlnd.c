@@ -2,6 +2,7 @@
 GH/16.09.00 
   file contains function:
 
+  leed_par_average_tl(mat tl, const mat *p_tl, const leed_phs_t *site, int l_max)
   leed_par_mktl_nd(mat *p_tl, leed_phs_t *phs_shifts, int l_max, real energy)
 
  Calculate atomic scattering factors for a given energy.
@@ -29,6 +30,48 @@ GH/16.09.00 - calculate non-diagonal t-matrix.
 
 
 /**
+ * @brief Scattering matrix of a mixed site: the average of those of its elements.
+ *
+ * @f[ t = \sum_k c_k \, t_k @f]
+ *
+ * with the concentrations @f$ c_k @f$ and the scattering matrices @f$ t_k @f$, in which
+ * each element already has its own thermal vibrations. The scattering matrix of a vacancy
+ * is 0. This is the average t matrix approximation (ATA): it is exact for the mean
+ * amplitude if each electron is scattered only once. The intensity between the spots is
+ * lost, so the energy is not conserved.
+ *
+ * @param[in,out] tl  Memory for the result, or NULL.
+ * @param[in] p_tl    Scattering matrices of the elements, see leed_par_mktl_nd().
+ * @param[in] site    The mixed site.
+ * @param[in] l_max   Largest quantum number l of all matrices.
+ *
+ * @return The average: a column for T_DIAG, a square matrix for T_NOND.
+ *
+ * @ingroup leed_fn_param
+ */
+mat leed_par_average_tl(mat tl, const mat *p_tl, const leed_phs_t *site, int l_max)
+{
+const int rows = (site->t_type == T_NOND) ? (l_max + 1) * (l_max + 1) : l_max + 1;
+const int cols = (site->t_type == T_NOND) ? rows : 1;
+int i, k;
+
+ tl = matalloc(tl, rows, cols, NUM_COMPLEX);
+ for(i = 1; i <= rows * cols; i ++) tl->rel[i] = tl->iel[i] = 0.;
+
+ for(k = 0; k < site->n_mix; k ++)
+ {
+   const struct mat_str *element = p_tl[site->mix[k].set];
+
+   for(i = 1; i <= rows * cols; i ++)
+   {
+     tl->rel[i] += site->mix[k].part * element->rel[i];
+     tl->iel[i] += site->mix[k].part * element->iel[i];
+   }
+ }
+ return(tl);
+}  /* end of function leed_par_average_tl */
+
+/**
  * @brief Calculate the atomic scattering matrices of all types of atoms for a new
  * energy.
  *
@@ -44,6 +87,9 @@ GH/16.09.00 - calculate non-diagonal t-matrix.
  *   The element for l has the index l + 1;
  * - @c t_type = T_NOND: leed_par_cumulative_tl() gives a square matrix with
  *   (l_max+1)^2 rows in the natural order of (l,m).
+ *
+ * A mixed site gets the average of the matrices of its elements, which are in front of it
+ * in the list, see leed_par_average_tl().
  *
  * @param[in,out] p_tl    Array of matrices, one for each set of phase shifts. If it
  *                        is NULL, the array is allocated.
@@ -104,6 +150,12 @@ leed_phs_t *ptr;
 
    ptr = phs_shifts + i_set;
    l_set_1 = ptr->lmax + 1;
+
+   if(ptr->mix != NULL)                                         /* a mixed site */
+   {
+     p_tl[i_set] = leed_par_average_tl(p_tl[i_set], p_tl, ptr, l_max);
+     continue;
+   }
 
   /*********************************************************
   check for unknown t_type

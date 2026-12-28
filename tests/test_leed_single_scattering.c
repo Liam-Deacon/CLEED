@@ -7,7 +7,8 @@
  *
  * with the root mean square displacements ux, uy, uz of the atoms. All wave
  * vectors are complex because of the absorption, but the vibrations are calculated
- * for the real energy, so k^2 = 2 E in the second exponent.
+ * for the real energy, so k^2 = 2 E in the second exponent. For a mixed site, f is the
+ * average of the amplitudes of its elements, weighted with the concentrations.
  */
 #include <complex.h>
 #include <math.h>
@@ -28,9 +29,12 @@ typedef double complex number;
 enum { AT_REST, WITH_DIAGONAL, WITH_MATRIX };
 
 static const double pi = 3.14159265358979323846;
-static const double phase_shift[L_0 + 1] = {1.e-6, -5.e-7, 3.3e-7, 2.5e-7};
+static const double phase_shift[3][L_0 + 1] = {{1.e-6, -5.e-7, 3.3e-7, 2.5e-7},
+                                               {-4.e-7, 8.e-7, 1.e-7, 6.e-7},
+                                               {0., 9.e-7, 0., 0.}};
 
-static int check(const char *what, int kind, const double u[3])
+/* Concentrations of the elements with these phase shifts. The rest are vacancies. */
+static int check_site(const char *what, int kind, const double u[3][3], const double part[3])
 {
     static const double g[N_BEAMS][2] = {{0., 0.}, {1., 0.}, {0., 1.}, {-1., 0.}, {1., -1.}};
     static int set = 0;
@@ -42,23 +46,37 @@ static int check(const char *what, int kind, const double u[3])
     leed_layer_t layer;
     leed_var_t par;
     leed_beam_t beams[N_BEAMS + 1];
-    mat t_0 = matalloc(NULL, L_MAX + 1, 1, NUM_COMPLEX), t = NULL;
+    mat t_0[3], t_all[3] = {NULL, NULL, NULL}, t;
+    leed_mix_t mix[3];
+    leed_phs_t site;
     mat Tpp = NULL, Tmm = NULL, Rpm = NULL, Rmp = NULL;
-    int i, j, l, a, side;
+    int i, j, l, a, side, n;
 
+    memset(&site, 0, sizeof(site));
     memset(&atom, 0, sizeof(atom));
     memset(&layer, 0, sizeof(layer));
     memset(&par, 0, sizeof(par));
     memset(beams, 0, sizeof(beams));
 
-    for (l = 0; l <= L_MAX; l++) {
-        double delta = (l <= L_0) ? phase_shift[l] : 0.;
-        t_0->rel[l + 1] = cos(delta) * sin(delta);
-        t_0->iel[l + 1] = sin(delta) * sin(delta);
+    for (n = 0; n < 3; n++) {
+        t_0[n] = matalloc(NULL, L_MAX + 1, 1, NUM_COMPLEX);
+        for (l = 0; l <= L_MAX; l++) {
+            double delta = (l <= L_0) ? phase_shift[n][l] : 0.;
+            t_0[n]->rel[l + 1] = cos(delta) * sin(delta);
+            t_0[n]->iel[l + 1] = sin(delta) * sin(delta);
+        }
+        if (kind == AT_REST) t_all[n] = matcop(NULL, t_0[n]);
+        if (kind == WITH_DIAGONAL)
+            t_all[n] = leed_par_temp_tl(NULL, t_0[n], 3. * u[n][0] * u[n][0], eng_r, L_MAX, L_MAX);
+        if (kind == WITH_MATRIX)
+            t_all[n] = leed_par_cumulative_tl(NULL, t_0[n], u[n][0], u[n][1], u[n][2], eng_r, L_MAX, L_MAX);
+        mix[n].set = n;
+        mix[n].part = part[n];
     }
-    if (kind == AT_REST) t = matcop(NULL, t_0);
-    if (kind == WITH_DIAGONAL) t = leed_par_temp_tl(NULL, t_0, 3. * u[0] * u[0], eng_r, L_MAX, L_MAX);
-    if (kind == WITH_MATRIX) t = leed_par_cumulative_tl(NULL, t_0, u[0], u[1], u[2], eng_r, L_MAX, L_MAX);
+    site.t_type = (kind == WITH_MATRIX) ? T_NOND : T_DIAG;
+    site.n_mix = 3;
+    site.mix = mix;
+    t = leed_par_average_tl(NULL, t_all, &site, L_MAX);
 
     atom.t_type = (kind == WITH_MATRIX) ? T_NOND : T_DIAG;
     layer.natoms = 1;
@@ -96,34 +114,52 @@ static int check(const char *what, int kind, const double u[3])
             for (side = 0; side < 4; side++) {
                 mat m = (side == 0) ? Tpp : (side == 1) ? Tmm : (side == 2) ? Rpm : Rmp;
                 int p = i * N_BEAMS + j + 1;
-                number cosine = 0., exponent = 0., f = 0., last = 1., legendre, next, expected, found;
+                number f = 0., expected, found;
 
-                for (a = 0; a < 3; a++) {
-                    number other = (a == 2 && side > 1) ? -v[j][a] : v[j][a];
-                    cosine += v[i][a] * other / (k * k);
-                    if (kind != AT_REST) exponent -= 0.5 * u[a] * u[a] * cpow(v[i][a] - other, 2.) * 2. * eng_r / (k * k);
+                for (n = 0; n < 3; n++) {
+                    number cosine = 0., exponent = 0., f_n = 0., last = 1., legendre, next;
+
+                    for (a = 0; a < 3; a++) {
+                        number other = (a == 2 && side > 1) ? -v[j][a] : v[j][a];
+                        cosine += v[i][a] * other / (k * k);
+                        if (kind != AT_REST)
+                            exponent -= 0.5 * u[n][a] * u[n][a] * cpow(v[i][a] - other, 2.) * 2. * eng_r / (k * k);
+                    }
+                    legendre = cosine;
+                    for (l = 0; l <= L_0; l++) {
+                        f_n += (2. * l + 1.) * (t_0[n]->rel[l + 1] + I * t_0[n]->iel[l + 1]) * last;
+                        next = ((2. * l + 3.) * cosine * legendre - (l + 1.) * last) / (l + 2.);
+                        last = legendre;
+                        legendre = next;
+                    }
+                    f += part[n] * f_n * cexp(exponent);
                 }
-                legendre = cosine;
-                for (l = 0; l <= L_0; l++) {
-                    f += (2. * l + 1.) * (t_0->rel[l + 1] + I * t_0->iel[l + 1]) * last;
-                    next = ((2. * l + 3.) * cosine * legendre - (l + 1.) * last) / (l + 2.);
-                    last = legendre;
-                    legendre = next;
-                }
-                expected = 2. * pi * I / (area * v[i][2]) * f / k * cexp(exponent);
+                expected = 2. * pi * I / (area * v[i][2]) * f / k;
                 found = m->rel[p] + I * m->iel[p];
                 if (side < 2 && i == j) found -= 1.;                /* not scattered */
                 difference = cabs(found / expected - 1.);
                 if (!isfinite(difference)) difference = HUGE_VAL;
                 if (difference > error) error = difference;
             }
-    printf("%-24s %g %g %g: largest relative error %.1e\n", what, u[0], u[1], u[2], error);
-    matfree(t_0); matfree(t); matfree(Tpp); matfree(Tmm); matfree(Rpm); matfree(Rmp);
+    printf("%-24s %g %g %g: largest relative error %.1e\n", what, u[0][0], u[0][1], u[0][2], error);
+    for (n = 0; n < 3; n++) { matfree(t_0[n]); matfree(t_all[n]); }
+    matfree(t); matfree(Tpp); matfree(Tmm); matfree(Rpm); matfree(Rmp);
     return error < 1.e-5 ? 0 : 1;               /* multiple scattering: about 2e-6 */
+}
+
+static int check(const char *what, int kind, const double u[3])
+{
+    const double all[3][3] = {{u[0], u[1], u[2]}, {0., 0., 0.}, {0., 0., 0.}};
+    const double part[3] = {1., 0., 0.};
+
+    return check_site(what, kind, all, part);
 }
 
 int main(void)
 {
+    static const double part[3] = {0.3, 0.45, 0.05};
+    static const double equal[3][3] = {{0.15, 0.15, 0.15}, {0.05, 0.05, 0.05}, {0.2, 0.2, 0.2}};
+    static const double different[3][3] = {{0.05, 0.1, 0.2}, {0.2, 0., 0.}, {0.1, 0.15, 0.05}};
     static const double u[][3] = {{0.15, 0.15, 0.15}, {0.05, 0.05, 0.05}, {0., 0., 0.2},
                                   {0.2, 0., 0.}, {0., 0.2, 0.}, {0.05, 0.1, 0.2}};
     int failed, i;
@@ -132,5 +168,8 @@ int main(void)
     failed = check("no vibrations", AT_REST, u[0]);
     for (i = 0; i < 2; i++) failed += check("isotropic, diagonal", WITH_DIAGONAL, u[i]);
     for (i = 0; i < 6; i++) failed += check("any vibrations, matrix", WITH_MATRIX, u[i]);
+    failed += check_site("mixed, no vibrations", AT_REST, equal, part);
+    failed += check_site("mixed, isotropic", WITH_DIAGONAL, equal, part);
+    failed += check_site("mixed, any vibrations", WITH_MATRIX, different, part);
     return failed ? 1 : 0;
 }

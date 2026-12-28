@@ -18,7 +18,6 @@
 #include "leed_comments.h"
 #include "test_support.h"
 
-int leed_leed_inp_phase(char *phaseinp, real *dr, leed_phs_t **p_phs_shifts);
 int leed_leed_inp_phase_nd(char *phaseinp, real *dr, int t_type,
                            leed_phs_t **p_phs_shifts);
 
@@ -84,11 +83,6 @@ static int test_short_phase_line(void)
     CLEED_TEST_ASSERT(putenv(cwd) == 0);
     strcpy(name, "cleed_test_short");
 
-    i = leed_leed_inp_phase(name, dr, &phs);
-    CLEED_TEST_ASSERT(i == 0);
-    CLEED_TEST_ASSERT(check_phases(phs + i) == 0);
-
-    phs = NULL;
     i = leed_leed_inp_phase_nd(name, dr, 0, &phs);
     CLEED_TEST_ASSERT(i == 0);
     CLEED_TEST_ASSERT(check_phases(phs + i) == 0);
@@ -125,22 +119,17 @@ static int test_rydberg(void)
     static char cwd[] = "CLEED_PHASE=.";
     char name[STRSZ];
     real dr[4] = {0.0, 0.0, 0.0, 0.0};
-    leed_phs_t *phs;
-    int i;
+    leed_phs_t *phs = NULL;
 
     CLEED_TEST_ASSERT(cleed_test_write_text_file(path,
         "3 1 Ry\n2.0\n0.1 0.2\n\n4.0\n0.3 0.4\n4.0\n\n") == 0);
     CLEED_TEST_ASSERT(putenv(cwd) == 0);
-    for (i = 0; i < 2; i++) {
-        phs = NULL;
-        strcpy(name, "cleed_test_ry");
-        if (i == 0) leed_leed_inp_phase(name, dr, &phs);
-        else leed_leed_inp_phase_nd(name, dr, 0, &phs);
-        CLEED_TEST_ASSERT(phs->neng == 2);
-        CLEED_TEST_ASSERT_NEAR(phs->eng_min, 1.0, 1e-12);
-        CLEED_TEST_ASSERT_NEAR(phs->eng_max, 2.0, 1e-12);
-        CLEED_TEST_ASSERT_NEAR(phs->pshift[3], 0.4, 1e-12);
-    }
+    strcpy(name, "cleed_test_ry");
+    leed_leed_inp_phase_nd(name, dr, T_DIAG, &phs);
+    CLEED_TEST_ASSERT(phs->neng == 2);
+    CLEED_TEST_ASSERT_NEAR(phs->eng_min, 1.0, 1e-12);
+    CLEED_TEST_ASSERT_NEAR(phs->eng_max, 2.0, 1e-12);
+    CLEED_TEST_ASSERT_NEAR(phs->pshift[3], 0.4, 1e-12);
     cleed_test_remove_file(path);
     return 0;
 }
@@ -157,9 +146,9 @@ static int test_one_energy(void)
     /* the second energy has no phase shifts */
     CLEED_TEST_ASSERT(cleed_test_write_text_file(path,
         "2 1\n1.0\n 0.3000 0.2000\n2.0\n") == 0);
-    CLEED_TEST_ASSERT(leed_leed_inp_phase(name, dr, &phs) == 0);
+    CLEED_TEST_ASSERT(leed_leed_inp_phase_nd(name, dr, T_DIAG, &phs) == 0);
     CLEED_TEST_ASSERT(phs->neng == 1);
-    tl = leed_par_mktl(NULL, phs, 1, 1.5);
+    tl = leed_par_mktl_nd(NULL, phs, 1, 1.5);
     CLEED_TEST_ASSERT(tl != NULL);
     /* t = sin(delta) * exp(i*delta); rounded constants give a factor 1 - 7e-9 */
     CLEED_TEST_ASSERT_NEAR(tl[0]->rel[1], sin(0.3) * cos(0.3), 1e-7);
@@ -175,22 +164,17 @@ static int test_first_energy(void)
     static const char *path = "cleed_test_first.phs";
     char name[STRSZ];
     real dr[4] = {0.0, 0.0, 0.0, 0.0};
-    leed_phs_t *phs;
+    leed_phs_t *phs = NULL;
     mat *tl;
-    int i;
 
     CLEED_TEST_ASSERT(cleed_test_write_text_file(path,
         "2 1\n1.0\n 0.3000 0.2000\n2.0\n 0.5000 0.4000\n") == 0);
-    for (i = 0; i < 2; i++) {
-        phs = NULL;
-        leed_update_phase(0);
-        strcpy(name, "cleed_test_first");
-        if (i == 0) leed_leed_inp_phase(name, dr, &phs);
-        else leed_leed_inp_phase_nd(name, dr, T_DIAG, &phs);
-        tl = (i == 0) ? leed_par_mktl(NULL, phs, 1, 1.0) : leed_par_mktl_nd(NULL, phs, 1, 1.0);
-        CLEED_TEST_ASSERT_NEAR(tl[0]->iel[1], sin(0.3) * sin(0.3), 1e-7);
-        CLEED_TEST_ASSERT_NEAR(tl[0]->iel[2], sin(0.2) * sin(0.2), 1e-7);
-    }
+    leed_update_phase(0);
+    strcpy(name, "cleed_test_first");
+    leed_leed_inp_phase_nd(name, dr, T_DIAG, &phs);
+    tl = leed_par_mktl_nd(NULL, phs, 1, 1.0);
+    CLEED_TEST_ASSERT_NEAR(tl[0]->iel[1], sin(0.3) * sin(0.3), 1e-7);
+    CLEED_TEST_ASSERT_NEAR(tl[0]->iel[2], sin(0.2) * sin(0.2), 1e-7);
     cleed_test_remove_file(path);
     return 0;
 }

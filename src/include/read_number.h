@@ -16,6 +16,7 @@
 #include <strings.h>
 
 #include "gh_stddef.h"
+#include "mixed_site.h"
 #include "real.h"
 #include "same_file.h"
 
@@ -91,6 +92,23 @@ static inline void check_input_line(const char *line)
  if (atom)
  {
   text += strspn(text, " \t");              /* name of the phase shifts */
+  if (is_mixed_site(text))                  /* each element must have a correct line of its own */
+  {
+   const int n = count_elements(text, line);
+   char single[1024] = "po: ";
+   int k;
+
+   for (k = 0; k < n; k++)
+   {
+    if ( (strlen(text) + 5 > sizeof(single)) || !write_element_line(text, n, k, single + 4, sizeof(single) - 4) )
+    {
+     fprintf(STDERR, "*** error: %d numbers with \"/\" and no blanks between them are needed, one for each element: %s\n", n, line);
+     exit(1);
+    }
+    check_input_line(single);
+   }
+   return;
+  }
   text += strcspn(text, " \t\r\n");
   needed = 3;
   found = count_numbers(&text, 3);

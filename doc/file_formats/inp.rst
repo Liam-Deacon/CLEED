@@ -48,10 +48,12 @@ Lattice and atoms
      - name x y z [displacement]
      - mandatory, at least one
      - Atom of the superstructure cell: name of the :ref:`phase shift file <phase_shift_file>`, start position
-       in Å, and optionally ``dr1``, ``dr3`` or ``dmt`` with their values, see
-       :ref:`displacements`. ``dr3`` and ``dmt`` are converted to ``dr1``. The search does not vary the
+       in Å, and optionally ``dr1``, ``dr3``, ``nd3`` or ``dmt`` with their values, see
+       :ref:`displacements`. ``dr3`` and ``dmt`` are converted to ``dr1``. Another word is an error, and a comment directly
+       behind the position must begin with ``#``. The search does not vary the
        displacements. If the phase shift file does not exist, the LEED program stops, and so does the
-       search. The name can have at most 255 characters.
+       search. The name can have at most 255 characters. Several elements on one site, for example
+       ``Cu_BVH*0.3+Ni_BVH*0.7``: see :ref:`mixed_sites`.
 
 The lowest atom should be at least 1.5 Å above the highest atom of the :file:`*.bul` file, see :ref:`close_layers`.
 

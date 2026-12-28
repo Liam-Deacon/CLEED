@@ -117,6 +117,8 @@ The files ``O_H2O.phs`` and ``Ru.phs`` are in the folder ``data/phase`` of CLEED
   If ``CLEED_PHASE = /home/CLEED/PHASE`` in the current example, the input of ``O_H2O``
   is equivalent to ``/home/CLEED/PHASE/O_H2O.phs``.
 
+  Several elements on one site: ``Cu_BVH*0.3+Ni_BVH*0.7``, see :ref:`mixed_sites`. (Not in the printed manual.)
+
   ``f f f``: atom position x, y, z (in Å).
 
   ``c c c f {f f}``: three character specifier for input of vibrational displacements. Without it

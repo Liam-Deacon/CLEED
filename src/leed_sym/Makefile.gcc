@@ -130,7 +130,6 @@ INPOBJSYM = linpbullaysym.o \
             linprdbulsym.o  \
             linprdovlsym.o  \
             lbulkmat.o      \
-            linpphase.o     \
             lsymcheck.o
 
 # output for LEED programs
@@ -154,8 +153,7 @@ PCOBJ =   lpcmktlnd.o \
           lpcupdate.o \
           lpctemtl.o
           
-PCOBJSYM = lsymcheck.o \
-           lpcmktl.o
+PCOBJSYM = lsymcheck.o
 
 # layer doubling:
 LDOBJ  = lld2n.o      \
