@@ -1,0 +1,104 @@
+name: Quality
+
+# Stops new findings of the tools which look for faults. docs/static-analysis.md describes the tools and the exceptions.
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: '3.12'
+
+    - name: Install the tools
+      run: |
+        # actionlint-py has no wheel
+        python -m pip install --only-binary :all: --no-binary actionlint-py actionlint-py==1.7.12.25 \
+          cppcheck==1.5.3 clang-tidy==23.1.8 ruff==0.17.8 bandit==1.9.4 shellcheck-py==0.12.0.1
+        npm install --no-save --ignore-scripts --no-audit --no-fund \
+          eslint@9.39.5 @eslint/js@9.39.5 eslint-plugin-security@3.0.1 markdownlint-cli2@0.23.0
+        sudo apt-get update
+        sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libtiff-dev
+
+    - name: Python (ruff, bandit)
+      run: |
+        ruff check .
+        bandit -c bandit.yml -q -r python tools doc examples src/scripts
+
+    - name: Shell scripts and workflows (shellcheck, actionlint)
+      run: |
+        git ls-files -z '*.sh' ':!src/contrib' | xargs -0 shellcheck
+        actionlint
+
+    - name: Web files and Markdown (eslint, markdownlint)
+      if: always()
+      run: |
+        npx --no-install eslint --max-warnings 0
+        git ls-files -z '*.md' ':!src/cleed-gui' ':!src/contrib' | xargs -0 npx --no-install markdownlint-cli2
+
+    - name: List the C and C++ files of the build
+      if: always()
+      run: |
+        cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DWITH_QT=OFF \
+          -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
+        cmake --build build --parallel 4      # some files are written by the build
+        python tools/list_sources.py build
+
+    - name: C and C++ (cppcheck)
+      if: always()
+      run: >
+        cppcheck --project=build/cppcheck.json --enable=warning,performance,portability,style --inline-suppr
+        --suppressions-list=tools/cppcheck.txt --quiet --error-exitcode=1 -j 4
+
+    - name: C and C++ (clang-tidy)
+      if: always()
+      run: xargs -P 4 -n 8 clang-tidy -p build --quiet < build/clang-tidy.txt
+
+  sanitizers:
+    name: sanitizers, ${{ matrix.build }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - build: Release
+          without: '^$'
+        - build: RelWithDebInfo    # the programs write their debug output, and two tests compare the whole output
+          without: '^(crfac[.]options|cleed[.]revision)$'
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: All tests with checks of memory and undefined behaviour
+      env:
+        ASAN_OPTIONS: detect_leaks=0      # the programs leave their memory to the system when they end
+      run: |
+        sudo apt-get update
+        sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libtiff-dev
+        cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.build }} \
+          -DCMAKE_C_FLAGS="-g -fsanitize=address,undefined -fno-sanitize-recover=all" \
+          -DCMAKE_CXX_FLAGS="-g -fsanitize=address,undefined -fno-sanitize-recover=all" \
+          -DWITH_QT=OFF -DWITH_PHASESHIFTS=OFF -DINSTALL_DOC=OFF -DBUILD_TESTING=ON
+        cmake --build build --parallel 4
+        ctest --test-dir build -j 4 --output-on-failure -E '${{ matrix.without }}'

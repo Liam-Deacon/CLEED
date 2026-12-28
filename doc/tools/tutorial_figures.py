@@ -125,7 +125,7 @@ def main():
         run([search, "-i", "Ni111_Cu.inp"], work)
         after = r_factor(run([rfac, "-c", "Ni111_Cu.ctr", "-t", "Ni111_Cu.rmin", "-w", "after"], work))
         plot_curves(work, [("before", "Atoms at the positions of nickel", before), ("after", "After the search", after)])
-        steps, best = plot_search(work / "Ni111_Cu.log")
+        steps, _ = plot_search(work / "Ni111_Cu.log")
         print(f"before: R_P = {before[0]:.4f}, shift {before[1]} eV")
         print(f"after:  R_P = {after[0]:.4f}, shift {after[1]} eV, {steps} trial structures")
         print((work / "Ni111_Cu.pmin").read_text())

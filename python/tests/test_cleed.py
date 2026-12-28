@@ -189,6 +189,24 @@ def test_incomplete_result_file(text, tmp_path):
         cleed.Curves.read(tmp_path / "x.res")
 
 
+@pytest.mark.parametrize("text, message", [
+    ("#bn 2\n#bi 0 0. 0. 0\n#bi 0 1. 0. 0\n#bi 1 1. 0. 0\n70. 1. 2.\n", "the same beam twice: #bi 0 1. 0. 0"),
+    ("#bn 2\n#bi 0 0. 0. 0\n#bi 1 0. 0. 0\n70. 1. 2.\n", "the same beam twice: #bi 1 0. 0. 0"),
+    ("#en 2 1 2 1\n#bn 1\n#bi 0 0. 0. 0\n70. 1.\n#en 2 1 2 1\n#bn 1\n#bi 0 1. 0. 0\n74. 1.\n",
+     "a second list of beams"),
+])
+def test_result_file_with_two_lists_of_beams(text, message, tmp_path):
+    (tmp_path / "x.res").write_text(text)
+    with pytest.raises(ValueError, match=message):
+        cleed.Curves.read(tmp_path / "x.res")
+
+
+def test_comments_which_begin_like_a_list_of_beams(tmp_path):
+    (tmp_path / "x.res").write_text(
+        "#bn 1\n#bnote: my note\n#bigger: a note\n#bi 0 0. 0. 0\n#ending 5\n70. 1.\n#bnote: 2\n74. 1.\n")
+    assert cleed.Curves.read(tmp_path / "x.res").beams == [(0, 0)]
+
+
 def test_beams_have_the_number_of_their_line(tmp_path):
     (tmp_path / "x.res").write_text(
         "#bi 1 1. 0. 0\n#bi 0 0. 0. 0\n#bi 2 .333333 0. 0\n70.004 1e-3 2e-3 3e-3\n"
@@ -377,7 +395,7 @@ def test_examples_of_the_manual(tmp_path, monkeypatch, capsys):
         slab.write("CONTCAR", format="vasp")
     for block in blocks:
         if "matplotlib" not in block and "cleed.search(" not in block:
-            exec(textwrap.dedent(block), names)
+            exec(textwrap.dedent(block), names)  # nosec B102: the examples of our own documentation
             done += 1
     assert (len(blocks), done) == (8, 6)
     output = capsys.readouterr().out.splitlines()

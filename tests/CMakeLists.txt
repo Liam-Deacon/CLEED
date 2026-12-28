@@ -234,6 +234,54 @@ if (CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     set_tests_properties(core.memory PROPERTIES FAIL_REGULAR_EXPRESSION "[*][*][*]|warning")
 endif()
 
+# The programs without enough memory: the same sources, but an allocation fails.
+if ((CMAKE_C_COMPILER_ID MATCHES "GNU|Clang") AND NOT WIN32 AND NOT EMSCRIPTEN)
+    function(add_no_memory_test NAME)               # targets with the sources of the program
+        set(_sources)
+        foreach(_target ${ARGN})
+            get_target_property(_files ${_target} SOURCES)
+            get_target_property(_folder ${_target} SOURCE_DIR)
+            list(FILTER _files INCLUDE REGEX "[.]c$")
+            list(TRANSFORM _files PREPEND "${_folder}/" REGEX "^[^/]+$")
+            list(APPEND _sources ${_files})
+        endforeach()
+        list(REMOVE_DUPLICATES _sources)
+        list(GET ARGN 0 _program)
+        add_executable(no_memory_${NAME} fail_allocation.c ${_sources})
+        target_include_directories(no_memory_${NAME} PRIVATE $<TARGET_PROPERTY:${_program},INCLUDE_DIRECTORIES>)
+        target_compile_options(no_memory_${NAME} PRIVATE -include "${CMAKE_CURRENT_SOURCE_DIR}/fail_malloc.h")
+        target_link_libraries(no_memory_${NAME} PRIVATE Threads::Threads m)
+        if (WITH_BLAS AND "leedStatic" IN_LIST ARGN)            # as in src/leed_nsym
+            target_compile_definitions(no_memory_${NAME} PRIVATE USE_BLAS)
+            target_link_libraries(no_memory_${NAME} PRIVATE ${BLAS_LIBRARIES} ${CMAKE_DL_LIBS})
+        endif()
+        cleed_use_revision(no_memory_${NAME})
+        foreach(_method ${METHODS})
+            set(_name "${NAME}")
+            if (NAME STREQUAL "csearch")
+                set(_name "${NAME}_${_method}")
+            endif()
+            add_test(NAME no_memory.${_name} COMMAND ${CMAKE_COMMAND} -DNAME=${NAME} -DMETHOD=${_method}
+                "-DPROGRAM=$<TARGET_FILE:no_memory_${NAME}>" "-DSOURCE=${PROJECT_SOURCE_DIR}"
+                "-DLEED=$<TARGET_FILE:fake_csearch_leed>" "-DRFAC=$<TARGET_FILE:fake_csearch_rfac>"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_no_memory.cmake")
+        endforeach()
+    endfunction()
+    set_source_files_properties(fail_allocation.c PROPERTIES COMPILE_DEFINITIONS FAIL_MALLOC_OWN)
+    find_package(Threads REQUIRED)
+    set(METHODS all)
+    add_no_memory_test(latt latt latt_core)
+    if (BUILD_PATT)
+        add_no_memory_test(patt patt patt_core)
+    endif()
+    add_no_memory_test(ftsmooth ftsmooth ftsmoothLibStatic)
+    add_no_memory_test(crfac crfac rfacStatic)
+    add_no_memory_test(cleed_nsym cleed_nsym leedStatic)
+    add_no_memory_test(cleed_sym cleed_sym leedStatic)
+    set(METHODS si po sa ps de sc)
+    add_no_memory_test(csearch csearch searchStatic)
+endif()
+
 # the examples of doc/library.rst
 foreach(_language c cpp)
     add_executable(library_example_${_language} "${PROJECT_SOURCE_DIR}/examples/library/compare.${_language}")
@@ -286,6 +334,11 @@ foreach(name simplex structures settings scan)
             -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_csearch_e2e.cmake
     )
 endforeach()
+
+add_test(NAME csearch.files COMMAND ${CMAKE_COMMAND}
+    -DPROGRAM=$<TARGET_FILE:csearch> -DLEED=$<TARGET_FILE:fake_csearch_leed> -DRFAC=$<TARGET_FILE:fake_csearch_rfac>
+    -DLIMIT=$<AND:$<BOOL:${UNIX}>,$<NOT:$<BOOL:${EMSCRIPTEN}>>>
+    -DSTUB=${PROJECT_SOURCE_DIR}/tests/fixtures/csearch_stub -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_csearch_files.cmake)
 
 add_executable(program_without_output fakes/program_without_output.c)
 add_test(
@@ -475,12 +528,16 @@ else()
     target_link_libraries(test_leed_inputs PRIVATE leed m)
 endif()
 add_test(NAME leed.inputs COMMAND test_leed_inputs)
-# a file which contains only comments
+# files with the matrix of an atom which contain only comments, too few numbers, or m > l
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/only_comments.dat" "# 1 2.\n# text\n")
-add_test(NAME leed.inputs_only_comments
-    COMMAND ${CMAKE_COMMAND} "-DPROGRAM=$<TARGET_FILE:test_leed_inputs>"
-        "-DFLAG=${CMAKE_CURRENT_BINARY_DIR}/only_comments.dat"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_missing_value.cmake")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/short_line.dat" "1 2.\n1 -1 1 1 0 0 0.5 -0.25\n1 -1 1 0 0 0\n")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/wrong_m.dat" "1 2.\n1 -1 1 1 0 0 0.5 -0.25\n1 -30 1 1 0 0 0.5 -0.25\n")
+foreach(name only_comments short_line wrong_m)
+    add_test(NAME leed.inputs_${name}
+        COMMAND ${CMAKE_COMMAND} "-DPROGRAM=$<TARGET_FILE:test_leed_inputs>"
+            "-DFLAG=${CMAKE_CURRENT_BINARY_DIR}/${name}.dat"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_missing_value.cmake")
+endforeach()
 
 add_executable(test_leed_lattice_sum
     test_leed_lattice_sum.c
@@ -542,6 +599,32 @@ add_test(
     COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:ftsmooth>
         -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_ftsmooth.cmake
 )
+# Results which are not complete are an error, in a file and in the output. (latt, patt, mkiv and csearch have own tests.)
+if(UNIX AND NOT EMSCRIPTEN)
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/full.dat" "10 1\n14 3\n18 2\n22 5\n26 1\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/full.ctr" "ef=full.dat:ti=(0,0):id=1:wt=1.\n")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/full.res" "#en 5\n#bn 1\n#bi 0 0. 0. 0\n10 1\n14 3\n18 2\n22 5\n26 1\n")
+    set(_leed "${PROJECT_SOURCE_DIR}/examples/models/nicu/Ni111_Cu")
+    file(READ "${_leed}.bul" _bulk)
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/full.bul" "${_bulk}\nsa: 2\nipt: 1 0. 0.\nipt: 2 0. 5.\n")
+    set(_leed -i "'${_leed}.inp'" -b full.bul -o)
+    foreach(_test "cleed_nsym;${_leed}" "cleed_sym;${_leed}" "caoi_leed;${_leed}" "ftsmooth;-m;s;-c;0.4;-i;full.dat;-o"
+            "ftsmooth;-m;s;-c;0.4;-i;full.dat" "crfac;-t;full.res;-c;full.ctr;-o" "crfac;-t;full.res;-c;full.ctr"
+            "debye;-D;343;-M;63.546;-o" "debye;-D;343;-M;63.546")
+        list(POP_FRONT _test _program)
+        set(_name "${_program}.full_disk")
+        set(_output "full_${_program}.txt")
+        if(NOT "-o" IN_LIST _test)
+            set(_name "${_name}_stdout")
+            set(_output "> full_${_program}_stdout.txt")
+        endif()
+        list(JOIN _test " " _test)
+        add_test(NAME ${_name} COMMAND sh -c
+            "trap '' XFSZ; ulimit -f 0; '$<TARGET_FILE:${_program}>' ${_test} 2>&1 ${_output}; echo status $?")
+        set_tests_properties(${_name} PROPERTIES PASS_REGULAR_EXPRESSION "error [(][a-zA-Z_]+[)]:? [^\n]*writ.*status 1"
+            ENVIRONMENT "CLEED_PHASE=${PROJECT_SOURCE_DIR}/data/phase;CAOI_LEED=$<TARGET_FILE:cleed_nsym>")
+    endforeach()
+endif()
 
 add_executable(leed_compare leed_compare.c)
 if(UNIX)

@@ -221,8 +221,8 @@ real *F_r, *F_i;
    l_start = l_max + (int) R_sqrt(ACC*l_max);
    l = 10 + (int) R_sqrt(l_max*l_max + ACC*cri_abs(z_r, z_i));
    l_start = MAX(l_start, l);
-   F_r = (real *)malloc( (l_start+2) * sizeof(real) );
-   F_i = (real *)malloc( (l_start+2) * sizeof(real) );
+   F_r = (real *)leed_need(malloc( (l_start+2) * sizeof(real) ));
+   F_i = (real *)leed_need(malloc( (l_start+2) * sizeof(real) ));
 
    F_r[l_start+1] = 0.; F_i[l_start+1] = 0.;
    F_r[l_start]   = 1.; F_i[l_start]   = 0.;

@@ -48,6 +48,7 @@ $3"
 }
 
 system=/usr/bin:/bin
+# shellcheck disable=SC2016  # another shell reads this text
 show='for name in CLEED_HOME CLEED_PHASE CSEARCH_LEED PHASESHIFTS_LEED CAOI_LEED CSEARCH_RFAC CAOI_RFAC; do
     printenv $name | sed "s|^|$name=|"; done'
 folders="CLEED_HOME=$top

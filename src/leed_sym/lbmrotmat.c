@@ -65,10 +65,10 @@ real ** R_n;
  Allocate memory for R_n
 *************************************************************************/
 
-   R_n = (real **) malloc( (n_rot + 1) * sizeof(real *) );
+   R_n = (real **) leed_need(malloc( (n_rot + 1) * sizeof(real *) ));
    for(i_rot = 1; i_rot < n_rot; i_rot ++)
    {
-     *(R_n + i_rot) = (real *) malloc( 5 * sizeof(real) );
+     *(R_n + i_rot) = (real *) leed_need(malloc( 5 * sizeof(real) ));
    }
 
 /************************************************************************

@@ -22,12 +22,20 @@ Changes:
 
 
 static void check_name(const char *filename, int size)
-/* the name must fit into the command line for uncompress */
+/* the name must fit into the command line for uncompress, and the shell must not find a command in it */
 {
  if( (int)strlen(filename) + 16 > size )
  {
 #ifdef ERROR
-  printf(" *** error: file name is too long: \"%s\"\n", filename);
+  fprintf(stderr, " *** error: file name is too long: \"%s\"\n", filename);
+#endif
+  exit(1);
+ }
+ if( (strpbrk(filename, "\"$`") != NULL) || (strstr(filename, "\\\\") != NULL) )
+ {
+#ifdef ERROR
+  fprintf(stderr, " *** error: could not open \"%s\". A compressed file cannot have \" $ ` or two "
+          "backslashes in its name: rename the file or decompress it\n", filename);
 #endif
   exit(1);
  }
@@ -65,17 +73,17 @@ char *file2buffer (char *filename)
   if ((in_stream = fopen(filename, "r") ) == NULL)
   {
 #ifdef ERROR
-   printf(" *** could not open \"%s\"\n", filename);
+   fprintf(stderr, " *** could not open \"%s\"\n", filename);
 /*   exit(1); */
 #endif
 /* try uncompressing */
-   printf(" *** trying to uncompress \"%s.Z\"\n", filename);
+   fprintf(stderr, " *** trying to uncompress \"%s.Z\"\n", filename);
    check_name(filename, sizeof(line_buffer));
    sprintf(line_buffer,"uncompress \"%s.Z\"",filename);
    if (system(line_buffer))
    {
 #ifdef ERROR
-    printf(" *** error: uncompressing was also unsuccessful!\n");
+    fprintf(stderr, " *** error: uncompressing was also unsuccessful!\n");
     exit(1);
 #endif
    } /* if system.. */
@@ -84,7 +92,7 @@ char *file2buffer (char *filename)
     if ((in_stream = fopen (filename, "r") ) == NULL)
     {
 #ifdef ERROR
-     printf(" *** error: could not open \"%s\"\n", filename);
+     fprintf(stderr, " *** error: could not open \"%s\"\n", filename);
      exit(1);
 #endif
     }
@@ -107,7 +115,7 @@ char *file2buffer (char *filename)
   if (system(line_buffer))
   {
 #ifdef ERROR
-   printf(" *** error: uncompressing was unsuccessful!\n");
+   fprintf(stderr, " *** error: uncompressing was unsuccessful!\n");
    exit(1);
 #endif
   } /* if system.. */
@@ -116,7 +124,7 @@ char *file2buffer (char *filename)
    if ((in_stream = fopen (filename, "r") ) == NULL)
    {
 #ifdef ERROR
-    printf(" *** error: could not open \"%s\"\n",line_buffer);
+    fprintf(stderr, " *** error: could not open \"%s\"\n",line_buffer);
     exit(1);
 #endif
    }
@@ -145,9 +153,9 @@ char *file2buffer (char *filename)
  if (buffer == NULL)
  {
 #ifdef ERROR
-  printf(">file2buffer: *** error occurred allocating memory for \"%s\"\n",
+  fprintf(stderr, ">file2buffer: *** error occurred allocating memory for \"%s\"\n",
           filename);
-  printf("                  (filesize: %ld)\n", nbytes+1);
+  fprintf(stderr, "                  (filesize: %ld)\n", nbytes+1);
 #endif
   fclose(in_stream);
   exit(1);
@@ -182,7 +190,7 @@ char *file2buffer (char *filename)
  else
  {
 #ifdef ERROR
-  printf(">file2buffer: %ld of %ld bytes read from \"%s\"\n",
+  fprintf(stderr, ">file2buffer: %ld of %ld bytes read from \"%s\"\n",
 	 (long)ntest, nbytes, filename);
 #endif
   free(buffer);

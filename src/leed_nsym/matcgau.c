@@ -74,11 +74,11 @@ mat Minv;
   Create nxn identity matrix (will be output).
 */
 
- Minv = (mat)malloc( sizeof( struct mat_str ) );
+ Minv = (mat)leed_need(malloc( sizeof( struct mat_str ) ));
  invr = Minv->rel = (real *)calloc( n*n + 1, sizeof(real) );
  invi = Minv->iel = (real *)calloc( n*n + 1, sizeof(real) );
 
- if( (Minv == NULL) || (invr == NULL) || (invi == NULL) )
+ if( (invr == NULL) || (invi == NULL) )
  {
 #ifdef ERROR
    fprintf(STDERR," *** error (c_luinv): allocation error \n");

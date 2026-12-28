@@ -31,6 +31,9 @@ Each line is a set of ``key=value`` segments separated by ``:``, in any order::
      - mandatory
      - Experimental IV curve: two columns, energy in eV and intensity in arbitrary units, lines with ``#``
        are comments. The path is relative to the current directory. A missing file is an error.
+       A file which was made with ``compress`` (``.Z``) is decompressed and compressed again, if these two programs are
+       there. Since 28 December 2026 its name must not have one of the characters ``"``, ``$`` and :literal:`\``,
+       or two backslashes behind each other. Rename such a file or decompress it. Names of other files can have them.
    * - ``ti``
      - beams
      - mandatory

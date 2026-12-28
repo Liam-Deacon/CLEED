@@ -30,6 +30,7 @@ GH/31.03.03 - Added theta_0 and phi_0 for the angle search, use i_par_theta/phi
 #include <string.h>
 #include <stdlib.h>
 
+#include "cleed_memory.h"
 #include "search.h"
 #include "read_number.h"
 
@@ -363,7 +364,7 @@ struct type_str *types;      /* this vector of structure type_str is
   First try to read a1/a2, b1/b2, m1/m2 from <sr_project>.bul
 ********************************************************************/
 
- sprintf(buf,"%s.bul", sr_project);
+ (void)snprintf(buf, sizeof(buf), "%s.bul", sr_project);
  check_input_files(buf, inp_file, BUFSZ);
  is_one_file = !strcmp(buf, inp_file) || same_file(buf, inp_file);
  #ifdef CONTROL_X
@@ -1162,7 +1163,7 @@ spp:
 
 /* read and store 2nd item: xyz */
        text += strspn(text, " \t");
-       i_c = *text;
+       i_c = (unsigned char)*text;
        if( (*text != '\0') && (strchr("xyz", *text) != NULL) && (strchr(" \t\r\n", text[1]) != NULL) )
          text ++;
        else
@@ -1437,13 +1438,13 @@ zr:
      #endif
      fprintf(STDCTR, "x\n");
      if( (sr_atoms+i_atoms)->x_par == NULL )
-       (sr_atoms+i_atoms)->x_par = (real *)calloc( (n_par +1), sizeof(real) );
+       (sr_atoms+i_atoms)->x_par = (real *)cleed_need(calloc( (n_par +1), sizeof(real) ));
      fprintf(STDCTR, "y\n");
      if( (sr_atoms+i_atoms)->y_par == NULL )
-       (sr_atoms+i_atoms)->y_par = (real *)calloc( (n_par +1), sizeof(real) );
+       (sr_atoms+i_atoms)->y_par = (real *)cleed_need(calloc( (n_par +1), sizeof(real) ));
      fprintf(STDCTR, "z\n");
      if( (sr_atoms+i_atoms)->z_par == NULL )
-       (sr_atoms+i_atoms)->z_par = (real *)calloc( (n_par +1), sizeof(real) );
+       (sr_atoms+i_atoms)->z_par = (real *)cleed_need(calloc( (n_par +1), sizeof(real) ));
    }
  }
 

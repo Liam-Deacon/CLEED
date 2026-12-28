@@ -3,17 +3,11 @@
 
 #include <stdio.h>
 #include <math.h>
-#include "tiffio.h"
+#include <tiffio.h>
 #include "mkiv_def.h"
 #include "mkiv_funcs.h"
 
-#if defined(_WIN32) || defined(WIN32)
-#include "pwd.h"     /* local Windows approximant */
 #include <time.h>
-#else   /* Unix-derived */
-#include <pwd.h>
-#include <time.h>
-#endif
 
 /* POSIX-only headers */
 #if !defined(_WIN32) && !defined(WIN32)

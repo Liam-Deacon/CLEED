@@ -1,3 +1,4 @@
+/* cppcheck-suppress-file unusedStructMember ; used in the source files, see docs/static-analysis.md */
 #ifndef LATTICESTRUCTURE_HPP
 #define LATTICESTRUCTURE_HPP
 

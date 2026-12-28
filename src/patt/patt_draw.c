@@ -99,10 +99,9 @@ static void box_text(patt_canvas_t *canvas, double x, double y, double size, pat
   (void)font;
   while ((c = patt_next_character(&text)) != 0)
   {
-    if (c < 0x7F && strchr("mwMW%@&", (int)c) != NULL) width += 1.;
-    else if (c < 0x7F && strchr(" ijlt.,:;'!|()[]-/", (int)c) != NULL) width += 0.36;
+    if (c >= 0x7F || strchr("mwMW%@&", (int)c) != NULL) width += 1.;
+    else if (strchr(" ijlt.,:;'!|()[]-/", (int)c) != NULL) width += 0.36;
     else if (c >= 'A' && c <= 'Z') width += 0.8;
-    else if (c >= 0x7F) width += 1.;
     else width += 0.58;
   }
   extend(canvas, x, y - 0.25 * size, x + width * size, y + 0.95 * size);

@@ -1,4 +1,5 @@
 #include "basis.h"
+#include "cleed_memory.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <math.h>
@@ -10,7 +11,7 @@
 
 basis_t *basis_init()
 {
-  basis_t *basis = (basis_t*) malloc(sizeof(basis_t));
+  basis_t *basis = (basis_t*) cleed_need(malloc(sizeof(basis_t)));
   
   coord_set(&basis->a[0], 0., 0., 0.);
   coord_set(&basis->a[1], 0., 0., 0.);
@@ -22,7 +23,7 @@ basis_t *basis_init()
 basis_t *basis_init_vectors(const coord_t *a1, 
                             const coord_t *a2, const coord_t *a3)
 {
-  basis_t *basis = (basis_t*) malloc(sizeof(basis_t));
+  basis_t *basis = (basis_t*) cleed_need(malloc(sizeof(basis_t)));
  
   basis_set_vectors(basis, a1, a2, a3);
   
@@ -32,7 +33,6 @@ basis_t *basis_init_vectors(const coord_t *a1,
 void basis_free(basis_t *basis)
 {
   free(basis);
-  basis = NULL;
 }
 
 void basis_set_vectors(basis_t *basis, const coord_t *a1, 
@@ -66,11 +66,6 @@ void basis_copy(basis_t *dst, const basis_t *src)
   basis_set_vectors(dst, &tmp->a[0], &tmp->a[1], &tmp->a[2]);
 }
 
-size_t basis_get_allocated_size(const basis_t *basis)
-{
-	return (sizeof(*basis)/sizeof(basis_t));
-}
-
 void basis_get_vectors(const basis_t *basis, coord_t *a1, 
                        coord_t *a2, coord_t *a3)
 {
@@ -95,16 +90,9 @@ coord_t *basis_rotate_vector_list(const coord_t *list, size_t n, double **R)
   size_t i;
   double faux_x, faux_y, faux_z;
   coord_t *rotated_list;
-  
-  if (n > 0)
-  {
-    rotated_list = (coord_t*) malloc(sizeof(coord_t) * n);
-  }
-  else {
-    return NULL;
-  }
-  
-  if (!rotated_list) return NULL;
+
+  if (n == 0) return NULL;
+  rotated_list = (coord_t*) cleed_need(malloc(sizeof(coord_t) * n));
   
   for(i = 0; i < n; i++)
   {
@@ -147,7 +135,8 @@ basis_t *basis_rotate_basis(const basis_t *basis, double **R)
                 R[0][0] * faux->x + R[0][1] * faux->y + R[0][2] * faux->z,
                 R[1][0] * faux->x + R[1][1] * faux->y + R[1][2] * faux->z,
                 R[2][0] * faux->x + R[2][1] * faux->y + R[2][2] * faux->z);
-  
+  coord_free(faux);
+
   return (new_basis);
 }
 
@@ -164,13 +153,11 @@ double **normal_get_rotation_matrix(const coord_t *normal)
  double faux_x;
  double normal_len;
  double cos_t, cos_p, sin_t, sin_p;
- double **R = malloc(sizeof(double *) * 3);
- 
- if (R == NULL) return NULL;
+ double **R = (double**) cleed_need(malloc(sizeof(double *) * 3));
 
- R[0] = (double*) malloc(sizeof(double) * 3);
- R[1] = (double*) malloc(sizeof(double) * 3);
- R[2] = (double*) malloc(sizeof(double) * 3);
+ R[0] = (double*) cleed_need(malloc(sizeof(double) * 3));
+ R[1] = (double*) cleed_need(malloc(sizeof(double) * 3));
+ R[2] = (double*) cleed_need(malloc(sizeof(double) * 3));
 
  normal_len = COORD_MAGNITUDE(normal);
  cos_t = normal->z / normal_len;
@@ -274,8 +261,6 @@ coord_t *basis_get_normal(const basis_t *basis, const miller_hkl_t *hkl)
   const coord_t *a2 = BASIS_VECTOR_PTR(basis, 1);
   const coord_t *a3 = BASIS_VECTOR_PTR(basis, 2);
   coord_t *normal = coord_init();
-  
-  if (normal == NULL) return NULL;
 
   /* h, k, l not all 0 */
   if( (fabs(hkl->h) > TOLERANCE) || 

@@ -276,7 +276,7 @@ static int test_number_of_evaluations(void)
 static int test_same_seed_same_search(void)
 {
     static real first[300][4];
-    result a, b;
+    result a = {0}, b = {0};
     move_centre(3, 0.2);
     for (int seed = 0; seed <= 3; seed++) {
         CLEED_TEST_ASSERT(anneal(several_minima, 3, 300, 0.1, (uint64_t)seed, &a) == 0);
@@ -527,7 +527,7 @@ static int test_enormous_values(void)
 static int test_first_temperature(void)
 {
     static real first[400][4];
-    result a, b;
+    result a = {0}, b = {0};
     sr_sa_cfg cfg;
 
     /* start in the minimum: the four differences are 5, 6, 7 and 5 times 0.01, the median is 0.055 */
@@ -559,7 +559,7 @@ static int test_first_temperature(void)
         if (k == 0) for (int i = 0; i < 400; i++) memcpy(first[i], points[i], sizeof(first[i]));
     }
     scale = 1.0;
-    CLEED_TEST_ASSERT_NEAR(b.temp, 1024.0 * a.temp, 1e-9 * b.temp);
+    CLEED_TEST_ASSERT_NEAR(b.temp / a.temp, 1024.0, 1e-6);
     for (int i = 0; i < 400; i++) {
         for (int j = 1; j <= 3; j++) CLEED_TEST_ASSERT_NEAR(first[i][j], points[i][j], 1e-9);
     }

@@ -33,6 +33,9 @@ int file_backup(const char *filepath);
 
 void use_file(const char *path, const char *purpose, int output);
 
+/* close a file which was written, and stop if a part is missing (full disk) */
+void file_written(FILE *file, const char *path);
+
 /* move contents of src file into dst file */
 int file_move(const char *src_path, const char *dst_path);
 

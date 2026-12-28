@@ -39,7 +39,6 @@ mat matread(mat M, FILE *file)
 {
 unsigned int n_el, size;
 int check;
-int tot_size;
 
 /********************************************************************
   Check the input matrix
@@ -59,7 +58,7 @@ int tot_size;
  else 
  {
    if(check == 0) 
-     M = (mat) malloc( sizeof(struct mat_str) );
+     M = (mat) leed_need(malloc( sizeof(struct mat_str) ));
    else
    {
      free(M->rel); M->rel = NULL;
@@ -82,7 +81,6 @@ int tot_size;
      return(NULL);
 #endif
    } 
-   tot_size = sizeof(struct mat_str);
    
    if( M->mag_no != MATRIX )
    {
@@ -149,7 +147,6 @@ int tot_size;
      return(NULL);
 #endif
    }
-   tot_size += n_el * sizeof(real);
 
 /*
   For complex matrix copy also imag. parts.
@@ -180,12 +177,11 @@ int tot_size;
        return(NULL);
 #endif
      }
-     tot_size += n_el * sizeof(real);
    } /* NUM_COMPLEX */
  }     /* else */
 
 #ifdef CONTROL
- fprintf(STDCTR,"(matread): %d byte read\n", tot_size);
+ fprintf(STDCTR,"(matread): %d x %d elements read\n", M->rows, M->cols);
 #endif
 
  return(M);

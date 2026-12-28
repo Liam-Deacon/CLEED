@@ -1,10 +1,11 @@
+# Builds and tests the packages. Started by hand, and it publishes nothing: the packages are files of the run (artifacts).
 name: Release
 
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 env:
   BUILD_TYPE: Release
@@ -139,52 +140,3 @@ jobs:
             build/*.deb
             build/*.rpm
             build/*.exe
-
-  github-release:
-    name: Publish GitHub Release
-    runs-on: ubuntu-latest
-    needs: build-packages
-    permissions:
-      contents: write
-    steps:
-      - name: Download artifacts
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          path: dist
-
-      - name: Determine release flags (PEP 440)
-        id: flags
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          tag="${GITHUB_REF_NAME}"
-          version="${tag#v}"
-
-          # PEP 440 prereleases: X.Y.ZaN, X.Y.ZbN, X.Y.ZrcN; also dev releases: X.Y.Z.devN
-          prerelease=false
-          draft=false
-
-          if [[ "${version}" =~ (^|[0-9])a[0-9]+$ ]] || [[ "${version}" =~ (^|[0-9])b[0-9]+$ ]] || [[ "${version}" =~ rc[0-9]+$ ]] || [[ "${version}" =~ \\.dev[0-9]+$ ]]; then
-            prerelease=true
-          fi
-
-          # Keep dev releases as drafts by default (useful for CI-produced artifacts without announcing).
-          if [[ "${version}" =~ \\.dev[0-9]+$ ]]; then
-            draft=true
-          fi
-
-          {
-            echo "version=${version}"
-            echo "prerelease=${prerelease}"
-            echo "draft=${draft}"
-          } >> "${GITHUB_OUTPUT}"
-
-      - name: Publish
-        uses: softprops/action-gh-release@da05d552573ad5aba039eaac05058a918a7bf631 # v2.2.2
-        with:
-          name: ${{ steps.flags.outputs.version }}
-          prerelease: ${{ steps.flags.outputs.prerelease }}
-          draft: ${{ steps.flags.outputs.draft }}
-          files: dist/**/*
-          generate_release_notes: true

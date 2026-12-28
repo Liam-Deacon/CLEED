@@ -435,13 +435,13 @@ int main(int argc, char *argv[])
     fprintf(log_stream,"\n\n");
   }
 
-  fclose(log_stream);
+  sr_close_log(log_stream);
 
   log_stream = fopen(log_file, "a");
   if (log_stream == NULL) { OPEN_ERROR(log_file); }
   fprintf(log_stream, "=> Optimizer: %s\n", optimizer ? optimizer->name : "simplex");
   sr_optimizer_log_config(log_stream, &opt_cfg);
-  fclose(log_stream);
+  sr_close_log(log_stream);
 
 /***********************************************************************
   Perform the search according to the selected algorithm.
@@ -478,7 +478,7 @@ int main(int argc, char *argv[])
     log_stream = fopen(log_file, "a");
     if (log_stream == NULL) { OPEN_ERROR(log_file); }
     fprintf(log_stream, "\n=> No useful result: no structure was calculated, theta was too large\n");
-    fclose(log_stream);
+    sr_close_log(log_stream);
     #ifdef ERROR
     fprintf(STDERR,
            "*** error (SEARCH): no structure was calculated, because theta was never below %.3f degrees. "
@@ -492,7 +492,7 @@ int main(int argc, char *argv[])
     log_stream = fopen(log_file, "a");
     if (log_stream == NULL) { OPEN_ERROR(log_file); }
     fprintf(log_stream, "\n=> No useful result: no geometry inside the limits was found (zr, rm)\n");
-    fclose(log_stream);
+    sr_close_log(log_stream);
     #ifdef ERROR
     fprintf(STDERR,
            "*** error (SEARCH): no geometry inside the limits was found (penalty rg = %.4f of the best structure). "
@@ -507,9 +507,15 @@ int main(int argc, char *argv[])
   if (log_stream == NULL) { OPEN_ERROR(log_file); }
   fprintf(log_stream, "\n=> Result, the best structure inside the limits: R factor + penalty = %.4f, "
           "files %s.pmin, %s.bmin and %s.rmin\n", sr_search->rtot_min, sr_project, sr_project, sr_project);
-  fclose(log_stream);
+  sr_close_log(log_stream);
   sr_free_vector(sr_search->par_min);
 
+  if (sr_log_incomplete || sr_vertex_incomplete)
+  {
+    fprintf(STDERR, "*** error (SEARCH): the file \"%s.%s\" is not complete, a part of it could not be written. "
+            "Is the disk full?\n", sr_project, sr_log_incomplete ? "log" : "ver");
+    exit(1);
+  }
   return 0;
   
 }  /* end of main */

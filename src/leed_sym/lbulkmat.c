@@ -33,13 +33,8 @@ static void add(bulk_key *key, const char *what, real val)
   if(key->n == key->size)
   {
     key->size = 2*key->size + 256;
-    key->val = (real *)realloc(key->val, key->size * sizeof(real));
-    key->what = (const char **)realloc(key->what, key->size * sizeof(char *));
-    if( (key->val == NULL) || (key->what == NULL) )
-    {
-      fprintf(STDERR, "*** error (leed_bulk): allocation error\n");
-      exit(1);
-    }
+    key->val = (real *)leed_need(realloc(key->val, key->size * sizeof(real)));
+    key->what = (const char **)leed_need(realloc((void *)key->what, key->size * sizeof(char *)));
   }
   key->val[key->n] = val;
   key->what[key->n ++] = what;
@@ -54,7 +49,7 @@ static void add_list(bulk_key *key, const char *what, const real *val, int n)
 static void key_free(bulk_key *key)
 {
   free(key->val);
-  free(key->what);
+  free((void *)key->what);
 }
 
 /* checksum (FNV-1a, 64 bit) of n more numbers */

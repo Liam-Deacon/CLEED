@@ -1,32 +1,67 @@
+---
+# What Codacy does not analyse, and why. Own code which is built and shipped must stay in the analysis.
 exclude_paths:
-  # Generated/build artifacts (some are currently committed historically)
+  # Output of a build
   - "build/**"
   - "CMakeFiles/**"
   - "src/**/CMakeFiles/**"
   - "doc/_build/**"
-  - "Dockerfile"
-  - ".github/workflows/**"
-
-  # Tests (still checked locally via pre-commit/cppcheck)
-  - "tests/**"
-
-  # Vendored third-party code
-  - "src/contrib/**"
-
-  # Legacy program entrypoint (large, historical main() - keep functional but
-  # avoid failing Codacy on complexity/LOC limits).
-  - "src/mkiv/mkiv.c"
-
-  # IDE/user configuration files
-  - "**/*.pro.user"
-  - ".externalToolBuilders/**"
-  - ".cproject"
-  - ".project"
-
-  # Binaries and object files (should not be analysed)
   - "**/*.exe"
   - "**/*.o"
   - "**/*.a"
   - "**/*.so"
   - "**/*.dylib"
   - "**/*.dll"
+
+  # Checked by the job "quality" (actionlint) and by GitHub itself
+  - "Dockerfile"
+  - ".github/workflows/**"
+
+  # Tests: checked with cppcheck, ruff and bandit in the job "quality" and run in the job "sanitizers"
+  - "tests/**"
+
+  # Code of other authors, which we do not change: libtiff, libjpeg and zlib for Windows, KDE Necessitas for Android
+  - "src/contrib/**"
+  - "lib/win32/**"
+  - "src/latt-gui/android/**"
+
+  # Written by a program: help pages of Sphinx, translation of set_env.py by Cython
+  - "src/cleed-gui/src/gui/res/help/**"
+  - "src/scripts/set_env.c"
+
+  # Old programs for Python 2 and PyQt4. No build, package or installation uses them, and PyQt4 is not maintained since
+  # 2018. The one file with a test (src/cleed-gui/src/gui/logfile.py) stays in the analysis.
+  - "src/cleed-gui/src/*.py"
+  - "src/cleed-gui/src/modelling/**"
+  - "src/cleed-gui/src/gui/[!l]*.py"
+  - "src/mkiv-gui/**"
+
+  # C files which are in no CMakeLists.txt: old versions of files with nearly the same name, and first steps for GSL
+  # which do not compile
+  - "src/latt/basis++.cc"
+  - "src/latt/coord++.cc"
+  - "src/latt/test_fptr.c"
+  - "src/leed_nsym/float_equal.c"
+  - "src/leed_nsym/lmscompl.c"
+  - "src/leed_nsym/lpcmktl.c"
+  - "src/leed_nsym/lpcmktlnd_read.c"
+  - "src/leed_nsym/mathead.c"
+  - "src/leed_nsym/proghelp.c"
+  - "src/leed_sym/f_theta.c"
+  - "src/mkiv/indics.c"
+  - "src/mkiv/logsc.c"
+  - "src/patt-gui/patt.c"
+  - "src/rfac/crfoutput.c"
+  - "src/search/*_gsl.c"
+  - "src/search/*_mir.c"
+  - "src/search/ran1.c"
+  - "src/search/search.c"
+  - "src/search/srergsl.c"
+  - "src/search/testran.c"
+  - "src/search/verstat.c"
+
+  # Settings of development environments
+  - "**/*.pro.user"
+  - ".externalToolBuilders/**"
+  - ".cproject"
+  - ".project"

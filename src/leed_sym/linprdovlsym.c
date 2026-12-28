@@ -91,7 +91,6 @@ int i,j, iaux;                /* counter, dummy  variables */
 int i_str;
 int i_com;
 int i_atoms;
-int i_layer;
 
 real faux;                    /* dummy variable */
 real vaux[4];                 /* dummy vector */
@@ -110,10 +109,9 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
   Copy contents of bulk_par into p_over_par.
   
 *********************************************************************/
- over_par = NULL;
  if (*p_over_par == NULL) 
-   over_par = *p_over_par = 
-   (leed_cryst_t *)malloc( sizeof(leed_cryst_t) );
+   *p_over_par = (leed_cryst_t *)leed_need(malloc( sizeof(leed_cryst_t) ));
+ over_par = *p_over_par;
  memcpy(over_par, bulk_par, sizeof(leed_cryst_t) );
 
 
@@ -127,10 +125,10 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
 
  over_par->layers = NULL;
 
- atoms_rd = (leed_atom_t *)malloc(2 * sizeof(leed_atom_t));
+ atoms_rd = (leed_atom_t *)leed_need(malloc(2 * sizeof(leed_atom_t)));
  i_atoms = 0;
 
- over_par->comments = (char * *)malloc( sizeof(char *) );
+ over_par->comments = (char * *)leed_need(malloc( sizeof(char *) ));
  *(over_par->comments) = NULL;
  i_com = 0;
 
@@ -200,14 +198,14 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
        if( (*(linebuffer+i_str+1) != 'o') && (*(linebuffer+i_str+1) != 'O') )
          break;
 
-       atoms_rd = ( leed_atom_t *) realloc( 
-                   atoms_rd, (i_atoms+2) * sizeof(leed_atom_t) );
+       atoms_rd = ( leed_atom_t *) leed_need(realloc( 
+                   atoms_rd, (i_atoms+2) * sizeof(leed_atom_t) ));
 
 #ifdef REAL_IS_DOUBLE
-       iaux = sscanf(linebuffer+i_str+3 ," %s %lf %lf %lf %s %lf %lf %lf",
+       iaux = sscanf(linebuffer+i_str+3 ," %255s %lf %lf %lf %255s %lf %lf %lf",
 #endif
 #ifdef REAL_IS_FLOAT
-       iaux = sscanf(linebuffer+i_str+3 ," %s %f %f %f %s %f %f %f",
+       iaux = sscanf(linebuffer+i_str+3 ," %255s %f %f %f %255s %f %f %f",
 #endif
               phaseinp, 
               atoms_rd[i_atoms].pos+1, 
@@ -459,11 +457,11 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
 *************************************************************************/
 
  if(bulk_par->n_rot >= 1 || bulk_par->n_mir > 0)
-    i_layer = leed_inp_overlayer_sym(over_par, atoms_rd);
+    (void)leed_inp_overlayer_sym(over_par, atoms_rd);
 
 /********************
  else if(bulk_par->n_rot = 1 && bulk_par->n_mir < 1)
-    i_layer = leed_inp_overlayer(over_par, atoms_rd);
+    (void)leed_inp_overlayer(over_par, atoms_rd);
 **********************/
 
  else
@@ -471,11 +469,10 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
 #ifdef ERROR
    fprintf(STDERR,"(leed_read_overlayer): n_rot is not set to a real positve number\n");
    fprintf(STDERR,"(leed_read_overlayer): check the inputfile.\n exit now\n");
-   exit(0);
 #endif
+   exit(1);
  }
   
-  i_layer = i_layer; /* remove unused variable warning */
 
   free(atoms_rd);
   
@@ -564,7 +561,7 @@ leed_atom_t *atoms_rd;    /* this vector of structure atom_str is
  fprintf(STDCTR,"phase shifts:\n");
  fprintf(STDCTR,"\t%d different sets of phase shifts used:\n", 
          over_par->ntypes);
- for(i_c = 0; i_c < over_par->ntypes; i_c ++)
+ for(int i_c = 0; i_c < over_par->ntypes; i_c ++)
    fprintf(STDCTR,"\t(%d) %s (%d energies, lmax = %d)\tV<dr^2>_T = %.3f A^2\n",
            i_c,
            (*(p_phs_shifts)+i_c)->input_file, 

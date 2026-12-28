@@ -10,6 +10,7 @@
 #include <ctype.h>
 // cppcheck-suppress missingIncludeSystem
 #include <string.h>
+#include "cleed_string.h"
 #include "lattice.h"
 
 #ifndef PATH_MAX
@@ -1013,20 +1014,19 @@ lattice_t *lattice_alloc(size_t n_atoms)
 {
   lattice_t *lat = (lattice_t*) malloc(sizeof(lattice_t));
   if (lat == NULL) return NULL;
+  lat->n_atoms = 0;                                  /* for lattice_free */
   lat->atoms = (atom_t*) malloc(sizeof(atom_t) * (n_atoms+1));
-  lat->input_filename = (char*) malloc(sizeof(char) * PATH_MAX);
-  lat->output_filename = (char*) malloc(sizeof(char) * PATH_MAX);
-  lat->script = (char*) malloc(sizeof(char) * STRSZ * STRSZ);
-  if (lat->atoms == NULL)
+  lat->input_filename = (char*) calloc(PATH_MAX, sizeof(char));
+  lat->output_filename = (char*) calloc(PATH_MAX, sizeof(char));
+  lat->script = (char*) calloc(STRSZ * STRSZ, sizeof(char));
+  if (lat->atoms == NULL || lat->input_filename == NULL ||
+      lat->output_filename == NULL || lat->script == NULL)
   {
-    free(lat);
+    lattice_free(lat);
     return NULL;
   }
   lat->n_atoms = n_atoms;
   lat->allocated_atoms = n_atoms+1;
-  strcpy(lat->input_filename, "\0");
-  strcpy(lat->output_filename, "\0");
-  strcpy(lat->script, "\0");
   return (lat);
 }
 
@@ -1086,20 +1086,13 @@ int lattice_realloc(lattice_t *lat, size_t size)
 
 void lattice_free(lattice_t *lat)
 {
-  /* clean up linked lists */
+  if (lat == NULL) return;
   free(lat->input_filename);
   free(lat->output_filename);
   free(lat->script);
   lattice_free_atom_list(lat);
   free(lat->atoms);
-  lat->atoms = NULL;
-  lat->input_filename = NULL;
-  lat->output_filename = NULL;
-  lat->script = NULL;
-
-  /* clean up lattice_t struct */
   free(lat);
-  lat = NULL;
 }
 
 void lattice_free_atom_list(lattice_t *lat)
@@ -1112,92 +1105,13 @@ void lattice_free_atom_list(lattice_t *lat)
   }
 }
 
-int lattice_set_atom(lattice_t *lat, const atom_t *atom, size_t index)
-{
-  if (index >= lat->allocated_atoms) 
-  {
-    return (LATTICE_ATOM_INDEX_OUT_OF_RANGE_FAILURE);
-  }
- 
-  lat->atoms[index].element = (char *) malloc(sizeof(char) * 
-                                                  (strlen(atom->element) + 1));
-  strcpy(lat->atoms[index].element, atom->element); 
-  lat->atoms[index].x = atom->x;
-  lat->atoms[index].y = atom->y;
-  lat->atoms[index].z = atom->z;
-  
-  return (LATTICE_OPERATION_SUCCESS);
-}
-
-int lattice_set_atom_list(lattice_t *lat, const atom_t *atoms, size_t n_atoms)
-{
-  size_t i_atom;
-  
-  if (n_atoms >= lat->allocated_atoms) 
-  {
-    if (lattice_realloc(lat, n_atoms) == LATTICE_OPERATION_SUCCESS)
-    {
-      lat->n_atoms = n_atoms;
-    }
-    else 
-    {
-      return (LATTICE_ALLOC_FAILURE);
-    }
-  }
- 
-  for (i_atom = 0; i_atom < n_atoms; i_atom++)
-  {
-    lat->atoms[i_atom].x = atoms[i_atom].x;
-    lat->atoms[i_atom].y = atoms[i_atom].y;
-    lat->atoms[i_atom].z = atoms[i_atom].z;
-    if (strlen(atoms[i_atom].element) > 0)
-    {
-      if (lat->atoms[i_atom].element == NULL)
-      {
-        lat->atoms[i_atom].element = (char *) malloc(sizeof(char) * 
-                                            (strlen(atoms[i_atom].element) + 1));
-      }
-      strcpy(lat->atoms[i_atom].element, atoms[i_atom].element);
-    }
-  }
-  
-  return (LATTICE_OPERATION_SUCCESS);
-}
-
 int lattice_set_input_filename(lattice_t *lat, const char *filename)
 {
-  if (lat->input_filename == NULL)
-  {
-    lat->input_filename = (char*) malloc(sizeof(char) * PATH_MAX);
-    if (lat->input_filename == NULL) return (LATTICE_STRING_ALLOC_FAILURE);
-  }
-  if (filename != NULL) strcpy(lat->input_filename, filename);
+  if (filename != NULL) cleed_strlcpy(lat->input_filename, filename, PATH_MAX);
   return (LATTICE_OPERATION_SUCCESS);
 }
 
-int lattice_set_script(lattice_t *lat, const char *script)
-{
-  if (lat->script == NULL)
-  {
-    lat->script = (char*) malloc(sizeof(char) * STRSZ * STRSZ);
-    if (lat->script == NULL) return (LATTICE_STRING_ALLOC_FAILURE);
-  }
-  if (script != NULL) strcpy(lat->script, script);
-  return (LATTICE_OPERATION_SUCCESS);
-}
-
-int lattice_set_output_filename(lattice_t *lat, const char *filename)
-{
-  if (lat->output_filename == NULL)
-  {
-    lat->output_filename = (char*) malloc(sizeof(char) * PATH_MAX);
-    if (lat->output_filename == NULL) return (LATTICE_STRING_ALLOC_FAILURE);
-  }
-  if (filename != NULL) strcpy(lat->output_filename, filename);
-  return (LATTICE_OPERATION_SUCCESS);
-}
-
- double lattice_get_a(const lattice_t *lat)
+double lattice_get_a(const lattice_t *lat)
 {
   return (lat->a_latt);
 }
@@ -1264,25 +1178,6 @@ int lattice_set_output_filename(lattice_t *lat, const char *filename)
   return (lat->n_atoms);
 }
 
-atom_t *lattice_get_atom(const lattice_t *lat, size_t index)
-{
-  atom_t *atom = (atom_t*) malloc(sizeof(atom_t));
-  
-  if (index >= lat->n_atoms) return NULL;
-  
-  atom->x = lat->atoms[index].x;
-  atom->x = lat->atoms[index].y;
-  atom->x = lat->atoms[index].z;
-  if (strlen(lat->atoms[index].element) > 0)
-  {
-    atom->element = (char*) malloc(sizeof(char) * 
-                                strlen(lat->atoms[index].element));
-    strcpy(atom->element, lat->atoms[index].element);
-  }
-  
-  return (atom);
-}
-
  const atom_t *lattice_get_atom_list(const lattice_t *lat)
 {
   const atom_t *atoms = (const atom_t*) lat->atoms;
@@ -1291,25 +1186,13 @@ atom_t *lattice_get_atom(const lattice_t *lat, size_t index)
 
 void lattice_atom_index_swap(const lattice_t *lat, size_t i, size_t j)
 {
-  atom_t *temp_atom = (atom_t*) malloc(sizeof(atom_t));
-  temp_atom->element = (char*) malloc(sizeof(char) * NAMSZ);  
-  
-  if (i > lat->n_atoms || j > lat->n_atoms) return;
-  
-  temp_atom->x = lat->atoms[j].x;
-  temp_atom->y = lat->atoms[j].y;
-  temp_atom->z = lat->atoms[j].z;
-  strncpy(temp_atom->element, lat->atoms[j].element, NAMSZ);
-  
-  lat->atoms[j].x = lat->atoms[i].x;
-  lat->atoms[j].y = lat->atoms[i].y;
-  lat->atoms[j].z = lat->atoms[i].z;
-  strncpy(lat->atoms[j].element, lat->atoms[i].element, NAMSZ);
-  
-  lat->atoms[i].x = temp_atom->x;
-  lat->atoms[i].y = temp_atom->y;
-  lat->atoms[i].z = temp_atom->z;
-  strncpy( lat->atoms[i].element, temp_atom->element, NAMSZ );
+  atom_t atom;
+
+  if (i >= lat->n_atoms || j >= lat->n_atoms) return;
+
+  atom = lat->atoms[i];
+  lat->atoms[i] = lat->atoms[j];
+  lat->atoms[j] = atom;
 }
 
 coord_t *lattice_get_surface_normal(const lattice_t *lat, const coord_t *a1,
@@ -1324,16 +1207,14 @@ coord_t *lattice_get_surface_normal(const lattice_t *lat, const coord_t *a1,
   fprintf(stderr, "** debug (lattice_get_surface_normal): malloc");
   #endif
   
-  coord_t *normal = (coord_t*) malloc(sizeof(coord_t));
-  
+  coord_t *normal = coord_init();
+
   if (normal == NULL) return NULL;
 
   #if DEBUG > 0
   fprintf(stderr, " - success \n");
   #endif
   
-  normal = coord_init();
-
   /* h, k, l not all 0 */
   if( (fabs(h) > TOLERANCE) || 
       (fabs(k) > TOLERANCE) || 

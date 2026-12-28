@@ -95,13 +95,6 @@ int print_data(FILE *out_stream, double *x, double *fx, int n_x);
 
 int decode_ranges(double *lbound, double *ubound, int *i_r, char *argv);
 
-void debug(char *debug_str, char *tag, int argc, char *argv[], 
-	  FILE *in_stream, FILE *out_stream, 
-	  int *stdin_flag, int *stdout_flag,
-	  double *cutoff, double *tailoff, char *mode,
-	  int *offset_flag, double *offset, int *range_flag, int *i_r,
-	  double *lbound, double *ubound, int *del_flag);
-      
 int parse_args(int argc, char *argv[], 
 	  FILE **in_stream, FILE **out_stream,
 	  int *stdin_flag, int *stdout_flag,

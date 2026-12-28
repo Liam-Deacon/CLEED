@@ -18,6 +18,7 @@ SRP/01.04.03 - Modified the code for the angle search (n_par_geo)
 #include <time.h>
 #include <math.h>
 
+#include "cleed_memory.h"
 #include "search.h"
 
 #define GEO_PREF 10.                 /* rgeo is 1 if the actual distance 
@@ -82,9 +83,9 @@ real d_x, d_y, d_z;
  for(n_atoms = 0; (sr_atoms + n_atoms)->type != I_END_OF_LIST; n_atoms ++)
  { ; }
 
- x = (real *)malloc( n_atoms * sizeof(real) );
- y = (real *)malloc( n_atoms * sizeof(real) );
- z = (real *)malloc( n_atoms * sizeof(real) );
+ x = (real *)cleed_need(malloc( n_atoms * sizeof(real) ));
+ y = (real *)cleed_need(malloc( n_atoms * sizeof(real) ));
+ z = (real *)cleed_need(malloc( n_atoms * sizeof(real) ));
 
  for(i_atoms = 0; i_atoms < n_atoms; i_atoms ++)
  {

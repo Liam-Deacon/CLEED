@@ -31,7 +31,6 @@ SET (ftsmooth_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE STRING "" FORCE)
 
 SET (ftsmoothlib_SRCS
     ftsmooth.c
-    ftsmooth_debug.c
     ftsmooth_help.c
     ftsmooth_parse_args.c
     offset_data.c

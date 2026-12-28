@@ -20,6 +20,7 @@ GH/27.09.95 - More comments
 #include <string.h>
 #include <stdlib.h>
 
+#include "cleed_memory.h"
 #include "search.h"
 
 #define ERROR
@@ -493,10 +494,10 @@ for(i_atoms = 0, n_par = 0; i_atoms != n_atoms; i_atoms ++)
  {
    if(!search->z_only)
    {
-     (atoms+i_atoms)->x_par = (real *)calloc( (n_par+1), sizeof(real) );
-     (atoms+i_atoms)->y_par = (real *)calloc( (n_par+1), sizeof(real) );
+     (atoms+i_atoms)->x_par = (real *)cleed_need(calloc( (n_par+1), sizeof(real) ));
+     (atoms+i_atoms)->y_par = (real *)cleed_need(calloc( (n_par+1), sizeof(real) ));
    }
-   (atoms+i_atoms)->z_par = (real *)calloc( (n_par+1), sizeof(real) );
+   (atoms+i_atoms)->z_par = (real *)cleed_need(calloc( (n_par+1), sizeof(real) ));
  }
 
 #ifdef CONTROL_X

@@ -11,6 +11,7 @@ Changes:
 
 *********************************************************************/
 
+#include "cleed_memory.h"
 #include "ftsmooth.h"
 
 
@@ -27,12 +28,7 @@ static char *read_line(FILE *in_stream, char *buffer, size_t *size)
     if (n + 1 > *size)
     {
       *size = 2 * (*size) + STRSZ;
-      buffer = (char *) realloc(buffer, *size);
-      if (buffer == NULL)
-      {
-        fprintf(stderr, "***error (ftsmooth): allocation error\n");
-        exit(1);
-      }
+      buffer = (char *) cleed_need(realloc(buffer, *size));
     }
     c = fgetc(in_stream);
     buffer[n] = ((c == EOF) || (c == '\n')) ? '\0' : (char) c;
@@ -62,11 +58,10 @@ int read_data(FILE *in_stream,
   double *x, *fx;
 
   N = STRSZ; /* 128 elements is (semi-)sensible amount for LEED-IV datasets */
-  x  = (double *) malloc(N * sizeof(double));
-  fx = (double *) malloc(N * sizeof(double));
+  x  = (double *) cleed_need(malloc(N * sizeof(double)));
+  fx = (double *) cleed_need(malloc(N * sizeof(double)));
   
-  for (i_x = 0; (x != NULL) && (fx != NULL) &&
-                ((line = read_line(in_stream, line, &size)) != NULL); )
+  for (i_x = 0; (line = read_line(in_stream, line, &size)) != NULL; )
   {
   
     /* Lines beginning with '#' are interpreted as comments */
@@ -78,17 +73,11 @@ int read_data(FILE *in_stream,
       {
         /* efficiently realloc N*2 amount of memory */
         N*=2;
-        x =  (double *) realloc(x, N*sizeof(double));
-        fx = (double *) realloc(fx, N*sizeof(double));
+        x =  (double *) cleed_need(realloc(x, N*sizeof(double)));
+        fx = (double *) cleed_need(realloc(fx, N*sizeof(double)));
       }
     }
   }  /* for */
-
-  if ((x == NULL) || (fx == NULL))
-  {
-    fprintf(stderr, "***error (ftsmooth): allocation error\n");
-    exit(1);
-  }
 
   *p_x  = x;
   *p_fx = fx;

@@ -1,3 +1,4 @@
+/* cppcheck-suppress-file unusedStructMember ; used in the source files, see docs/static-analysis.md */
 /************************************************************************
  * basis.h
  *
@@ -20,7 +21,7 @@
 #include "coord.h"
 #include "miller_index.h"
 
-#define BASIS_VECTOR_PTR(basis, i)  (basis->a+(i*sizeof(coord_t)))
+#define BASIS_VECTOR_PTR(basis, i)  (&(basis)->a[i])
 
 #define CALC_ROTATION_MATRIX(normal, R)                                         \
 {                                                                               \
@@ -98,7 +99,6 @@ coord_t *basis_get_a2(const basis_t *basis);
 coord_t *basis_get_a3(const basis_t *basis);
 void basis_get_vectors(const basis_t *basis, coord_t *a1, coord_t *a2, coord_t *a3);
 coord_t *basis_get_normal(const basis_t *basis, const miller_hkl_t *hkl);
-size_t basis_get_allocated_size(const basis_t *basis);
 
 void basis_set_a1(basis_t *basis, const coord_t *a1);
 void basis_set_a2(basis_t *basis, const coord_t *a2);

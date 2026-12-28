@@ -262,13 +262,18 @@ static int test_elements(void)
     return 0;
 }
 
-/* number of elements, not the size of a pointer */
-static int test_allocated_size(void)
+/* h (a2 x a3) + k (a3 x a1) + l (a1 x a2) */
+static int test_basis_normal(void)
 {
-    basis_t basis = {0};
+    const basis_t basis = {{{2., 0., 0.}, {0., 3., 0.}, {0., 0., 4.}}};
+    const miller_hkl_t hkl = {1., 2., 3.};
+    coord_t *normal = basis_get_normal(&basis, &hkl);
 
-    CLEED_TEST_ASSERT(basis_get_allocated_size(&basis) == 1);
-    CLEED_TEST_ASSERT(coord_get_allocated_size(&basis.a[0]) == 1);
+    CLEED_TEST_ASSERT(normal != NULL);
+    CLEED_TEST_ASSERT_NEAR(normal->x, 12., 1e-12);
+    CLEED_TEST_ASSERT_NEAR(normal->y, 16., 1e-12);
+    CLEED_TEST_ASSERT_NEAR(normal->z, 18., 1e-12);
+    coord_free(normal);
     return 0;
 }
 
@@ -277,7 +282,7 @@ int main(void)
     inf_stream = stderr;
     ctr_stream = stderr;
 
-    if (test_allocated_size() != 0) {
+    if (test_basis_normal() != 0) {
         return 1;
     }
     if (test_lattice_setup_fcc_basic() != 0) {

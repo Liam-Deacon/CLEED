@@ -252,7 +252,7 @@ fprintf(STDERR," *** error (leed_ms_compl_sym): invalid input matrix (4th argume
 */
 
  n_atoms = layer->natoms;
- atoms = (leed_atom_t *) calloc(n_atoms+1, sizeof(leed_atom_t) );
+ atoms = (leed_atom_t *) leed_need(calloc(n_atoms+1, sizeof(leed_atom_t) ));
 
  n_type = (atoms+0)->type;;
  l_type = layer->bulk_over;        /*****new*****/

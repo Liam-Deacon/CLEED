@@ -12,7 +12,7 @@
 class Cleed < Formula
   desc "Computational Low Energy Electron Diffraction - automated surface structure determination"
   homepage "https://github.com/Liam-Deacon/CLEED"
-  license "GPL-2.0-or-later"
+  license "GPL-3.0-or-later"
 
   # Version and source URL are updated automatically by release workflow
   # __VERSION__ and __SHA256__ are placeholders replaced during release

@@ -1,3 +1,4 @@
+/* cppcheck-suppress-file unusedStructMember ; used in the source files, see docs/static-analysis.md */
 #ifndef DRAWPREFS_HPP
 #define DRAWPREFS_HPP
 

@@ -19,8 +19,8 @@
 #include "mat.h"
 
 /**
- * @brief Difference between two square matrices: sum over the moduli of the
- * differences between their elements.
+ * @brief Difference between two matrices: sum over the moduli of the differences
+ * between their elements.
  *
  * For complex matrices, the moduli of the real and the imaginary parts are added.
  *
@@ -32,8 +32,8 @@
  * @retval -1 if failed (only if EXIT_ON_ERROR is not defined; otherwise the
  *            program ends).
  *
- * @note The number of elements is calculated as cols * cols. Therefore the result is
- *       only correct for square matrices.
+ * @note Before 28 December 2026 only cols * cols elements were compared, so the result was
+ *       only right for square matrices.
  *
  * @ingroup matrix_fn_arith
  */
@@ -79,9 +79,9 @@ long int nn;
  diff = 0.;
 
  if ( ( (M1->mat_type == MAT_NORMAL) || (M1->mat_type == MAT_SQUARE) ) &&
-      ( (M1->mat_type == MAT_NORMAL) || (M1->mat_type == MAT_SQUARE) ) )
+      ( (M2->mat_type == MAT_NORMAL) || (M2->mat_type == MAT_SQUARE) ) )
  {
-   nn = M1->cols * M1->cols;
+   nn = M1->rows * M1->cols;
    switch(M1->num_type)
    {
      case(NUM_REAL):

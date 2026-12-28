@@ -220,8 +220,8 @@ real min_dist;           /* atoms with a smaller distance are in one layer */
   Allocate memory for intermediate storage vectors vec and no_of_atoms:
   max. number of layers = number of atoms 
 */
- vec = (real *) calloc( (3*(n_atoms+1) + 1), sizeof(real) );
- no_of_atoms = (int *) calloc(n_atoms, sizeof(int) );
+ vec = (real *) leed_need(calloc( (3*(n_atoms+1) + 1), sizeof(real) ));
+ no_of_atoms = (int *) leed_need(calloc(n_atoms, sizeof(int) ));
  
 /************************************************************************
   i_layer indicates the layer which an atom belongs to; it will eventually 
@@ -506,7 +506,7 @@ real min_dist;           /* atoms with a smaller distance are in one layer */
 /* Allocate */
  
  par->layers = 
-       (leed_layer_t *) malloc( (i_layer+1) * sizeof(leed_layer_t) );
+       (leed_layer_t *) leed_need(malloc( (i_layer+1) * sizeof(leed_layer_t) ));
 
  for(i=0; i< i_layer; i++)
  {
@@ -559,7 +559,7 @@ real min_dist;           /* atoms with a smaller distance are in one layer */
    par->layers[j].atoms
 */
    par->layers[j].atoms =
-     (leed_atom_t *) malloc(no_of_atoms[i] * sizeof(leed_atom_t) );
+     (leed_atom_t *) leed_need(malloc(no_of_atoms[i] * sizeof(leed_atom_t) ));
 
    for( i_d = 0, i_atoms = 0; i_atoms < n_atoms; i_atoms ++)
    {

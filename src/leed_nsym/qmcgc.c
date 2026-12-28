@@ -172,7 +172,7 @@ double sign;
 */
 
  iaux = 4*l_max + 1;
- fac = (double *) malloc( (iaux + 1) * sizeof(double) );
+ fac = (double *) leed_need(malloc( (iaux + 1) * sizeof(double) ));
  
  for (fac[0] = 1. , i = 1; i <= iaux; i ++ )
  {

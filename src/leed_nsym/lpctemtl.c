@@ -70,7 +70,6 @@ int l1, l2, l3;
 int l3_min, l3_max;
 
 real alpha_4e;
-real kappa;
 real faux_r, faux_i;
 real fac_l1, fac_l2, fac_l3, fac_l12;
 mat tl_aux;                    /* backup of original scattering factors */
@@ -168,10 +167,10 @@ mat Jl;                        /* Bessel function */
      }  /* l3 */
    }  /* l2 */
 #ifdef CONTROL
-   kappa = R_sqrt(2* energy);
+   const real kappa = R_sqrt(2* energy);
    fprintf(STDCTR,
 "(leed_par_temp_tl): %d: tl_0=(%7.4f, %7.4f)\ttl_t=(%7.4f, %7.4f)\ttl_t/kappa=(%7.4f, %7.4f)\n", 
-                  l1, tl_aux->rel[l1+1], tl_aux->iel[l1+1],
+                  l1, (l1 <= l_max_0) ? tl_aux->rel[l1+1] : 0., (l1 <= l_max_0) ? tl_aux->iel[l1+1] : 0.,
                       tl_t->rel[l1+1], tl_t->iel[l1+1],
                       -(tl_t->rel[l1+1])/kappa, -(tl_t->iel[l1+1])/kappa);
 #endif

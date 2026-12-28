@@ -1,3 +1,4 @@
+/* cppcheck-suppress-file unusedStructMember ; used in the source files, see docs/static-analysis.md */
 /*********************************************************************
 GH/12.09.95
 
@@ -39,7 +40,6 @@ struct rfspot
  real f_val1;      /* can be used for length in k space e.g. */
  real f_val2;      /* can be used for intensity e.g. */
  int i_val1;        /* arbitrary use */
- int i_val2;        /* arbitrary use */
 };
 
 struct crivcur 

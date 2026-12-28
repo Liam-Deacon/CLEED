@@ -12,7 +12,8 @@
 #include <ctype.h>
 #include <time.h>
 
-#include "tiffio.h"
+#include <tiffio.h>
+#include "cleed_memory.h"
 #include "mkiv.h"
 
 
@@ -109,12 +110,8 @@ static void check_size(const ImageMatrix *image, float range, const struct vecto
 }
 
 /**************************************************************************/
-int main(argc, argv)
+int main(int argc, char *argv[])
 /**************************************************************************/
-/* parameters */
-
-int argc;                          /* number of arguments                  */
-char *argv[];
 {
 
 /* type definitions */
@@ -157,7 +154,6 @@ char *argv[];
                                    /* spot.(kp_len,lind1/2,x0,y0,xx,yy,    */
                                    /*    cos_th,intensity,s2u,s2n,control) */
 
-    struct spot *mem4spots();      /* subroutine allocating memory 4 spots */
     float inty[I_MAX];             /* intensity values interim storage     */
 
     int ndesi = 0, nexcl = 0, nref = 0; /* number of used array-members         */
@@ -206,15 +202,15 @@ char *argv[];
                                    /* verb&QUICK -> quick and quiet mode   */
 
  /* filenames */
-    char *fname_mkiv_ima = (char*)malloc(sizeof(char)*FILENAME_MAX);
-    char *fname_mkiv_inp = (char*)malloc(sizeof(char)*FILENAME_MAX);
-    char *fname_mkiv_dat = (char*)malloc(sizeof(char)*FILENAME_MAX);
-    char *fname_mkiv_var = (char*)malloc(sizeof(char)*FILENAME_MAX);
-    char *fname_mkiv_par = (char*)malloc(sizeof(char)*FILENAME_MAX);
-    char *fname_mkiv_pos = (char*)malloc(sizeof(char)*FILENAME_MAX);
-    char *fname_beam_raw = (char*)malloc(sizeof(char)*FILENAME_MAX);
-    char *fname_beam_smo = (char*)malloc(sizeof(char)*FILENAME_MAX);
-    char *dummy = (char*)calloc(FILENAME_MAX, sizeof(char));
+    char *fname_mkiv_ima = (char*)cleed_need(malloc(sizeof(char)*FILENAME_MAX));
+    char *fname_mkiv_inp = (char*)cleed_need(malloc(sizeof(char)*FILENAME_MAX));
+    char *fname_mkiv_dat = (char*)cleed_need(malloc(sizeof(char)*FILENAME_MAX));
+    char *fname_mkiv_var = (char*)cleed_need(malloc(sizeof(char)*FILENAME_MAX));
+    char *fname_mkiv_par = (char*)cleed_need(malloc(sizeof(char)*FILENAME_MAX));
+    char *fname_mkiv_pos = (char*)cleed_need(malloc(sizeof(char)*FILENAME_MAX));
+    char *fname_beam_raw = (char*)cleed_need(malloc(sizeof(char)*FILENAME_MAX));
+    char *fname_beam_smo = (char*)cleed_need(malloc(sizeof(char)*FILENAME_MAX));
+    char *dummy = (char*)cleed_need(calloc(FILENAME_MAX, sizeof(char)));
     
 /* open statements */
     FILE *cur_stream, *smcur_stream, *iv_stream;
@@ -242,12 +238,12 @@ char *argv[];
 
 /* Allocate memory for mat/tif_image and mat/tif_mask */
 
-    mat_image = (ImageMatrix *)malloc(sizeof(ImageMatrix));
-    mat_mask  = (ImageMatrix *)malloc(sizeof(ImageMatrix));
+    mat_image = (ImageMatrix *)cleed_need(malloc(sizeof(ImageMatrix)));
+    mat_mask  = (ImageMatrix *)cleed_need(malloc(sizeof(ImageMatrix)));
     mat_image->imagedata = mat_mask->imagedata = NULL;
 
-    tif_image = (tifvalues *)malloc(sizeof(tifvalues));
-    tif_mask  = (tifvalues *)malloc(sizeof(tifvalues));
+    tif_image = (tifvalues *)cleed_need(malloc(sizeof(tifvalues)));
+    tif_mask  = (tifvalues *)cleed_need(malloc(sizeof(tifvalues)));
     tif_image->buf = tif_mask->buf = NULL;
 
 
@@ -272,7 +268,7 @@ char *argv[];
                             "***warning: '%s' is a filename not a prefix\n",
                             dummy);
                     fprintf(stderr, "\tattempting to find files...\n");
-                    dummy = remove_ext(argv[i+1], '.', '/');
+                    dummy = (char *)cleed_need(remove_ext(argv[i+1], '.', '/'));
 
                 }
 
@@ -485,7 +481,7 @@ char *argv[];
 /* Allocate memory for struct spot array using highest energy 1000eV */
     calca(&kappa, &en_old, 1000., a, 
           &range, 0., rel_range, &scale, 0., rel_scale);
-    spot = mem4spots( &spot_max, a, ndom, superl, mat_image);
+    spot = mem4spots(&spot_max);
     fprintf(stdout, "number of spots memory was allocated to : %d \n", 
             spot_max);
 
@@ -771,9 +767,8 @@ char *argv[];
             for (i=0; i<ndesi; i++ ) 
                 fprintf(iv_stream, " %10.5f", inty[i]);
             fprintf(iv_stream, "\n");
-            QQ fflush(NULL);       /* flush all buffered output files */
-            else if ((nstop-numb)%update == 0) 
-                fflush(NULL);
+            if (!(verb&QUICK) || (nstop-numb)%update == 0)
+                fflush(NULL);      /* flush all buffered output files */
         }
 
 

@@ -55,6 +55,7 @@ static double reflected(int n, double *error, double e_vac, double depth, double
     real vec[4] = {0., 0.3, -0.7, 0.};
     mat crystal = matalloc(NULL, n, n, NUM_COMPLEX), result;
 
+    if (beams == NULL) exit(1);
     vec[3] = distance;
     unitary(n, re, im);
     for (int i = 0; i < n; i++) {

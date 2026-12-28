@@ -67,7 +67,6 @@ mat Maux;
    */
        Mt = matcop(Mt,M);
        return(Mt);
-       break;
      } /* NUM_REAL */
 
      case(NUM_COMPLEX):
@@ -81,8 +80,7 @@ mat Maux;
        {
          *ptr_o = - (*ptr_o);
        }
-       return(Mt);
-       break;       
+       return(Mt);       
      }  /* NUM_COMPLEX */
    }  /* switch M->num_type */
  }  /* if diagonal */
@@ -103,7 +101,6 @@ mat Maux;
    */
        Mt = mattrans(Mt, M);
        return(Mt);
-       break;
      } /* NUM_REAL */
 
      case(NUM_COMPLEX):
@@ -144,7 +141,6 @@ mat Maux;
        } /* for i_r */
        matfree(Maux);
        return(Mt);
-       break;
      } /* NUM_COMPLEX */
    }  /* switch */
  } /* else */

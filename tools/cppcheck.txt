@@ -1,0 +1,33 @@
+# Rules of cppcheck which the job "quality" does not use, with the reason. See docs/static-analysis.md.
+# The headers of the system are not needed for the analysis.
+missingIncludeSystem
+# Wrong alarms
+# a flag which is added up inside of a loop, and numbers which another branch of #ifdef sets
+knownConditionTrueFalse
+# the pointer to the local variable is set to NULL before the function returns
+autoVariables:src/leed_nsym/lenergies.c
+# the test ends with the message of the exception
+throwInEntryPoint:tests/test_cleed_core.cpp
+# exit() behind a macro which only calls exit() with EXIT_ON_ERROR
+unreachableCode
+# the type of the seed depends on the platform
+unsignedLessThanZero
+# a number which is assigned again with the same value in the numerical code, or for the next case of a test
+redundantAssignment
+# values which are only printed if CONTROL or WARNING is defined
+unreadVariable
+# asctime() is only called with the current time
+asctimeCalled
+# Style: declarations at the start of a function (C89), and parameters which could be const
+variableScope
+constParameter
+constParameterPointer
+constVariable
+constVariablePointer
+shadowFunction
+clarifyCalculation
+useStlAlgorithm
+# products of two int which are never larger than an int
+truncLongCastAssignment
+# another type would change the last digit of the results
+suspiciousFloatingPointCast

@@ -18,8 +18,10 @@ GH/09.08.04 - Copy bulk parameters (except angles from *.bul and write to *.bsr
 #include <ctype.h>
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
+#include "cleed_string.h"
 #include "search.h"
 
 #ifndef FAC_THETA
@@ -33,7 +35,25 @@ GH/09.08.04 - Copy bulk parameters (except angles from *.bul and write to *.bsr
 extern struct sratom_str *sr_atoms;
 extern struct search_str *sr_search;
 
-char line_buffer[STRSZ];
+/* The program must not go on with an old or incomplete file: the R factor would belong to another structure. */
+static FILE *open_file(const char *name, const char *mode)
+{
+ FILE *stream = fopen(name, mode);
+
+ if (stream == NULL) { OPEN_ERROR(name); exit(1); }
+ return stream;
+}
+
+static void close_written(FILE *stream, const char *name)
+{
+ const int failed = ferror(stream);
+
+ if ( (fclose(stream) != 0) || failed )
+ {
+   fprintf(STDERR, "*** error (sr_mkinp): could not write \"%s\"\n", name);
+   exit(1);
+ }
+}
 
 int sr_mkinp(const real *par, int i_call, char *filename)
 
@@ -46,7 +66,6 @@ INPUT:
 
 {
 int i_atoms, i_par;
-int i_str;
 int c;
 int new_line = 1;            /* does the buffer contain the beginning of a line? */
 
@@ -57,20 +76,20 @@ FILE *iv_par;
 FILE *iv_bul_in;
 FILE *iv_bul_out;
 
+char line_buffer[STRSZ];
+char bul_file[STRSZ], bsr_file[STRSZ];
+const int i_str = (int)cleed_strnlen(filename, STRSZ) - 3;        /* without "par" */
 
 /* Open IV parameter file */
- iv_par = fopen(filename, "w"); 
+ iv_par = open_file(filename, "w");
 
 /**********************************************************************/
 /* Open IV bulk file for read and write */
- strncpy(line_buffer, filename, STRSZ);
- i_str = strlen(line_buffer) - 3;
+ (void)snprintf(bul_file, sizeof(bul_file), "%.*sbul", i_str, filename);
+ iv_bul_in = open_file(bul_file, "r");
 
- sprintf(line_buffer+i_str,"bul");
- iv_bul_in = fopen(line_buffer, "r"); 
-
- sprintf(line_buffer+i_str,"bsr");
- iv_bul_out= fopen(line_buffer, "w"); 
+ (void)snprintf(bsr_file, sizeof(bsr_file), "%.*sbsr", i_str, filename);
+ iv_bul_out = open_file(bsr_file, "w");
 /**********************************************************************/
 
 /* 
@@ -162,16 +181,9 @@ FILE *iv_bul_out;
     
  }
 
+ if (ferror(iv_bul_in)) { fprintf(STDERR, "*** error (sr_mkinp): could not read \"%s\"\n", bul_file); exit(1); }
  fclose(iv_bul_in);
- fclose(iv_bul_out);
-
- strncpy(line_buffer, filename, STRSZ);
- i_str = strlen(line_buffer) -4;
- line_buffer[i_str] = '\0';
-
-
-/**********************************************************************/
-
- fclose(iv_par);
+ close_written(iv_bul_out, bsr_file);
+ close_written(iv_par, filename);
  return(1);
 }

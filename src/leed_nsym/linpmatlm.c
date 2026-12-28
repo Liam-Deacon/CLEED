@@ -164,6 +164,15 @@ FILE *inp_stream;
 
     &l1, &m1, &l2, &m2, &iaux1, &iaux2, &r_part, &i_part );
 
+    if (iaux == EOF) continue;                                 /* blank line */
+    if ((iaux != 8) || (abs(m1) > l1) || (abs(m2) > l2))
+    {
+#ifdef ERROR
+      fprintf(STDERR, "\n*** error (leed_inp_mat_lm): improper input line in file \"%s\":\n%s", filename, linebuffer);
+#endif
+      exit(1);
+    }
+
     if ((l1 <= l_max) && (l2 <= l_max))
     {
       pos_1 = (l1 + 1)*l1 + m1 + 1;

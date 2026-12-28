@@ -17,7 +17,6 @@ ftsmooth_LTADD = libftsmooth_la
 
 ftsmooth_la_SOURCES =                       \
     ftsmooth.c                              \
-    ftsmooth_debug.c                        \
     ftsmooth_help.c                         \
     ftsmooth_parse_args.c                   \
     offset_data.c                           \

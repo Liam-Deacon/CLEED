@@ -243,7 +243,7 @@ fprintf(STDERR," *** error (leed_ms_compl): invalid input matrix (4th argument)\
 */
 
  n_atoms = layer->natoms;
- atoms = (leed_atom_t *) calloc(n_atoms+1, sizeof(leed_atom_t) );
+ atoms = (leed_atom_t *) leed_need(calloc(n_atoms+1, sizeof(leed_atom_t) ));
 
  n_type = (atoms+0)->type;;
  z_min = z_max = (atoms+0)->pos[3];

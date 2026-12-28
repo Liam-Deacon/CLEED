@@ -148,5 +148,12 @@ environment = { MACOSX_DEPLOYMENT_TARGET = "11.0" }
 [tool.cibuildwheel.windows]
 repair-wheel-command = "" # it is for extension modules. check_wheel.py looks for missing libraries.
 
+[tool.ruff]
+line-length = 120
+extend-exclude = ["src/cleed-gui", "src/mkiv-gui", "src/contrib"]  # Python 2 or other authors, see .codacy.yml
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B"]
+
 [tool.pytest.ini_options]
 testpaths = ["python/tests"]

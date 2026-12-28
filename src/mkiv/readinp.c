@@ -74,7 +74,7 @@ int readinp(int verb, char *inp_path, char *param_path, char *ref_name,
 
     while ( fgets(buf,STRSZ,fp)!=NULL && *buf!='.' ) {
         if ( ispunct((unsigned char)buf[strspn(buf, " \t")]) ) continue;
-        if ( sscanf(buf,"%s", var) != 1 ) continue;      /* empty line */
+        if ( sscanf(buf,"%2047s", var) != 1 ) continue;      /* empty line */
         buf[strcspn(buf, "\r\n")] = '\0';
 
         for ( i=0; i<INP_MAX; i++)
@@ -83,7 +83,7 @@ int readinp(int verb, char *inp_path, char *param_path, char *ref_name,
         switch (i+1) 
         {
             case  1 :
-            case  2 :  if (sscanf( buf, "%*s %s", (i == 0) ? ref_name : mask) != 1)
+            case  2 :  if (sscanf( buf, "%*s %2047s", (i == 0) ? ref_name : mask) != 1)
                            mkiv_error("%s: name of a file expected in line '%s'", inp_path, buf);
                        break;
             case  3 :  *nstart = line_integer(inp_path, buf); break;
@@ -168,7 +168,7 @@ int readinp(int verb, char *inp_path, char *param_path, char *ref_name,
         for ( i=0; i<*ndesi && i<9; i++)
             fprintf(fp,"%f %f \n", desi[i].lind1, desi[i].lind2);
         if ( i<*ndesi ) fprintf(fp,"\t.\n\t.\n\t.\n\n");
-        if (fclose(fp) != 0) mkiv_error("cannot write '%s'", param_path);
+        file_written(fp, param_path);
     }
 
     printf("Total of %d spots.\n",*ndesi);

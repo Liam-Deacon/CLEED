@@ -1,3 +1,10 @@
+# Writes the formula for "brew install" into another repository, after a release or by hand. It needs two things, which
+# do not exist yet (December 2026):
+#   1. the public repository Liam-Deacon/homebrew-tap, with a first commit,
+#   2. the secret TAP_REPO_TOKEN in this repository: a fine-grained token with the permission "Contents: read and write"
+#      for homebrew-tap only.
+# Without the secret this workflow only makes the formula and shows it. It is not a part of release.yaml, so a release
+# does not fail because of it. There is only one formula, so a pre-release does not change it.
 name: Update Homebrew Tap
 
 on:
@@ -15,89 +22,48 @@ permissions:
 
 jobs:
   update-tap:
-    runs-on: ubuntu-latest
+    if: ${{ !github.event.release.prerelease && !contains(inputs.tag || github.event.release.tag_name, '-') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      HAVE_TOKEN: ${{ secrets.TAP_REPO_TOKEN != '' }}
     steps:
-      # actions/checkout v4.2.2
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.tag || github.ref }}
-
-      - name: Get release info
-        id: release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          INPUT_TAG: ${{ inputs.tag }}
-          REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-
-          if [[ -n "${INPUT_TAG:-}" ]]; then
-            tag="${INPUT_TAG}"
-          else
-            tag="${GITHUB_REF_NAME}"
-          fi
-          
-          version="${tag#v}"
-          
-          # Get source tarball URL and calculate SHA256
-          tarball_url="https://github.com/${REPO}/archive/refs/tags/${tag}.tar.gz"
-          sha256=$(curl -sL "${tarball_url}" | sha256sum | cut -d' ' -f1)
-          
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
-          echo "sha256=${sha256}" >> "$GITHUB_OUTPUT"
-          echo "tarball_url=${tarball_url}" >> "$GITHUB_OUTPUT"
+          ref: ${{ env.TAG }}
+          persist-credentials: false
 
       - name: Generate formula
         env:
-          VERSION: ${{ steps.release.outputs.version }}
-          SHA256: ${{ steps.release.outputs.sha256 }}
+          REPO: ${{ github.repository }}
         run: |
-          set -euo pipefail
-
-          # Read template and substitute placeholders
-          sed -e "s/__VERSION__/${VERSION}/g" \
-              -e "s/__SHA256__/${SHA256}/g" \
-              packaging/homebrew/cleed.rb.template > cleed.rb
-          
+          curl --proto '=https' -fsSL "https://github.com/$REPO/archive/refs/tags/$TAG.tar.gz" -o source.tar.gz
+          sha256="$(sha256sum source.tar.gz | cut -d' ' -f1)"
+          sed -e "s/__VERSION__/${TAG#v}/g" -e "s/__SHA256__/$sha256/g" packaging/homebrew/cleed.rb.template > cleed.rb
           cat cleed.rb
 
-      - name: Push to tap repository
-        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
-        env:
-          TAP_REPO_TOKEN: ${{ secrets.TAP_REPO_TOKEN }}
-          VERSION: ${{ steps.release.outputs.version }}
-        run: |
-          set -euo pipefail
+      - name: No token
+        if: env.HAVE_TOKEN != 'true'
+        run: echo "::warning::TAP_REPO_TOKEN is not set, the formula is not written into homebrew-tap"
 
-          # This requires a PAT with write access to the tap repository
-          # Store it as TAP_REPO_TOKEN in repository secrets
-          
-          if [[ -z "${TAP_REPO_TOKEN:-}" ]]; then
-            echo "::warning::TAP_REPO_TOKEN not set - skipping tap update"
-            echo "To enable automatic tap updates:"
-            echo "1. Create a PAT with repo scope"
-            echo "2. Add it as TAP_REPO_TOKEN secret"
-            echo "3. Create https://github.com/Liam-Deacon/homebrew-tap"
-            exit 0
-          fi
-          
-          # Clone tap repository without embedding the token in the URL
-          git -c http.extraheader="AUTHORIZATION: bearer ${TAP_REPO_TOKEN}" \
-            clone https://github.com/Liam-Deacon/homebrew-tap.git tap-repo
-          
-          # Copy formula
-          mkdir -p tap-repo/Formula
-          cp cleed.rb tap-repo/Formula/cleed.rb
-          
-          cd tap-repo
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          
-          if git diff --quiet; then
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.HAVE_TOKEN == 'true'
+        with:
+          repository: Liam-Deacon/homebrew-tap
+          token: ${{ secrets.TAP_REPO_TOKEN }}
+          path: tap
+      - name: Push to tap repository
+        if: env.HAVE_TOKEN == 'true'
+        run: |
+          mkdir -p tap/Formula
+          cp cleed.rb tap/Formula/cleed.rb
+          cd tap
+          git add Formula/cleed.rb
+          if git diff --cached --quiet; then
             echo "No changes to formula"
           else
-            git add Formula/cleed.rb
-            git commit -m "Update cleed to ${VERSION}"
+            git -c user.name="github-actions[bot]" -c user.email="github-actions[bot]@users.noreply.github.com" \
+              commit -m "Update cleed to ${TAG#v}"
             git push
-            echo "Formula updated successfully"
           fi

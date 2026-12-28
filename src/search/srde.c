@@ -726,7 +726,7 @@ void sr_de(int ndim, real dpos, const char *bak_file, const char *log_file)
     exit(1);  /* Ensure exit if OPEN_ERROR doesn't */
   }
   sr_de_log_config(log_stream, &effective_cfg);
-  fclose(log_stream);
+  sr_close_log(log_stream);
 
   /* Run optimization */
   real best_val = 0.0;
@@ -747,7 +747,7 @@ void sr_de(int ndim, real dpos, const char *bak_file, const char *log_file)
   if (best_val > effective_cfg.conv_tol)
     sr_optimizer_log_limit(log_stream, evals, effective_cfg.max_evals);
   sr_optimizer_log_results(log_stream, "sr_de", ndim, evals, best, best_val);
-  fclose(log_stream);
+  sr_close_log(log_stream);
 
   sr_free_vector(best);
 }

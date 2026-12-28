@@ -1,3 +1,4 @@
+/* cppcheck-suppress-file unusedStructMember ; used in the source files, see docs/static-analysis.md */
 /**
  * @file cleed_core.h
  * @brief The R factor of CLEED as a library, for programs in C, C++, Python and others.

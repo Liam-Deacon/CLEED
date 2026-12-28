@@ -95,14 +95,14 @@ void sr_sa(int ndim, real dpos, const char *bak_file, const char *log_file)
     fprintf(log_stream, "=> Start from the best vertex in \"%s\"\n", bak_file);
     if (sr_sa_read_start(bak_file, ndim, x) != 0)
     {
-      fclose(log_stream);
+      sr_close_log(log_stream);
       fprintf(STDERR, "*** error (sr_sa): failed to read vertex file\n");
       exit(1);
     }
   }
   fprintf(log_stream, "=> Start search (first step = %.4f, last temperature = %.1e)\n",
           (double)cfg.step, (double)cfg.temp_end);
-  fclose(log_stream);
+  sr_close_log(log_stream);
 
   /***********************************************************************
     Enter search function sr_sa_optimize
@@ -127,7 +127,7 @@ void sr_sa(int ndim, real dpos, const char *bak_file, const char *log_file)
   log_stream = sr_sa_open_log_append(log_file);
   if (temp_start > 0.0) fprintf(log_stream, "\n=> First temperature: %.4f\n", (double)temp_start);
   sr_optimizer_log_results(log_stream, "sr_sa", ndim, nfunc, x, rmin);
-  fclose(log_stream);
+  sr_close_log(log_stream);
   sr_free_vector(x);
 } /* end of function sr_sa */
 

@@ -45,9 +45,7 @@ libmkiv_la_SOURCES =                        \
     readtif.c                               \
     writetif.c                              \
     signs.h                                 \
-    tiffio.h                                \
     variables.h                             \
-    v_iorw.h                                \
     vinclude.h                              \
     mkiv.h                                  \
     mkiv_ver.h                              \

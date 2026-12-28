@@ -103,7 +103,7 @@ int mat_ch, i_mat;
            length);
 #endif
 
- M = ( mat )malloc( (length+1) * sizeof(struct mat_str));
+ M = ( mat )leed_need(malloc( (length+1) * sizeof(struct mat_str)));
 
 /* Set magic numbers and blk_type for the array elements (and reset r/iel) */
 

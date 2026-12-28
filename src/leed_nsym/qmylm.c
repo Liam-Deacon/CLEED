@@ -111,11 +111,11 @@ real x_2, sum;
 
  if ( l_max > l_max_r )
  {
-   if (r_pre == NULL) r_pre = (real *) calloc( (l_max+1) , sizeof(real) );
-   else       r_pre = (real *) realloc( r_pre, (l_max+1) * sizeof(real) );
+   if (r_pre == NULL) r_pre = (real *) leed_need(calloc( (l_max+1) , sizeof(real) ));
+   else       r_pre = (real *) leed_need(realloc( r_pre, (l_max+1) * sizeof(real) ));
 
-   if (i_pre == NULL) i_pre = (real *) calloc( (l_max+1) , sizeof(real) );
-   else       i_pre = (real *) realloc( i_pre, (l_max+1) * sizeof(real) );
+   if (i_pre == NULL) i_pre = (real *) leed_need(calloc( (l_max+1) , sizeof(real) ));
+   else       i_pre = (real *) leed_need(realloc( i_pre, (l_max+1) * sizeof(real) ));
  }
 
 /*
@@ -279,20 +279,20 @@ real sum_r, sum_i;
  
  if ( l_max > l_max_r)
  {
-   if (r_pre == NULL) r_pre = (real *) calloc( (l_max+1) , sizeof(real) );
-   else       r_pre = (real *) realloc( r_pre, (l_max+1) * sizeof(real) );
+   if (r_pre == NULL) r_pre = (real *) leed_need(calloc( (l_max+1) , sizeof(real) ));
+   else       r_pre = (real *) leed_need(realloc( r_pre, (l_max+1) * sizeof(real) ));
 
-   if (i_pre == NULL) i_pre = (real *) calloc( (l_max+1) , sizeof(real) );
-   else       i_pre = (real *) realloc( i_pre, (l_max+1) * sizeof(real) );
+   if (i_pre == NULL) i_pre = (real *) leed_need(calloc( (l_max+1) , sizeof(real) ));
+   else       i_pre = (real *) leed_need(realloc( i_pre, (l_max+1) * sizeof(real) ));
  }
 
  if ( l_max > l_max_c)
  {
-   if (r_prec == NULL) r_prec = (real *) calloc( (l_max+1) , sizeof(real) );
-   else       r_prec = (real *) realloc( r_prec, (l_max+1) * sizeof(real) );
+   if (r_prec == NULL) r_prec = (real *) leed_need(calloc( (l_max+1) , sizeof(real) ));
+   else       r_prec = (real *) leed_need(realloc( r_prec, (l_max+1) * sizeof(real) ));
 
-   if (i_prec == NULL) i_prec = (real *) calloc( (l_max+1) , sizeof(real) );
-   else       i_prec = (real *) realloc( i_prec, (l_max+1) * sizeof(real) );
+   if (i_prec == NULL) i_prec = (real *) leed_need(calloc( (l_max+1) , sizeof(real) ));
+   else       i_prec = (real *) leed_need(realloc( i_prec, (l_max+1) * sizeof(real) ));
  }
 
 /*
@@ -419,7 +419,7 @@ real sgn;                    /* sign of the coefficients */
   Produce a list of factorials 
 */
  iaux = 2*l_max + 1;
- fac = (double *) malloc( iaux * sizeof(double) );
+ fac = (double *) leed_need(malloc( iaux * sizeof(double) ));
  
  for (fac[0] = 1. , i = 1; i < iaux; i ++ )
    fac[i] = fac[i-1] * i;
@@ -431,9 +431,9 @@ real sgn;                    /* sign of the coefficients */
 
  i_mem = 1;
  if (coef == NULL)
-   coef = (real *) calloc(i_mem * MEM_BLOCK , sizeof(real) );
+   coef = (real *) leed_need(calloc(i_mem * MEM_BLOCK , sizeof(real) ));
  else
-   coef = (real *) realloc( coef, i_mem * MEM_BLOCK * sizeof(real) );
+   coef = (real *) leed_need(realloc( coef, i_mem * MEM_BLOCK * sizeof(real) ));
 
 /* 
  loop over l 
@@ -464,7 +464,7 @@ real sgn;                    /* sign of the coefficients */
      if( index > i_mem * MEM_BLOCK - l - iaux)
      {
        i_mem ++;
-       coef = (real *)realloc( coef, i_mem * MEM_BLOCK * sizeof(real) );
+       coef = (real *)leed_need(realloc( coef, i_mem * MEM_BLOCK * sizeof(real) ));
 #ifdef CONTROL_MK
        fprintf(STDCTR,"(mk_ylm_coef): reallocate coef: %d\n", i_mem);
 #endif

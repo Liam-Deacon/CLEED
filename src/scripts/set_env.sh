@@ -68,6 +68,7 @@ case $_cleed_source in
         return 1 ;;
     no)
         unset _cleed_file _cleed_source
+        # shellcheck disable=SC2016  # the user shall read $( ), it is not a command of this file
         echo 'set_env: only bash and zsh can read this file. Use: eval "$(<folder of CLEED>/bin/<this file>)"' >&2
         return 1 ;;
 esac

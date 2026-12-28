@@ -137,11 +137,10 @@ int calcspotpos(
 	      if ( spot[k].x0 < 0 || spot[k].x0 >= cols ) continue;
 	      pos = (int)spot[k].y0 * cols + (int)spot[k].x0;
 /* a small hole of the mask at the calculated position does not matter */
-	      if ( imask && !im[pos] &&
+	      if ( !im[pos] &&
 		   !spot_visible(spot[k].x0, spot[k].y0, imask, scale, angle,
 				 verh, acci, accb) ) continue;
 	      len = PYTH(rposx,rposy);
-	      if ( !imask && (len<rinner || len>router) ) continue;
 
 /* store kp_len and cos_th */
 

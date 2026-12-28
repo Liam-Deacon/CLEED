@@ -18,6 +18,7 @@ LD/18.06.13 - allow trimming of datasets with '--range <arg1> <arg2>'
 
 ****************************************************************************/
 
+#include "cleed_memory.h"
 #include "ftsmooth.h"
 #include <string.h>
 
@@ -56,8 +57,8 @@ FILE *out_stream;
  range_flag = offset_flag = del_flag = 0;
 
  /* initialise arrays to STRSZ dimensional doubles */
- ubound = (double *) malloc (STRSZ * sizeof(double) );
- lbound = (double *) malloc (STRSZ * sizeof(double) );
+ ubound = (double *) cleed_need(malloc (STRSZ * sizeof(double) ));
+ lbound = (double *) cleed_need(malloc (STRSZ * sizeof(double) ));
  
 /*
  Check command line and decode arguments
@@ -68,19 +69,6 @@ FILE *out_stream;
 	  &offset_flag, &offset, &range_flag, &i_r,
 	  lbound, ubound, &del_flag);
  
- #ifdef DEBUG
- char *dbg_str = (char*)malloc(sizeof(char)*STRSZ);
- char *dbg_tag = (char*)malloc(sizeof(char)*STRSZ);
- 
- strncpy(dbg_str, "all", STRSZ);
- strncpy(dbg_tag, "post-args", STRSZ);
- 
- debug(dbg_str, dbg_tag, argc, argv, in_stream, out_stream, 
-	  &stdin_flag, &stdout_flag,&cutoff, &tailoff, &mode,
-	  &offset_flag, &offset, &range_flag, &i_r,
-	  lbound, ubound, &del_flag);
- #endif
-	  
  fprintf(out_stream,"# Sin Fourier Smooth: version %3.1f\n",VERSION);
  if (!stdout_flag) /* print if out_stream not equal to stdout */
    printf("#> Sin Fourier Smooth: version %3.1f\n",VERSION);
@@ -147,7 +135,12 @@ FILE *out_stream;
  
  /* finalise output */
  print_data(out_stream, x, fx, n_x);
- fclose(out_stream); 
+ i_x = ferror(out_stream);
+ if (fclose(out_stream) != 0 || i_x != 0)
+ {
+   fprintf(stderr, "***error (ftsmooth): could not write the output\n");
+   exit(1);
+ }
  
  if(!stdout_flag) 
    printf("#> End of output (%d data pairs written)\n",n_x);
@@ -155,11 +148,8 @@ FILE *out_stream;
  /* clean up */
  free(x);
  free(fx);
- if(range_flag)
- {
-   free(ubound);
-   free(lbound);
- }
+ free(ubound);
+ free(lbound);
  
  return 0;
 }

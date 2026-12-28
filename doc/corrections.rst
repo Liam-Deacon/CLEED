@@ -86,6 +86,9 @@ Look for the features which you have used.
    * - ``ti=`` with blanks, a weight in front of a beam, or a minus at the start
      - always
      - :ref:`correction_lists`
+   * - Result files (:file:`*.res`) which were joined or changed by hand
+     - if the list of beams is there twice, or a beam
+     - :ref:`correction_lists`
    * - Several angles of incidence (``sa: 2`` or more)
      - some options, or if a calculation failed
      - :ref:`correction_angles`
@@ -119,6 +122,9 @@ Look for the features which you have used.
    * - ``latt``, ``patt-gui``
      - some kinds of input
      - :ref:`correction_tools`
+   * - Your own C program with the function ``matdiff`` or ``leed_inp_mat_lm``
+     - matrices which are not square, incomplete lines
+     - :ref:`correction_library`
    * - None of these, only intensities without vibrations or with ``dmt``
      - 0.5 to 2 %
      - :ref:`correction_small`
@@ -669,8 +675,21 @@ All entries are in the version of 2014.
        smoothing and in the interpolation: 0.250 instead of 0.248. Now there is a warning, and the average of such points
        counts.
      - `#116`_
+   * - Result file which was joined by hand from several calculations, with the number of all energies in the line
+       ``#en``
+     - Only the first list of beams was used, also for the energies of the other calculations. If these had their beams
+       in another order, the R factor was wrong: Rp was 0.10 instead of 0.82 in a test. Files which were only joined with
+       ``cat`` were an error, because ``#en`` was the number of the first part.
+     - `#125`_
+   * - Result file which was changed by hand, with a second line ``#bn`` between the beams, with a beam twice, or with a
+       line ``#bi`` without indices
+     - Another beam was lost, or only one of the two curves was used. In a test with a second ``#bn``, Rp was 1.92 instead
+       of 0.76.
+     - `#125`_
 
-If your control file has one of these forms, calculate the R factors again. See :ref:`control_file`.
+If your control file or your result file has one of these forms, calculate the R factors again. See :ref:`control_file`.
+The programs of CLEED do not write result files like in the last two entries, also not for several angles of incidence.
+Now such files are an error, which names the line.
 
 .. _correction_crfac_options:
 
@@ -928,6 +947,31 @@ All entries are in the version of 2014. Sizes which are not in the table were no
      - Domains missing for large cells, some labels with the wrong sign.
      - `#63`_
 
+.. _correction_library:
+
+Functions of the library
+========================
+
+These are functions of the library, no program of CLEED uses them. The entries are only for your own programs in C.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 60 22
+
+   * - Function
+     - Fault
+     - Since, corrected
+   * - ``matdiff``
+     - If your own program compares matrices which are not square with it: it compared only cols x cols elements. With more
+       rows than columns, a difference in the other elements was not seen: two real matrices with 3 rows and 2 columns
+       gave 0, although one element was different by 7. With more columns than rows it also read numbers behind the end
+       of the matrices. Square matrices were right.
+     - 2014 (15 September) to 28 December 2026, pull request `#125`_
+   * - ``leed_inp_mat_lm``
+     - In a file with the matrix of an atom, a line with too few numbers got the missing ones from the line before. Now
+       such a line is an error.
+     - 2014 (15 September) to 28 December 2026, pull request `#125`_
+
 .. _correction_messages:
 
 Faults which could not give a wrong result
@@ -1009,6 +1053,32 @@ These ended with a message, a crash or an empty file. They are listed here to ex
      - ``matcol``, ``matrow``, ``matscal`` and ``leed_ld_potstep`` were wrong for some arguments. The programs do not
        use them in this way.
      - `#106`_
+   * - All programs
+     - Most of them crashed if there was not enough memory. In our test, which lets each request for memory fail once,
+       ``cleed_nsym``, ``cleed_sym``, ``latt`` and ``ftsmooth`` also went on in 9 of 225 cases and ended without an
+       error. Now each program ends with a message.
+     - `#125`_
+   * - ``csearch``
+     - Crash if :file:`.par`, :file:`.bsr` or :file:`.log` could not be written. On a full disk these files could be
+       incomplete without a message. In our test the search then stopped, because the LEED program refuses a file
+       without atoms. We did not test a file of more than 4 kB, which can end in the middle of the atoms.
+     - `#125`_
+   * - ``csearch``
+     - If a part of the :file:`.log` file or of the :file:`.ver` file was missing, for example because the disk was full,
+       the search ended without an error. :file:`.pmin`, :file:`.bmin` and :file:`.rmin` were right. Now the last line is
+       an error with the name of the file, and the exit status is 1.
+     - `#125`_
+   * - ``crfac``
+     - A curve name such as ``$(command)`` in a control file was given to the shell, which ran the command. Do not use
+       control files of other people with older versions. Now a compressed curve (``.Z``) with such a character in its name
+       is an error, see :ref:`control_file`.
+     - `#125`_
+   * - ``ftsmooth``, ``debye``
+     - The output could be incomplete on a full disk, without an error.
+     - `#125`_
+   * - C functions
+     - ``basis_get_normal`` read outside of the unit cell. No program uses it.
+     - `#125`_
 
 .. _file_versions:
 
@@ -1241,3 +1311,4 @@ If you find a wrong result, please open an issue: https://github.com/Liam-Deacon
 .. _#116: https://github.com/Liam-Deacon/CLEED/pull/116
 .. _#117: https://github.com/Liam-Deacon/CLEED/pull/117
 .. _#118: https://github.com/Liam-Deacon/CLEED/pull/118
+.. _#125: https://github.com/Liam-Deacon/CLEED/pull/125

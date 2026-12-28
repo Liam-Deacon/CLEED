@@ -1,28 +1,37 @@
+# Builds the image of a release and publishes it at ghcr.io. Only started by hand: a tag alone publishes nothing.
 name: Docker (GHCR)
 
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
       tag:
         description: "Tag to build (e.g., v0.1.0)"
         required: true
         type: string
+      latest:
+        description: "Also call this image latest. A pre-release (v0.3.0-rc.1) never gets this name"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
+      - name: The tag is like v1.2.3 or v1.2.3-rc.1
+        env:
+          TAG: ${{ inputs.tag }}
+        run: '[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$ ]]'
+
       # actions/checkout v4.2.2
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: refs/tags/${{ inputs.tag }}
 
       # docker/setup-qemu-action v3.6.0
       - name: Set up QEMU (for multi-arch builds)
@@ -46,11 +55,12 @@ jobs:
         uses: docker/metadata-action@902fa8ec7d6ecbf8d84d538b9b233a880e428804
         with:
           images: ghcr.io/${{ github.repository_owner }}/cleed
+          flavor: latest=false
           tags: |
-            type=ref,event=tag
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest,enable=${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') }}
+            type=raw,value=${{ inputs.tag }}
+            type=semver,pattern={{version}},value=${{ inputs.tag }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ inputs.tag }}
+            type=raw,value=latest,enable=${{ inputs.latest && !contains(inputs.tag, '-') }}
 
       # docker/build-push-action v6.15.0
       - name: Build and push

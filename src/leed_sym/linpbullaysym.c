@@ -160,9 +160,9 @@ real min_dist;           /* atoms with a smaller distance are in one layer */
   Allocate memory for intermediate storage vectors vec, shift and no_of_atoms:
   max. number of layers = number of atoms 
 */
-   vec = (real *) calloc( (4*(n_atoms) + 1), sizeof(real) ); 
- shift = (real *) calloc( (2*(n_atoms) + 1), sizeof(real) );
- no_of_atoms = (int *) calloc(n_atoms, sizeof(int) );
+   vec = (real *) leed_need(calloc( (4*(n_atoms) + 1), sizeof(real) )); 
+ shift = (real *) leed_need(calloc( (2*(n_atoms) + 1), sizeof(real) ));
+ no_of_atoms = (int *) leed_need(calloc(n_atoms, sizeof(int) ));
  
 /************************************************************************
   i_layer indicates the layer which an atom belongs to; it will eventually 
@@ -274,8 +274,10 @@ real min_dist;           /* atoms with a smaller distance are in one layer */
  n_shift = R_nint(par->rel_area_sup);
  for(i = 0; i < n_shift * n_shift; i ++)
  {
-   a3_x = a3[1] + (i % n_shift) * a1x + (i / n_shift) * a2x;
-   a3_y = a3[2] + (i % n_shift) * a1y + (i / n_shift) * a2y;
+   const int i_1 = i % n_shift, i_2 = i / n_shift;             /* 0 ... n_shift-1 */
+
+   a3_x = a3[1] + i_1 * a1x + i_2 * a2x;
+   a3_y = a3[2] + i_1 * a1y + i_2 * a2y;
    if( stacking_has_symmetry(par, a3_x, a3_y) ) break;
  }
  if(i == n_shift * n_shift) { a3_x = a3[1]; a3_y = a3[2]; }
@@ -464,7 +466,7 @@ real min_dist;           /* atoms with a smaller distance are in one layer */
 
  
  par->layers =
-       (leed_layer_t *) malloc( (i_layer+1) * sizeof(leed_layer_t) );
+       (leed_layer_t *) leed_need(malloc( (i_layer+1) * sizeof(leed_layer_t) ));
 
 
  for(i = 0 ; i < i_layer ; i++)
@@ -532,7 +534,7 @@ real min_dist;           /* atoms with a smaller distance are in one layer */
    par->layers[j].atoms
 **************************************************************************/
    par->layers[j].atoms =
-     (leed_atom_t *) malloc(no_of_atoms[i] * sizeof(leed_atom_t) );
+     (leed_atom_t *) leed_need(malloc(no_of_atoms[i] * sizeof(leed_atom_t) ));
 
    for( i_c = 0, i_atoms = 0; i_atoms < n_atoms; i_atoms ++)
    {

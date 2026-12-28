@@ -178,7 +178,7 @@ NI, FE = crystal("Ni", "fcc", a=3.52), crystal("Fe", "bcc", a=2.87)
 )
 def test_bulk_unit(slab, height, atoms, solid):
     slab.center(vacuum=10, axis=2)
-    overlayer, bulk = cleed.from_slab(slab)
+    _, bulk = cleed.from_slab(slab)
     a = np.array([numbers(bulk, key) for key in ("a1", "a2", "a3")])
     assert a[2, 2] == pytest.approx(-height, abs=1e-5)
     assert len(bulk.atoms) == atoms

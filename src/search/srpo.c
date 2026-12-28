@@ -117,7 +117,7 @@ void sr_po(int ndim, real dpos, const char *bak_file, const char *log_file)
 ***********************************************************************/
 
   fprintf(log_stream, "=> Start search (abs. tolerance = %.3e)\n", R_TOLERANCE);
-  fclose(log_stream);
+  sr_close_log(log_stream);
 
   const int rc = sr_powell(b.p, b.xi, ndim, R_TOLERANCE, &nfunc, &rmin, sr_evalrf);
   if (rc < 0)
@@ -137,7 +137,7 @@ void sr_po(int ndim, real dpos, const char *bak_file, const char *log_file)
             rc == SR_POWELL_MAX_EVALS ? "calculations (--max-evals)" : "iterations (--max-iters)");
   }
   sr_po_write_results(log_stream, ndim, nfunc, rmin, b.p);
-  fclose(log_stream);
+  sr_close_log(log_stream);
 
   sr_po_free_buffers(&b);
 }

@@ -21,6 +21,7 @@ Format of output file will be XYZ:
 
 ****************************************************************************/
 
+#include "cleed_memory.h"
 #include "latt.h"
 #include "miller_index.h"
 #include "same_file.h"
@@ -95,7 +96,7 @@ int main(int argc, char *argv[])
   
   double faux_x, faux_y, faux_z;
   
-  char *bas_name = (char *)malloc(sizeof(char) * NAMSZ);
+  char *bas_name = (char *)cleed_need(malloc(sizeof(char) * NAMSZ));
   
   double nor_len = 0.0;
   
@@ -113,7 +114,7 @@ int main(int argc, char *argv[])
   
   FILE *out_stream;
   
-  lattice_t *lat = lattice_init(1);
+  lattice_t *lat = (lattice_t *)cleed_need(lattice_init(1));
   
   /********************************************************
    * Preset input / output streams

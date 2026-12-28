@@ -289,8 +289,8 @@ real faux;
 
   /***** Allocate ************/
 
-vecrot = (real *) malloc(nsize  * sizeof(real));
-integ = (real *) malloc(nsize  * sizeof(real));
+vecrot = (real *) leed_need(malloc(nsize  * sizeof(real)));
+integ = (real *) leed_need(malloc(nsize  * sizeof(real)));
 n_rot = p_cryst->n_rot;
 
   /*** calculate rot.matrix ***/
@@ -487,8 +487,8 @@ R_m[1] = R_m[2] = R_m[3] = R_m[4] = 1.0;
 
   /***** Allocate ************/
 
-vecrot = (real *) malloc(nsize  * sizeof(real));
-integ = (real *) malloc(nsize  * sizeof(real));
+vecrot = (real *) leed_need(malloc(nsize  * sizeof(real)));
+integ = (real *) leed_need(malloc(nsize  * sizeof(real)));
 n_mir = p_cryst->n_mir;
 ctrol = 0;
 

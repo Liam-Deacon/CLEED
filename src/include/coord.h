@@ -1,3 +1,4 @@
+/* cppcheck-suppress-file unusedStructMember ; used in the source files, see docs/static-analysis.md */
 /************************************************************************
  * coord.h
  *
@@ -38,7 +39,6 @@ double coord_get_x(const coord_t *pos);
 double coord_get_y(const coord_t *pos);
 double coord_get_z(const coord_t *pos);
 double coord_get_magnitude(const coord_t *pos);
-size_t coord_get_allocated_size(const coord_t *pos);
 void coord_set_x(coord_t *pos, double x);
 void coord_set_y(coord_t *pos, double y);
 void coord_set_z(coord_t *pos, double z);

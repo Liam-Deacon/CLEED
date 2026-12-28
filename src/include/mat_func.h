@@ -114,6 +114,9 @@ __declspec(noreturn) void leed_exit(int status);
 void leed_exit(int status) __attribute__((noreturn));
 #endif
 
+/* Returns memory, or ends the program with leed_exit if it is NULL. */
+void *leed_need(void *memory);
+
 #endif /* MAT_FUNC_H */
 
 #ifdef __cplusplus /* If this is a C++ compiler, use C linkage */

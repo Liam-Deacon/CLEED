@@ -11,6 +11,9 @@ foreach(name CMakeLists.txt CMakeModules CPackOptions.cmake.in ChangeLog.txt LIC
     file(COPY "${SOURCE}/${name}" DESTINATION "${DIR}/source"
         PATTERN "contrib" EXCLUDE PATTERN "cleed-gui" EXCLUDE PATTERN "mkiv-gui" EXCLUDE)
 endforeach()
+foreach(name examples/library examples/models/nicu tests)
+    file(COPY "${SOURCE}/${name}/" DESTINATION "${DIR}/source/${name}")
+endforeach()
 unset(ENV{CMAKE_INSTALL_PREFIX})       # a new default in CMake 3.29 and later
 
 # Two packages which are only as complete as needed here: the GNU Scientific Library, and
@@ -180,4 +183,13 @@ endforeach()
 
 if(NOT on MATCHES "CPACK_DEBIAN_PACKAGE_MAINTAINER \"[A-Za-z ]+ <[^ <>@]+@[^ <>@]+>\"")
     message(FATAL_ERROR "a Debian package needs a maintainer with an address")
+endif()
+
+# the tests can also be built without the optional programs
+file(MAKE_DIRECTORY "${DIR}/build_tests")
+list(TRANSFORM arguments REPLACE "/build$" "/build_tests")
+execute_process(COMMAND ${CMAKE_COMMAND} ${arguments} -DBUILD_TESTING=ON -DBUILD_PATT=OFF -DWITH_PHASESHIFTS=OFF
+    RESULT_VARIABLE code OUTPUT_QUIET ERROR_VARIABLE err)
+if(NOT code EQUAL 0 OR NOT EXISTS "${DIR}/build_tests/tests/CTestTestfile.cmake")
+    message(FATAL_ERROR "tests without patt and mkiv: '${code}' ${err}")
 endif()

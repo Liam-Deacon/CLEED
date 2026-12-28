@@ -27,6 +27,7 @@ GH/29.12.95 - insert dpos in parameter list: initial displacement
 // cppcheck-suppress missingIncludeSystem
 #include <string.h>
 
+#include "cleed_memory.h"
 #include "search.h"
 #include "search_optimizer.h"
 #include "sr_alloc.h"
@@ -78,8 +79,7 @@ static void sr_sx_log_final_simplex(FILE *log_stream, const sr_simplex_buffers *
   if (n_known < b->mpar) return;
 
   real avg_y = 0.0;
-  real *avg_p = sr_alloc_vector((size_t)b->ndim);
-  if (avg_p == NULL) return;
+  real *avg_p = (real *)cleed_need(sr_alloc_vector((size_t)b->ndim));
 
   sr_vertex_avg(b->y, b->p, b->ndim, b->mpar, &avg_y, avg_p);
 
@@ -118,7 +118,7 @@ void sr_sx(int ndim, real dpos, const char *bak_file, const char *log_file)
   if (strncmp(bak_file, "---", 3) == 0)
   {
     fprintf(log_stream, "=> Set up vertex:\n");
-    fclose(log_stream);
+    sr_close_log(log_stream);
 
     if (sr_simplex_build_initial(&b, dpos, sr_sx_first_eval) != 0) {
       sr_simplex_buffers_free(&b);
@@ -129,7 +129,7 @@ void sr_sx(int ndim, real dpos, const char *bak_file, const char *log_file)
   else
   {
     fprintf(log_stream, "=> Read vertex from \"%s\":\n", bak_file);
-    fclose(log_stream);
+    sr_close_log(log_stream);
 
     if (sr_simplex_read_vertex(&b, bak_file, sr_sx_first_eval) != 0) {
       sr_simplex_buffers_free(&b);
@@ -153,7 +153,7 @@ void sr_sx(int ndim, real dpos, const char *bak_file, const char *log_file)
 
     log_stream = sr_sx_open_log_append(log_file);
     fprintf(log_stream, "=> Start search (abs. tolerance = %.3e)\n", R_TOLERANCE);
-    fclose(log_stream);
+    sr_close_log(log_stream);
 
     /* the calculations of the first simplex also count */
     sr_amoeba_eval_limit = sr_sx_limit - sr_sx_evals;
@@ -178,7 +178,7 @@ void sr_sx(int ndim, real dpos, const char *bak_file, const char *log_file)
   log_stream = sr_sx_open_log_append(log_file);
   if (rc == SR_AMOEBA_MAX_EVALS) sr_optimizer_log_limit(log_stream, nfunc, nfunc);
   sr_sx_log_final_simplex(log_stream, &b, nfunc, (sr_sx_evals < b.mpar) ? sr_sx_evals : b.mpar);
-  fclose(log_stream);
+  sr_close_log(log_stream);
 
   sr_simplex_buffers_free(&b);
 } /* end of function sr_sx */
