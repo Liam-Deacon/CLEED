@@ -11,7 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "cleed_string.h"
+#include "cleed_memory.h"
 #include <ctype.h>
 #include <sys/stat.h>
 
@@ -41,7 +41,7 @@ const char *timestamp()
 {
     time_t rawtime;
     struct tm *timeinfo;
-    char* buffer = malloc(80);
+    char* buffer = cleed_need(malloc(80));
     
     time (&rawtime);
     timeinfo = localtime (&rawtime);
@@ -179,10 +179,12 @@ char* file_content(const char* filename)
     fseek(file, 0, SEEK_END);
     long int size = ftell(file);
     rewind(file);
+    if (size < 0) { fclose(file); return NULL; }        /* a pipe */
 
-    char* content = calloc(size + 1, 1);
+    char* content = (char *)cleed_need(calloc((size_t)size + 1, 1));
 
-    fread(content,1,size,file);
+    if (fread(content, 1, (size_t)size, file) != (size_t)size && ferror(file))
+        mkiv_error("cannot read '%s'", filename);
     fclose(file);
 
     return content;
@@ -207,7 +209,7 @@ char *remove_ext(char* str, char dot, char sep) {
     /* Error checks and allocate string */
     if (str == NULL)
         return NULL;
-    if ((retstr = (char*)malloc(cleed_strnlen(str, 4096)+1*sizeof(char))) == NULL)
+    if ((retstr = (char*)malloc(strlen(str) + 1)) == NULL)
         return NULL;
 
     /* Make a copy and find the relevant characters */

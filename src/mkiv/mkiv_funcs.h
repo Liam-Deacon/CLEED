@@ -58,7 +58,11 @@ int mark_reflex(int nspot, Spot spot[], ImageMatrix *image, float thick, float r
 #ifdef __GNUC__
 __attribute__((noreturn))           /* the program stops */
 #endif
-void mkiv_error(const char *format, ...);
+#ifdef _MSC_VER
+__declspec(noreturn) void mkiv_error(const char *format, ...);
+#else
+void mkiv_error(const char *format, ...) __attribute__((noreturn, format(printf, 1, 2)));
+#endif
 
 int mkmask(ImageMatrix *mask, const ImageMatrix *image, const Coord *center,
            float router, float rinner);
@@ -89,6 +93,8 @@ int readvar(int verb, char *var_path, char *param_path,
 
 #define REF_MAX 100    /* max. number of reference spots */
 int ref_inp(int *naux, struct spot *aux, int verb, const char *pos_path);
+
+struct spot *mem4spots(int *spot_max);
 
 int setcontrol(int nspot, Spot spot[], int ndesi, Lindex desi[], 
                int nref, Lindex ref[]);

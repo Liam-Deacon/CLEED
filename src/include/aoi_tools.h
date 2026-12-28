@@ -16,7 +16,11 @@
 extern const char *aoi_program;
 
 /** @brief Print "*** error (program): message" and stop with exit status 1. */
-void aoi_fail(const char *format, ...);
+#ifdef _MSC_VER
+__declspec(noreturn) void aoi_fail(const char *format, ...);
+#else
+void aoi_fail(const char *format, ...) __attribute__((noreturn, format(printf, 1, 2)));
+#endif
 
 /** @brief Print "* warning (program): message". */
 void aoi_warn(const char *format, ...);

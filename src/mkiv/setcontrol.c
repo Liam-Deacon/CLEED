@@ -9,7 +9,9 @@
 #include "mkiv.h"
 /**************************************************************************/
  
-int setcontrol(nspot,spot,ndesi,desi,nref,ref)
+int setcontrol(int nspot, struct spot spot[],      /* measurable reflexes */
+               int ndesi, struct lindex desi[],
+               int nref, struct lindex ref[])
 
 /***************************************************************************
   CS/11.8.93    
@@ -18,10 +20,6 @@ int setcontrol(nspot,spot,ndesi,desi,nref,ref)
     bit SPOT_REF  = the spot is member of the ref list
 ***************************************************************************/
 
-int nspot;                            /* number of and                    */
-struct spot spot[];                   /* list of measurable reflexes */
-int ndesi,nref;                       /* number of members and */
-struct lindex desi[],ref[];           /* lists */      
 {
    register int k,i;
 

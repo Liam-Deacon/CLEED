@@ -30,6 +30,7 @@ Notes:
 **************************************************************************/
 
 #include "mkiv.h"
+#include "cleed_memory.h"
 #include <stdlib.h>
 #include <math.h>
 
@@ -86,7 +87,7 @@ int conv_mat2tif(ImageMatrix *mat_image, tifvalues *tif_image)
 /* First: find minimum / maxiumum value in mat_image->imagedata */
 
   /* Allocate memory for LUT */
-  lut = (unsigned char *)calloc(256, sizeof(char));
+  lut = (unsigned char *)cleed_need(calloc(256, sizeof(char)));
   for(i=1; i < 256; i++)       /* lut[0] = 0 */
   {
     lut[i] = (unsigned char) (46.018 * log( (double) i ) );

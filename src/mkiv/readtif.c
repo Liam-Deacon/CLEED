@@ -114,7 +114,7 @@ int readtif (tifvalues *tifimage, char *v_input)
     }
 
   fprintf(stdout,
-          "(v_readtif): length = %ld, width = %ld, scanlinesize = %ld, buffersize = %ld\n", 
+          "(v_readtif): length = %ld, width = %lu, scanlinesize = %ld, buffersize = %ld\n", 
           imagelength, tifimage->imagewidth, scanlinesize, imagelength * scanlinesize);
 
   if (imagelength < 1 || scanlinesize != (long)tifimage->imagewidth * tifimage->bitspersample / 8)
@@ -141,16 +141,16 @@ int readtif (tifvalues *tifimage, char *v_input)
 
 #ifdef CONTROL
     fprintf(stdout," * v_readtif: *\n");
-    fprintf(stdout,"imagewidth = %d\n", tifimage->imagewidth);
-    fprintf(stdout,"imagelength = %d\n", tifimage->imagelength);
+    fprintf(stdout,"imagewidth = %lu\n", tifimage->imagewidth);
+    fprintf(stdout,"imagelength = %lu\n", tifimage->imagelength);
     fprintf(stdout,"bitspersample = %d\n", tifimage->bitspersample);
     fprintf(stdout,"compression = %d\n", tifimage->compression);
     fprintf(stdout,"photometricinterpretation = %d\n", tifimage->photometricinterpretation);
-    fprintf(stdout,"stripoffsets = %d\n", tifimage->stripoffsets);
-    fprintf(stdout,"rowsperstrip = %d\n", tifimage->rowsperstrip);
-    fprintf(stdout,"stripbytecounts = %d\n", tifimage->stripbytecounts);
-    fprintf(stdout,"xresolution = %d\n", tifimage->xresolution);
-    fprintf(stdout,"yresolution = %d\n", tifimage->yresolution);
+    fprintf(stdout,"stripoffsets = %lu\n", tifimage->stripoffsets);
+    fprintf(stdout,"rowsperstrip = %lu\n", tifimage->rowsperstrip);
+    fprintf(stdout,"stripbytecounts = %lu\n", tifimage->stripbytecounts);
+    fprintf(stdout,"xresolution = %f\n", tifimage->xresolution);
+    fprintf(stdout,"yresolution = %f\n", tifimage->yresolution);
     fprintf(stdout,"planarconfiguration = %d\n", tifimage->planarconfiguration);
     fprintf(stdout,"resolutionunit = %d\n",tifimage->resolutionunit);
 #endif

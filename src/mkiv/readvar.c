@@ -83,7 +83,7 @@ int readvar(int verb, char *var_path, char *param_path,
     while ( (fgets(buf, STRSZ, fvar) != NULL) && (*buf != '.') ) 
     {
         if ( ispunct((unsigned char)buf[strspn(buf, " \t")]) )  continue;
-        if ( sscanf(buf, "%s", var) != 1 ) continue;      /* empty line */
+        if ( sscanf(buf, "%2047s", var) != 1 ) continue;      /* empty line */
         buf[strcspn(buf, "\r\n")] = '\0';
 
         for ( i=0; i<VAR_MAX; i++)
