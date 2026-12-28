@@ -45,9 +45,9 @@ program has selected for each group of equivalent beams.
 also calculates partial R factors for all groups of IV curves sharing the same ID number. The average R factor does
 not depend on these numbers.
 
-``<weight>`` is a positive real number defining the weight of this pair of IV curves when
+``<weight>`` is a real number, 0 or larger, defining the weight of this pair of IV curves when
 calculating the average R factor. This weight (default: 1) will be multiplied with the
-energy range which the two curves have in common.
+energy range which the two curves have in common. A curve with the weight 0 is not used. A negative weight is an error.
 
 Write no blanks before ``=`` and behind the name of the experimental file.
 

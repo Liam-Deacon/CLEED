@@ -185,7 +185,10 @@ static int cr_accumulate_shift(const struct crargs *args,
 
   for (int i_list = 0; i_list < n_list; i_list++) {
     const struct crivcur *curve = &iv_cur[i_list];
-    const int n_leng = cr_build_overlap(eng, e_int, t_int, shift, args, curve);
+    int n_leng;
+
+    if (curve->weight == 0.) continue;    /* not used: it must not count in the energy range, which gives RR */
+    n_leng = cr_build_overlap(eng, e_int, t_int, shift, args, curve);
 
     if (n_leng > 1) {
       const real range = eng[n_leng - 1] - eng[0];
@@ -302,7 +305,7 @@ static void cr_write_iv_curves(const struct crivcur *iv_cur, int n_list,
     const int n_leng = cr_build_overlap(eng, e_int, t_int, shift, args, curve);
 
     if (n_leng > 1) {
-      const real e_range = eng[n_leng - 1] - eng[0];
+      const real e_range = curve->weight == 0. ? 0. : eng[n_leng - 1] - eng[0]; /* its part of the total range */
       real rfac = 0.0;
       const char *r_name = NULL;
       real the_sum = 0.0;
@@ -341,7 +344,7 @@ static void cr_write_iv_curves(const struct crivcur *iv_cur, int n_list,
           exp_sum += e_int[i_leng];
         }
 
-        the_sum /= exp_sum;
+        if (exp_sum != 0.) the_sum /= exp_sum;      /* a measured curve which is 0 everywhere stays 0 */
       }
 
       cr_format_iv_filename(linebuffer, sizeof(linebuffer),

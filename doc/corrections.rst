@@ -86,6 +86,10 @@ Look for the features which you have used.
    * - ``ti=`` with blanks, a weight in front of a beam, or a minus at the start
      - always
      - :ref:`correction_lists`
+   * - ``wt=0`` in the control file
+     - if this curve has energies in common with the calculation, and you used :math:`RR` of ``crfac`` (the error bars
+       are too small) or several angles of incidence (also the fit)
+     - :ref:`correction_lists`
    * - Result files (:file:`*.res`) which were joined or changed by hand
      - if the list of beams is there twice, or a beam
      - :ref:`correction_lists`
@@ -675,6 +679,20 @@ All entries are in the version of 2014.
        smoothing and in the interpolation: 0.250 instead of 0.248. Now there is a warning, and the average of such points
        counts.
      - `#116`_
+   * - ``wt=0``, a curve which should not be used
+     - The R factor and the shift of ``crfac`` were right. But the energy range which this curve has in common with
+       the calculation was counted, so the range in the output was too large, and :math:`RR` and each error bar from it were
+       too small. ``Ni111_Cu`` with only the first curve, and ``wt=0`` for the other four: :math:`RR` was 0.145 (1525 eV),
+       and is 0.337 (282 eV).
+
+       **One angle of incidence:** the fit does not change. Calculate :math:`RR` again for the best structure, which is in
+       the :file:`.rmin` file (:file:`.res` is only the last one which was tried), for example
+       ``crfac -t name.rmin -c name.ctr -r rp -s -10,10,0.25``. Take the R factor and the range of the shift of your search,
+       ``csearch`` uses steps of 0.25 eV. Then calculate the error bars again.
+
+       **Several angles** (``sa: 2`` or more): the R factor of each angle is weighted with its range, so the total R
+       factor was wrong, and another structure could be the best one. Repeat the search.
+     - `#127`_
    * - Result file which was joined by hand from several calculations, with the number of all energies in the line
        ``#en``
      - Only the first list of beams was used, also for the energies of the other calculations. If these had their beams
@@ -686,6 +704,8 @@ All entries are in the version of 2014.
      - Another beam was lost, or only one of the two curves was used. In a test with a second ``#bn``, Rp was 1.92 instead
        of 0.76.
      - `#125`_
+
+A negative weight was accepted, and the R factor had no meaning then. It is an error now.
 
 If your control file or your result file has one of these forms, calculate the R factors again. See :ref:`control_file`.
 The programs of CLEED do not write result files like in the last two entries, also not for several angles of incidence.
@@ -724,6 +744,8 @@ version of 2014 has these faults (its files are from March 2008). They were corr
 - Angles were rounded to 0.01 degrees.
 - ``-t`` of ``caoi_rfac`` was ignored: it always read the result files with the name of the control file.
 - ``-s`` of ``caoi_rfac`` with one number still used the range and the step of the default values.
+- With ``wt=0`` in the control file the angles had wrong weights in the total R factor, see :ref:`correction_lists`. This
+  was corrected on 28 December 2026.
 
 .. _correction_search:
 
@@ -1312,3 +1334,4 @@ If you find a wrong result, please open an issue: https://github.com/Liam-Deacon
 .. _#117: https://github.com/Liam-Deacon/CLEED/pull/117
 .. _#118: https://github.com/Liam-Deacon/CLEED/pull/118
 .. _#125: https://github.com/Liam-Deacon/CLEED/pull/125
+.. _#127: https://github.com/Liam-Deacon/CLEED/pull/127

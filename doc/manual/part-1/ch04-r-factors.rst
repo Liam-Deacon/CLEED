@@ -153,7 +153,7 @@ Pendry proposed a variance formula to estimate structural parameter uncertaintie
    \tag{4.8}
 
 where :math:`\Delta E_{\text{total}}` is the cumulative energy range of all
-I-V curves. Parameters within the range where :math:`R_P < R_{P,\min} + \text{var}(R_P)`
+I-V curves which are used, so not of those with ``wt=0``. Parameters within the range where :math:`R_P < R_{P,\min} + \text{var}(R_P)`
 are considered statistically equivalent. ``crfac`` prints the relative error
 :math:`RR = \sqrt{8 V_i / \Delta E_{\text{total}}}` behind the R factor. The formula is only valid for
 :math:`R_P`, but it is printed for all types.
