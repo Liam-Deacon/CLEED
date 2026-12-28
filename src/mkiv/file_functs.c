@@ -159,9 +159,8 @@ void use_file(const char *path, const char *purpose, int output)
             mkiv_error("'%s' cannot be the %s and the %s at the same time", path, files[i].purpose, purpose);
     }
 
-    if (n_files % 64 == 0) files = realloc(files, (n_files + 64) * sizeof(*files));
-    if (files == NULL || (files[n_files].path = (char *)malloc(strlen(path) + 1)) == NULL)
-        mkiv_error("no memory for the names of the files");
+    if (n_files % 64 == 0) files = cleed_need(realloc(files, (n_files + 64) * sizeof(*files)));
+    files[n_files].path = (char *)cleed_need(malloc(strlen(path) + 1));
     strcpy(files[n_files].path, path);
     files[n_files].purpose = purpose;
     files[n_files++].output = output;

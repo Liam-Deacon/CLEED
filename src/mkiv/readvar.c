@@ -66,7 +66,6 @@ int readvar(int verb, char *var_path, char *param_path,
     *ratio = .22;
     *ref_dev = 2.5;
     *bas_rat = .7;
-    *bas_rat = .7;
 
     /* Open statement */
     fvar = fopen(var_path,"r");

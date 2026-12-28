@@ -29,7 +29,7 @@ class Lattice3D : public Lattice
 {
 public:
     Lattice3D();
-    Lattice3D(QMatrix3x3 &basis);
+    explicit Lattice3D(QMatrix3x3 &basis);
     ~Lattice3D();
 
 private:

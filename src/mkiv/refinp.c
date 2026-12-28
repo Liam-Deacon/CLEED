@@ -52,7 +52,7 @@ int ref_inp(int *naux, struct spot *aux, int verb, const char *pos_path)
     } while ( !(verb&QUICK) && line_buffer[strspn(line_buffer, " \t\r\n")] == '\0' );
     *naux = 0;
 
-    if ( verb&QUICK || ( !(verb&QUICK) && *line_buffer=='r' ) ) {
+    if ( (verb&QUICK) || *line_buffer=='r' ) {
         if ((in_out = fopen(pos_path, "r")) == NULL)
             mkiv_error("cannot read the reference spots from '%s'", pos_path);
         fprintf(stdout, "Reading reference spot positions from '%s' \n", pos_path);

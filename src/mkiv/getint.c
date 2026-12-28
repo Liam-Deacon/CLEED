@@ -5,6 +5,7 @@
 
 /***************************************************************************/
 #include "mkiv.h"
+#include <string.h>
 
 #define S2N_NO_NOISE 1000.   /* signal to noise ratio of a spot without noise */
 /***************************************************************************/
@@ -52,9 +53,8 @@ static void sum_area(struct area *area, float xx, float yy, ImageMatrix *image,
     double x_fac, y_fac, xy_fac, ellipse, dx, dy, r, val;
     unsigned short *im = (image != NULL) ? (unsigned short *)image->imagedata : NULL;
     unsigned short *mask = (unsigned short *)imask->imagedata;
-    static const struct area nothing;
 
-    *area = nothing;
+    memset(area, 0, sizeof(*area));
     angle *= PI/180.;
     x_fac = PYTH2(cos(angle)/h,sin(angle)/v);
     y_fac = PYTH2(sin(angle)/h,cos(angle)/v);

@@ -76,7 +76,6 @@ int main(int argc, char *argv[]) {
   /* Set variables */
   int i;
   int kilo_flag, verbose_flag;
-  int atomic_weight;
   const char *mass_units;
   
   double temp, amu, mass, debye_temp, integral = 0.0;
@@ -87,7 +86,7 @@ int main(int argc, char *argv[]) {
   
   /* initialise variables */
   temp = amu = mass = debye_temp = displacement = rms_displacement = dr1 = 0.0;
-  kilo_flag = atomic_weight = verbose_flag = 0;
+  kilo_flag = verbose_flag = 0;
   
 	  for (i = 1; i < argc; i++) { 
   
@@ -169,9 +168,6 @@ int main(int argc, char *argv[]) {
     if ( !kilo_flag ) {
         printf("Input mass of atom in atomic mass units: ");
     } 
-    else if ( atomic_weight && !kilo_flag ) {
-        printf("Input atomic weight of atom: ");  
-    }
     else {
         printf("Input mass of atom in kilograms: ");  
     }
