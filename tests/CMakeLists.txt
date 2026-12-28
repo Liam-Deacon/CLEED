@@ -234,6 +234,48 @@ if (CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     set_tests_properties(core.memory PROPERTIES FAIL_REGULAR_EXPRESSION "[*][*][*]|warning")
 endif()
 
+# The programs without enough memory: the same sources, but an allocation fails.
+if ((CMAKE_C_COMPILER_ID MATCHES "GNU|Clang") AND NOT WIN32 AND NOT EMSCRIPTEN)
+    function(add_no_memory_test NAME)               # targets with the sources of the program
+        set(_sources)
+        foreach(_target ${ARGN})
+            get_target_property(_files ${_target} SOURCES)
+            get_target_property(_folder ${_target} SOURCE_DIR)
+            list(FILTER _files INCLUDE REGEX "[.]c$")
+            list(TRANSFORM _files PREPEND "${_folder}/" REGEX "^[^/]+$")
+            list(APPEND _sources ${_files})
+        endforeach()
+        list(REMOVE_DUPLICATES _sources)
+        list(GET ARGN 0 _program)
+        add_executable(no_memory_${NAME} fail_allocation.c ${_sources})
+        target_include_directories(no_memory_${NAME} PRIVATE $<TARGET_PROPERTY:${_program},INCLUDE_DIRECTORIES>)
+        target_compile_options(no_memory_${NAME} PRIVATE -include "${CMAKE_CURRENT_SOURCE_DIR}/fail_malloc.h")
+        target_link_libraries(no_memory_${NAME} PRIVATE Threads::Threads m)
+        cleed_use_revision(no_memory_${NAME})
+        foreach(_method ${METHODS})
+            set(_name "${NAME}")
+            if (NAME STREQUAL "csearch")
+                set(_name "${NAME}_${_method}")
+            endif()
+            add_test(NAME no_memory.${_name} COMMAND ${CMAKE_COMMAND} -DNAME=${NAME} -DMETHOD=${_method}
+                "-DPROGRAM=$<TARGET_FILE:no_memory_${NAME}>" "-DSOURCE=${PROJECT_SOURCE_DIR}"
+                "-DLEED=$<TARGET_FILE:fake_csearch_leed>" "-DRFAC=$<TARGET_FILE:fake_csearch_rfac>"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_no_memory.cmake")
+        endforeach()
+    endfunction()
+    set_source_files_properties(fail_allocation.c PROPERTIES COMPILE_DEFINITIONS FAIL_MALLOC_OWN)
+    find_package(Threads REQUIRED)
+    set(METHODS all)
+    add_no_memory_test(latt latt latt_core)
+    add_no_memory_test(patt patt patt_core)
+    add_no_memory_test(ftsmooth ftsmooth ftsmoothLibStatic)
+    add_no_memory_test(crfac crfac rfacStatic)
+    add_no_memory_test(cleed_nsym cleed_nsym leedStatic)
+    add_no_memory_test(cleed_sym cleed_sym leedStatic)
+    set(METHODS si po sa ps de sc)
+    add_no_memory_test(csearch csearch searchStatic)
+endif()
+
 # the examples of doc/library.rst
 foreach(_language c cpp)
     add_executable(library_example_${_language} "${PROJECT_SOURCE_DIR}/examples/library/compare.${_language}")
@@ -286,6 +328,10 @@ foreach(name simplex structures settings scan)
             -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_csearch_e2e.cmake
     )
 endforeach()
+
+add_test(NAME csearch.files COMMAND ${CMAKE_COMMAND}
+    -DPROGRAM=$<TARGET_FILE:csearch> -DLEED=$<TARGET_FILE:fake_csearch_leed> -DRFAC=$<TARGET_FILE:fake_csearch_rfac>
+    -DSTUB=${PROJECT_SOURCE_DIR}/tests/fixtures/csearch_stub -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_csearch_files.cmake)
 
 add_executable(program_without_output fakes/program_without_output.c)
 add_test(
