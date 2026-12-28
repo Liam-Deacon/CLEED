@@ -1,53 +1,55 @@
-# Static analysis (Codacy + local tooling)
+# Static analysis
 
-This project uses Codacy for static analysis checks on pull requests. Locally, we run a `cppcheck` pre-commit hook so issues can be caught before pushing.
+Two services look for faults without running the programs: the job **quality** on GitHub, which is a condition for a
+merge, and Codacy, which gives a grade.
 
-## What Codacy is checking
+## The job "quality"
 
-Codacy reports issues from multiple analyzers (including Cppcheck). The current PR feedback has included:
+`.github/workflows/quality.yaml` runs these tools with fixed versions. Every finding is an error. All commands also work
+on your computer. The first two need a build with `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` and
+`python tools/list_sources.py build`. On macOS clang-tidy also needs
+`--extra-arg=-isysroot$(xcrun --show-sdk-path)`.
 
-- **Security/robustness**: e.g. CWE-126 warnings when code assumes inputs are always NUL-terminated.
-- **Maintainability**: function size and cyclomatic complexity thresholds (examples seen in PR feedback):
-  - **Max function length**: 50 lines
-  - **Max cyclomatic complexity**: 8
+| Tool | Files | Exceptions, each with a reason |
+| --- | --- | --- |
+| clang-tidy (`bugprone`, `cert`) | C and C++ files of the build | `.clang-tidy` |
+| cppcheck | C and C++ files of the build, with the tests | `tools/cppcheck.txt` |
+| ruff | Python | `pyproject.toml` |
+| bandit (security) | Python | `bandit.yml` |
+| eslint with the security rules | JavaScript | `eslint.config.mjs` |
+| markdownlint | Markdown | `.markdownlint.yml` |
+| shellcheck | shell scripts | in the script |
+| actionlint | workflows | none |
 
-These thresholds are enforced by Codacy and should be treated as the “source of truth”.
+The programs also have tests which make each allocation of memory fail once (`no_memory` in `tests/CMakeLists.txt`). The
+job "sanitizers" runs all tests with the checks of the compiler for memory errors and undefined behaviour.
 
-### Scope
+A rule is only switched off if it is wrong for this code, and the reason is written beside it. One place in a file is
+better than a whole rule: `/* cppcheck-suppress <rule> ; <reason> */`, `// NOLINT(<rule>): <reason>`, `# noqa: <rule>`,
+`# nosec <rule>`.
 
-Codacy exclusions are configured in `.codacy.yml`. We exclude `tests/**` from Codacy analysis to avoid test-only false positives/noise, while still keeping local `pre-commit`/Cppcheck coverage on tests.
+**Never change numerical code to satisfy a tool.** The order of two additions can change the last digits of a result. All
+results must stay equal, bit for bit. A repair which changes a result needs an entry in `doc/corrections.rst`.
 
-## Local Cppcheck (pre-commit)
+## Codacy
 
-We run Cppcheck locally via pre-commit to give fast feedback.
+`.codacy.yml` lists what Codacy does not analyse: the output of builds, code of other authors, generated files, files
+which no build uses, and the tests. Code of CLEED which is built must stay in the analysis.
 
-Configuration lives in:
+Codacy analyses each file alone and does not know the compiler options. Some of its findings are wrong for this reason:
 
-- `.pre-commit-config.yaml`
+- **"struct member is never used"** (730 findings on 28th December 2026). A header describes a structure, and the source
+  files use it. Three examples:
+  - `leed_layer_t.rel_area` (`src/include/leed_def.h`) is set in `src/leed_nsym/linpovllayer.c`,
+  - `crargs.r_type` (`src/include/crfac_def.h`) selects the R factor in `src/rfac/crfac.c`,
+  - `pattern_t.n_domains` (`src/include/pattern.h`) is the end of a loop in `src/patt/patt_draw.c`.
 
-The current hook is intentionally configured to:
+  cppcheck reports no such member if it gets the whole project, as in the job "quality". All members were also searched
+  by name in the source files: 36 were really unused, and they are removed. The headers therefore begin with
+  `cppcheck-suppress-file unusedStructMember`. Do not write this into a source file.
+- **"does not handle strings that are not \0-terminated"** for each `strlen`. All these strings come from `fgets`,
+  `snprintf` or the command line. These functions always write the end of the string.
 
-- Run on `src/latt` and `tests`
-- Enable common categories (`warning`, `performance`, `portability`, `style`, `information`)
-- Suppress `missingIncludeSystem` (Codacy/Cppcheck can run without system headers)
-- **Not** fail the commit on findings (`--error-exitcode=0`) so we can iteratively reduce the baseline
-
-Run locally:
-
-```bash
-python3 -m pre_commit run --all-files
-```
-
-If you want to run Cppcheck manually with the same intent:
-
-```bash
-cppcheck --enable=warning,performance,portability,style,information \
-  --suppress=missingIncludeSystem \
-  src/latt tests
-```
-
-## Notes / best practices
-
-- Prefer bounded operations (`strnlen`, bounded `sscanf` formats, etc.) when parsing external input.
-- Keep parsing logic table-driven and split into small helpers to stay under Codacy complexity/LOC thresholds.
-- When changing algorithms, add tests that lock behaviour to protect against regressions.
+Codacy also reports functions with more than 50 lines or a cyclomatic complexity above 8. Most of them are the numerical
+part of the LEED programs. They stay as they are, because to divide them has a risk for the results and no advantage for
+the user. New functions should be shorter.
