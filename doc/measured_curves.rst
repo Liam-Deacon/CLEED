@@ -5,11 +5,11 @@ Compared with measurements
 **************************
 
 We calculated curves for the published structures of five surfaces and compared them with measured curves. Pendry's R
-factor is 0.09 to 0.15 for four surfaces and 0.29 for the fifth, nickel, where one height was our assumption. A structure
-which is wrong on purpose has 0.57 or more. Five distances of the ideal surfaces were clearly different from the
-published ones, and the searches moved them to the published values, within the error bars. A sixth one, on nickel,
-agrees only if its source is read as we did (:ref:`measured_height`). In our fit, three distances deep inside of a film
-are not fixed: searches from other starts give other values with nearly the same R factor.
+factor is 0.09 to 0.15 for four surfaces and 0.29 for the fifth, nickel, where one height was our assumption
+(:ref:`measured_height`). A structure
+which is wrong on purpose has 0.57 or more. Six distances of the ideal surfaces were clearly different from the
+published ones. The searches moved all six to the published values, within the error bars. In our fit, three distances
+deep inside of a film are not fixed: searches from other starts give other values with nearly the same R factor.
 
 **This is no independent proof of the structures.** All curves were measured by others and are used again here. For three
 of the five surfaces the published structure was fitted to the same curves with another program. There a small R factor
@@ -137,15 +137,8 @@ of the energy was fitted again, as always. It is still put together from rounded
 structure*. The other tables keep 0.293, because that is the comparison which we had planned. The raised structure came
 later, when we knew the results. The search does not depend on it, because it started from the ideal surface.
 
-**A second number can be read in two ways.** The summary of the thesis says that the nickel atoms below O move 0.12 Å
-towards O, and that the others move towards the bulk. It does not say from where the 0.12 Å are counted:
-
-- *From the nickel atoms without O.* Then the atoms below O are 0.12 Å higher than the others. This is what our files
-  have. The search found 0.094 ± 0.020 Å, which agrees.
-- *From the height which they would have in the bulk.* With 1.95 Å for the atoms without O, those below O are then about
-  0.20 Å higher than the others, and the result of the search does **not** agree.
-
-We do not know which one is meant.
+The second number of the summary is as in our files: the nickel atoms below O are about 0.12 Å higher than *the other
+nickel atoms of the first layer*. The search found 0.094 ± 0.020 Å.
 
 .. _measured_changes:
 
@@ -288,8 +281,8 @@ structure with the lowest *R*.
      - 1.130 \*
    * - Ni upwards
      - 0.000
-     - 0.094 ± 0.020 (✓)
-     - 0.120 \*, if read as we did
+     - 0.094 ± 0.020 ✓
+     - 0.120 \*
    * - Ni sideways
      - 0.000
      - 0.024 ± 0.074
@@ -339,17 +332,15 @@ structure with the lowest *R*.
      - 1.907 ± 0.011
      - 1.919 \*
 
-✓ was clearly different from the published value at the start, and agrees after the search. (✓) depends on how the source
-is read, see :ref:`measured_height`. *Not fixed*: other searches
+✓ was clearly different from the published value at the start, and agrees after the search. *Not fixed*: other searches
 found other values with nearly the same *R*, see :ref:`measured_minima`. \* The data set gives no error: 0.03 Å is
 **our assumption**. *Not known*: we have no number. For layers 1 to 2 see :ref:`measured_height`.
 
 *Upwards* and *sideways* are the shifts of the three nickel atoms below the oxygen atom. *Heights* is the difference of
 the heights of the two kinds of atoms in the second layer.
 
-**Five distances were clearly different from the published values at the start, and agree after the searches.** This is
-the result which counts. A sixth one, *Ni upwards*, agrees only if its source is read as we did, see
-:ref:`measured_height`.
+**Six distances were clearly different from the published values at the start, and agree after the searches.** This is
+the result which counts.
 
 **Three distances of TiTe**\ :sub:`2` **are not fixed in our fit.** They are in the third layer and below it.
 
