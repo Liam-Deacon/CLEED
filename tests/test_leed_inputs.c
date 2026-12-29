@@ -179,6 +179,65 @@ static int test_first_energy(void)
     return 0;
 }
 
+/* s, p and d waves between two energies. The numbers of the d wave change quickly, but do not jump. */
+static int check_jumps(const char *text, const double *expected)
+{
+    static const char *path = "cleed_test_jump.phs";
+    char name[STRSZ] = "cleed_test_jump";
+    real dr[4] = {0.0, 0.0, 0.0, 0.0};
+    const real energies[] = {1.0, 1.25, 2.0, 2.5, 3.5};           /* the last one is above the table */
+    leed_phs_t *phs = NULL;
+    mat *tl = NULL;
+
+    CLEED_TEST_ASSERT(cleed_test_write_text_file(path, text) == 0);
+    leed_update_phase(0);
+    CLEED_TEST_ASSERT(leed_leed_inp_phase_nd(name, dr, T_DIAG, &phs) == 0);
+    for (int i = 0; i < 5; i++) {
+        tl = leed_par_mktl_nd(tl, phs, 2, energies[i]);
+        CLEED_TEST_ASSERT(tl != NULL);
+        for (int l = 0; l < 3; l++) {
+            const double delta = expected[3 * i + l];
+            CLEED_TEST_ASSERT_NEAR(tl[0]->rel[l + 1], sin(delta) * cos(delta), 1e-7);
+            CLEED_TEST_ASSERT_NEAR(tl[0]->iel[l + 1], sin(delta) * sin(delta), 1e-7);
+        }
+    }
+    cleed_test_remove_file(path);
+    return 0;
+}
+
+/* delta and delta + pi are the same phase shift, so a jump by pi must not be interpolated */
+static int test_phase_jumps(void)
+{
+    static const double expected[] = {-1.5, 1.4, 0.5, -1.525, 1.45, 1.025, -1.6, 1.6, 2.6, -1.65, 1.65, 2.65, -1.75, 1.75, 2.75};
+
+    CLEED_TEST_ASSERT(check_jumps("3 2\n1.\n-1.5 1.4 0.5\n2.\n-1.6 1.6 2.6\n3.\n-1.7 1.7 2.7\n", expected) == 0);
+    /* the same with values between -pi/2 and pi/2 for s and p waves, where the d wave has a real change of 2.1 */
+    CLEED_TEST_ASSERT(check_jumps("3 2\n1.\n-1.5 1.4 0.5\n2.\n1.541592654 -1.541592654 2.6\n"
+                                  "3.\n1.441592654 -1.441592654 2.7\n", expected) == 0);
+    /* back again, and two times pi */
+    CLEED_TEST_ASSERT(check_jumps("3 2\n1.\n-1.5 1.4 0.5\n2.\n1.541592654 1.6 2.6\n"
+                                  "3.\n-1.7 -4.583185307 2.7\n", expected) == 0);
+    return 0;
+}
+
+/* A phase shift which rises by nearly pi can be a sharp resonance. It is only a jump if the phase shift falls around it. */
+static int test_resonance_or_jump(void)
+{
+    /* flat and rising neighbours, and a jump behind and in front of a falling phase shift. The last energy, 3.5, is above
+       the tables with less than four energies, so it is extrapolated. */
+    static const double four[] = {0., 0.1, -1.4, 0., 0.125, -1.425, 0., 0.2, -1.5, 1.5, 1.6, -1.55, 3., 3.1, -1.65};
+    static const double three[] = {0., 0.1, -1.4, 0., 0.125, -1.425, 0., 0.2, -1.5, 1.5, 1.6, -1.55, 4.5, 4.4, -1.65};
+    static const double two[] = {0., 0.1, 1.5, 0.75, 0.825, 1.570796327, 3., 3., 1.783185307, 4.5, 4.45, 1.924777961,
+                                 7.5, 7.35, 2.207963268};
+
+    CLEED_TEST_ASSERT(check_jumps("4 2\n1.\n0. 0.1 -1.4\n2.\n0. 0.2 -1.5\n3.\n3. 3. 1.541592654\n"
+                                  "4.\n3. 3.2 1.441592654\n", four) == 0);
+    CLEED_TEST_ASSERT(check_jumps("3 2\n1.\n0. 0.1 -1.4\n2.\n0. 0.2 -1.5\n3.\n3. 3. 1.541592654\n", three) == 0);
+    /* Without neighbours, a rise stays. A fall is always a jump: a phase shift cannot fall so fast. */
+    CLEED_TEST_ASSERT(check_jumps("2 2\n1.\n0. 0.1 1.5\n2.\n3. 3. -1.358407346\n", two) == 0);
+    return 0;
+}
+
 static int count(real ini, real fin, real stp)
 {
     leed_energy_t eng;
@@ -271,6 +330,8 @@ int main(int argc, char *argv[])
     if (test_rydberg() != 0) return 1;
     if (test_one_energy() != 0) return 1;
     if (test_first_energy() != 0) return 1;
+    if (test_phase_jumps() != 0) return 1;
+    if (test_resonance_or_jump() != 0) return 1;
     if (test_energy_count() != 0) return 1;
     return 0;
 }

@@ -449,6 +449,69 @@ def test_angles_which_are_not_searched(lines, angles, bulk, tmp_path):
     assert again.r_factor == pytest.approx(result.r_factor, abs=1e-3)
 
 
+def test_beam_which_disappears(bulk, tmp_path):
+    """The beam (-2,-1) only exists up to the last energy if the angle is large. The search goes on without it, and such a
+    structure never wins."""
+    for key, value in {"ef": 200, "es": 3, "lm": 6, "it": 12, "ip": 0}.items():
+        bulk[key] = value
+    surface = cleed.InputFile.read(NICU / "Ni111_Cu.inp")
+    curves = cleed.calculate(surface, bulk)
+    lines = []
+    for h, k in ((1, 0), (0, 1), (-2, -1)):
+        exists = curves[h, k] > 0
+        np.savetxt(tmp_path / f"{h}{k}.dat", np.column_stack([curves.energy, 1000 * curves[h, k]])[exists])
+        lines.append(f"ef={h}{k}.dat:ti=({h},{k}):id=1:wt=1.\n")
+    assert 5 < np.count_nonzero(exists) < 20
+    (tmp_path / "Ni111_Cu.ctr").write_text("".join(lines))
+    bulk.write(tmp_path / "Ni111_Cu.bul")
+    surface.lines += ["sa: 1", "it: 7", "ip: 0"]
+    surface.write(tmp_path / "Ni111_Cu.inp")
+    # three heights, theta / 5 degrees and phi / 50 degrees: the last corner is at 2 degrees, the reflected one near 12
+    corners = [[0] * 5, [0.05, 0, 0, 0, 0], [0, 0.05, 0, 0, 0], [0, 0, 0.05, 0, 0], [0, 0, 0, 0, 0.02], [0, 0, 0, -1, 0]]
+    text = "".join(" ".join(map(str, [0.0, *corner])) + "\n" for corner in corners)
+    (tmp_path / "start.ver").write_text("5 6 start\n" + text)
+    result = cleed.search(tmp_path / "Ni111_Cu.inp", options=["-v", "start.ver", "--max-evals", "8"])
+    # at 7 degrees 8 of its 15 points are lost, at 2 degrees all
+    np.testing.assert_allclose(result.r_factors[:5], 10 * 8 / 15, atol=0.2)
+    assert result.r_factors[5] > 10
+    assert result.r_factor < 0.1 and float(result.bulk["it"]) == pytest.approx(12, abs=1)
+
+    # no structure has this beam: there is a result, but with a warning
+    (tmp_path / "Ni111_Cu.ctr").write_text("".join(lines).replace("(-2,-1)", "(-9,-9)"))
+    with pytest.warns(cleed.CleedWarning, match="at least one measured beam"):
+        result = cleed.search(tmp_path / "Ni111_Cu.inp", options=["--max-evals", "1"])
+    assert 10 < result.r_factor < 12
+
+
+@pytest.mark.filterwarnings("ignore::cleed.CleedWarning")
+def test_lost_beams_in_a_scan_of_the_angle(bulk, tmp_path):
+    """The measured angle is 10 degrees, and the height of the model is wrong. (2,0) and (1,1) emerge later with a larger
+    angle, and from 18 degrees on they do not exist: the other beams fit better at 24 degrees than all at 10 degrees."""
+    for key, value in {"ef": 200, "es": 3, "lm": 6, "it": 10, "ip": 0}.items():
+        bulk[key] = value
+    surface = cleed.InputFile.read(NICU / "Ni111_Cu.inp")
+    curves = cleed.calculate(surface, bulk)
+    lines = []
+    for h, k in ((1, 0), (0, 1), (-1, 0), (0, -1), (2, 0), (1, 1)):
+        exists = curves[h, k] > 0
+        np.savetxt(tmp_path / f"{h}{k}.dat", np.column_stack([curves.energy, 1000 * curves[h, k]])[exists])
+        lines.append(f"ef={h}{k}.dat:ti=({h},{k}):id=1:wt=1.\n")
+    control = tmp_path / "scan.ctr"
+    control.write_text("".join(lines))
+    surface.lines = [line.replace("6.0900", "5.8000") for line in surface.lines]
+    without, counted = [], []
+    for angle in (10, 10.5, 11, 12, 13, 14, 17, 24):
+        bulk["it"] = angle
+        curves = cleed.calculate(surface, bulk)
+        without.append(cleed.r_factor(control, curves))
+        counted.append(cleed.r_factor(control, curves, options=["-l"]))
+        assert counted[-1][2:] == without[-1][2:]  # the same shift and range
+    r, r_counted = np.array(without)[:, 0], np.array(counted)[:, 0]
+    assert r.argmin() == 7 and r_counted.argmin() == 0
+    lost = r_counted - r
+    assert lost[0] == 0 and (np.diff(lost) > 0).all() and 20 < lost[-1] < 22
+
+
 def test_bulk_file_without_angles(bulk, tmp_path):
     """Possible if the angles are 0."""
     for path in NICU.iterdir():

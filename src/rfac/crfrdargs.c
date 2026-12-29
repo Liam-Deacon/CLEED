@@ -62,6 +62,14 @@ struct crargs cr_rdargs (int argc, char **argv)
 	     default: "rp".
 	     program parameter: r_type
 
+  --lost
+  -l:        a beam which was measured, but does not exist in the theory, adds
+             10 to the R factor. If it is lost in a part of the measured
+             points, it adds this part of 10. Without this option it is
+             ignored, or the program stops if the beam is not in the
+             theoretical input.
+             program parameter: count_lost
+
   --shift
   -s <shift>: specify an energy range for shifting experimental and
 	     theoretical data with respect to each other (Ee = Et + shift).
@@ -123,6 +131,7 @@ structure containing all program parameters:
   args.r_type = RP_FACTOR;         /* default R factor: rp */
 
   args.all_groups = 0;             /* display only averge over R-factors */
+  args.count_lost = 0;
   args.vi = 4.0;                   /* im. part of opt. potential */
 
   args.iv_out = 0;                 /* default: no output of IV curves */
@@ -201,6 +210,8 @@ structure containing all program parameters:
         rf_help(stdout);
         exit(0);
       } /* case h */
+
+      else if (ARG_IS("-l") || ARG_IS("--lost")) args.count_lost = 1;
 
       else if (ARG_IS("-o") || ARG_IS("--output"))
       {

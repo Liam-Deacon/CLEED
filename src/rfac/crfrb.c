@@ -4,7 +4,7 @@ file contains function:
 
    real cr_rb( const real *eng, const real *e_int, const real *t_int)
 
-Calculate R2-factor
+Calculate Rb1-factor
 
 Changes:
   GH/19.02.93
@@ -33,10 +33,11 @@ DESIGN:
   Rb1 = (1 - C) / (1 - CNORM).
 
   C =  S(It*Ie) / sqrt{ (S It^2) * (S Ie^2) }
-  CNORM = 2/3 (cf. G. Held, Dissertation)
+  CNORM = 2/3 (cf. G. Held, Dissertation), so this is another scale
+  than that of an Rb in other programs.
 
 RETURN VALUE:
-               R2-factor, if successful.
+               Rb1-factor, if successful.
                F_FAIL, if one of the curves is 0.
 
 ********************************************************************/

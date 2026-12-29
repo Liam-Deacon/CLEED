@@ -110,7 +110,10 @@ Settings of the search
      - 1: also vary the polar and the azimuthal angle of incidence. A line without a number means 1. The :file:`*.bul`
        file must contain the lines ``it:`` and ``ip:``, because the new angles are written into these lines. Without
        them the program stops. Geometries with an angle ``it`` of 90 degrees or more are not calculated, they only get a
-       penalty.
+       penalty. If a measured beam does not exist with an angle, this angle is wrong. The search goes on, and the R factor
+       of this geometry gets 10 for each such beam, or a part of 10 if the beam only exists at a part of the measured
+       energies, see :ref:`crfac_lost`. The program in :envvar:`CSEARCH_RFAC` must have the option ``-l`` of
+       :ref:`crfac` for this. ``caoi_rfac`` does not have it, because it does not use these angles.
    * - ``it:``, ``ip:``
      - degrees
      - ``.bul`` file, 0

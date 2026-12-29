@@ -48,20 +48,46 @@ def write_experiment(folder, curves, random, noise=0.0, lines=None):
     return folder / "all.ctr"
 
 
+@pytest.mark.parametrize("zeros", [(0, 0), (1, 0), (0, 1), (2, 1), (1, 3), (4, 2)])
+def test_zeros_at_the_ends(zeros):
+    """Two or more in a row are not measured, a single one is a value. The numpy copy and the library do the same."""
+    random = np.random.default_rng(3)
+    energy = np.arange(50.0, 80)
+    measured, theory = peaks(random, energy), peaks(random, energy)
+    measured[: zeros[0]], measured[30 - zeros[1] :] = 0, 0
+    inside = slice(zeros[0] if zeros[0] > 1 else 0, 30 - zeros[1] if zeros[1] > 1 else 30)
+    np.testing.assert_array_equal(mixtures._without_zeros(np.array([energy, measured])), [energy[inside], measured[inside]])
+    result = core.r_factor([((energy, measured), (energy, theory))], "rp", 4, (0, 0, 1))
+    expected = core.r_factor([((energy[inside], measured[inside]), (energy, theory))], "rp", 4, (0, 0, 1))
+    assert result == expected and result.range == inside.stop - inside.start - 1
+
+
 @pytest.mark.filterwarnings("ignore::cleed.CleedWarning")  # pairs without common energies
+@pytest.mark.parametrize("gaps", [0, 2])
 @pytest.mark.parametrize("seed", range(20))
-def test_same_r_factor_as_the_library(seed):
-    """All kinds, for curves with different energies and weights. In each structure the beam begins somewhere else."""
+def test_same_r_factor_as_the_library(seed, gaps):
+    """All kinds, for curves with different energies and weights. In each structure the beam begins somewhere else.
+
+    ``gaps`` is the number of gaps in the curves of both sides. There are also zeros at the ends of the measured curves.
+    """
     random = np.random.default_rng(seed)
     count, number = random.integers(8, 80), random.integers(1, 6)
-    energy = 50 + np.cumsum(random.choice([1.0, 2.0, 3.5], count))
+    steps = random.choice([1.0, 2.0, 3.5], count)
+    steps[random.integers(1, count, gaps)] += random.uniform(5, 60, gaps)
+    energy = 50 + np.cumsum(steps)
     pairs = []
     for _ in range(random.integers(1, 5)):
-        measured = random.uniform(20, 120) + np.cumsum(random.uniform(0.5, 4, random.integers(2, 90)))
+        steps = random.uniform(0.5, 4, random.integers(2, 90))
+        steps[random.integers(1, len(steps), gaps)] += random.uniform(5, 60, gaps)
+        measured = random.uniform(20, 120) + np.cumsum(steps)
+        intensity = peaks(random, measured)
+        if gaps:
+            low, high = random.integers(0, len(measured) // 3 + 1, 2)
+            intensity[:low], intensity[len(measured) - high :] = 0, 0
         theory = np.array([peaks(random, energy) for _ in range(number)]) * random.choice([1, 1e-3])
         for row in theory:
             row[: random.integers(0, count // 2)] = 0
-        pairs.append((np.array([measured, peaks(random, measured)]), theory, float(random.uniform(0.1, 5))))
+        pairs.append((np.array([measured, intensity]), theory, float(random.uniform(0.1, 5))))
     vi = float(random.choice([0.1, 3, 5]))
     shift = (-float(random.integers(0, 9)), float(random.integers(0, 9)), float(random.choice([0.25, 0.5, 0.7])))
     fractions = np.vstack([random.dirichlet(np.ones(number), 3), np.eye(number)])

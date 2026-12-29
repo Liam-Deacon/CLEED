@@ -99,8 +99,8 @@ CLEED_API double cleed_curve_interp(const cleed_curve *curve, double energy);
 /** @brief The R factors, see the documentation of crfac. */
 typedef enum cleed_rfactor_type {
   CLEED_RP = 1, /**< Pendry */
-  CLEED_R1 = 2, /**< sum of the differences, divided by the variation of the theory */
-  CLEED_R2 = 3, /**< the same with squares, and the square root of the result */
+  CLEED_R1 = 2, /**< sum of the differences, divided by the sum of the measured intensities */
+  CLEED_R2 = 3, /**< the same with the squares of the differences and of the intensities */
   CLEED_RB = 4, /**< Rb1 */
   CLEED_RS = 5  /**< smooth variant of Pendry's R factor */
 } cleed_rfactor_type;
@@ -138,8 +138,10 @@ typedef struct cleed_rfactor_result {
  *
  * Each curve needs two or more points with increasing energies from 0 to 1,000,000 eV, and intensities up to 1e30.
  * Intensities below 1e-10 at the beginning of a theoretical curve are left out, because the beam does not exist yet
- * there. So do not use a unit which makes the theory extremely small. Pairs without common energies or without structure
- * are left out too, so compare `result->curves` with n. Unlike crfac, the function refuses weights of 0 and less.
+ * there. So do not use a unit which makes the theory extremely small. Two or more intensities of exactly 0 in a row at an
+ * end of a measured curve mean "not measured" and are left out. Nothing is compared in a gap of a curve: a step of more than
+ * 2 vi and of more than three times the usual one (median). Pairs without common energies or without structure are left out
+ * too, so compare `result->curves` with n. Unlike crfac, the function refuses weights of 0 and less.
  *
  * @param pairs one pair for each beam
  * @param n number of pairs

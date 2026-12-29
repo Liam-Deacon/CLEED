@@ -54,6 +54,8 @@ Format
      - The program stops with an error.
    * - A calculated energy is above the last one
      - The values are extrapolated, with a warning.
+   * - A phase shift changes by more than 2.36 (3π/4) from one energy to the next
+     - It is a jump or a resonance, with a warning, see below.
    * - The file has more *l* than ``lm`` in the bulk file
      - Only the phase shifts up to ``lm`` are used, with a warning.
    * - Values are missing in a line
@@ -63,6 +65,26 @@ Format
 
 The number of energies and the values must fit: write one number for each *l*, separated by blanks. Numbers
 without a blank between them, such as ``0.1000-0.2000``, are also read.
+
+Jumps
+=====
+
+The scattering only depends on :math:`e^{2i\delta}`, so :math:`\delta` and :math:`\delta + \pi` are the same phase shift.
+Many programs write values between :math:`-\pi/2` and :math:`\pi/2`. Then a phase shift can jump from -1.56 to 1.56 at the
+next energy, although the scattering is nearly the same. The LEED programs add or subtract :math:`\pi` from there on, so the
+values between the two energies are correct. A warning names the file and the first jump. These changes are jumps:
+
+- The phase shift falls by more than :math:`3\pi/4`. With the usual energy steps a real phase shift cannot fall so fast
+  [Wigner1955]_.
+- It rises by more than :math:`3\pi/4`, and it falls around this step. The sum of the change before and of the change behind
+  it is negative then. At the ends of the table there is only one of them.
+
+If the phase shift rises by more than :math:`3\pi/4` but does not fall around this step, it can be a sharp resonance. Then
+the values are used as they are, with another warning. The table does not show where the resonance is, so nobody can
+calculate the values between the two energies. Calculate the phase shifts with smaller energy steps there.
+
+Files without such changes give exactly the same numbers as before. Programs until 28 December 2026 did not find jumps, see
+:ref:`correction_jumps`.
 
 Example
 =======
@@ -79,3 +101,6 @@ A complete small file with three energies and l = 0 to 4. It can only be used fo
     -1.3000 -0.5000  2.8000  0.1000  0.0100
     217.69
     -1.7000 -0.8000  2.7500  0.2000  0.0500
+
+.. [Wigner1955] E. P. Wigner, "Lower limit for the energy derivative of the scattering phase shift", *Phys. Rev.* **98**
+   (1955) 145-147.

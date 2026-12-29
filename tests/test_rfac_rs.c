@@ -122,6 +122,28 @@ static int test_rs_symmetry(void)
     return 0;
 }
 
+/* Points for themselves between two gaps have no derivatives. They must not change the result. */
+static int test_rs_single_points(void)
+{
+    const real part_eng[] = {0., 1., 2., 3., 4.};
+    const real part_exp[] = {1., 3., 4., 2., 1.};
+    const real part_the[] = {1., 2., 4., 3., 1.};
+    const real gap = F_GAP;
+    const real eng[] = {-8., gap, 0., 1., 2., 3., 4., gap, 9., gap, 12., F_END_OF_LIST};
+    const real exp_int[] = {5., 0., 1., 3., 4., 2., 1., 0., 7., 0., 2., F_END_OF_LIST};
+    const real theo_int[] = {2., 0., 1., 2., 4., 3., 1., 0., 1., 0., 9., F_END_OF_LIST};
+    real one_eng[6];
+
+    for (int i = 0; i < 5; i++) one_eng[i] = part_eng[i];
+    one_eng[5] = F_END_OF_LIST;
+
+    const real rs = cr_rs(one_eng, part_exp, part_the, (real)4.0);
+    CLEED_TEST_ASSERT(rs > 0.01);
+    CLEED_TEST_ASSERT_NEAR(cr_rs(eng, exp_int, theo_int, (real)4.0), rs, 1e-12);
+
+    return 0;
+}
+
 static int test_rs_shape_sensitivity(void)
 {
     real eng[12];
@@ -194,6 +216,9 @@ int main(void)
         return 1;
     }
     if (test_rs_symmetry() != 0) {
+        return 1;
+    }
+    if (test_rs_single_points() != 0) {
         return 1;
     }
     if (test_rs_shape_sensitivity() != 0) {

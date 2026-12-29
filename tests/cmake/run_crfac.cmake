@@ -23,6 +23,14 @@ file(WRITE "${dir}/other.dat" "${other}")
 set(curve_1 "ef=same.dat:ti=(0.00,0.00):id=1:wt=1.\n")
 set(curve_2 "ef=other.dat:ti=(1.00,0.00):id=2:wt=1.\n")
 
+# results(<variable>): leaves only the lines with R factors. A build with debug output prints much more.
+function(results var)
+    string(REGEX MATCHALL "\n[0-9.]+ ([0-9.]+|inf) [-0-9.]+ [0-9.]+\t[^\n]*" lines "\n${${var}}")
+    list(JOIN lines "" lines)
+    string(REGEX REPLACE "^\n" "" lines "${lines}\n")
+    set(${var} "${lines}" PARENT_SCOPE)
+endfunction()
+
 # r_factor(<output variable> <control file content>)
 function(r_factor var content)
     file(WRITE "${dir}/c.ctr" "${content}")
@@ -194,7 +202,7 @@ endforeach()
 
 # expect_r(<name> <options> <theory> <measured> <R factor> <shift> <range>)
 # for lists of energies and intensities. The expected values come from a
-# separate program (smoothing, natural spline, R factor of Pendry).
+# separate program (smoothing, natural spline, R factor).
 function(expect_r name options theory measured r shift range)
     list(LENGTH theory n)
     math(EXPR n "${n} / 2")
@@ -218,6 +226,7 @@ function(expect_r name options theory measured r shift range)
         message(FATAL_ERROR "${name}: crfac failed (${code}): ${out} ${err}")
     endif()
     set(result "${CMAKE_MATCH_2} at ${CMAKE_MATCH_3}, range ${CMAKE_MATCH_4}")
+    set(err "${err}" PARENT_SCOPE)
     if(NOT result STREQUAL "${r} at ${shift}, range ${range}")
         message(FATAL_ERROR "${name}: ${result} instead of ${r} at ${shift}, range ${range}")
     endif()
@@ -232,19 +241,19 @@ set(curve "50;1;54;4;58;2")
 expect_r("overlap from 51 eV" "-v;4;-s;1,1,1" "${curve}" "${curve}" 0.101613 1.00 7.00)
 expect_r("overlap to 57 eV" "-v;4;-s;-1,-1,1" "${curve}" "${curve}" 0.101613 -1.00 7.00)
 expect_r("overlap from 55 eV" "-v;4;-s;5,5,1" "${curve}" "${curve}" 1.945395 5.00 3.00)
-# no intensity at the end
-set(curve "50;1;54;4;58;3;62;0;66;0")
-expect_r("no intensity" "-v;0.25;-s;0,0,4" "${curve}" "${curve}" 0.000000 0.00 16.00)
+# no intensity between two peaks
+set(curve "50;1;54;4;58;3;62;0;66;0;70;1")
+expect_r("no intensity" "-v;0.25;-s;0,0,4" "${curve}" "${curve}" 0.000000 0.00 20.00)
 # neither 0.7 nor the energies are exact numbers
 expect_r("shift of 0.7 eV" "-v;4;-s;0,0.7,0.1" "150;1;151;5;152;3;153;6;154;2"
     "150.7;1;151.7;5;152.7;3;153.7;6;154.7;2" 0.000000 0.70 4.00)
 # the spline has a mean intensity of 0 between 56 and 58 eV
 expect_r("mean intensity 0" "-v;0.25;-s;0,0,2" "50;37;54;3;58;1" "50;1;54;2;58;3" 1.214901 0.00 8.00)
 # The range is not a multiple of the step: the steps are smaller, but equal,
-# because most R factors give each point the same weight.
+# because Rb gives each point the same weight, and the derivatives of Rs need equal steps.
 expect_r("end of the range" "-v;0.2;-s;0,0,4" "50;1;54;2;57.5;10" "50;1;54;2;57.5;1" 1.381102 0.00 7.50)
-expect_r("end of the range, R1" "-r;r1;-v;0.25;-s;0,0,8" "50;17;58;1;62;5" "50;1;58;2;62;3" 1.428583 0.00 12.00)
-expect_r("end of the range, R2" "-r;r2;-v;0.25;-s;0,0,8" "50;17;58;1;62;5" "50;1;58;2;62;3" 1.514742 0.00 12.00)
+expect_r("end of the range, R1" "-r;r1;-v;0.25;-s;0,0,8" "50;17;58;1;62;5" "50;1;58;2;62;3" 0.996350 0.00 12.00)
+expect_r("end of the range, R2" "-r;r2;-v;0.25;-s;0,0,8" "50;17;58;1;62;5" "50;1;58;2;62;3" 1.158442 0.00 12.00)
 # the spline of this curve is negative between two points
 set(curve "50;1;54;1;64;1;80;1;82;100")
 expect_r("identical curves, R1" "-r;r1;-v;4;-s;-2,2,0.5" "${curve}" "${curve}" 0.000000 0.00 32.00)
@@ -258,8 +267,50 @@ if(code EQUAL 0 OR NOT err MATCHES "no curves to compare")
     message(FATAL_ERROR "no shift with structure: crfac does not fail (${code}): ${err}")
 endif()
 # the intensity is exactly 0 at 62 eV in both curves
-expect_r("0 in the last steps" "-v;0.25;-s;0.2,4.2,4" "50.1;10;54.1;6;58.1;2;62.1;0;66.1;0"
-    "50.3;10;54.3;6;58.3;2;62.3;0;66.3;0" 0.000000 0.20 16.00)
+expect_r("0 in the last steps" "-v;0.25;-s;0.2,4.2,4" "50.1;10;54.1;6;58.1;2;62.1;0;66.1;0;70.1;1"
+    "50.3;10;54.3;6;58.3;2;62.3;0;66.3;0;70.3;1" 0.000000 0.20 20.00)
+
+# Only energies with an intensity in both curves are compared. Zeros at both ends of a measured curve are no intensity.
+set(curve "50;2;51;1;52;3;53;5;54;2")
+set(zeros "45;0;46;0;47;0;48;0;49;0;${curve};55;0;56;0")
+set(theory "46;5;47;1;48;5;49;2;50;1;51;4;52;2;53;6;54;1;55;3;56;1")
+expect_r("without zeros" "-v;4;-s;0,0,1" "${theory}" "${curve}" 0.427591 0.00 4.00)
+expect_r("zeros at both ends" "-v;4;-s;0,0,1" "${theory}" "${zeros}" 0.427591 0.00 4.00)
+expect_r("zeros in another sequence" "-v;4;-s;0,0,1" "${theory}" "${curve};56;0;49;0;55;0;45;0" 0.427591 0.00 4.00)
+# Two or more zeros in a row at an end mean "not measured", a single one is a measured value
+expect_r("a single zero" "-v;0.1;-s;0,0,1" "50;5;51;1;52;3;53;2" "50;0;51;1;52;3;53;2" 1.358598 0.00 3.00)
+if(err MATCHES "left out")
+    message(FATAL_ERROR "a single zero: ${err}")
+endif()
+expect_r("a single zero at each end" "-v;4;-s;0,0,1" "${theory}" "49;0;${curve};55;0" 0.414514 0.00 6.00)
+expect_r("two zeros at each end" "-v;4;-s;0,0,1" "${theory}" "48;0;49;0;${curve};55;0;56;0" 0.427591 0.00 4.00)
+if(NOT err MATCHES "warning [^\n]*\"r.dat\"[^\n]* 48.0 to 49.0 eV and 55.0 to 56.0 eV" OR err MATCHES "left out.*left out")
+    message(FATAL_ERROR "two zeros at each end: ${err}")
+endif()
+# a gap of 6 eV. The usual step is 1 eV, and a peak has a width of 4 eV.
+set(theory "50;1;51;3;52;9;53;4;54;1;55;2;56;6;57;9;58;5;59;2;60;1;61;4;62;8;63;3")
+set(gap "50;2;51;3;52;7;53;5;54;2;60;2;61;5;62;7;63;2")
+expect_r("gap in the measured curve" "-v;2;-s;0,0,0.5" "${theory}" "${gap}" 0.050013 0.00 7.00)
+expect_r("gap and a shift" "-v;2;-s;1,1,0.5" "${theory}" "${gap}" 0.857411 1.00 6.00)
+expect_r("gap in the calculated curve" "-v;2;-s;0,0,0.5" "${gap}" "${theory}" 0.050013 0.00 7.00)
+expect_r("two gaps" "-v;2;-s;1,1,0.5" "${gap}" "${gap}" 0.694070 1.00 5.00)
+expect_r("gap, R1" "-r;r1;-v;2;-s;0,0,0.5" "${theory}" "${gap}" 0.069442 0.00 7.00)
+expect_r("gap, R2" "-r;r2;-v;2;-s;0,0,0.5" "${theory}" "${gap}" 0.006096 0.00 7.00)
+# R1 and R2 have integrals: a piece with three points and a step of 1 eV counts twice as much as one with two points
+set(steps "50;1;51;1;60;4;61;4;62;4")
+set(flat "50;2;51;2;60;2;61;2;62;2")
+expect_r("integral, R1" "-r;r1;-v;0.1;-s;0,0,1" "${flat}" "${steps}" 0.444444 0.00 3.00)
+expect_r("integral, R2" "-r;r2;-v;0.1;-s;0,0,1" "${flat}" "${steps}" 0.181818 0.00 3.00)
+# with a potential of 3 eV the gap is not wider than a peak
+expect_r("no gap" "-v;3;-s;0,0,0.5" "${theory}" "${gap}" 0.785923 0.00 13.00)
+# the files for diagrams have an empty line in the gap
+expect_r("gap, -w" "-w;gap;-v;2;-s;0,0,1" "${theory}" "${gap}" 0.047258 0.00 7.00)
+foreach(kind e t)
+    file(READ "${dir}/gap.01${kind}" text)
+    if(NOT text MATCHES "\n54.0+ [^\n]*\n\n60.0+ " OR NOT text MATCHES "[(]7.0 eV[)]")
+        message(FATAL_ERROR "-w with a gap: ${text}")
+    endif()
+endforeach()
 # a beam without any structure in both curves does not count
 file(WRITE "${dir}/two.res" "#bn 2\n#bi 0 0.0 0.0 0\n#bi 1 1.0 0.0 0\n#en 5 0 0 0
 50 1 3\n51 4 3\n52 2 3\n53 6 3\n54 1 3\n")
@@ -285,6 +336,132 @@ endforeach()
 if(NOT expected MATCHES "^0[.][0-9]*[1-9]")
     message(FATAL_ERROR "constant beam: ${expected}")
 endif()
+# a measured curve with only zeros was not measured
+file(WRITE "${dir}/dark.dat" "50 0\n51 0\n52 0\n53 0\n54 0\n")
+file(WRITE "${dir}/two.ctr" "ef=dark.dat:ti=(1.00,0.00):id=2:wt=1.\n${one}")
+execute_process(COMMAND "${PROGRAM}" -c two.ctr -t two.res -r rs -v 4 -s 0,0,1
+    WORKING_DIRECTORY "${dir}" RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
+results(out)
+if(NOT code EQUAL 0 OR NOT out MATCHES "^${expected} [0-9.]+ 0.00 4.00" OR
+   NOT err MATCHES "IV curve No. 0 is not used: less than two measured intensities are left")
+    message(FATAL_ERROR "measured curve with only zeros: ${code} ${out} instead of ${expected} ${err}")
+endif()
+
+# Option -l, for a search of the angle: a beam which was measured, but does not exist in the theory, adds 10. The beam (3,0)
+# never emerges, (4,0) emerges at 58 eV, and (2,0) is not in the file at all.
+file(WRITE "${dir}/lost.res" "#bn 4\n#bi 0 0.0 0.0 0\n#bi 1 1.0 0.0 0\n#bi 2 3.0 0.0 0\n#bi 3 4.0 0.0 0\n#en 14 50 63 1
+50 1 3 0 0\n51 4 3 0 0\n52 2 3 0 0\n53 6 3 0 0\n54 1 3 0 0\n55 2 3 0 0\n56 7 3 0 0\n57 9 3 0 0\n58 4 3 0 2\n59 1 3 0 5
+60 3 3 0 1\n61 5 3 0 2\n62 2 3 0 6\n63 1 3 0 2\n")
+file(WRITE "${dir}/low.dat" "50 2\n51 5\n52 2\n53 6\n54 2\n55 2\n56 7\n57 9\n")
+file(WRITE "${dir}/high.dat" "64 2\n65 1\n66 3\n67 5\n68 2\n")
+set(first "ef=low.dat:ti=(0.00,0.00):id=1:wt=1.\n")
+set(absent "ef=low.dat:ti=(2.00,0.00):id=3:wt=1.\n")
+set(dark "ef=low.dat:ti=(3.00,0.00):id=3:wt=1.\n")
+set(late "ef=low.dat:ti=(4.00,0.00):id=3:wt=1.\n")
+function(lost expected_code expected_out expected_err curves shifts)
+    file(WRITE "${dir}/lost.ctr" "${curves}")
+    execute_process(COMMAND "${PROGRAM}" -c lost.ctr -t lost.res -r rs -v 4 -s ${shifts} ${ARGN}
+        WORKING_DIRECTORY "${dir}" RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
+    results(out)
+    if(NOT code EQUAL expected_code OR NOT out MATCHES "(^|\n)${expected_out}" OR NOT err MATCHES "${expected_err}")
+        message(FATAL_ERROR "lost beams, ${curves} ${shifts} ${ARGN}: ${code} ${out} ${err}\nexpected: ${expected_out}")
+    endif()
+    set(out "${out}" PARENT_SCOPE)
+endfunction()
+lost(0 "0[.][0-9]+ [0-9.]+ 0.00 7.00" "" "${first}" 0,0,1)
+string(REGEX REPLACE "^0[.]([0-9]+) .*" "\\1" digits "${out}")
+lost(1 "" "[*][*][*] error .*no beam of" "${first}${absent}" 0,0,1)
+lost(0 "10[.]${digits} [0-9.]+ 0.00 7.00" "[*] warning .*no beam of" "${first}${absent}" 0,0,1 -l)
+lost(0 "0[.]${digits} [0-9.]+ 0.00 7.00" "curve is ignored" "${first}${dark}" 0,0,1)
+lost(0 "10[.]${digits} [0-9.]+ 0.00 7.00" "0 non-zero theoretical" "${first}${dark}" 0,0,1 --lost)
+lost(0 "20[.]${digits} [0-9.]+ 0.00 7.00\t[^\n]*\n0[.]${digits} [^\n]*id=1\n$" "" "${dark}${first}${absent}" 0,0,1 -l -a all)
+lost(0 "20[.]000000 inf 0.00 0.00" "" "${dark}${absent}" 0,0,1 -l)
+lost(1 "" "no IV curve in" "${dark}" 0,0,1)
+# not lost: a weight of 0, or energies which were not calculated
+lost(0 "0[.]${digits} [0-9.]+ 0.00 7.00" "" "${first}ef=low.dat:ti=(2.00,0.00):id=3:wt=0\n" 0,0,1 -l)
+foreach(beam "0" "2" "3")
+    lost(0 "0[.]${digits} [0-9.]+ 0.00 7.00" "" "${first}ef=high.dat:ti=(${beam}.00,0.00):id=3:wt=1.\n" 0,0,1 -l)
+endforeach()
+# (4,0) begins above all measured points: it is lost, also if there are common energies with another shift
+lost(0 "0[.]${digits} [0-9.]+ 0.00 7.00" "100 % of .*IV curve No. 1 [^\n]*low.dat.*No overlap|No overlap.*100 % of .*IV curve No. 1 [^\n]*low.dat"
+     "${first}${late}" 0,0,1)
+lost(0 "10[.]${digits} [0-9.]+ 0.00 7.00[^\n]*lost beams: 10.000000\n$" "No overlap" "${first}${late}" 0,0,1 -l)
+foreach(shift -4 -2 0)
+    lost(0 "1[01][.][0-9]+ [0-9.]+ ${shift}.00 [^\n]*lost beams: 10.000000\n$" "" "${first}${late}" ${shift},${shift},1 -l)
+endforeach()
+
+# A beam which is lost only in part adds a part of 10: the measured points at energies where the beam does not exist, but
+# not those less than 4 eV (the option -v) below its first energy.
+# partly_lost(<first energy of the beam> <step of the calculated energies> <lost points of 21>)
+set(before 0)
+function(partly_lost first step points)
+    set(measured "")
+    set(theory "")
+    set(n 0)
+    foreach(energy RANGE 50 80 ${step})
+        math(EXPR i "2 + (${energy} * ${energy}) % 11")
+        set(weak 0)
+        if(NOT energy LESS first)
+            set(weak ${i})
+        endif()
+        string(APPEND theory "${energy} ${i} ${weak}\n")
+        math(EXPR n "${n} + 1")
+    endforeach()
+    foreach(energy RANGE 50 70)
+        math(EXPR i "2 + (${energy} * ${energy}) % 11")
+        string(APPEND measured "${energy} ${i}\n")
+    endforeach()
+    file(WRITE "${dir}/part.dat" "${measured}")
+    file(WRITE "${dir}/part.res" "#bn 2\n#bi 0 0.0 0.0 0\n#bi 1 1.0 0.0 0\n#en ${n} 50 80 ${step}\n${theory}")
+    file(WRITE "${dir}/part.ctr" "ef=part.dat:ti=(0.00,0.00):id=1:wt=1.\nef=part.dat:ti=(1.00,0.00):id=1:wt=1.\n")
+    execute_process(COMMAND "${PROGRAM}" -c part.ctr -t part.res WORKING_DIRECTORY "${dir}"
+        RESULT_VARIABLE code OUTPUT_VARIABLE without ERROR_VARIABLE err)
+    results(without)
+    math(EXPR half "2 * ${points}")
+    if(NOT code EQUAL 0 OR without MATCHES "lost beams" OR (half GREATER 21 AND NOT err MATCHES "measured points of IV curve No. 1 ") OR
+       (NOT half GREATER 21 AND err MATCHES "measured points of"))
+        message(FATAL_ERROR "partly lost, ${first}: ${code} ${without} ${err}")
+    endif()
+    string(REGEX MATCH "^[0-9.]+" r "${without}")
+    string(REGEX MATCH " [-0-9.]+ [0-9.]+\t" shift "${without}")
+    execute_process(COMMAND "${PROGRAM}" -c part.ctr -t part.res -l WORKING_DIRECTORY "${dir}"
+        RESULT_VARIABLE code OUTPUT_VARIABLE with)
+    results(with)
+    # millionths: cmake has only whole numbers
+    math(EXPR penalty "(20000000 * ${points} + 21) / 42")
+    string(REPLACE "." "" r "${r}")
+    math(EXPR sum "1${r} - 10000000 + ${penalty}")
+    string(REGEX MATCH "^([0-9]+)[.]([0-9]+)" value "${with}")
+    string(REGEX MATCH "([1-9][0-9]*)?[0-9]$" value "${CMAKE_MATCH_1}${CMAKE_MATCH_2}")
+    math(EXPR difference "${value} - ${sum}")
+    string(FIND "${with}" "${shift}" same_shift)
+    if(NOT code EQUAL 0 OR difference GREATER 1 OR difference LESS -1 OR same_shift LESS 0)
+        message(FATAL_ERROR "partly lost, ${first}: ${with} instead of ${sum} (without -l: ${without})")
+    endif()
+    if(value LESS before)
+        message(FATAL_ERROR "partly lost, ${first}: ${with} is less than ${before}, although more is lost")
+    endif()
+    set(before ${value} PARENT_SCOPE)
+endfunction()
+foreach(case 50,0 53,0 54,1 57,4 60,7 63,10 64,11 67,14 70,17 71,21 75,21)
+    string(REPLACE "," ";" case "${case}")
+    list(GET case 0 first)
+    list(GET case 1 points)
+    partly_lost(${first} 1 ${points})
+endforeach()
+# identical curves for the two energies which are left: without a penalty, this would be a perfect structure
+file(WRITE "${dir}/part.res" "#bn 1\n#bi 0 1.0 0.0 0\n#en 5 50 54 1\n50 0\n51 0\n52 0\n53 1\n54 1\n")
+file(WRITE "${dir}/part.dat" "50 1\n51 1\n52 1\n53 1\n54 1\n")
+file(WRITE "${dir}/part.ctr" "ef=part.dat:ti=(1.00,0.00):id=1:wt=1.\n")
+execute_process(COMMAND "${PROGRAM}" -c part.ctr -t part.res -l -r r1 -v 0.1 -s 0,0,1 WORKING_DIRECTORY "${dir}"
+    RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
+results(out)
+if(NOT code EQUAL 0 OR NOT out MATCHES "^6.000000 [0-9.]+ 0.00 1.00\t")
+    message(FATAL_ERROR "three of five points are lost: ${code} ${out} ${err}")
+endif()
+# with a step of 10 eV nobody knows where between 60 and 70 eV the beam begins
+set(before 0)
+partly_lost(70 10 11)
 
 foreach(shifts 1,-1,-1 0,1,0 1,0,0.5)
     execute_process(COMMAND "${PROGRAM}" -c r.ctr -t r.res -s ${shifts}

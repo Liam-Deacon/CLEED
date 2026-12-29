@@ -63,6 +63,10 @@ char *strdup(const char *str)
 }
 #endif
 
+/** A larger change of a phase shift (radian) from one energy to the next can be a jump by a multiple of pi, see
+    remove_jumps. The fastest real change in data/phase is 2.2 (a resonance of copper). The smallest jump is 2.4. */
+#define PHASE_JUMP (0.75 * PI)
+
 static int i_phase = 0;      /* number of atom types */
 
 /********************************************************************/
@@ -125,6 +129,73 @@ char *str, *next;
 
 /********************************************************************/
 
+/**
+ * @brief Remove jumps by multiples of pi between two energies of a table.
+ *
+ * The scattering only depends on exp(2 i delta), so delta + pi is the same phase shift.
+ * Many programs only write values between -pi/2 and pi/2, where the last value before a
+ * jump and the first one behind it are nearly the same. But an interpolation between
+ * them would go through all other phase shifts. The values without a jump in front of
+ * them do not change.
+ *
+ * - A fall by more than PHASE_JUMP is always a jump: a phase shift cannot fall so fast
+ *   (d delta / dk > -R, E. P. Wigner, Phys. Rev. 98 (1955) 145).
+ * - A rise by more than PHASE_JUMP can also be a sharp resonance. It is a jump if the
+ *   phase shift falls around it, i.e. if the sum of the steps before and behind it is
+ *   negative. Otherwise nothing changes, and there is a warning.
+ *
+ * @param[in,out] phs   Table with energies and phase shifts.
+ * @param[in] filename  Name for the warnings.
+ *
+ * @ingroup leed_fn_input
+ */
+static void remove_jumps(leed_phs_t *phs, const char *filename)
+{
+const int nl = phs->lmax + 1;
+int i_eng, l;
+int n_jumps = 0, n_rises = 0;
+
+ for(l = 0; l < nl; l ++)
+ {
+   real before = phs->pshift[l];                        /* as in the file */
+   real step_before = 0.;
+   real turns = 0.;
+
+   for(i_eng = 1; i_eng < phs->neng; i_eng ++)
+   {
+     real *value = phs->pshift + i_eng*nl + l;
+     const real step = *value - before;
+     const real step_behind = (i_eng + 1 < phs->neng) ? value[nl] - *value : 0.;
+     const int falls = step_before + step_behind < 0.;
+
+     before = *value;
+     step_before = step;
+     if((step > PHASE_JUMP) && !falls)
+     {
+#ifdef WARNING
+       if(n_rises == 0) fprintf(STDWAR,
+         "* warning (leed_leed_inp_phase): a phase shift rises by more than 3/4 pi between two energies in file \"%s\". "
+         "This looks like a resonance, use smaller energy steps\n     (first rise: l = %d, %.1f to %.1f eV)\n", filename, l,
+         phs->energy[i_eng-1]*HART, phs->energy[i_eng]*HART);
+#endif
+       n_rises ++;
+     }
+     else if(R_fabs(step) > PHASE_JUMP)
+     {
+       turns -= floor(step / PI + 0.5);
+#ifdef WARNING
+       if(n_jumps == 0) fprintf(STDWAR,
+         "* warning (leed_leed_inp_phase): phase shifts which jump by a multiple of pi between two energies are joined "
+         "in file \"%s\"\n     (first jump: l = %d, %.1f to %.1f eV)\n", filename, l,
+         phs->energy[i_eng-1]*HART, phs->energy[i_eng]*HART);
+#endif
+       n_jumps ++;
+     }
+     if(turns != 0.) *value += turns * PI;
+   }
+ }
+} /* end of function remove_jumps */
+
 /* Add an element with zeros to the list of phase shifts, and return its number */
 static int new_set(leed_phs_t **p_phs_shifts)
 {
@@ -150,7 +221,8 @@ static int new_set(leed_phs_t **p_phs_shifts)
  * number of energies, the largest l and the unit of the energies: "eV", "Ry", or
  * Hartree without a unit. Two lines follow for each energy: the energy, and the phase
  * shifts for l = 0, 1, ... in radian. The energies must increase, which is not checked
- * here. They are converted to Hartree. The value for energy number i and quantum
+ * here. They are converted to Hartree. Jumps by a multiple of pi between two energies
+ * are removed, with a warning (remove_jumps). The value for energy number i and quantum
  * number l is stored as
  *
  * @code
@@ -416,6 +488,7 @@ real eng_scale;
 #endif
    exit(1);
  }
+ remove_jumps(phs_shifts, filename);
 
 #ifdef WARNING
  if(n_missing > 0)

@@ -27,6 +27,7 @@ librfac_la_SOURCES =                        \
     crflorentz.c                            \
     crfmklide.c                             \
     crfmklist.c                             \
+    crfprepare.c                            \
     crfrdargs.c                             \
     crfrdcleed.c                            \
     crfrdexpt.c                             \

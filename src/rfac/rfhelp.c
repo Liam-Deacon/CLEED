@@ -59,6 +59,13 @@ void rf_help(FILE *output)
         fprintf(output, "\n      print this text, or the text of the file RF_HELP_FILE");
         fprintf(output, "\n	  (environment variable), and stop.");
         fprintf(output, "\n");
+        fprintf(output, "\n  --lost");
+        fprintf(output, "\n  -l ");
+        fprintf(output, "\n      a beam which was measured, but does not exist in the theory, adds 10");
+        fprintf(output, "\n	  to the R factor, for a search of the angle of incidence. If it is");
+        fprintf(output, "\n	  lost in a part of the measured points, it adds this part of 10.");
+        fprintf(output, "\n	  Without this option it is ignored, or the program stops.");
+        fprintf(output, "\n");
         fprintf(output, "\n  --output");
         fprintf(output, "\n  -o <output file> ");
         fprintf(output, "\n      specify a file name for the r factor output to be written to.");

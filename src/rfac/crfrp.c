@@ -42,7 +42,8 @@ INPUT:
 
   real *eng, *e_int, *t_int - (input) lists containing energies, expt.
              and theoretical intensities, respectively, in the same order.
-             At least eng must be terminated by F_END_OF_LIST.
+             At least eng must be terminated by F_END_OF_LIST. F_GAP is
+             between two parts of the range which do not touch.
 
   real vi - (input) imaginary part of the optical potential.
 
@@ -70,6 +71,7 @@ real Y_exp, Y_the, e_step;
  for(i_eng = 1; 
      ! IS_EQUAL_REAL(eng[i_eng], F_END_OF_LIST); i_eng ++)
  {
+  if(IS_EQUAL_REAL(eng[i_eng], F_GAP) || IS_EQUAL_REAL(eng[i_eng-1], F_GAP)) continue;
   e_step = eng[i_eng] - eng[i_eng-1];
 
 /* theoretical Y function */

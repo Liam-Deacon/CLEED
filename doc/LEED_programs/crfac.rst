@@ -87,6 +87,12 @@ Options
      - ``all`` also prints the R factor of each group of curves, see :ref:`crfac_groups`.
        Only the first two characters are used. The R factors of the
        single curves are also in the files of ``-w``.
+   * - ``-l``, ``--lost``
+     - none
+     - off
+     - Each beam which was measured, but does not exist in the theory at these energies, adds 10 to the R factor. If it does
+       not exist in a part of them, it adds this part of 10, see :ref:`crfac_lost`. So a structure is never better because
+       a beam is missing. ``csearch`` uses ``-l`` to search the angle of incidence.
    * - ``-o``, ``--output``
      - file
      - standard output
@@ -121,6 +127,54 @@ Before the comparison, the theoretical and the experimental curves are smoothed 
 a Lorentzian function whose width follows from :math:`V_i`. This is done for all
 types of R factors, so ``-v`` also changes :math:`R_1`, :math:`R_2` and :math:`R_B`.
 With values below 0.2 eV the curves are not smoothed, and there is a warning.
+
+.. _crfac_range:
+
+Compared energies
+^^^^^^^^^^^^^^^^^
+
+Only energies where both curves have values are compared and counted in the range:
+
+- **Zeros at the ends.** Two or more measured intensities of exactly 0 in a row at the beginning or at the end of a curve
+  mean "not measured". They are left out, and a warning names the file and the energies. A single zero at an end is a
+  measured value, because the background can be a little too high there. If the background was subtracted and negative
+  values were set to 0, a weak beam can have several real zeros at its end. Then write a very small number instead of 0, for
+  example 1e-6 of the maximum. Zeros between other intensities always count.
+- **The beginning of a beam.** A calculated curve starts at the first energy with an intensity above 1e-10.
+- **Gaps.** A step between two points is a gap if it is more than :math:`2 V_i` (the width of a peak) and more than three
+  times the usual step (the median) of this curve. The curve is not smoothed or interpolated across a gap. With the option
+  ``-w`` the files have an empty line there. The parts still belong to one curve: they have the same factor between theory
+  and experiment. Whether a step is a gap depends on :math:`V_i`, so the range can depend on ``-v``. Programs until
+  28 December 2026 filled gaps with a smooth curve, see :ref:`correction_zeros`.
+
+A measured curve with less than two points which are left is not used, with a warning.
+
+.. _crfac_lost:
+
+Beams which do not exist
+^^^^^^^^^^^^^^^^^^^^^^^^
+
+A beam only exists above an energy which depends on the lattice and on the angle of incidence. With a wrong angle this can
+be above energies where the beam was measured. These points cannot be compared. Without ``-l`` they are left out, with a
+warning if they are more than half of the points of a beam. If the beam is not in the result file at all, the program stops.
+
+With ``-l`` such a beam adds :math:`10 \, n_\text{lost} / n` to the R factor:
+
+- :math:`n` is the number of measured points between the first and the last calculated energy.
+- :math:`n_\text{lost}` is the number of these points at energies where the beam does not exist. The energies count as they
+  are in the files, without the energy shift, because the energy where a beam begins does not depend on the inner
+  potential. So the number is the same for all shifts.
+- Points less than :math:`V_i` (``-v``) below the first energy of the beam do not count as lost. The energies of a
+  measurement are not exact.
+- If no measured point is left, the beam adds 10.
+
+.. note::
+
+   Cut a measured curve where its beam begins before you use ``-l``. Background which was measured below this energy counts
+   as lost, also with the right angle, and then the search prefers an angle where the beam begins too early.
+
+The R factor is 0 to about 2, so a structure which loses a larger part of a beam is nearly always worse. The output line
+ends with the sum for all beams, for example ``with lost beams: 3.333333``.
 
 .. _crfac_output:
 
@@ -177,11 +231,10 @@ The sums include all energies which the two curves have in common.
    * - ``-r``
      - Definition
    * - ``r1``
-     - :math:`R_1 = \sum |I_t - c I_e| \, / \sum |I_t - \langle I_t \rangle|` with
-       :math:`c = \sum I_t / \sum I_e`
+     - :math:`R_1 = \int |I_e - c I_t| \, dE \, / \int I_e \, dE` with
+       :math:`c = \int I_e \, dE \, / \int I_t \, dE`
    * - ``r2``
-     - :math:`R_2 = \sqrt{\sum (I_t - c I_e)^2 / \sum (I_t - \langle I_t \rangle)^2}`
-       with :math:`c = \sqrt{\sum I_t^2 / \sum I_e^2}`
+     - :math:`R_2 = \int (I_e - c I_t)^2 \, dE \, / \int I_e^2 \, dE` with the same :math:`c`
    * - ``rb``
      - :math:`R_{B1} = 3 \, (1 - C)` with
        :math:`C = \sum I_t I_e / \sqrt{\sum I_t^2 \sum I_e^2}`
@@ -190,9 +243,13 @@ The sums include all energies which the two curves have in common.
    * - ``rs``
      - The R factor of Imre et al., see :ref:`crfac_rs`.
 
-:math:`R_1` and :math:`R_2` are divided by the variation of the theoretical curve,
-not by the sum of the intensities as in most publications. So the values are usually larger
-than published ones.
+:math:`R_1` and :math:`R_2` are those of Van Hove et al. [VanHove1993]_, page 219. The integrals
+are calculated with the trapezoidal rule, in each part of a curve between two gaps. :math:`R_1` is also called
+:math:`R_{DE}`. Until December 2026 both had other definitions, see :ref:`correction_r1r2`. Do not compare old and new
+values.
+
+:math:`R_{B1}` has a scale of its own: 0 for curves of the same shape, and 1 for :math:`C = 2/3`. It comes from the
+dissertation of G. Held, which we could not read, so it is only checked that the program calculates this formula.
 
 Pendry's R factor
 ^^^^^^^^^^^^^^^^^
@@ -297,6 +354,9 @@ is the minimum R factor for the data. The command ``cleed errors`` finds these g
 .. [Pendry1980] J. B. Pendry, "Reliability factors for LEED calculations", J. Phys. C: Solid State Phys. 13,
    937 (1980).
 
+.. [VanHove1993] M. A. Van Hove, W. Moritz, H. Over, P. J. Rous, A. Wander, A. Barbieri, N. Materer, U. Starke and
+   G. A. Somorjai, "Automated determination of complex surface structures by LEED", *Surf. Sci. Rep.* **19** (1993)
+   191-229.
 .. [Imre2025] Alexander M. Imre, Lutz Hammer, Ulrike Diebold, Michele Riva,
    Michael Schmid, "An improved reliability factor for quantitative low-energy
    electron diffraction", arXiv:2511.05448 (2025),

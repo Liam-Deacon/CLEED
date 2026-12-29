@@ -197,12 +197,17 @@ real cr_rs(const real *eng, const real *e_int, const real *t_int, real vi)
     return F_NO_MEMORY;
   }
 
-  cr_rs_derivatives(eng, e_int, n_eng, arrays.e_d1, arrays.e_d2);
-  cr_rs_derivatives(eng, t_int, n_eng, arrays.t_d1, arrays.t_d2);
-  cr_rs_fill_y(e_int, arrays.e_d1, arrays.e_d2, n_eng, vi, arrays.e_y);
-  cr_rs_fill_y(t_int, arrays.t_d1, arrays.t_d2, n_eng, vi, arrays.t_y);
-  cr_rs_integrate(eng, arrays.e_y, arrays.t_y, n_eng,
-                  &rf_sum, &exp_y_sum, &the_y_sum);
+  /* each part of the range for itself, there are no derivatives across a gap */
+  for (int first = 0, n = 0; first < n_eng; first += n + 1) {
+    for (n = 0; first + n < n_eng && !IS_EQUAL_REAL(eng[first + n], F_GAP); n++) { ; }
+    if (n < 2) continue;                     /* a single point has no derivatives and adds nothing */
+    cr_rs_derivatives(eng + first, e_int + first, n, arrays.e_d1, arrays.e_d2);
+    cr_rs_derivatives(eng + first, t_int + first, n, arrays.t_d1, arrays.t_d2);
+    cr_rs_fill_y(e_int + first, arrays.e_d1, arrays.e_d2, n, vi, arrays.e_y);
+    cr_rs_fill_y(t_int + first, arrays.t_d1, arrays.t_d2, n, vi, arrays.t_y);
+    cr_rs_integrate(eng + first, arrays.e_y, arrays.t_y, n,
+                    &rf_sum, &exp_y_sum, &the_y_sum);
+  }
   cr_rs_free_arrays(&arrays);
 
   if (IS_EQUAL_REAL(exp_y_sum + the_y_sum, 0.0)) {

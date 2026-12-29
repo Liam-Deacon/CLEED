@@ -152,8 +152,9 @@ def r_factor(
     :param shift: first and last shift of the theory, and the step, in eV
     :raises CleedError: if a curve is not usable or if there is nothing to compare
 
-    A :class:`~cleed.CleedWarning` tells if some of the pairs are not used, because they have no common energies or no
-    structure.
+    Two or more zeros in a row at an end of an experiment mean "not measured". Nothing is compared in a gap of a curve, which
+    is a step of more than ``2 vi`` and of more than three times the usual one. A :class:`~cleed.CleedWarning` tells if some
+    of the pairs are not used, because they have no common energies or no structure.
     """
     if kind not in KINDS:
         raise ValueError(f"unknown R factor {kind!r}, possible are {', '.join(KINDS)}")

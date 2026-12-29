@@ -228,6 +228,23 @@ def _average(
 # ------------------------------------------------- the calculation of crfac for many mixtures
 
 
+def _without_zeros(experiment: np.ndarray) -> np.ndarray:
+    """cr_prepare: two or more zeros in a row at an end of a measured curve mean "not measured", a single one is a value."""
+    used = np.flatnonzero(experiment[1])
+    if not len(used):
+        return experiment[:, :0]
+    first, last = used[0], used[-1] + 1
+    return experiment[:, 0 if first == 1 else first : last + 1 if last == experiment.shape[1] - 1 else last]
+
+
+def _pieces(energy: np.ndarray, vi: float) -> list[slice]:
+    """cr_prepare: the parts of a curve between its gaps. A single point between two gaps is left out."""
+    steps = np.diff(energy)
+    gaps = np.flatnonzero(steps > max(3 * np.median(steps), 2 * vi) + _ROUND) + 1
+    ends = [0, *gaps.tolist(), len(energy)]
+    return [slice(begin, end) for begin, end in zip(ends, ends[1:]) if end - begin > 1]
+
+
 def _smooth(energy: np.ndarray, values: np.ndarray, width: float) -> np.ndarray:
     """cr_lorentz: average with a Lorentzian. ``values`` can have several rows."""
     if width < 0.1:
@@ -275,7 +292,8 @@ class _Prepared:
 
     The intensities of a mixture are F T, with the fractions F and the intensities T of the structures. Smoothing and
     splines are linear, so they are done only once for each structure. The points of all shifts and all pairs of curves
-    are one long row. Each pair at one shift is a part of it. The names in the comments are those of functions of crfac.
+    are one long row. Each pair at one shift is a part of it, and a gap in a curve divides this part into pieces. The names
+    in the comments are those of functions of crfac.
     """
 
     def __init__(
@@ -293,36 +311,48 @@ class _Prepared:
         for (experiment, theory, weight), begin in zip(pairs, begins):
             both = []
             for x, y in ((experiment[0], experiment[1:]), (energy[begin:], theory[:, begin:])):
-                y = _smooth(x, y, vi / 2)
-                both.append((x, y, _second_derivatives(x, y)))
-            prepared.append((*both, weight))
-        measured, calculated, distance, counts, weights = [], [], [], [], []
+                curve = []
+                for piece in _pieces(x, vi):
+                    smooth = _smooth(x[piece], y[:, piece], vi / 2)
+                    curve.append((x[piece], smooth, _second_derivatives(x[piece], smooth)))
+                both.append(curve)
+            prepared.append((list(product(*both)), weight))
+        measured, calculated, distance, sizes, counts, weights = [], [], [], [], [], []
         self.parts = [0]  # the parts of shift i are parts[i] to parts[i + 1]
         for shift in shifts:
-            for experiment, theory, weight in prepared:  # cr_mklide
-                low = max(experiment[0][0], theory[0][0] + shift)
-                length = min(experiment[0][-1], theory[0][-1] + shift) - low
-                if length <= _ROUND:
-                    continue
-                count = max(1, math.ceil(length / step - _ROUND))
-                points = low + np.arange(count + 1) * length / count
-                measured.append(_interpolate(*experiment, points))
-                calculated.append(_interpolate(*theory, points - shift))
-                distance.append(length / count)
-                counts.append(count + 1)
-                weights.append(length * weight)
+            for both, weight in prepared:
+                total, common = 0, 0.0
+                for experiment, theory in both:  # cr_mklide
+                    low = max(experiment[0][0], theory[0][0] + shift)
+                    length = min(experiment[0][-1], theory[0][-1] + shift) - low
+                    if length <= _ROUND:
+                        continue
+                    count = max(1, math.ceil(length / step - _ROUND))
+                    points = low + np.arange(count + 1) * length / count
+                    measured.append(_interpolate(*experiment, points))
+                    calculated.append(_interpolate(*theory, points - shift))
+                    distance.append(length / count)
+                    sizes.append(count + 1)
+                    total, common = total + count + 1, common + length
+                if total:
+                    counts.append(total)
+                    weights.append(common * weight)
             self.parts.append(len(counts))
         if not counts:
             return
         self.weights, self.counts = np.array(weights), np.array(counts)
         self.start = np.append(0, np.cumsum(counts))
-        self.distance = np.repeat(distance, counts)
+        self.begin = np.append(0, np.cumsum(sizes))  # first point of each piece
+        self.distance = np.repeat(distance, sizes)
+        self.width = self.distance.copy()  # cr_width: the steps to the neighbours, half of them for each point
+        self.width[self.begin[:-1]] /= 2
+        self.width[self.begin[1:] - 1] /= 2
         self.measured = self._linear(np.concatenate(measured, axis=1))
         self.calculated = self._linear(np.concatenate(calculated, axis=1))
 
     def _linear(self, values: np.ndarray) -> list[np.ndarray]:
         """What the R factor needs and what is linear in the intensities."""
-        last = self.start[1:] - 1
+        last = self.begin[1:] - 1
         if self.kind == "rp":  # cr_rp: average and slope between a point and the next one
             following = np.roll(values, -1, axis=1)
             result = [(values + following) / 2, (following - values) / self.distance]
@@ -333,7 +363,7 @@ class _Prepared:
             before, following = np.roll(values, 1, axis=1), np.roll(values, -1, axis=1)
             slope = (following - before) / (2 * self.distance)
             bend = (following - 2 * values + before) / self.distance**2
-            first = self.start[:-1]
+            first = self.begin[:-1]
             slope[:, first] = ((following - values) / self.distance)[:, first]
             slope[:, last] = ((values - before) / self.distance)[:, last]
             bend[:, first] = bend[:, last] = 0
@@ -356,7 +386,7 @@ class _Prepared:
         return y
 
     def _parts(self, fractions: np.ndarray, first: int, last: int) -> np.ndarray:
-        """R factor of each pair (columns) from part ``first`` to ``last``, nan if one curve has no structure."""
+        """R factor of each pair (columns) from part ``first`` to ``last``, nan if two curves cannot be compared."""
         points = slice(self.start[first], self.start[last])
         start, counts = self.start[first:last] - points.start, self.counts[first:last]
         with np.errstate(all="ignore"):  # numpy 2.0 warns on macOS for each product of matrices, without a reason
@@ -370,21 +400,20 @@ class _Prepared:
             return np.repeat(values, counts, axis=1)
 
         if self.kind in ("rp", "rs"):
-            ends = start + counts - 1
+            ends = self.begin[(self.begin > points.start) & (self.begin <= points.stop)] - points.start - 1
             y, y_measured = self._y(theory, ends), self._y(measured, ends)
-            return _divide(total((y - y_measured) ** 2), total(y**2) + total(y_measured**2), np.nan)
+            step = self.distance[points]  # each piece has its own
+            return _divide(total((y - y_measured) ** 2 * step), total((y**2 + y_measured**2) * step), np.nan)
         (t,), (e,) = theory, measured
         if self.kind == "rb":  # cr_rb
             product = _divide(total(e * t), np.sqrt(total(t**2) * total(e**2)), np.nan)
             return (1 - product) / (1 - 0.666667)
-        difference = t - spread(total(t) / counts)
+        width = self.width[points]
+        sums = [np.where(abs(total(x)) > 1e-12 * total(abs(x)), total(x), np.nan) for x in (width * e, width * t)]
+        difference = e - spread(sums[0] / sums[1]) * t
         if self.kind == "r1":  # cr_r1
-            norm, size = total(abs(difference)), total(abs(t))
-            value = total(abs(t - spread(_divide(total(t), total(e), np.nan)) * e))
-            return np.where(norm > 1e-12 * size, _divide(value, norm, np.nan), np.nan)
-        norm, size = total(difference**2), total(t**2)  # cr_r2
-        value = total((t - spread(np.sqrt(_divide(size, total(e**2), np.nan))) * e) ** 2)
-        return np.where(norm > 1e-24 * size, np.sqrt(_divide(value, norm, np.nan)), np.nan)
+            return total(width * abs(difference)) / abs(sums[0])
+        return total(width * difference**2) / total(width * e**2)  # cr_r2
 
     def values(self, fractions: np.ndarray, shifts: Sequence[int]) -> np.ndarray:
         """R factors for each mixture (rows) and each of these shifts (columns), ``inf`` without common energies."""
@@ -421,12 +450,15 @@ class _Comparison:
         first, last, self.step = shift
         self.shifts = first + np.arange(math.floor((last - first) / self.step + _ROUND) + 1) * self.step
         self.energy, self.kind, self.vi = energy, kind, vi
+        pairs = [(_without_zeros(experiment), theory, weight) for experiment, theory, weight in pairs]
         exists = [theory > _EXISTS for _, theory, _ in pairs]
         self.pairs = [
-            pair for pair, has in zip(pairs, exists) if has.any(axis=0).argmax() < len(energy) - 1 and has.any()
+            pair
+            for pair, has in zip(pairs, exists)
+            if has.any(axis=0).argmax() < len(energy) - 1 and has.any() and pair[0].shape[1] > 1
         ]
         if not self.pairs:
-            raise CleedError("there is nothing to compare: no structure has an intensity for the measured beams")
+            raise CleedError("there is nothing to compare: no measured beam has an intensity in both curves")
         self.makes = np.array([(theory > _EXISTS).any(axis=1) for _, theory, _ in self.pairs]).T
         self.theory = np.concatenate([theory for _, theory, _ in self.pairs], axis=1)
         # what each structure adds to a measured curve, compared with the brightest one

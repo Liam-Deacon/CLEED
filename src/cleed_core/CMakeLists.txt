@@ -1,6 +1,6 @@
 # The R factor as a library (src/include/cleed_core.h). It contains the functions of crfac which do not read files.
 set(core_SRCS cleed_curve.c cleed_rfactor.c)
-foreach(_file crflorentz crfmklide crfmklist crfr1 crfr2 crfrb crfrmin crfrp crfrs crfsort crfspline crfsplint)
+foreach(_file crflorentz crfmklide crfmklist crfprepare crfr1 crfr2 crfrb crfrmin crfrp crfrs crfsort crfspline crfsplint)
     list(APPEND core_SRCS "${PROJECT_SOURCE_DIR}/src/rfac/${_file}.c")
 endforeach()
 

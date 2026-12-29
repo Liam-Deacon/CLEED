@@ -328,7 +328,8 @@ For each geometry the program starts these two commands::
 ``p`` is the name of the project. The lines ``rft:`` and ``rfr:`` of the :ref:`input file <inp_search>` change the type
 of the R factor and the range of the shifts. For example ``rft: r2`` and ``rfr: 7`` give
 ``-r "r2" -s -7.00,7.00,0.25``. The shifts are always multiples of 0.25 eV, and 0 is one of them, so the limits are
-rounded: ``rfr: 7.1`` gives the same command. Versions until December 2026 ignored these two lines.
+rounded: ``rfr: 7.1`` gives the same command. Versions until December 2026 ignored these two lines. With ``sa: 1`` the
+second command also gets the option ``-l``, see :ref:`crfac_options`.
 
 The optical potential of the R factor is the default of :ref:`crfac`, 4 eV. For another value write a small script
 which adds options at the end, because ``crfac`` uses the last value of an option. The file :file:`myrfac`::

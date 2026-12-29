@@ -57,17 +57,23 @@ struct crivcur
  int     the_sort;           /* indicates sorted energies */
  int     the_smooth;         /* indicates that smoothing has been done */
  int     the_spline;         /* indicates that cubic spline has been prepared */
+ real    the_gap;            /* a larger step between two points is a gap, 0: there is none */
  real    the_first_eng;      /* first energy in theo. list */
  real    the_last_eng;       /* last energy in theo. list */
  real    the_max_int;        /* max. intensity value in list */
+ real    calc_first_eng;     /* first calculated energy, also if the beam does not exist there */
+ real    calc_last_eng;      /* last calculated energy */
+ real    dark_eng;           /* last calculated energy where the beam does not exist yet, F_END_OF_LIST: there is none */
 
 /* experimental data */
+ char   *exp_file;           /* name of the file, NULL: the curve is not from a file */
  struct crelist *exp_list;   /* expt. IV curve */
  int     exp_leng;           /* number of data pairs in IV list */
  int     exp_equidist;       /* indicates equidistant energies */
  int     exp_sort;           /* indicates sorted energies */
  int     exp_smooth;         /* indicates that smoothing has been done */
  int     exp_spline;         /* indicates that cubic spline has been prepared */
+ real    exp_gap;            /* a larger step between two points is a gap, 0: there is none */
  real    exp_first_eng;      /* first energy in expt. list */
  real    exp_last_eng;       /* last energy in expt. list */
  real    exp_max_int;        /* max. intensity value in list */
@@ -91,7 +97,13 @@ struct crargs
  real  s_step;               /* shift of energy axes */
  real  vi;                   /* imaginary part of optical potential */
  int   all_groups;           /* flag: print R-factors of all group ID's */
+ int   count_lost;           /* flag (option -l): beams which were measured, but do not exist in the theory, get LOST_BEAM */
 };
+
+/* A lost beam adds this to the R factor with the option -l, and a part of it if the beam is lost in a part of its
+   energies, see cr_lost_beams. It is larger than all R factors, so a structure without the beam is never better than one
+   with it. */
+#define LOST_BEAM 10.
 
 /*********************************************************************
  general definitions / constants
@@ -117,6 +129,8 @@ struct crargs
 #define I_NO_MEMORY  -2        /* integer return value if there is not enough memory */
 #define F_FAIL       -1.       /* real return value if failed */
 #define F_NO_MEMORY  -2.       /* real return value if there is not enough memory */
+
+#define F_GAP        -9998.    /* "energy" between two parts of the common range. The intensities are 0 there. */
 
 #define SM_LORENTZ    1        /* flag for Lorentzian smooth */
 #define ALL_CURVES   NULL      /* flag for rf_cmpr: use all IV curves

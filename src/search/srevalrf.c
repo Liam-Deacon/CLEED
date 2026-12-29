@@ -125,12 +125,13 @@ static real penalty(const real *par, int *no_theta)
   The LEED program warns for each energy that a rough structure does not use
   all phase shifts. These lines go to the file *.out, not to the user.
 ***********************************************************************/
-static real calculate(const char *par_file, const char *log_file, int rough, real *shift)
+static real calculate(const char *par_file, const char *log_file, int rough, real *shift, real *lost_beams)
 {
  char line_buffer[4096];
  FILE *io_stream, *log_stream;
  real range;
  real rfac = 0.;
+ const char *lost;
  int iaux;
 
 /* The curves of the structure before, which can be a rough one, must never count for this one. */
@@ -174,6 +175,10 @@ static real calculate(const char *par_file, const char *log_file, int rough, rea
   Calculate R factor
 ***********************************************************************/
 
+/* With another angle a measured beam can disappear. This angle is wrong, but the search must go on, and it must not find a
+   smaller R factor because of the beam which is missing. */
+ lost = sr_search->sr_angle ? " -l" : "";
+
 /* changed for Sim. Ann.: range is independent of previous shift. */
 
 /* The shifts are multiples of the step, so that 0 is one of them, and not larger than the limit. */
@@ -181,7 +186,7 @@ static real calculate(const char *par_file, const char *log_file, int rough, rea
 
 #ifdef _WIN32
  (void)snprintf(line_buffer, sizeof(line_buffer),
-         "cmd /S /C \"\"%s\" -t \"%s.res\" -c \"%s.ctr\" -r \"%s\" -s %.2f,%.2f,%.2f > \"%s.dum\"\"",
+         "cmd /S /C \"\"%s\" -t \"%s.res\" -c \"%s.ctr\" -r \"%s\" -s %.2f,%.2f,%.2f%s > \"%s.dum\"\"",
          getenv("CSEARCH_RFAC"),      /* R factor program name */
          sr_project,                  /* project name for the. file */
          sr_project,                  /* project name for control file */
@@ -189,10 +194,11 @@ static real calculate(const char *par_file, const char *log_file, int rough, rea
          (range > 0.) ? -range : 0.,  /* initial shift (no "-0.00") */
          range,                       /* final shift */
          RFAC_SHIFT_STEP,             /* step of shift */
+         lost,
          sr_project);                 /* project name for output file */
 #else
  (void)snprintf(line_buffer, sizeof(line_buffer),
-         "\"%s\" -t \"%s.res\" -c \"%s.ctr\" -r \"%s\" -s %.2f,%.2f,%.2f > \"%s.dum\"",
+         "\"%s\" -t \"%s.res\" -c \"%s.ctr\" -r \"%s\" -s %.2f,%.2f,%.2f%s > \"%s.dum\"",
          getenv("CSEARCH_RFAC"),      /* R factor program name */
          sr_project,                  /* project name for the. file */
          sr_project,                  /* project name for control file */
@@ -200,6 +206,7 @@ static real calculate(const char *par_file, const char *log_file, int rough, rea
          (range > 0.) ? -range : 0.,  /* initial shift (no "-0.00") */
          range,                       /* final shift */
          RFAC_SHIFT_STEP,             /* step of shift */
+         lost,
          sr_project);                 /* project name for output file */
 #endif
 
@@ -215,6 +222,7 @@ static real calculate(const char *par_file, const char *log_file, int rough, rea
  io_stream = fopen(line_buffer, "r");
 
  iaux = 0;
+ *lost_beams = 0.;
  while( (io_stream != NULL) && (iaux != 1) && (fgets(line_buffer, STRSZ, io_stream) != NULL) )
  {
    real value;
@@ -225,6 +233,8 @@ static real calculate(const char *par_file, const char *log_file, int rough, rea
    text += strcspn(text, " \t");                                   /* RR */
    if (read_number(text, " \t\r\n", &value) == NULL) continue;
    *shift = value;
+   text = strstr(line_buffer, "lost beams: ");                    /* only with -l */
+   if (text != NULL) (void)read_number(text + strlen("lost beams: "), " \t\r\n", lost_beams);
    iaux = 1;
  }
 
@@ -282,6 +292,7 @@ static int n_calc  = 0;
 	int no_theta = 0;          /* no LEED calculation with this angle */
 	real rgeo = 0.;
 	real rfac = 0.;
+	real lost_beams = 0.;
 
 struct tm *l_time;
 time_t t_time;
@@ -372,7 +383,7 @@ FILE *log_stream;
 
 #else
 
- rfac = calculate(par_file, log_file, 0, &shift);
+ rfac = calculate(par_file, log_file, 0, &shift, &lost_beams);
 
 /***********************************************************************
   If this is the minimum of R factor + penalty copy *.res file to *.rmin.
@@ -430,6 +441,7 @@ FILE *log_stream;
    rtot_min = rfac + rgeo;
    sr_search->rgeo_min = rgeo;
    sr_search->rtot_min = rtot_min;
+   sr_search->lost_min = lost_beams;
    for(i_par = 1; (sr_search->par_min != NULL) && (i_par <= sr_search->n_par); i_par++)
      sr_search->par_min[i_par] = par[i_par];
 
@@ -473,7 +485,7 @@ real sr_evalrf_rough(const real *par)
  static int n_calc = 0;
  char log_file[STRSZ], par_file[STRSZ], bulk_file[STRSZ];
  int no_theta;
- real shift, rfac;
+ real shift, rfac, lost_beams;
  FILE *log_stream;
  const real rgeo = penalty(par, &no_theta);
 
@@ -491,7 +503,7 @@ real sr_evalrf_rough(const real *par)
    fprintf(STDERR, "*** error (sr_evalrf_rough): could not write \"%s\"\n", bulk_file);
    exit(1);
  }
- rfac = calculate(par_file, log_file, 1, &shift);
+ rfac = calculate(par_file, log_file, 1, &shift, &lost_beams);
 
  log_stream = fopen(log_file, "a");
  if (log_stream != NULL)

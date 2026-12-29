@@ -34,5 +34,11 @@ CLEED
       A word can still follow, for example "eV". Two lines with "vr:" in the bulk file give a warning, and the last one is
       used as before. "vr:" in the file of -i does not change the printed summary any more if there is a bulk file (-b).
     * 2026-12-28: "python3 -m cleed mix" fits the fractions of several structures which are side by side on the surface.
+    * 2026-12-29: crfac and the library compare only energies where both curves have values: two or more zeros at an end of a
+      measured curve and gaps do not count. R1 and R2 have the definitions of the literature.
+    * 2026-12-29: phase shifts which jump by pi between two energies are interpolated correctly, with a warning.
+    * 2026-12-29: a search for the angle of incidence goes on if a measured beam disappears. Each missing beam adds 10 to the
+      R factor, and a part of 10 if it is missing in a part of the measured points (new option -l of crfac). ftsmooth -m s:
+      the last average is symmetric.
     * 2026-12-23 and 2026-12-24: corrections which change intensities and R factors. See
       https://liam-deacon.github.io/CLEED/corrections.html for the input which is concerned.

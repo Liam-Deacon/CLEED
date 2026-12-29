@@ -87,7 +87,10 @@ The :file:`.log` file starts with the atoms, their coefficients for each paramet
      - Parameters: the displacements from the start geometry in Å. With ``sa: 1``, ``theta:`` and ``phi:`` follow, the
        changes of the angles in degrees.
    * - ``rf``
-     - R factor.
+     - R factor. With ``sa: 1``, 10 is added for each measured beam which does not exist with this angle, and a part of 10
+       if it does not exist at a part of the measured energies. So 10.45 can mean that one beam is missing, and that 0.45 is
+       the R factor of the others. If the best structure has such a beam, there is a warning at the end with the number
+       which was added.
    * - ``sh``
      - Energy shift in eV. If it is at the limit of the range (``rfr``, 10 or -10 by default), the geometry is still far away
        or the inner potential is wrong.
