@@ -34,9 +34,3 @@ int sr_scan_points = 0;
 real sr_scan_span = (real)0.0;
 int sr_log_incomplete = 0;
 int sr_vertex_incomplete = 0;
-
-void sr_close_log(FILE *log_stream)
-{
-  if (ferror(log_stream)) sr_log_incomplete = 1;
-  if (fclose(log_stream) != 0) sr_log_incomplete = 1;
-}

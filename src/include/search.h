@@ -108,7 +108,11 @@ extern real sr_scan_span;
 extern int sr_log_incomplete, sr_vertex_incomplete;
 
 /** @brief Close the log file and remember in `sr_log_incomplete` if it is not complete, e.g. because the disk is full. */
-void sr_close_log(FILE *log_stream);
+static inline void sr_close_log(FILE *log_stream)
+{
+  if (ferror(log_stream)) sr_log_incomplete = 1;
+  if (fclose(log_stream) != 0) sr_log_incomplete = 1;
+}
 
 extern uint64_t sa_idum;
 
