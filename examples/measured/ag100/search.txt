@@ -1,0 +1,7 @@
+spn: 2
+spp: 0 z 1 0
+spp: 1 z 0 1
+zr: 1.04 5.07
+rfr: 15
+rm: Ag_bulk 0.6
+rm: Ag_top 0.6

@@ -26,6 +26,7 @@ Contents:
    try_it
    notebooks
    accuracy
+   measured_curves
    background
    manual/index
    settings
