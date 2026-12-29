@@ -4,6 +4,10 @@
 Fitting positions from Python
 ******************************
 
+.. important::
+
+   Tested for heights on a fixed energy grid. Not tested for angles or for fractions of real surfaces.
+
 For a CLEED search with a control file use ``csearch``. A simplex can
 stop too early in a flat valley. With ``csearch --repeat 5`` you can
 repeat the search from its result.
@@ -11,7 +15,9 @@ repeat the search from its result.
 Use the experimental module ``cleed.fitting`` for another solver or your
 own Python function. For each trial ``calculate(surface, values)``
 receives a fresh ``cleed.InputFile`` and a dictionary of parameter
-values by name. Return ``cleed.Curves``, with one row per energy in eV
+values by name. Give the function exactly two required positional
+arguments, even if it uses only one. The interface checks this before
+the first trial. Return ``cleed.Curves`` with one row per energy in eV
 and one column per beam.
 
 Recover a height
@@ -69,12 +75,10 @@ Keep the atom order. This helper covers heights only.
 
 List each parameter that moves no atom in ``free``, for example
 ``free=["fraction"]``. A missing or misspelled name raises an error.
-Your solver can read the fraction, vibration amplitude, angle or optical
-potential from ``values``. The potential used to *compare* curves is
-set separately by ``vi``. For a purely structural fit the earlier
-``calculate(surface)`` also works. A CLEED callback can return
-``cleed.calculate(surface, bulk, phase=phase)`` with fixed bulk and
-phase shifts.
+The solver can read the fraction from ``values["fraction"]``.
+The potential used to compare curves is set separately by ``vi``.
+A CLEED callback can return ``cleed.calculate(surface, bulk, phase=phase)``
+with fixed bulk and phase shifts.
 
 Reading the ends of a search
 ============================
@@ -84,22 +88,32 @@ from the best by at most ``tolerance`` in each parameter (default
 0.00001 in its own unit). Try several starts. Even a small final simplex
 can be far from the minimum.
 
-The budget counts all attempts across all starts. Calling the objective
-directly raises on a failed trial. In ``fit`` the failure ends that
-start and the next start can run. The best valid trial is kept even if
-its start stopped early. Read ``best.ends`` in start order for the
-best values, R, call count and reason for stopping. An untried start
-has zero calls. Missing values and R are ``None``. Exhaustion or no
-valid trial raises ``FitError`` with ``ends`` and ``best``, which
-can be ``None``.
+The budget counts every attempt. A failed trial ends its start and
+the next start can run. Read ``best.ends`` in start order for the best
+values, R, number of compared points, calls and reason for stopping.
+An untried start has zero calls. A start without a valid trial has zero
+points and ``None`` for values and R.
 
-Python emits warnings if the initial vertices or the first points of
-different starts all give the same R. Check that the solver reads the
-structure. The interface cannot detect curves returned one trial late.
-Check also for starts that finish more than the tolerance apart, a shift
-at the edge of the scan or a parameter within its last step of a bound.
-This step is the final simplex extent from the best point along that
-coordinate, or the last change between valid trials if interrupted.
+At least one start must finish at ``tolerance`` or have only ``fixed``
+parameters. Otherwise ``fit`` raises ``FitError``. It also raises
+``FitError`` when the budget runs out. The exception keeps ``ends``
+and ``best``. The latter is the best valid trial across all starts,
+including interrupted starts, or ``None`` if none succeeded. Ctrl-C
+raises ``KeyboardInterrupt`` with the same two attributes.
+
+Warnings give R and the number of points for the result. If Python treats
+a warning as an error, its ``result`` attribute holds the completed
+evaluation or fit. Check that the solver reads the structure if the
+initial vertices or the first points of different starts all give the
+same R. The interface cannot detect curves returned one trial late.
+
+For each parameter, compare the spread of the completed ends with the
+larger of ``tolerance`` and one tenth of the initial step. A larger
+spread triggers a warning. This check ignores small differences in the
+last steps. It gives no error bar. Check also for a shift at the edge
+of the scan or a parameter within its last step of a bound. This step
+is the final simplex extent from the best point along that coordinate,
+or the last change between valid trials if interrupted.
 
 Which factor when?
 ==================
@@ -116,8 +130,8 @@ Which factor when?
      - CLEED smoothing, interpolation and one shift for all beams.
    * - ``rs``
      - Examine the smooth factor of Imre et al. [SmoothFit]_.
-     - The same preparation and shift search. For array input supply
-       at least four points on the same uniform energy grid.
+     - The same preparation and shift search. Both factors accept
+       different energy steps, irregular grids and gaps.
 
 For either factor, supply a control file with measured curves to use
 ``crfac``, or a ``Curves`` object to use ``cleed.core.r_factor``.
@@ -127,15 +141,24 @@ from −10 to 10 eV by 0.5 eV. The step also sets the maximum spacing of
 comparison points. Keep the potential, grid and processing the same
 when comparing fits. Never combine totals from different factors.
 
-The first successful trial fixes the theoretical energies, beam indices
-and usable samples of each compared beam or sum. Extra theory beams
-may stay and columns can change order. Every term of a ``ti=`` sum must
-be present. A beam starts when its intensity first exceeds
-:math:`10^{-10}`. Measured intensities can be negative after background
-subtraction. Fewer than two usable points give a warning and prevent a
-score. Changes to the input data raise an error. A different winning shift
-can change the overlap and point count on otherwise fixed grids. CLEED
-uses the common interval at that shift and leaves out gaps.
+The first successful trial fixes the theoretical grid and usable samples
+of each compared beam or sum. Later energy values may differ by up to
+:math:`10^{-6}` eV from the first grid. Columns can change order and
+unused beams can appear or disappear. Every term of a compared ``ti=``
+sum must be present. Changes to the reference data raise an error.
+
+A calculated beam starts when its intensity first exceeds
+:math:`10^{-10}`. **Angle fits are unsupported when a compared beam
+opens or closes inside the energy range.** If its opening moves, the
+trial stops and the message names the beam.
+
+Measured intensities can be negative after background subtraction.
+Fewer than two usable points give a warning and prevent a score.
+Check the point count if the first calculation covers a shorter energy
+range than the reference. This gives a warning but the fit can still
+use that shorter range. A different winning shift can change the
+overlap and point count on otherwise fixed grids. CLEED uses the
+common interval at that shift and leaves out gaps.
 
 What is compared?
 =================
@@ -218,8 +241,15 @@ curves a change of scale can absorb any change of fraction. When :math:`D`
 is close to :math:`I_A-I_B` per angstrom, a change in height can compensate
 for a change in fraction. The profile becomes flatter.
 
-Assume independent noise with standard deviation 1 percent of the
-root mean square intensity. The Jacobian uses steps of 0.01 in fraction,
+Supply one column per beam for both the data and the height derivative.
+The profile uses all energies and beams together. Assume independent
+noise with a standard deviation of 1 percent of the root mean square
+intensity. If the minimum relative residual is larger than the stated
+relative noise, use that residual instead. This protects against
+understated noise. **This check cannot detect a systematic model error
+that mimics a change in fraction.**
+
+The Jacobian uses steps of 0.01 in fraction,
 1 percent of the fitted scale and 0.01 Å (1 pm) in height. Divide by the
 data norm and scale each column to unit length for the condition number.
 For the predicted scatter of the fraction, undo those scalings in the

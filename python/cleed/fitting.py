@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 import math
 import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from hashlib import sha256
-from inspect import signature
 from pathlib import Path
 
 import numpy as np
@@ -66,6 +66,7 @@ class End:
     total: float | None
     calls: int
     reason: str
+    points: int = 0
 
 
 @dataclass(frozen=True)
@@ -101,7 +102,7 @@ class Result:
 class FitError(CleedError):
     """An incomplete fit. The best result and per-start ends use the original parameter units."""
 
-    def __init__(self, message, best, ends):
+    def __init__(self, message, best=None, ends=()):
         super().__init__(message)
         self.best, self.ends = best, ends
 
@@ -119,7 +120,8 @@ class Objective:
 
     def __init__(
         self, surface: InputFile, parameters: Sequence[Parameter], groups: Sequence[Group],
-        calculate: Callable, reference: PathType | Curves, *, solver: str, inputs: Mapping[str, str],
+        calculate: Callable[[InputFile, dict[str, float]], Curves], reference: PathType | Curves, *,
+        solver: str, inputs: Mapping[str, str],
         budget: int, factor: str = "rp", vi: float = 4.0, shift: tuple[float, float, float] = (-10.0, 10.0, 0.5),
         free: Sequence[str] = (),
     ):
@@ -150,15 +152,15 @@ class Objective:
             atom, axis, weight = group.terms[0]
             if not group.relative and (weight != 1 or names[group.parameter] != getattr(atoms[atom], axis)):
                 raise ValueError(f"{group.parameter} must start at the first coordinate with weight 1, or use relative=True")
-        # Accept the original one-argument callback for purely structural fits. Never retry a failed solver.
+        contract = "calculate(surface, values) must take two required positional arguments"
+        try:
+            args = tuple(inspect.signature(calculate).parameters.values())
+        except (TypeError, ValueError) as error:
+            raise TypeError(contract) from error
+        if len(args) != 2 or any(p.default is not p.empty or p.kind not in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)
+                                 for p in args):
+            raise TypeError(contract)
         self._calculate = calculate
-        if not free:
-            try:
-                signature(calculate).bind(surface, names)
-            except TypeError:
-                self._calculate = lambda structure, values: calculate(structure)
-            except ValueError:  # a callable without a Python signature
-                pass
         if isinstance(reference, Curves):
             ref = checked(reference, theory=False)
             self._reference = Curves(ref.energy.copy(), ref.beams, ref.intensity.copy())
@@ -198,6 +200,15 @@ class Objective:
 
     def __call__(self, values: Sequence[float]) -> Result:
         """Evaluate one vector in parameter units. A failed trial consumes a call and raises."""
+        notices = {}
+        try:
+            result = self._evaluate(values, notices)
+        except Exception:
+            _finish(None, notices)
+            raise
+        return _finish(result, notices)
+
+    def _evaluate(self, values, notices):
         if self.calls >= self.budget:
             raise _Budget("fit budget exhausted")
         self.calls += 1
@@ -217,16 +228,40 @@ class Objective:
                 if first != last and (shift <= first or shift + step > last + 1e-6):
                     warnings.warn("energy shift at the edge of the search range", CleedWarning, stacklevel=2)
         finally:
-            for item in caught:
-                warnings.warn(item.message, stacklevel=2)
-        messages = tuple(str(w.message) for w in caught)
+            notices.update((str(item.message), item.category) for item in caught)
         if (not parts or not 0 <= total <= 2 or not math.isfinite(shift)
                 or any(not 0 <= b.value <= 2 or b.points < 2 or not 0 < b.weight < math.inf for b in parts)):
             raise CleedError("invalid R factor or beam comparison")
         if self._coverage is None:
             self._coverage = coverage
-        return Result(values, self._factor, total, parts, shift, messages,
+        return Result(values, self._factor, total, parts, shift, (),
                       self.calls, self._solver, self._inputs.copy(), self._setup)
+
+
+def _finish(result, notices, ends=(), failure=None):
+    """Finish the record before warning filters can turn a diagnostic into an exception."""
+    score = "no R, 0 points" if result is None else f"R={result.total:.6g}, {result.points} points"
+    if ends and result is not None:
+        score = "best " + score
+    messages = tuple(f"{message} ({score})" for message in notices)
+    if result is not None:
+        result = replace(result, warnings=messages, ends=ends)
+    if failure is not None:
+        failure.best, failure.ends = result, ends
+        if isinstance(failure, KeyboardInterrupt):
+            raise failure
+    try:
+        for message, category in zip(messages, notices.values()):
+            warnings.warn(message, category, stacklevel=3)
+    except Warning as error:
+        error.result = error.best = result
+        error.ends = ends
+        if failure is not None:
+            raise failure from error
+        raise
+    if failure is not None:
+        raise failure
+    return result
 
 
 def _simplex(evaluate, parameters, start: Sequence[float], tolerance: float) -> np.ndarray:
@@ -278,7 +313,7 @@ def fit(objective: Objective, starts: Sequence[Sequence[float]], *, tolerance: f
     """Minimise R over separate simplex starts. Tolerance is the final spread in parameter units.
 
     A failed evaluation ends that start. FitError carries the partial result on exhaustion or
-    if every trial failed. Each end records the best valid point reached, including interrupted starts.
+    when no start finished. Each end records the best valid point, including interrupted starts.
     """
     starts = [tuple(map(float, start)) for start in starts]
     if not starts or not 0 < tolerance < math.inf:
@@ -286,12 +321,12 @@ def fit(objective: Objective, starts: Sequence[Sequence[float]], *, tolerance: f
     driver = dict(method="simplex", starts=starts, tolerance=tolerance)
     parameters = objective.parameters
     size = 1 + sum(not p.fixed for p in parameters)
-    ends, first_scores, messages = [], [], []
-    best, exhausted = None, False
+    ends, first_scores, notices = [], [], {}
+    best = failure = None
 
     def evaluate(point):
         nonlocal local, previous, steps
-        result = objective(point)
+        result = objective._evaluate(point, notices)
         if previous is not None:
             steps = np.abs(np.subtract(result.values, previous))
         previous = result.values
@@ -307,36 +342,37 @@ def fit(objective: Objective, starts: Sequence[Sequence[float]], *, tolerance: f
         reason = "tolerance" if size > 1 else "fixed"
         try:
             steps = _simplex(evaluate, parameters, start, tolerance)
-        except _Budget:
-            reason, exhausted = "budget", True
+        except (_Budget, KeyboardInterrupt) as stop:
+            reason = "interrupted" if isinstance(stop, KeyboardInterrupt) else "budget"
+            failure = stop if reason == "interrupted" else FitError(str(stop))
         except Exception as error:
             reason = f"{type(error).__name__}: {error}"
-            messages.append(f"start {len(ends) + 1} stopped: {reason}")
+            notices[f"start {len(ends) + 1} stopped: {reason}"] = CleedWarning
         calls = objective.calls - before
         if initial:
             first_scores.append(initial[0])
         if size > 1 and len(initial) == size and len(set(initial)) == 1:
-            messages.append("all initial simplex points have the same R. Does the solver read the structure?")
+            notices["all initial simplex points have the same R. Does the solver read the structure?"] = CleedWarning
         if local is None:
             ends.append(End(None, None, calls, reason))
-            continue
-        ends.append(End(local.values, local.total, calls, reason))
-        if best is None or local.total < best.total:
-            best = local
-        for p, value, step in zip(parameters, local.values, steps):
-            if not p.fixed and min(value - p.bounds[0], p.bounds[1] - value) <= step:
-                messages.append(f"{p.name} is within one step of a bound")
+        else:
+            ends.append(End(local.values, local.total, calls, reason, local.points))
+            if best is None or local.total < best.total:
+                best = local
+            for p, value, step in zip(parameters, local.values, steps):
+                if not p.fixed and min(value - p.bounds[0], p.bounds[1] - value) <= step:
+                    notices[f"{p.name} is within one step of a bound"] = CleedWarning
+        if failure is not None:
+            ends.extend(End(None, None, 0, reason) for _ in starts[len(ends):])
+            break
     if len(first_scores) > 1 and len(set(first_scores)) == 1:
-        messages.append("all starts have the same initial R. Does the solver read the structure?")
-    places = [end.values for end in ends if end.values is not None]
-    if len(places) > 1 and np.any(np.ptp(places, axis=0) > tolerance):
-        messages.append("starts ended at different parameter values")
-    for message in dict.fromkeys(messages):
-        warnings.warn(message, CleedWarning, stacklevel=2)
+        notices["all starts have the same initial R. Does the solver read the structure?"] = CleedWarning
+    places = [end.values for end in ends if end.reason in ("tolerance", "fixed")]
+    limits = [max(tolerance, 0.1 * p.step) for p in parameters]
+    if len(places) > 1 and np.any(np.ptp(places, axis=0) > limits):
+        notices["starts ended at different parameter values"] = CleedWarning
+    if not places and failure is None:
+        failure = FitError(f"all starts failed: {ends[0].reason}")
     if best is not None:
-        best = replace(best, calls=objective.calls, driver=driver, ends=tuple(ends),
-                       warnings=tuple(dict.fromkeys([*best.warnings, *messages])))
-    if exhausted or best is None:
-        message = "fit budget exhausted" if exhausted else f"all starts failed: {ends[0].reason}"
-        raise FitError(message, best, tuple(ends))
-    return best
+        best = replace(best, calls=objective.calls, driver=driver)
+    return _finish(best, notices, tuple(ends), failure)

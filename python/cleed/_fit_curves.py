@@ -14,7 +14,7 @@ import numpy as np
 
 from . import core
 from .files import Curves
-from .mixtures import _TERM, _read_control
+from .mixtures import _TERM, _read_control, _read_experiment
 from .programs import CleedError, CleedWarning, r_factor
 
 
@@ -57,11 +57,14 @@ def control(path: Path) -> dict:
                       for file, _, _ in _read_control(path)}}
 
 
+_ANGLE_LIMIT = "Angle fits are unsupported when a compared beam opens or closes within the energy range."
+
+
 def _column(curves, beam):
     try:
         return curves[beam]
     except KeyError:
-        raise ValueError(f"missing theory beam {beam}") from None
+        raise ValueError(f"missing theory beam {beam}. {_ANGLE_LIMIT}") from None
 
 
 def _sum(curves, expression):
@@ -130,7 +133,7 @@ def _arrays(reference, curves, columns, support, factor, vi, shift):
         single = result if len(pairs) == 1 else core.r_factor([pair], factor, vi, fixed)
         count = _points(grid, curves.energy[mask], vi, result.shift, shift[2])
         parts.append((f"({h:g},{k:g})", single.value, count, 1.0, single.range))
-    return result, parts
+    return result, parts, grids
 
 
 def _files(reference, curves, lines, factor, vi, shift):
@@ -174,42 +177,41 @@ def _files(reference, curves, lines, factor, vi, shift):
 def compare(reference, curves, factor, vi, shift, coverage):
     """Return the native score, shift in eV, individual parts and unshifted data used for comparison."""
     if coverage is not None:
-        energy, beams, _ = coverage
-        if not np.array_equal(curves.energy, energy):
+        energy, previous, short = coverage
+        if len(curves.energy) != len(energy) or not np.allclose(curves.energy, energy, rtol=0, atol=1e-6):
             raise ValueError("theory energies changed between trials")
-        if set(curves.beams) != beams:
-            raise ValueError(f"theory beams changed between trials: {set(curves.beams) ^ beams}")
     if isinstance(reference, Curves):
-        if factor == "rs" and (len(reference.energy) < 4 or len(reference.energy) != len(curves.energy)
-                               or not np.allclose(reference.energy, curves.energy, rtol=0, atol=1e-6)
-                               or not np.allclose(np.diff(reference.energy), np.diff(reference.energy)[0], rtol=0, atol=1e-6)):
-            raise ValueError("rs needs at least four points on the same uniform energy grid")
+        active = reference.beams
         columns = [_column(curves, beam) for beam in reference.beams]
     else:
         lines = _read_control(reference)
         active, columns = [], []
         for _, name, weight in lines:
-            y = _sum(curves, name)
             if weight:
                 active.append(name)
-                columns.append(y)
+                columns.append(_sum(curves, name))
     support = [_support(y) for y in columns]
     if coverage is not None:
-        for i, (old, new) in enumerate(zip(coverage[2], support)):
+        for beam, old, new in zip(active, previous, support):
             if not np.array_equal(old, new):
-                beam = reference.beams[i] if isinstance(reference, Curves) else active[i]
                 energy = curves.energy[np.flatnonzero(old != new)[0]]
-                raise ValueError(f"compared points changed for beam {beam} at {energy:g} eV")
+                raise ValueError(f"compared points changed for beam {beam} at {energy:g} eV. {_ANGLE_LIMIT}")
     if any(mask.sum() < 2 for mask in support):
         warnings.warn("fewer than two usable theory points for a beam", CleedWarning, stacklevel=3)
         raise CleedError("fewer than two usable theory points for a beam")
     if isinstance(reference, Curves):
-        result, parts = _arrays(reference, curves, columns, support, factor, vi, shift)
+        result, parts, grids = _arrays(reference, curves, columns, support, factor, vi, shift)
     else:
         result, parts = _files(reference, curves, lines, factor, vi, shift)
+        if coverage is None:
+            grids = (_measured(*_read_experiment(path)) for path, _, weight in lines if weight)
+    if coverage is None:
+        short = any(curves.energy[0] > grid[0] + 1e-6 or curves.energy[-1] < grid[-1] - 1e-6 for grid in grids)
+    if short:
+        warnings.warn("theory covers a shorter energy range than the reference", CleedWarning, stacklevel=3)
     norm = sum(weight * span for _, _, _, weight, span in parts)
     if not 0 < norm < math.inf:
         raise CleedError("no usable comparison")
     beams = tuple(Beam(name, value, count, weight, value * (span * weight / norm))
                   for name, value, count, weight, span in parts)
-    return result.value, result.shift, beams, (curves.energy.copy(), set(curves.beams), support)
+    return result.value, result.shift, beams, coverage or (curves.energy.copy(), support, short)
