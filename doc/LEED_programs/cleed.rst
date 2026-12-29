@@ -113,8 +113,7 @@ The input can be one file, or it can be split into two files. The bulk file
 optimisation: lattice, bulk atoms, energies, angles, potential, accuracy and
 symmetry. The parameter file (:code:`-i`) then only contains the atoms of the
 overlayer (``po:``). The calculation ignores all other lines in it, but ``it:``, ``nd3``, ``sr:`` and ``sm:`` also count
-for the :ref:`selection of the mode <cleed_mode>`, and ``vr:`` changes the value which is printed in the protocol. Do not
-write them into this file. Consequently, the search
+for the :ref:`selection of the mode <cleed_mode>`. Do not write them into this file. Consequently, the search
 program has to produce only this file in each iteration step of an automated
 search. Without :code:`-b` all lines are read from the parameter file. The formats
 are described in :ref:`bulk_file` and :ref:`input_file`.

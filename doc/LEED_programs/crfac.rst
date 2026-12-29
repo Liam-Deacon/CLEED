@@ -16,7 +16,8 @@ curves with respect to each other. This shift acts as a correction for any non-o
 value of the optical potential in the LEED calculations, which therefore need not be
 optimised by the csearch program. In this way, one dimension is eliminated from the search
 parameter space on which the search  program operates,  hence reducing the number of
-LEED calculations to be performed. The assignment of experimental and theoretical I-V
+LEED calculations to be performed. The shift is the same at all energies. Over a long range the potential changes by several eV,
+see :ref:`bul_potential_energy`. The assignment of experimental and theoretical I-V
 curves  (or average  of  curves) for comparison, and of the relative weight that a
 particular I-V curve has in the overall R factor, is performed prior to the search.
 

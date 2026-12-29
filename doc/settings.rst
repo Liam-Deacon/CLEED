@@ -84,10 +84,11 @@ Where do I set ...?
      - :ref:`crfac_options`, :ref:`csearch_rfactor`
    * - 11
      - Optical potential
-     - For LEED: ``vr:`` (negative) and ``vi:`` (positive) in the bulk file, in eV.
+     - For LEED: ``vr:`` (negative) and ``vi:`` (positive) in the bulk file, in eV. For curves over a long range,
+       ``vr: rundgren c0 c1 c2 c3`` changes with the energy.
        For the R factor: ``crfac -v``, in eV, default 4.0. The two values are
        independent.
-     - :ref:`bul_potential`, :ref:`crfac_options`
+     - :ref:`bul_potential`, :ref:`bul_potential_energy`, :ref:`crfac_options`
    * - 12
      - Accuracy
      - ``ep:`` (a smaller value gives more beams) and ``lm:`` (largest angular
@@ -255,7 +256,7 @@ not use them.
      - Read by :ref:`csearch`, but mirror planes do not reduce the number of
        parameters.
    * - ``vr:`` in the :file:`*.inp` file
-     - Only changes the printed value if there is a bulk file (``-b``). ``vr:`` belongs to the bulk file.
+     - Not used if there is a bulk file (``-b``), with a warning. ``vr:`` belongs to the bulk file.
    * - ``e0=`` in the control file
      - Read, not used.
    * - :envvar:`CLEED_HOME`

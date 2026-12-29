@@ -59,8 +59,15 @@ int i,j;                      /* counter variables */
  "\t\t\tSUMMARY OF INPUT PARAMETERS\n");
  fprintf(STDOUT,
  "**********************************************************************\n");
- fprintf(STDOUT,"potentials:\t%5.2f eV (Vr)\t%5.2f eV (Vi)\n",
-        (bulk_par->vr)*HART, (bulk_par->vi)*HART);
+ if (bulk_par->vr_energy.used)
+ {
+   const real *c = bulk_par->vr_energy.c;
+   fprintf(STDOUT,"potentials:\tmax(%g, %g + %g / sqrt(E + %g)) eV (Vr)\t%5.2f eV (Vi)\n",
+          c[0], c[1], c[2], c[3], (bulk_par->vi)*HART);
+ }
+ else
+   fprintf(STDOUT,"potentials:\t%5.2f eV (Vr)\t%5.2f eV (Vi)\n",
+          (bulk_par->vr)*HART, (bulk_par->vi)*HART);
  fprintf(STDOUT,"temperature:\t%5.1f K\n", over_par->temp);
 
  fprintf(STDOUT,"\nbulk 2-dim. unit cell:\n");

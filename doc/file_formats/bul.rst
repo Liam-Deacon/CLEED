@@ -228,7 +228,12 @@ Optical potential
      - 0
      - Real part of the optical potential (inner potential) :math:`V_r`. It is **negative**, for example
        -8.0. A positive value is used with a negative sign, with the warning "Vr must be negative".
-       The energy inside the crystal is :math:`E - V_r`.
+       The energy inside the crystal is :math:`E - V_r`. A second number behind it is an error. If there
+       are two lines, the last one is used, with a warning.
+   * - ``vr:``
+     - ``rundgren`` c0 c1 c2 c3
+     -
+     - :math:`V_r` which changes with the energy, see :ref:`bul_potential_energy`.
    * - ``vi:``
      - eV
      - mandatory
@@ -244,6 +249,288 @@ Optical potential
 
 In a search ``vr`` need not be exact, because the shift of the R factor program corrects a small
 error. The optical potential of :ref:`crfac` (option ``-v``) is not taken from this file.
+
+.. _bul_potential_energy:
+
+Potential which changes with the energy
+---------------------------------------
+
+**What it is good for:** curves over a long range of energies, for example 50 to 500 eV. A fast electron feels a weaker
+potential than a slow one. For copper on nickel the formula below gives -9 eV at 70 eV and -4 eV at 500 eV. One number for
+``vr:`` cannot be right at both ends of such a range. If it is right at one end, the maxima at the other end are about 5 eV
+away from their place. The shift of :ref:`crfac` moves all energies by the same amount, so it can only share this error
+between both ends.
+
+Write the word ``rundgren`` and four numbers::
+
+    vr: rundgren -12.03 -0.09 -83.94 16.48
+
+This means
+
+.. math::
+
+   V_r(E) = \max \left( c_0, \; c_1 + \frac{c_2}{\sqrt{E + c_3}} \right)
+
+- :math:`E` is the energy of the electron in the vacuum, as in ``ei:`` and in the result file, in eV.
+- :math:`c_0` and :math:`c_1` are in eV, :math:`c_2` is in eV\ :sup:`3/2`, and :math:`c_3` is in eV.
+- The potential is negative, as for one number. So :math:`c_0` and :math:`c_2` are negative. :math:`c_0` is the lowest
+  value, which is used at small energies.
+
+.. figure:: /_static/figures/potential_energy.svg
+   :alt: Real part of the potential against the energy for iridium, silver and TiTe2, with values from measured curves.
+   :width: 100%
+
+   Lines: the formula with the four numbers of the table below, moved up or down by one value for each surface. Points: the
+   potential which the measured curves want in each part of 100 eV. It is ``vr: -10`` of a calculation plus the shift with the
+   smallest R factor in this part, so the points do not use the formula. Dashed: a constant potential. The points are on
+   average 0.31, 0.35 and 0.26 eV away from the lines, and 1.13, 0.65 and 0.60 eV from the dashed lines (root mean square).
+
+The form is from work of J. Rundgren. We read it in three places which are free to read: equation 1 of [Sun2010]_ (E is "the
+kinetic energy of the incident electron"), figure 2 of [Rundgren2021]_, and the page ``V0_REAL`` of the documentation of
+`ViPErLEED <https://www.viperleed.org>`_, which names equation A8 of [Rundgren2003]_. We could not read the article of
+2003 itself.
+
+Both LEED programs use the value of each energy for everything which depends on ``vr:``, namely the energy inside the
+crystal, the phase shifts, the damping with ``ve:`` and the list of beams.
+
+Example
+^^^^^^^
+
+Copper on Ni(111), measured from 70 to 500 eV. The files are in the folder ``examples/models/nicu``. ``changing.bul`` is
+``Ni111_Cu.bul`` with the line above instead of ``vr: -8.00``, and ``changing.inp`` and ``changing.ctr`` are copies.
+
+.. code-block:: console
+
+   $ cleed_sym -i changing.inp -b changing.bul -o changing.res | grep vr
+   (leed_inp_leed_read_par): vr depends on the energy: -9.12 eV at 70.0 eV, -3.79 eV at 498.1 eV
+   $ grep vr changing.res
+   #vr rundgren -12.03 -0.09 -83.94 16.48
+
+So the output and the result file say which potential was used. A search with each of the two files gives:
+
+.. code-block:: console
+
+   $ csearch -i Ni111_Cu.inp > /dev/null
+   $ crfac -c Ni111_Cu.ctr -t Ni111_Cu.rmin
+   0.068435 0.143569 -0.50 1552.50		#  Rp  RR  shift  range
+   $ csearch -i changing.inp > /dev/null
+   $ crfac -c changing.ctr -t changing.rmin
+   0.060151 0.144033 -2.50 1542.50		#  Rp  RR  shift  range
+
+The R factor becomes a little better. Copper is 2.088 Å above the nickel instead of 2.081 Å. This is less than the error of
+such an analysis, and both R factors are within the error bar :math:`(1 + RR) \, R_\text{min}` = 0.069. Compare the two
+potentials only **after a search**. For the start structure the changing potential gives 0.267 instead of 0.248.
+
+What was measured
+^^^^^^^^^^^^^^^^^
+
+We compared both potentials with the measured curves of five surfaces. All curves are for a beam perpendicular to the
+surface and go to about 300 eV or more. In these cases :math:`R_P` became better:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 14 26 18 18
+
+   * - Surface
+     - Energies (eV)
+     - Structure
+     - :math:`R_P`, constant and changing
+     - Shift (eV), constant and changing
+   * - Ir(100)-(2×1)-O
+     - 49 to 700
+     - published
+     - 0.093, **0.066**
+     - 4.0, -1.25
+   * - Ag(100)
+     - 45 to 700
+     - after a search with each
+     - 0.056, **0.050**
+     - 7.0, 1.25
+   * - TiTe\ :sub:`2`
+     - 40 to 510
+     - after a search with each
+     - 0.138, **0.126**
+     - 7.0, 1.5
+   * - Ni(111)-Cu
+     - 70 to 498
+     - after a search with each
+     - 0.068, **0.060**
+     - -0.5, -2.5
+   * - Ni(111)-(2×2)-O
+     - 70 to 300
+     - after a search with each
+     - 0.078, **0.067**
+     - 3.0, -1.0
+
+"Constant" is ``vr: -10``, for Ni(111)-Cu ``vr: -8``.
+
+**Shorter ranges.** The next table uses the published structures and only a part of the same curves, up to the energy above
+each column. The values are :math:`R_P` with the constant and with the changing potential. ``crfac`` smooths the curves.
+These values are from another program which does not, so they are larger:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 28 18 18 18 18
+
+   * - Surface
+     - to 150 eV
+     - to 250 eV
+     - to 350 eV
+     - all energies
+   * - Ir(100)-(2×1)-O
+     - 0.163, 0.194
+     - 0.168, 0.139
+     - 0.182, 0.121
+     - 0.162, 0.109
+   * - Ag(100)
+     - 0.143, 0.139
+     - 0.136, 0.111
+     - 0.174, 0.131
+     - 0.188, 0.168
+   * - TiTe\ :sub:`2`
+     - 0.201, 0.201
+     - 0.210, 0.190
+     - 0.183, 0.160
+     - 0.204, 0.178
+   * - Ni(111)-(2×2)-O
+     - 0.260, 0.301
+     - 0.329, 0.376
+     -
+     - 0.317, 0.361
+
+Up to 150 eV the changing potential was worse for iridium and for oxygen on nickel, a little better for silver, and the same
+for TiTe\ :sub:`2`. Up to 250 eV and more it was better for three surfaces. For oxygen on nickel it was worse at each range
+with the published structure, and better only after a search with each potential (first table). The structures were not
+fitted again for the shorter ranges, and we have no surface which was only measured up to 150 eV. So these numbers do not
+give an energy from which the changing potential is necessary. If you are not sure, make a search with each of the two
+potentials and compare the R factors.
+
+The positions of the atoms change little. The first distance of silver changes by 0.002 Å, the height of copper on nickel by
+0.007 Å and that of oxygen on nickel by 0.03 Å. Atoms which are deep below the surface can change more. For TiTe\ :sub:`2`
+one of these distances goes from 1.91 to 1.65 Å (published: 1.66 Å), but another one goes from 2.98 to 3.27 Å (published:
+3.06 Å).
+
+The shift of ``crfac``
+^^^^^^^^^^^^^^^^^^^^^^
+
+Keep the shift in the R factor. It now corrects only what is the same at all energies: the contact potential between the
+electron gun and the crystal, a constant error of the energy scale, and an error of :math:`c_1`. In the first table it is
+between -2.5 and 1.5 eV, and with ``vr: -10`` between 3 and 7 eV.
+
+**The shift and the potential are nearly, but not exactly, the same.** The shift moves a finished curve along the energy
+axis. Each intensity stays as it is and gets another energy. Another potential changes the calculation: at the same energy in
+the vacuum the electron has another energy inside the crystal. If the beam is perpendicular to the surface, a shift of 1 eV
+and a potential which is stronger or weaker by 1 eV give the same waves inside the crystal, but the electrons leave it with
+another energy. So the maxima are at nearly the same place, and the intensities are a little different. At other angles of
+incidence the direction of the beam inside the crystal changes, too.
+
+We tested how large this is for iridium, silver, TiTe\ :sub:`2` and oxygen on nickel, only for perpendicular incidence. The
+curves for ``vr: -10`` were moved, at each energy by the difference of the two potentials. Then both these curves and those
+of ``vr: rundgren`` were compared with the measurement. The two values of :math:`R_P` differ by at most 0.0021 (0.3387 and
+0.3408).
+
+So :math:`V_r(E)` plus the shift is only a good estimate of the potential which fits the measurement. If you want curves with
+the energies of the experiment, add the shift to :math:`c_0` **and** :math:`c_1`, and calculate again. In the example,
+``vr: rundgren -14.53 -2.59 -83.94 16.48`` gives a shift of 0.00 and an R factor of 0.0605 instead of 0.0602. Do not move
+the energies in addition.
+
+Where the four numbers come from
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Do not fit them to your curves together with the atoms. They come from the same calculation as the phase shifts:
+
+- The program EEASiSSS of J. Rundgren writes them. ViPErLEED starts it for each surface. The four numbers are in the first
+  line of its file ``PHASESHIFTS``, behind the number of blocks. In this line they are ``-12.03 -0.09 -83.94 16.48``::
+
+      3   -12.03   -0.09  -83.94   16.48      nicu
+
+- `phaseshifts <https://phaseshifts.readthedocs.io>`_ from version 1.0 starts EEASiSSS of 2021 (``phsh.py --backend
+  eeasisss``, after ``phaseshifts fetch-eeasisss``) and writes the same first line. In Python the numbers are
+  ``result.v0_params``. This version gives a potential which is several eV weaker at small energies than that of 2006. We only
+  compared the numbers of 2006 with measured curves.
+- The programs of Barbieri and Van Hove, the usual way of ``phaseshifts``, do not give them. Phase shifts of these
+  programs can still be used together with four numbers from EEASiSSS. This was done for all results on this page.
+
+.. list-table:: Numbers which were calculated so far
+   :header-rows: 1
+   :widths: 30 12 12 12 12 22
+
+   * - Surface
+     - c0
+     - c1
+     - c2
+     - c3
+     - From
+   * - Ir(100)-(2×1)-O
+     - -11.89
+     - -0.14
+     - -89.19
+     - 18.12
+     - authors of the curves [Imre2025data]_
+   * - Ag(100)
+     - -10.85
+     - 0.00
+     - -67.79
+     - 13.70
+     - our calculation
+   * - TiTe\ :sub:`2`
+     - -8.74
+     - 0.03
+     - -55.10
+     - 14.29
+     - our calculation
+   * - Ni(111)-(2×2)-O
+     - -11.31
+     - -0.07
+     - -80.82
+     - 18.09
+     - our calculation
+   * - Ni(111)-Cu
+     - -12.03
+     - -0.09
+     - -83.94
+     - 16.48
+     - our calculation
+
+"Our calculation" is EEASiSSS of 2006 in ViPErLEED 0.15.0 for a slab of this surface. For iridium it gives
+-11.89 -0.11 -89.27 19.60, which is at most 0.14 eV away from the numbers of the authors above 50 eV.
+
+``V0_REAL`` of ViPErLEED has the same word and the same numbers. It also subtracts the work function :math:`W` of the hot
+filament and counts the energy from there. For exactly the same potential write :math:`c_0 - W`, :math:`c_1 - W`,
+:math:`c_2` and :math:`c_3 + W`, with :math:`W` = 2.65 eV for LaB\ :sub:`6` or 4.5 eV for tungsten. Without this, the
+shift of ``crfac`` takes over nearly all of it.
+
+Limits
+^^^^^^
+
+- The imaginary part has its own rule, ``ve:``. It is not part of this formula.
+- The potential is the same in the bulk and in the layers above it, as before. The step at the surface is sharp.
+- Below 25 to 40 eV the potential is constant, because the formula gives :math:`c_0` there. We did not compare this part with
+  measured curves.
+- The energy :math:`E + c_3` must be positive, and :math:`V_r` must not be positive at any energy of the range. Otherwise the
+  programs stop.
+- ``vr:`` with four bare numbers is an error, because an older version would use the first one as a constant. A
+  fifth number behind the word ``rundgren`` is an error, too.
+- Write the line only once, in the bulk file. If there are two lines, the last one is used, and a warning names it. A line in
+  the file of ``-i`` is not used if there is a file of ``-b``, also with a warning. The line ``#vr`` of the result file and
+  the summary which ``cleed_nsym`` prints show the potential which was used.
+- **Older versions do not know this line.** Versions from 24th December 2026 stop with "a number is missing or not
+  complete". Versions before that, also those of 2014, do not stop. They calculate with 0 eV. ``cleed_nsym`` then prints
+  ``0.00 eV (Vr)``, and the result file has no line ``#vr``.
+
+.. [Sun2010] J. Sun, J. Wang, J. Wells, Y. M. Koroteev, G. Bihlmayer, E. V. Chulkov, Ph. Hofmann, K. Pohl, "Structure and
+   oscillatory multilayer relaxation of the bismuth (100) surface", New J. Phys. 12, 063016 (2010),
+   https://doi.org/10.1088/1367-2630/12/6/063016
+
+.. [Rundgren2021] J. Rundgren, B. E. Sernelius, W. Moritz, "Low-energy electron diffraction with signal electron carrier-wave
+   wavenumber modulated by signal exchange-correlation interaction", J. Phys. Commun. 5, 105012 (2021),
+   https://doi.org/10.1088/2399-6528/ac2c31, free at https://arxiv.org/abs/2010.10364
+
+.. [Rundgren2003] J. Rundgren, "Optimized surface-slab excited-state muffin-tin potential and surface core level shifts",
+   Phys. Rev. B 68, 125405 (2003), https://doi.org/10.1103/PhysRevB.68.125405
+
+.. [Imre2025data] A. M. Imre and others, "Supplementary Dataset for Structural Optimization in Tensor LEED Using a
+   Parameter Tree and R-Factor Gradients", TU Wien (2025), https://doi.org/10.48436/xsptw-81983
 
 .. _bul_energies:
 

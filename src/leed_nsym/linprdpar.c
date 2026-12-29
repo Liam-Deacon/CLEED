@@ -41,6 +41,88 @@ CHANGES:
 /********************************************************************/
 
 /**
+ * @brief Read the real part of the optical potential.
+ *
+ * There are two forms: "vr: -8.0" is constant, and "vr: rundgren c0 c1 c2 c3" depends on the
+ * energy, see leed_vr(). The numbers are in eV. A constant value gets a negative sign. If there
+ * are several lines, the last one is used, with a warning.
+ *
+ * @param[in] text     Text behind "vr:". Its numbers were checked by check_input_line().
+ * @param[in,out] par  Bulk parameters. Changed: @c vr (Hartree) and @c vr_energy.
+ *
+ * @ingroup leed_fn_input
+ */
+void leed_inp_vr(const char *text, leed_cryst_t *par)
+{
+const char *next = vr_formula(text);
+int i;
+
+ par->vr_energy.lines ++;
+#ifdef WARNING
+ if (par->vr_energy.lines > 1)
+   fprintf(STDWAR, "* warning (leed_inp_vr): \"vr:\" is in the file again. The line before is not used, but this one: vr:%.*s\n",
+           (int)strcspn(text, "\r\n"), text);
+#endif
+
+ par->vr_energy.used = (next != NULL);
+ for (i = 0; (next != NULL) && (i < 4); i ++)
+   next = read_number(next, " \t\r\n+-#", par->vr_energy.c + i);
+ if (par->vr_energy.used) return;
+
+ (void)read_number(text, " \t\r\n+-#", &(par->vr));
+ par->vr /= HART;
+ if (par->vr > 0.)
+ {
+   par->vr = -par->vr;
+#ifdef WARNING
+   fprintf(STDWAR, "* warning (leed_inp_vr): Vr must be negative, use the negative value of input %.1f\n",
+           par->vr*HART);
+#endif
+ }
+}  /* end of function leed_inp_vr */
+
+/**
+ * @brief Real part of the optical potential at one energy.
+ *
+ * @f[ V_r(E) = \max \left( c_0, \; c_1 + \frac{c_2}{\sqrt{E + c_3}} \right) @f]
+ *
+ * with all numbers in eV and the energy E in vacuum. This form is from J. Rundgren, B. E. Sernelius
+ * and W. Moritz, J. Phys. Commun. 5, 105012 (2021), Fig. 2, and older articles which are named there.
+ *
+ * @param[in] form      How the potential depends on the energy.
+ * @param[in] constant  Result if it does not depend on the energy (Hartree).
+ * @param[in] energy    Energy in vacuum (Hartree).
+ *
+ * @return Potential in Hartree. It is negative.
+ *
+ * @ingroup leed_fn_param
+ */
+real leed_vr(const leed_vr_t *form, real constant, real energy)
+{
+real vr;
+
+ if (!form->used) return(constant);
+ vr = form->c[1] + form->c[2] / R_sqrt(energy*HART + form->c[3]);
+ return( ((vr < form->c[0]) ? form->c[0] : vr) / HART );
+}  /* end of function leed_vr */
+
+/**
+ * @brief Write the potential to the results file, if it depends on the energy.
+ *
+ * The line is "#vr " and the text which is behind "vr:" in the input.
+ *
+ * @param[in] outfile  Results file.
+ * @param[in] form     How the potential depends on the energy.
+ *
+ * @ingroup leed_fn_output
+ */
+void leed_out_vr(FILE *outfile, const leed_vr_t *form)
+{
+ if (form->used)
+   fprintf(outfile, "#vr rundgren %.10g %.10g %.10g %.10g\n", form->c[0], form->c[1], form->c[2], form->c[3]);
+}  /* end of function leed_out_vr */
+
+/**
  * @brief Read the energies, the angles of incidence and other parameters which
  * control the program.
  *
@@ -69,9 +151,12 @@ CHANGES:
  * energies are calculated. The value of @c ep must be greater than 0 and less than 1,
  * otherwise the program ends.
  *
- * The other elements of the structure get these values: @c vr and @c vi_pre from
- * the bulk parameters; @c eng_r, @c eng_i, @c eng_v and @c k_in are 0; @c p_tl is
- * NULL.
+ * If the potential depends on the energy, @c vr is its lowest value for these
+ * energies. The program ends if it is positive or not defined at one of them.
+ *
+ * The other elements of the structure get these values: a constant @c vr,
+ * @c vr_energy and @c vi_pre from the bulk parameters; @c eng_r, @c eng_i,
+ * @c eng_v and @c k_in are 0; @c p_tl is NULL.
  *
  * @param[in,out] p_var_par  Parameters which change during the energy loop.
  *                           Allocated if it is NULL.
@@ -140,6 +225,7 @@ char linebuffer[STRSZ];         /* input buffer */
   var_par->vi_pre = bulk_par->vi;
   var_par->vi_exp = 0.;
   var_par->vr     = bulk_par->vr;
+  var_par->vr_energy = bulk_par->vr_energy;
 
   for( i_c = 0; i_c <=3; i_c ++)
     var_par->k_in[i_c] = 0.;
@@ -439,6 +525,32 @@ fprintf(STDCTR,
      var_par->epsilon);
 #endif
    exit(1);
+ }
+
+/************************************************************************
+  Potential which depends on the energy: it always rises or always falls, so
+  the lowest value is at the first or at the last energy.
+*************************************************************************/
+
+ if (var_par->vr_energy.used)
+ {
+   const real first = leed_vr(&var_par->vr_energy, 0., eng_par->ini);
+   const real last  = leed_vr(&var_par->vr_energy, 0., leed_energy_last(eng_par));
+
+   if ( !(eng_par->ini*HART + var_par->vr_energy.c[3] > 0.) || !(first <= 0.) || !(last <= 0.) )
+   {
+#ifdef ERROR
+     fprintf(STDERR,
+       "*** error (leed_inp_leed_read_par): vr: rundgren %g %g %g %g is not a negative potential for all energies "
+       "from %.1f to %.1f eV. It is the larger one of c0 and c1 + c2 / sqrt(E + c3)\n",
+       var_par->vr_energy.c[0], var_par->vr_energy.c[1], var_par->vr_energy.c[2], var_par->vr_energy.c[3],
+       eng_par->ini*HART, leed_energy_last(eng_par)*HART);
+#endif
+     exit(1);
+   }
+   var_par->vr = MIN(first, last);
+   fprintf(STDCTR, "(leed_inp_leed_read_par): vr depends on the energy: %.2f eV at %.1f eV, %.2f eV at %.1f eV\n",
+           first*HART, eng_par->ini*HART, last*HART, leed_energy_last(eng_par)*HART);
  }
 
 /************************************************************************

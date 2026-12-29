@@ -27,6 +27,12 @@ CLEED
       changes such a name, or takes it for a command. Rename the file or decompress it.
     * 2026-12-28: crfac refuses result files with two lists of beams (#bn) or with a beam twice. csearch ends with an error
       if its log file is not complete, for example on a full disk.
+    * 2026-12-28: the real part of the potential can change with the energy: "vr: rundgren c0 c1 c2 c3" in the bulk file.
+      Results with one number for vr do not change. Older versions stop at this line, or use 0 eV without an error (those
+      before 24th December 2026).
+    * 2026-12-28: a second number behind the one of "vr:" is an error, for example "vr: -8.0 0.5". Before, it was ignored.
+      A word can still follow, for example "eV". Two lines with "vr:" in the bulk file give a warning, and the last one is
+      used as before. "vr:" in the file of -i does not change the printed summary any more if there is a bulk file (-b).
     * 2026-12-28: "python3 -m cleed mix" fits the fractions of several structures which are side by side on the surface.
     * 2026-12-23 and 2026-12-24: corrections which change intensities and R factors. See
       https://liam-deacon.github.io/CLEED/corrections.html for the input which is concerned.

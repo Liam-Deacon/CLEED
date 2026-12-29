@@ -101,7 +101,8 @@ The files ``O_H2O.phs`` and ``Ru.phs`` are in the folder ``data/phase`` of CLEED
   version.)
 
 ``vr: f``
-  Real part of optical potential (in eV). It is negative.
+  Real part of optical potential (in eV). It is negative. It can also change with the energy, see
+  :ref:`bul_potential_energy`.
 
 ``vi: f``
   Imaginary part of optical potential (in eV). It is positive.

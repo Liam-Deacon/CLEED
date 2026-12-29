@@ -1,0 +1,201 @@
+# "vr: rundgren c0 c1 c2 c3": real part of the optical potential which depends on the energy,
+#     max(c0, c1 + c2 / sqrt(E + c3)).
+# Each energy must give the same digits as a calculation with the constant potential of this energy.
+# Variables: SYM, NSYM, CSEARCH, CRFAC (programs), PHASE (folder with the phase shifts), DIR
+include("${CMAKE_CURRENT_LIST_DIR}/clean_environment.cmake")
+file(REMOVE_RECURSE "${DIR}")
+file(MAKE_DIRECTORY "${DIR}")
+set(ENV{CLEED_PHASE} "${PHASE}")
+
+set(bulk "a1: 1.2445 -2.1555 0.\na2: 1.2445 2.1555 0.\na3: 0. -1.4370 -2.0323\nm1: 1 0\nm2: 0 1\nvi: 4\nve: 0.3
+pb: Ni_BVH 0 0 0 dr1 0.05\nsr: 1 0 0\nep: 1.e-3\nlm: 6\nip: 30\n")
+set(top "po: O_atm 0 0 1.6 dr1 0.05\npo: Ni_BVH 0 1.4370 2.0323 dr1 0.05\n")
+set(overlayer "${top}")
+
+# run(<potential> <other lines of the bulk file>): sets code, out, err, header (without the date) and rows
+function(run potential)
+    file(WRITE "${DIR}/t.bul" "${bulk}it: ${angle}\nvr: ${potential}\n${ARGN}")
+    file(WRITE "${DIR}/t.inp" "${overlayer}")
+    file(REMOVE "${DIR}/t.res")
+    execute_process(COMMAND "${${program}}" -b t.bul -i t.inp -o t.res WORKING_DIRECTORY "${DIR}"
+        RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
+    set(header "")
+    set(rows "")
+    if(code EQUAL 0)
+        file(STRINGS "${DIR}/t.res" header REGEX "^#[^t]")
+        file(STRINGS "${DIR}/t.res" rows REGEX "^ *[0-9]")
+    endif()
+    foreach(name code out err header rows)
+        set(${name} "${${name}}" PARENT_SCOPE)
+    endforeach()
+endfunction()
+
+function(expect_equal what a b)
+    if(NOT a STREQUAL b OR a STREQUAL "")
+        message(FATAL_ERROR "${program}, ${what}:\n${a}\ninstead of\n${b}\n${err}")
+    endif()
+endfunction()
+
+set(two_energies "ei: 51\nef: 114.1\nes: 63\n")
+foreach(program NSYM SYM)
+    set(angle 0)
+    if(program STREQUAL "NSYM")
+        set(angle 10)
+    endif()
+
+    # -90 / sqrt(51 + 30) = -10 is below c0 = -9.5, and -90 / sqrt(114 + 30) = -7.5
+    run("-9.5" "${two_energies}")
+    set(constant_header "${header}")
+    set(constant "${rows}")
+    list(GET rows 0 first)
+    list(GET rows 1 not_the_last)
+    if("${header}${out}${err}" MATCHES "rundgren|depends on the energy|is in the file again")
+        message(FATAL_ERROR "${program}: wrong text for one constant potential: ${out}${err}")
+    endif()
+    run("-7.5" "${two_energies}")
+    list(GET rows 1 last)
+    run("rundgren -9.5 0 -90 30" "${two_energies}")
+    set(changing "${rows}")
+    expect_equal("each energy has its potential" "${changing}" "${first};${last}")
+    if(last STREQUAL not_the_last)
+        message(FATAL_ERROR "the potential does not change the result: ${last}")
+    endif()
+    # the result file and the output name it
+    list(REMOVE_ITEM header "#vr rundgren -9.5 0 -90 30")
+    expect_equal("header" "${header}" "${constant_header}")
+    if(NOT out MATCHES "vr depends on the energy: -9.50 eV at 51.0 eV, -7.50 eV at 114.1 eV")
+        message(FATAL_ERROR "${program}: the potential is not in the output: ${out}")
+    endif()
+
+    # several lines: the last one is used, and a warning names it. Lines in the overlayer file are not used. The summary
+    # of cleed_nsym and the result file show the potential which was used.
+    foreach(used "-9.5" "rundgren -9.5 0 -90 30")
+        set(expected "${changing}")
+        set(summary "potentials:\tmax(-9.5, 0 + -90 / sqrt(E + 30)) eV (Vr)")
+        set(other "-5")
+        if(used STREQUAL "-9.5")
+            set(expected "${constant}")
+            set(summary "potentials:\t-9.50 eV (Vr)")
+            set(other "rundgren -9.5 0 -90 30")
+        endif()
+        foreach(place "same file" "other file")
+            if(place STREQUAL "same file")
+                set(warning "The line before is not used, but this one: vr: ${used}\n")
+                run("-7\nvr: ${other}\nvr: ${used}" "${two_energies}")
+            else()
+                set(warning "the keyword \"vr:\" in the file \"t.inp\" of the overlayer is not used: vr: ${other}\n")
+                set(overlayer "${top}vr: ${other}\n")
+                run("${used}" "${two_energies}")
+                set(overlayer "${top}")
+            endif()
+            expect_equal("vr: ${other} in the ${place}" "${rows}" "${expected}")
+            string(FIND "${err}" "${warning}" with_warning)
+            string(FIND "${out}" "${summary}" with_summary)
+            string(FIND "${header};" "#vr ${used};" with_name)
+            if(with_warning LESS 0 OR (program STREQUAL "NSYM" AND with_summary LESS 0) OR
+               (used MATCHES "rundgren" AND with_name LESS 0) OR (used STREQUAL "-9.5" AND "${header}" MATCHES "#vr"))
+                message(FATAL_ERROR "${program}, vr: ${other} in the ${place}, but vr: ${used} is used:\n${header}\n${out}\n${err}")
+            endif()
+        endforeach()
+    endforeach()
+
+    # mixed sites in the bulk and above it: their average scattering matrix belongs to the potential of each energy, too
+    set(pure "${bulk}")
+    string(REPLACE "Ni_BVH 0 0 0 dr1 0.05" "Cu_BVH*0.5+Ni_BVH*0.5 0 0 0 dr1 0.05/0.06" bulk "${bulk}")
+    set(overlayer "po: O_atm*0.7+vacancy*0.3 0 0 1.6 dr1 0.05\npo: Cu_BVH*0.3+Ni_BVH*0.7 0 1.4370 2.0323 dr1 0.06/0.05\n")
+    run("-9.5" "${two_energies}")
+    list(GET rows 0 first)
+    list(GET rows 1 not_the_last)
+    run("-7.5" "${two_energies}")
+    list(GET rows 1 last)
+    run("rundgren -9.5 0 -90 30" "${two_energies}")
+    expect_equal("mixed sites" "${rows}" "${first};${last}")
+    if(rows STREQUAL changing OR last STREQUAL not_the_last)
+        message(FATAL_ERROR "${program}: the mixed sites or the potential do not change the result: ${rows}")
+    endif()
+    set(bulk "${pure}")
+    set(overlayer "${top}")
+
+    # one energy, capital letters, tabs, a comment, and signs without blanks
+    run("-7.5" "ei: 114\nef: 114\n")
+    set(expected "${rows}")
+    run("\t RUNDGREN\t-9.5 0-90+30 # c0 to c3" "ei: 114\nef: 114\n")
+    expect_equal("one energy" "${rows}" "${expected}")
+
+    foreach(text "! eV" "eV" "eV 1" "# 1")      # ignored, as in older versions
+        run("-7.5 ${text}" "ei: 114\nef: 114\n")
+        expect_equal("${text} behind a constant" "${rows}" "${expected}")
+    endforeach()
+    run("rundgren -9.5 0 -90 30 eV" "ei: 114\nef: 114\n")
+    expect_equal("a word behind the four numbers" "${rows}" "${expected}")
+
+    # the constant potential in the new form, from c1 and from c0
+    foreach(form "-20 -9.5 0 5" "-9.5 -20 0 5")
+        run("rundgren ${form}" "${two_energies}")
+        expect_equal("constant potential as ${form}" "${rows}" "${constant}")
+    endforeach()
+
+    # so steep that the first energy needs more beams than the last one: -90 and -32.7 eV
+    run("-90" "ei: 51\nef: 54\nes: 3\n")
+    list(GET rows 0 expected)
+    run("rundgren -90 0 -60 -50.64" "ei: 51\nef: 54\nes: 3\n")
+    list(GET rows 0 first)
+    expect_equal("list of beams" "${first}" "${expected}")
+
+    # several threads
+    run("rundgren -9.5 0 -90 30" "ei: 50\nef: 80\nes: 5\n")
+    set(expected "${rows}")
+    set(ENV{CLEED_THREADS} 3)
+    run("rundgren -9.5 0 -90 30" "ei: 50\nef: 80\nes: 5\n")
+    unset(ENV{CLEED_THREADS})
+    expect_equal("three threads" "${rows}" "${expected}")
+
+    # nothing is calculated with another potential than the one which was meant
+    foreach(wrong "-9.5 0 -90 30" "rundgren" "rundgren -9.5" "rundgren -9.5 0 -90" "rundgren 3 -9.5 0 -90 30"
+                  "rundgren -9.5 0 -9.d1 30" "rundgren-9.5 0 -90 30" "rungden -9.5 0 -90 30"
+                  "rundgren -9.5 0 -90 -51" "rundgren -9.5 0 -90 -60" "rundgren 1 0 -90 30" "rundgren -9.5 9 -90 30"
+                  "rundgren -20 3 -30 30" "-9 1" "-9 1 2" "-9 .5" "-9 -1 # eV"
+                  "rundgren -9.5 0 -90 30 5" "-9 1\nvr: -9")
+        run("${wrong}" "${two_energies}")
+        if(NOT code EQUAL 1 OR NOT err MATCHES "error[^\n]*(potential|a number is missing)[^\n]*")
+            message(FATAL_ERROR "${program}: vr: ${wrong} gives ${code} ${err}")
+        endif()
+    endforeach()
+endforeach()
+
+# The search uses the same potential: curves of the program are the experiment, so the R factor at the start is 0.
+set(program SYM)
+set(range "ei: 60\nef: 160\nes: 4\n")
+run("rundgren -9.5 0 -90 30" "${range}")
+set(curve "")
+foreach(row IN LISTS rows)
+    string(REGEX MATCHALL "[^ ]+" words "${row}")
+    list(GET words 0 energy)
+    list(GET words 2 intensity)      # the second beam, (-1,0)
+    string(APPEND curve "${energy} ${intensity}\n")
+endforeach()
+file(WRITE "${DIR}/curve.dat" "${curve}")
+file(STRINGS "${DIR}/t.res" beam REGEX "^#bi 1 ")
+string(REGEX REPLACE "^#bi 1 ([^ ]+) ([^ ]+) .*" "(\\1,\\2)" beam "${beam}")
+file(WRITE "${DIR}/s.ctr" "ef=curve.dat:ti=${beam}:id=1:wt=1.\n")
+set(ENV{CSEARCH_LEED} "${SYM}")
+set(ENV{CSEARCH_RFAC} "${CRFAC}")
+foreach(potential "rundgren -9.5 0 -90 30" "-9.5")
+    file(WRITE "${DIR}/s.bul" "${bulk}it: 0\nvr: ${potential}\n${range}")
+    file(WRITE "${DIR}/s.inp" "po: O_atm 0 0 1.6 dr1 0.05\npo: Ni_BVH 0 1.4370 2.0323 dr1 0.05\nsz: 1 0\nzr: 0.5 3.\nrft: rp\nrfr: 0.1\n")
+    execute_process(COMMAND "${CSEARCH}" -i s.inp -s sx -d 0.1 --max-evals 1 WORKING_DIRECTORY "${DIR}"
+        RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
+    set(log "")
+    if(EXISTS "${DIR}/s.log")
+        file(READ "${DIR}/s.log" log)
+    endif()
+    if(NOT code EQUAL 0 OR NOT log MATCHES "rf:([0-9.]+)")
+        message(FATAL_ERROR "csearch: ${code}\n${log}\n${out}\n${err}")
+    endif()
+    list(APPEND r_factors ${CMAKE_MATCH_1})
+endforeach()
+list(GET r_factors 0 r)
+list(GET r_factors 1 r_constant)
+if(r GREATER 0.001 OR r_constant LESS 0.01)
+    message(FATAL_ERROR "R factors of csearch with the potential and with a constant: ${r_factors}\n${log}")
+endif()

@@ -52,6 +52,7 @@ These are the values of the keywords ``vr:`` (negative) and ``vi:`` (positive), 
 :ref:`bul_potential`. For electrons with the energy :math:`E` in the vacuum, CLEED calculates
 with the complex energy :math:`E - V_r + iV_i` inside the crystal. Its positive imaginary part
 damps the waves on their way through the crystal. With the keyword ``ve:``, :math:`V_i` also depends on the energy.
+:math:`V_r` becomes weaker for faster electrons, see :ref:`bul_potential_energy`.
 
 3.3 Atomic Scattering: Phase Shifts
 -----------------------------------

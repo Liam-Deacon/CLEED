@@ -105,6 +105,10 @@ int leed_read_overlayer_nd(leed_cryst_t **, leed_phs_t **, leed_cryst_t *, char 
 int leed_read_overlayer_sym(leed_cryst_t ** , leed_phs_t ** , leed_cryst_t * , char *);
    /* read other parameters; file linprdpar.c */
 int leed_inp_leed_read_par(leed_var_t **, leed_energy_t **, leed_cryst_t * , char *);
+   /* real part of the optical potential; file linprdpar.c */
+void leed_inp_vr(const char *, leed_cryst_t *);
+real leed_vr(const leed_vr_t *, real, real);
+void leed_out_vr(FILE *, const leed_vr_t *);
    /* show all parameters; file linpshowbop.c */
 int leed_inp_show_beam_op(leed_cryst_t *, leed_cryst_t *, leed_phs_t *);
    /* save and read bulk reflection matrices; file lbulkmat.c */

@@ -955,6 +955,17 @@ foreach(program cleed_sym cleed_nsym)
             -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_keywords.cmake
     )
 endforeach()
+add_test(
+    NAME leed.potential
+    COMMAND ${CMAKE_COMMAND}
+        -DSYM=$<TARGET_FILE:cleed_sym>
+        -DNSYM=$<TARGET_FILE:cleed_nsym>
+        -DCSEARCH=$<TARGET_FILE:csearch>
+        -DCRFAC=$<TARGET_FILE:crfac>
+        -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
+        -DDIR=${CMAKE_CURRENT_BINARY_DIR}/potential
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_potential.cmake
+)
 # RF_HELP_FILE: a text for crfac -h; the built-in help if there is no such file
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/crfac_help.txt" "help of the laboratory: 100%s\n")
 add_test(NAME args.crfac-help-file COMMAND crfac -h)

@@ -208,6 +208,9 @@ The same on the command line::
 
     python3 -m cleed from-slab CONTCAR O_Ni111 --name Ni=Ni_BVH --name O=O_CO_Pendry_cs
 
+For a potential which changes with the energy give ``"vr": "rundgren -12.03 -0.09 -83.94 16.48"``, see
+:ref:`bul_potential_energy`.
+
 On the command line you only give the structure and the names of the phase shift files. The displacements and the
 parameters are then the rough values mentioned below, change them in the new files.
 

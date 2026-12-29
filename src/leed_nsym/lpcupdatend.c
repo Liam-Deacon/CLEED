@@ -39,7 +39,7 @@ GH/20.09.95 - optional variable vi (structure var_str has changed).
  *
  * @f[ E_r = E_{vac} - V_r @f]
  *
- * (@f$ V_r < 0 @f$). The imaginary part is that of the optical potential:
+ * (@f$ V_r < 0 @f$, constant or from leed_vr()). The imaginary part is that of the optical potential:
  *
  * @f[ E_i = V_i \quad (E_r < E_0), \qquad
  *     E_i = V_i \left( \frac{E_r}{E_0} \right)^{x} \quad (E_r \ge E_0) @f]
@@ -58,7 +58,7 @@ GH/20.09.95 - optional variable vi (structure var_str has changed).
  *
  * @param[in,out] v_par   Parameters which change during the energy loop. The
  *                        structure must exist and contain valid values, see
- *                        leed_inp_leed_read_par(). Changed: @c eng_v, @c eng_r,
+ *                        leed_inp_leed_read_par(). Changed: @c vr, @c eng_v, @c eng_r,
  *                        @c eng_i, @c k_in[0] to @c k_in[2] and @c p_tl.
  * @param[in] phs_shifts  List of phase shifts.
  * @param[in] energy      New energy in vacuum (Hartree).
@@ -77,6 +77,7 @@ real faux_r;
 *********************************************************/
 
  v_par->eng_v = energy;
+ v_par->vr = leed_vr(&v_par->vr_energy, v_par->vr, energy);
  v_par->eng_r = energy - v_par->vr;
 
  if (v_par->eng_r < VI_START)
