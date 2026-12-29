@@ -27,7 +27,7 @@ Each folder has these files:
 ``curves.csv``         Measured curves, energy in eV and one column for each beam. Not for nickel, see below.
 ``surface.ctr``        Which calculated beam belongs to which column, with the weights of the domains.
 ``surface.bul``        Bulk and settings.
-``published.inp``      Published structure.
+``published.inp``      Published structure. For nickel it is put together from a summary, see below.
 ``raised.inp``         Only for nickel: ``published.inp`` with another height of the first layer, see below.
 ``start.inp``          Ideal surface, the start of the search. For silver this is the published structure.
 ``fitted.inp``         Structure with the lowest R factor of all searches. ``PROTOCOL.rst`` has the starts.
