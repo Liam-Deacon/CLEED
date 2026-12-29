@@ -12,7 +12,8 @@ import numpy as np
 import pytest
 
 import cleed
-from cleed.fitting import Group, Objective, Parameter, fit
+from cleed import core
+from cleed.fitting import FitError, Group, Objective, Parameter, fit
 
 ROOT = Path(__file__).resolve().parents[2]
 TARGET = (0.12, -0.08, 0.055)
@@ -34,7 +35,7 @@ def objective():
     parameters = [Parameter(name, "angstrom", 0, (-0.4, 0.4), 0.04) for name in "abc"]
     groups = [Group("a", [(0, "z", 1), (3, "z", -0.5)]), Group("b", [(1, "z", 1)]), Group("c", [(2, "z", 1)])]
     return Objective(cleed.InputFile("po: X 0 0 0\n" * 4), parameters, groups, calculate,
-                     peaks([*TARGET, -TARGET[0] / 2]), solver="peaks/1", inputs={}, budget=2500, factor="rs")
+                     peaks([*TARGET, -TARGET[0] / 2]), solver="peaks/1", inputs={}, budget=2500, factor="rs", shift=(0, 0, 0.5))
 
 
 def test_restarts():
@@ -47,13 +48,16 @@ def test_restarts():
     run = objective()
     best = fit(run, STARTS)
     assert best.total == min(r.total for r in singles)
+    assert len(best.ends) == len(STARTS)
+    assert [end.total for end in best.ends] == [r.total for r in singles]
+    assert all(end.reason == "tolerance" for end in best.ends)
     assert best.calls == run.calls == sum(r.calls for r in singles)
     assert sum(beam.contribution for beam in best.beams) == pytest.approx(best.total, abs=1e-25)
     record = best.to_record()
     assert record["factor"] == "rs" and record["solver"] == "peaks/1"
     assert record["driver"]["starts"] == list(map(list, STARTS))
     assert record["groups"][0]["terms"][1] == [3, "z", -0.5]
-    assert record["points"] == 4 * 159 and record["scale"] is None
+    assert record["points"] == 4 * 161 and record["scale"] is None
     assert record == json.loads(json.dumps(record, allow_nan=False))
     record["reference"]["energy"][0] = 0
     assert best.to_record()["reference"]["energy"][0] == 40
@@ -71,7 +75,7 @@ def test_simplex_keeps_fixed_height():
         return peaks([atom.z for atom in structure.atoms])
 
     run = Objective(surface, parameters, groups, calculate, peaks([*TARGET, 0.1]),
-                    solver="peaks/1", inputs={}, budget=500, factor="rs")
+                    solver="peaks/1", inputs={}, budget=500, factor="rs", shift=(0, 0, 0.5))
     result = fit(run, [[0, 0, 0, 0.1]])
     assert result.values[-1] == 0.1
     assert result.values[:3] == pytest.approx(TARGET, abs=0.002)
@@ -92,11 +96,12 @@ def test_symmetry_and_fixed():
 
     parameters = [Parameter("z", "angstrom", 2, (1, 3), 0.1), Parameter("x", "angstrom", 1, (1, 1), 0.1, True)]
     run = Objective(surface, parameters, [group, Group("x", [(0, "x", 1)])], calculate, peaks([1]),
-                    solver="test/1", inputs={"bulk": str(bulk)}, budget=3, factor="rs")
+                    solver="test/1", inputs={"bulk": str(bulk)}, budget=3, factor="rs", shift=(0, 0, 0.5))
     for trial in [(2.1, 0.5), (3.2, 1)]:
         with pytest.raises(ValueError):
             run(trial)
-    result = run([2.1, 1])
+    with pytest.warns(cleed.CleedWarning, match="example warning"):
+        result = run([2.1, 1])
     assert result.warnings == ("example warning",)
     assert result.inputs == {"bulk": str(bulk)}
     assert result.total == 0 and result.calls == 3 and surface.atoms[0].z == 2
@@ -107,7 +112,7 @@ def test_symmetry_and_fixed():
 def score(reference, calculate):
     """Compare one trial on the reference grid in eV."""
     return Objective(cleed.InputFile(""), [], [], calculate, reference,
-                     solver="curves/1", inputs={}, budget=1, factor="rs")
+                     solver="curves/1", inputs={}, budget=1, factor="rs", shift=(0, 0, 0.5))
 
 
 def test_invalid_answers():
@@ -130,8 +135,8 @@ def test_invalid_answers():
     masked.intensity = np.ma.masked_array(masked.intensity)
     masked.intensity[10] = np.ma.masked
     complex_energy = cleed.Curves(reference.energy + 1j, reference.beams, reference.intensity)
-    for answer in (None, np.nan, bad, missing, shifted, wrong, peaks([1, 1]), masked, complex_energy):
-        run = score(reference, lambda _, answer=answer: answer)
+    for answer in (None, np.nan, bad, missing, shifted, wrong, masked, complex_energy):
+        run = score(reference, lambda _, values, answer=answer: answer)
         with pytest.raises(ValueError):
             run([])
         assert run.calls == 1
@@ -139,6 +144,43 @@ def test_invalid_answers():
         score(missing, lambda _: missing)([])
     with pytest.raises(ValueError, match="one R factor"):
         Objective(cleed.InputFile(""), [], [], failed, reference, solver="x", inputs={}, budget=1, factor="rp+rs")
+
+
+def _smooth_y(intensity: np.ndarray, step: float, vi: float) -> np.ndarray:
+    """Imre et al., J. Phys. Condens. Matter 38, 105001 (2026), pp. 8–9, equations (9)–(12)."""
+    # Work in E/vi and relative intensities. Multiply both arguments of y2 by curvature squared
+    # to avoid division by a small second derivative at an inflection point.
+    peak = intensity.max(axis=0)
+    samples = intensity / np.where(peak > 0, peak, 1.0)
+    middle = samples[1:-1]
+    slope = (samples[2:] - samples[:-2]) * (0.5 * vi / step)
+    curvature = np.diff(samples, n=2, axis=0) * (vi / step) ** 2
+    scaled = 4 * (middle * curvature - 0.5 * slope**2) + 0.15 * curvature**2
+    y2 = np.divide(scaled, np.hypot(scaled, curvature**2), out=np.zeros_like(scaled),
+                   where=(curvature > 0) & (scaled > 0))
+    norm = np.hypot(np.hypot(middle, 2 * slope), y2 * curvature)
+    return np.divide(slope, norm, out=np.zeros_like(slope), where=norm > 0) / vi
+
+
+def _smooth(reference: cleed.Curves, curves: cleed.Curves, vi: float) -> float:
+    energy = reference.energy
+    if (len(energy) < 4 or not np.array_equal(energy, curves.energy)
+            or not np.allclose(np.diff(energy), energy[1] - energy[0], rtol=1e-10, atol=0)):
+        raise ValueError("rs needs at least four points on the same uniform energy grid")
+    if set(curves.beams) != set(reference.beams):
+        raise ValueError("rs needs the same beam indices")
+    order = [curves.beams.index(beam) for beam in reference.beams]
+    measured, theory = (_smooth_y(table, energy[1] - energy[0], vi)
+                        for table in (reference.intensity, curves.intensity[:, order]))
+    # Trapezoids on the common interior. The constant energy step cancels in the ratio.
+    weights = np.ones(len(measured))
+    weights[[0, -1]] = 0.5
+    numerator = weights @ (measured - theory) ** 2
+    denominator = weights @ (measured**2 + theory**2)
+    if (denominator == 0).any():
+        raise ValueError("rs is undefined for two curves without structure")
+    norm = denominator.sum()
+    return float(numerator.sum() / norm)
 
 
 def decimal_rs(one, two):
@@ -178,17 +220,19 @@ def test_smooth_factor(power):
     def beam(values):
         return cleed.Curves(energy, [(1, 0)], values[:, None])
 
-    run = score(beam(a), lambda _: beam(b))
+    raw = _smooth(beam(a), beam(b), 4)
     expected = decimal_rs(a, b)
-    result = run([])
-    print("power", power, "rs", result.total, "decimal", expected, "relative", abs(result.total / expected - 1))
-    assert result.total == pytest.approx(expected, rel=1e-10, abs=0)
-    assert result.beams[0].value == result.total and result.points == 39
+    print("power", power, "raw", raw, "decimal", expected, "relative", abs(raw / expected - 1))
+    assert raw == pytest.approx(expected, rel=1e-10, abs=0)
+    result = score(beam(a), lambda _: beam(b))([])
+    assert result.beams[0].value == result.total and result.points == 41
     assert score(beam(a), lambda _: beam(3 * a))([]).total <= 1e-14
     for values in (np.zeros_like(x), np.ones_like(x)):
-        assert score(beam(a), lambda _, values=values: beam(values))([]).total == pytest.approx(1)
+        assert _smooth(beam(a), beam(values), 4) == pytest.approx(1)
         with pytest.raises(ValueError, match="undefined"):
-            score(beam(values), lambda _, values=values: beam(values))([])
+            _smooth(beam(values), beam(values), 4)
+        with pytest.raises(cleed.CleedError):
+            score(beam(values), lambda _, named, values=values: beam(values))([])
 
 
 def test_pendry(tmp_path):
@@ -203,6 +247,7 @@ def test_pendry(tmp_path):
     result = run([])
     direct = cleed.r_factor(control, curves)
     assert result.factor == "rp" and result.total == direct.value and result.shift_ev == direct.shift
+    assert result.to_record()["shift"] == [-10, 10, 0.5]
     assert [b.weight for b in result.beams] == [1, 2] and result.points > 0
     assert sum(b.contribution for b in result.beams) == pytest.approx(direct.value, abs=6e-6)
     assert result.to_record()["reference"]["files"]["1"] == (tmp_path / "1").read_text()
@@ -223,7 +268,8 @@ def test_pendry_arrays_and_gaps(tmp_path):
     run = Objective(cleed.InputFile(""), [], [], lambda _: theory, reference, solver="peaks/1", inputs={}, budget=1)
     result = run([])
     direct = cleed.r_factor(control, theory)
-    assert (result.total, result.shift_ev) == (direct.value, direct.shift)
+    assert result.total == pytest.approx(direct.value, abs=1e-6)
+    assert result.shift_ev == direct.shift
     assert result.points == int(direct.range / 0.5) + 2
     assert result.beams[0].contribution == pytest.approx(result.total, abs=6e-6)
 
@@ -238,13 +284,14 @@ def test_fraction_profile():
     np.testing.assert_allclose(distinct.residual, exchanged.residual[::-1], atol=1e-10, rtol=0)
     assert height.condition > 100 and height.residual[60] < distinct.residual[60] / 10
     assert fits["proportional"].residual.max() < 1e-10
-    for key in ("proportional", "similar"):
-        assert fits[key].condition >= 1e6 or np.ptp(fits[key].residual) <= 1e-8
+    assert distinct.scatter < 0.05
+    for key in ("proportional", "similar", "height"):
+        assert fits[key].scatter >= 0.05
         assert fits[key].fractions is None
 
 
 def direct_crfac(folder, control, theory, options=()):
-    """Read the printed Pendry score, RR, shift and range in eV from the program."""
+    """Read the printed R factor, RR, shift and range in eV from the program."""
     path = folder / "direct.res"
     theory.write(path)
     command = [cleed.find_program("crfac"), "-c", control.name, "-t", str(path), *options]
@@ -324,3 +371,339 @@ def test_live_silver(tmp_path, monkeypatch):
     print("live ag100", "crfac", direct.value, direct.shift, "fit", result.total, result.shift_ev,
           "beams", len(result.beams), "points", result.points)
     assert result.total == direct.value and result.shift_ev == direct.shift and result.points > 0
+
+
+def test_raw_and_library():
+    """Compare independent and native smooth R on a 0.5 eV grid, then add 5% noise."""
+    energy = np.arange(40, 240.5, 0.5)
+    rng = np.random.default_rng(5)
+    a, b = [cleed.Curves(energy, [(0, 0)], (0.2 + 1 / (1 + ((energy - centre) / 14)**2))[:, None])
+            for centre in (130, 131.5)]
+    for noise in (False, True):
+        if noise:
+            for curve in (a, b):
+                curve.intensity *= 1 + rng.normal(0, 0.05, curve.intensity.shape)
+        raw = _smooth(a, b, 4)
+        native = score(a, lambda _: b)([]).total
+        print("noise", noise, "raw", raw, "library", native, "difference", abs(raw - native))
+        assert raw > 0 and native > 0
+        if noise:
+            assert abs(raw - native) > 0.02
+        else:
+            assert abs(raw - native) < 0.003
+
+
+def test_fraction_units_and_noise():
+    """Fit one invented beam, using angstrom or pm and different intensity units."""
+    example = runpy.run_path(str(ROOT / "examples" / "fraction_profile.py"))
+    profile = example["profile"]
+    energy = np.arange(50, 150.5, 0.5)
+    mean = 2 + 0.4 * np.sin(energy / 6)
+    contrast = np.cos(energy / 4)
+    slope = contrast + 0.003 * np.sin(energy / 3)
+    data = 1.7 * (mean - 0.15 * contrast)
+
+    def beam(column):
+        return cleed.Curves(energy, [(1, 0)], column[:, None])
+
+    def domains(factor):
+        return {"A": beam(factor * (mean + contrast / 2)), "B": beam(factor * (mean - contrast / 2))}
+
+    pair = domains(1)
+    best = example["fit_fraction"](*pair.values(), beam(data))
+    assert best.values[0] == pytest.approx(0.35, abs=0.005)
+    assert best.to_record()["free"] == ["x"]
+    for fixed in (True, False):
+        baseline = profile(pair, data, None if fixed else slope)
+        for observed, model, units in [(1e7, 1, 1), (1, 1e-4, 1), (300, 1e-4, 1), (1, 1, 100)]:
+            result = profile(domains(model), data * observed, None if fixed else slope * model / units,
+                             height_step=0.01 * units)
+            print("fixed", fixed, "units", observed, model, units, result.condition, result.scatter, result.fractions)
+            assert result.condition == pytest.approx(baseline.condition, rel=1e-6)
+            assert result.scatter == pytest.approx(baseline.scatter, rel=1e-6)
+            assert (result.fractions is not None) == fixed
+    rng = np.random.default_rng(1)
+    for _ in range(20):
+        noisy = data * (1 + rng.normal(0, 0.01, data.shape))
+        assert profile(pair, noisy, slope).fractions is None
+        assert profile(pair, noisy).fractions is not None
+    # Scale multiplies both the domain intensities and the height derivative.
+    columns = example["_jacobian"](contrast, mean, 1.7, slope, 0.12, 0.01)
+    np.testing.assert_allclose(columns[:, 2], 1.7 * (mean + 0.13 * slope) - 1.7 * (mean + 0.12 * slope))
+    assert profile(pair, data, slope, noise=0.0001).fractions is not None
+
+
+@pytest.mark.parametrize("factor", ["rp", "rs"])
+def test_array_comparison(factor):
+    """Use the common shift in eV, even with reordered, rounded and additional beams."""
+    reference, theory = peaks([0, 0.2]), peaks([-0.6, -0.25, 0])
+    reference.beams = [(1/3, 0), (1, 0)]
+    theory.beams = [(0.333333, 0), (1, 0), (9, 0)]
+    reference.intensity[50, 0] = -0.01
+    pairs = [((reference.energy, m), (theory.energy, t)) for m, t in zip(reference.intensity.T, theory.intensity.T)]
+    expected = core.r_factor(pairs, factor, 3.5)
+    theory.beams.reverse()
+    theory.intensity = theory.intensity[:, ::-1]
+    run = Objective(cleed.InputFile(""), [], [], lambda _: theory, reference,
+                    solver="peaks/1", inputs={}, budget=2, vi=3.5, factor=factor)
+    reference.intensity[:] = 0
+    reference.energy[:] = 0
+    got = run([])
+    assert got.total == pytest.approx(expected.value, abs=1e-12)
+    assert got.shift_ev == expected.shift and got.factor == factor
+    assert sum(b.contribution for b in got.beams) == pytest.approx(got.total, abs=1e-12)
+    assert got.to_record()["reference"]["intensity"][50][0] == -0.01
+    theory.intensity[2, 1] = -0.01
+    with pytest.raises(ValueError, match="intensities"):
+        run([])
+
+
+def test_trial_data():
+    """Reject a switch from 50–300 to 50–90 eV, a missing beam or a later beam onset."""
+    energy = np.arange(50, 300.5, 0.5)
+    columns = 2 + np.cos(energy[:, None] / 8 + [0, 1])
+    full = cleed.Curves(energy, [(1, 0), (0, 1)], columns)
+    answer = full
+    run = Objective(cleed.InputFile(""), [], [], lambda _: answer, full, solver="trial/1", inputs={}, budget=5)
+    assert run([]).points == 1002
+    answer = cleed.Curves(energy[:81], full.beams, columns[:81])
+    with pytest.raises(ValueError, match="energies changed"):
+        run([])
+    answer = cleed.Curves(energy, [(1, 0)], columns[:, :1])
+    with pytest.raises(ValueError, match="beams changed"):
+        run([])
+    answer = cleed.Curves(energy, full.beams, columns.copy())
+    answer.intensity[:3, 0] = 0
+    with pytest.raises(ValueError, match="compared points changed"):
+        run([])
+    answer = cleed.Curves(energy, full.beams[::-1], columns[:, ::-1])
+    assert run([]).total == pytest.approx(0, abs=1e-12)
+
+
+@pytest.mark.parametrize("factor", ["rp", "rs"])
+def test_control_sum(tmp_path, factor):
+    """Every component of a sum must exist. Data can be outside the control folder."""
+    observed = peaks([0])
+    data = tmp_path / "observed.dat"
+    np.savetxt(data, np.c_[observed.energy, observed.intensity[:, 0]])
+    folder = tmp_path / "controls"
+    folder.mkdir()
+    control = folder / "test.ctr"
+    control.write_text(f"ef={data}:ti=(1,0)+(0,1):wt=1.\n")
+    answer = peaks([-0.1])
+    answer.beams = [(1, 0)]
+    run = Objective(cleed.InputFile(""), [], [], lambda _: answer, control,
+                    solver="peaks/1", inputs={}, budget=3, factor=factor)
+    with pytest.raises(ValueError, match="missing theory beam"):
+        run([])
+    answer = peaks([-0.1, 0.3])
+    answer.beams = [(1, 0), (0, 1)]
+    result = run([])
+    direct = direct_crfac(tmp_path, control, answer, ["-r", factor])
+    assert result.total == direct.value and result.shift_ev == direct.shift
+    assert len(result.to_record()["reference"]["files"]) == 1
+    answer.intensity[:2, :] = 0
+    with pytest.raises(ValueError, match="compared points"):
+        run([])
+
+
+def test_group_terms_and_solver_names():
+    """Accumulate two moves in angstrom and supply all values, including an angle in degrees."""
+    surface = cleed.InputFile("po: X 0 0 1.4")
+    height = Parameter("height", "angstrom", 1.4, (0, 3), 0.1)
+    delta = Parameter("delta", "angstrom", 0, (-1, 1), 0.1)
+    angle = Parameter("angle", "degrees", 0, (0, 90), 2)
+    groups = [Group("height", [(0, "z", 1)]), Group("delta", [(0, "z", 2)], relative=True)]
+
+    def calculate(structure, values):
+        assert values == {"height": 1.5, "delta": 0.2, "angle": 7}
+        assert structure.atoms[0].z == pytest.approx(1.9)
+        return peaks([0])
+
+    def make(parameters, free):
+        return Objective(surface, parameters, groups, calculate, peaks([0]), solver="test/1",
+                         inputs={}, budget=1, free=free)
+
+    assert make([height, delta, angle], ["angle"])([1.5, 0.2, 7]).total == 0
+    with pytest.raises(ValueError, match="free"):
+        make([height, delta, angle], ["angel"])
+    with pytest.raises(ValueError, match="free"):
+        make([height, delta, angle], [])
+    with pytest.raises(ValueError, match="first coordinate"):
+        make([Parameter("height", "angstrom", 1, (0, 3), 0.1), delta], [])
+    bulk = cleed.InputFile("a1: 4 0 0\na2: 0 4 0\na3: 0 0 -2\nm1: 1 0\nm2: 0 1\npb: B 0 0 0")
+    symmetry = cleed.find_symmetry(surface, bulk)
+    for index in (-1, 1, 0.5, True):
+        with pytest.raises(ValueError, match="atom"):
+            Group.height("height", symmetry, index)
+
+
+def single(calculate, budget=200, target=0.12345, shift=(0, 0, 0.5)):
+    """One solver parameter in angstrom with a specified shift scan in eV."""
+    return Objective(cleed.InputFile(""), [Parameter("z", "angstrom", 0, (-1, 1), 0.1)], [],
+                     calculate, peaks([target]), free=["z"], solver="test/1", inputs={}, budget=budget, shift=shift)
+
+
+def test_start_history():
+    """A late failure preserves its best point in angstrom, then the next start finishes."""
+    calls = []
+
+    def calculate(surface, values):
+        calls.append(values["z"])
+        if len(calls) == 4:
+            raise RuntimeError("interrupted solver")
+        return peaks([values["z"]])
+
+    run = single(calculate)
+    with pytest.warns(cleed.CleedWarning) as caught:
+        result = fit(run, [[-0.7], [0.3]], tolerance=1e-6)
+    assert any("interrupted solver" in str(w.message) for w in caught)
+    one, two = result.ends
+    assert one.total > two.total and one.calls == 4 and "interrupted solver" in one.reason
+    assert one.values[0] in calls[:3]
+    assert two.reason == "tolerance" and result.total == two.total
+    assert abs(result.values[0] - 0.12345) < 1e-6
+    assert one.calls + two.calls == result.calls == len(calls)
+    assert result.to_record()["ends"][0]["calls"] == 4
+    print("restarts", result.ends)
+
+
+def test_partial_budget_and_first_failure():
+    """Exhaustion and failures at all first points keep call counts and any valid R."""
+    run = single(lambda _, values: peaks([values["z"]]), budget=30)
+    with pytest.raises(FitError, match="budget") as failure:
+        fit(run, [[-0.7], [0.8]], tolerance=1e-8)
+    partial = failure.value
+    assert partial.best.calls == run.calls == sum(e.calls for e in partial.ends) == 30
+    assert partial.best.total == partial.ends[0].total and partial.best.ends == partial.ends
+    assert partial.ends[0].reason == "budget" and partial.ends[1].calls == 0
+    print("budget", partial.ends)
+
+    def failed(surface, values):
+        raise RuntimeError("no curves")
+
+    with pytest.warns(cleed.CleedWarning), pytest.raises(FitError, match="no curves") as failure:
+        fit(single(failed), [[0.1], [0.8]])
+    assert failure.value.best is None
+    assert len(failure.value.ends) == 2
+    assert all(e.calls == 1 and e.total is None for e in failure.value.ends)
+
+
+def test_fit_warnings():
+    """Detect a constant answer, ending near a bound and the edge of a scan in eV."""
+    with pytest.warns(cleed.CleedWarning) as caught:
+        stale = fit(single(lambda *_: peaks([0])), [[-0.4], [0.4]])
+    assert any("same R" in str(item.message) for item in caught)
+    assert any("different" in message for message in stale.warnings)
+    with pytest.warns(cleed.CleedWarning, match="bound"):
+        bound = fit(single(lambda _, values: peaks([values["z"]]), target=1.1), [[0.7]])
+    assert bound.values == (1.0,) and bound.ends[0].reason == "tolerance"
+    with pytest.warns(cleed.CleedWarning, match="edge"):
+        edge = single(lambda *_: peaks([0]), target=1.2, shift=(-10, 10, 0.5))([0])
+    assert edge.shift_ev == 10 and "edge" in edge.warnings[0]
+    # Closer than the initial step but far from the final simplex.
+    inside = fit(single(lambda _, values: peaks([values["z"]]), target=0.95), [[0.7]])
+    assert not any("bound" in message for message in inside.warnings)
+
+
+def test_shift_changes_overlap():
+    """The same solver grid permits overlap changes caused solely by a shared shift in eV."""
+    run = single(lambda _, values: peaks([values["z"]]), target=0, shift=(-10, 10, 0.5))
+    centre, shifted = run([0]), run([-0.6])
+    assert centre.shift_ev == 0 and shifted.shift_ev == 6
+    assert shifted.points < centre.points
+
+
+def test_rounded_energies_and_zero_beam():
+    """The same grid in eV can come from text or arange. Fewer than two usable points is an error."""
+    energy = np.arange(50, 70, 0.1)
+    intensity = (2 + np.sin(energy))[:, None]
+    ref = cleed.Curves(energy.round(2), [(1, 0)], intensity)
+    assert score(ref, lambda _: cleed.Curves(energy, [(1, 0)], intensity))([]).total < 1e-12
+    with pytest.warns(cleed.CleedWarning, match="two usable"), pytest.raises(cleed.CleedError):
+        score(ref, lambda _: cleed.Curves(energy, [(1, 0)], intensity * 0))([])
+    observed = np.zeros_like(intensity)
+    observed[30] = 1
+    with pytest.warns(cleed.CleedWarning, match="two usable measured"), pytest.raises(cleed.CleedError):
+        score(cleed.Curves(energy, [(1, 0)], observed), lambda _: ref)([])
+
+
+def test_raw_beam_integrals():
+    """Keep inverse eV in Y and pool the independent raw integrals before division."""
+    y = _smooth_y(np.array([[1.], [2.], [3.]]), 0.5, 4.)
+    assert y[0, 0] == pytest.approx(2 / np.sqrt(2**2 + 4 * 4**2 * 2**2), rel=1e-14)
+    a, b = peaks([0, 0]), peaks([0.1, 0])
+    a.intensity[:, 1] = b.intensity[:, 1] = 2
+    # A flat second beam contributes nothing to either integral.
+    a.intensity[:, 1] += 1e-6 * peaks([0]).intensity[:, 0]
+    b.intensity[:, 1] = a.intensity[:, 1]
+    assert _smooth(a, b, 4) == pytest.approx(_smooth(peaks([0]), peaks([0.1]), 4), rel=1e-9)
+
+
+def test_weighted_beam_ranges():
+    """A 10 eV delay in the second beam changes its contribution to the total."""
+    reference, theory = peaks([0, 0]), peaks([0.8, 0.05])
+    theory.intensity[:20, 1] = 0
+    result = score(reference, lambda _: theory)([])
+    one, two = result.beams
+    assert (one.points, two.points) == (161, 141)
+    assert result.total == pytest.approx((80 * one.value + 70 * two.value) / 150, abs=1e-12)
+    assert one.contribution == pytest.approx(80 * one.value / 150, abs=1e-12)
+    assert two.contribution == pytest.approx(70 * two.value / 150, abs=1e-12)
+
+
+def test_control_nondefault_shift(tmp_path):
+    """Pass 3.5 eV potential, unequal weights and a restricted shift scan through to crfac."""
+    reference, theory = peaks([0.1, -0.2]), peaks([-0.55, -0.65])
+    for i in range(2):
+        np.savetxt(tmp_path / str(i), np.c_[reference.energy, reference.intensity[:, i]])
+    control = tmp_path / "test.ctr"
+    control.write_text("ef=0:ti=(0,0):wt=0.5\nef=1:ti=(1,0):wt=2.\n")
+    run = Objective(cleed.InputFile(""), [], [], lambda _: theory, control, solver="peaks/1", inputs={}, budget=1,
+                    vi=3.5, shift=(-2, 4, 0.25))
+    with pytest.warns(cleed.CleedWarning, match="edge"):
+        result = run([])
+    direct = direct_crfac(tmp_path, control, theory, ["-s", "-2,4,0.25", "-v", "3.5"])
+    assert result.total == direct.value and result.shift_ev == direct.shift == 4
+    one, two = result.beams
+    assert one.contribution == pytest.approx(one.value / 5)
+    assert two.contribution == pytest.approx(two.value * 4 / 5)
+
+
+@pytest.mark.parametrize("factor", ["rp", "rs"])
+def test_same_samples(tmp_path, factor):
+    """Compare arrays and crfac on the same two beams, potential and shift grid in eV."""
+    observed, theory = peaks([0.1, -0.2]), peaks([-0.55, -0.65])
+    for i in range(2):
+        np.savetxt(tmp_path / str(i), np.c_[observed.energy, observed.intensity[:, i]])
+    control = tmp_path / "test.ctr"
+    control.write_text("ef=0:ti=(0,0)\nef=1:ti=(1,0)\n")
+    result = Objective(cleed.InputFile(""), [], [], lambda _: theory, observed,
+                       solver="peaks/1", inputs={}, budget=1, factor=factor, vi=3.5, shift=(-9, 9, 0.25))([])
+    direct = direct_crfac(tmp_path, control, theory, ["-r", factor, "-v", "3.5", "-s", "-9,9,0.25"])
+    print(factor, "arrays", result.total, result.shift_ev, "crfac", direct.value, direct.shift)
+    assert result.total == pytest.approx(direct.value, abs=1e-6)
+    assert result.shift_ev == direct.shift != 0
+
+
+def test_signed_control_and_short_file(tmp_path):
+    """An interior change to a signed sum changes the energies (eV) used by crfac."""
+    theory = peaks([0.1, -0.2])
+    theory.intensity[:, 1] = 0
+    path = tmp_path / "observed"
+    np.savetxt(path, np.c_[theory.energy, theory.intensity[:, 0]])
+    control = tmp_path / "test.ctr"
+    control.write_text("ef=observed:ti=(0,0)-(1,0)\n")
+
+    def new():
+        return Objective(cleed.InputFile(""), [], [], lambda _: theory, control,
+                         solver="peaks/1", inputs={}, budget=2)
+
+    run = new()
+    assert run([]).total == 0
+    theory.intensity[40, 1] = 100
+    with pytest.raises(ValueError, match="compared points changed.*60 eV"):
+        run([])
+    path.write_text("40 1\n")
+    with pytest.warns(cleed.CleedWarning, match="two measured"), pytest.raises(cleed.CleedError):
+        new()([])

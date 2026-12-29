@@ -1,28 +1,28 @@
-"""Experimental fits of atomic coordinates. See the fitting page for the two comparison conventions."""
+"""Experimental fits of atomic coordinates and named solver parameters."""
 
 from __future__ import annotations
 
 import json
 import math
-import re
-import tempfile
 import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from hashlib import sha256
+from inspect import signature
 from pathlib import Path
 
 import numpy as np
 
+from . import core
+from ._fit_curves import Beam, checked, compare, control
 from .files import Curves, InputFile, PathType
-from .mixtures import _read_control
-from .programs import CleedError, find_program, r_factor
+from .programs import CleedError, CleedWarning, find_program
 from .symmetry import Symmetry
 
 
 @dataclass(frozen=True)
 class Parameter:
-    """A coordinate variable. Bounds, starting value and simplex step use the named unit."""
+    """A fit variable. Bounds, starting value and simplex step use the named unit."""
 
     name: str
     unit: str
@@ -45,26 +45,27 @@ class Group:
 
     parameter: str
     terms: Sequence[tuple[int, str, float]]
+    relative: bool = False
 
     @classmethod
     def height(cls, parameter: str, symmetry: Symmetry, atom: int) -> Group:
         """Move the height of an overlayer atom and all its symmetry partners together, in angstrom."""
         partners = symmetry._group.over.partner  # the same images as symmetry._search_lines
-        if not 0 <= atom < partners.shape[1]:
+        if type(atom) is not int or not 0 <= atom < partners.shape[1]:
             raise ValueError("no such overlayer atom")
         images = np.flatnonzero(partners[:, atom].any(axis=0))
-        return cls(parameter, tuple((int(i), "z", 1.0) for i in images))
+        others = tuple((int(i), "z", 1.0) for i in images if i != atom)
+        return cls(parameter, ((int(atom), "z", 1.0), *others))
 
 
 @dataclass(frozen=True)
-class Beam:
-    """One comparison at the common shift. R, control weight and contribution to total R are dimensionless."""
+class End:
+    """Best valid values in parameter units and dimensionless R from one start, or None before any success."""
 
-    beam: str
-    value: float
-    points: int
-    weight: float
-    contribution: float
+    values: tuple[float, ...] | None
+    total: float | None
+    calls: int
+    reason: str
 
 
 @dataclass(frozen=True)
@@ -83,6 +84,7 @@ class Result:
     _setup: dict = field(repr=False)
     driver: dict | None = None
     scale: None = None
+    ends: tuple[End, ...] = ()
 
     @property
     def points(self) -> int:
@@ -96,168 +98,83 @@ class Result:
         return json.loads(json.dumps({**setup, **data, "points": self.points}, allow_nan=False))
 
 
-def _checked(curves: Curves) -> Curves:
-    if not isinstance(curves, Curves):
-        raise ValueError("expected Curves")
-    arrays = (curves.energy, curves.beams, curves.intensity)
-    if any(np.iscomplexobj(a) or np.ma.is_masked(a) for a in arrays):
-        raise ValueError("expected real samples without missing values")
-    energy, beams, intensity = (np.asarray(a, dtype=float) for a in arrays)
-    if (energy.ndim != 1 or len(energy) < 2 or not np.isfinite(energy).all() or not (np.diff(energy) > 0).all()
-            or beams.ndim != 2 or not len(beams) or beams.shape[1] != 2 or not np.isfinite(beams).all()
-            or len(set(map(tuple, beams))) != len(beams)
-            or intensity.shape != (len(energy), len(beams)) or not np.isfinite(intensity).all() or (intensity < 0).any()):
-        raise ValueError("invalid energies, beams or intensities in Curves")
-    return Curves(energy, [tuple(map(float, beam)) for beam in beams], intensity)
+class FitError(CleedError):
+    """An incomplete fit. The best result and per-start ends use the original parameter units."""
+
+    def __init__(self, message, best, ends):
+        super().__init__(message)
+        self.best, self.ends = best, ends
 
 
-def _smooth_y(intensity: np.ndarray, step: float, vi: float) -> np.ndarray:
-    """Imre et al., J. Phys. Condens. Matter 38, 105001 (2026), pp. 8–9, equations (9)–(12)."""
-    # Work in E/vi and relative intensities. Multiply both arguments of y2 by curvature squared
-    # to avoid division by a small second derivative at an inflection point.
-    peak = intensity.max(axis=0)
-    samples = intensity / np.where(peak > 0, peak, 1.0)
-    middle = samples[1:-1]
-    slope = (samples[2:] - samples[:-2]) * (0.5 * vi / step)
-    curvature = np.diff(samples, n=2, axis=0) * (vi / step) ** 2
-    scaled = 4 * (middle * curvature - 0.5 * slope**2) + 0.15 * curvature**2
-    y2 = np.divide(scaled, np.hypot(scaled, curvature**2), out=np.zeros_like(scaled),
-                   where=(curvature > 0) & (scaled > 0))
-    norm = np.hypot(np.hypot(middle, 2 * slope), y2 * curvature)
-    return np.divide(slope, norm, out=np.zeros_like(slope), where=norm > 0) / vi
-
-
-def _smooth(reference: Curves, curves: Curves, vi: float) -> tuple[float, float, tuple[Beam, ...]]:
-    energy = reference.energy
-    if (len(energy) < 4 or not np.array_equal(energy, curves.energy)
-            or not np.allclose(np.diff(energy), energy[1] - energy[0], rtol=1e-10, atol=0)):
-        raise ValueError("rs needs at least four points on the same uniform energy grid")
-    if set(curves.beams) != set(reference.beams):
-        raise ValueError("rs needs the same beam indices")
-    order = [curves.beams.index(beam) for beam in reference.beams]
-    measured, theory = (_smooth_y(table, energy[1] - energy[0], vi)
-                        for table in (reference.intensity, curves.intensity[:, order]))
-    # Trapezoids on the common interior. The constant energy step cancels in the ratio.
-    weights = np.ones(len(measured))
-    weights[[0, -1]] = 0.5
-    numerator = weights @ (measured - theory) ** 2
-    denominator = weights @ (measured**2 + theory**2)
-    if (denominator == 0).any():
-        raise ValueError("rs is undefined for two curves without structure")
-    norm = denominator.sum()
-    parts = tuple(Beam(f"({h:g},{k:g})", float(n / d), len(weights), 1.0, float(n / norm))
-                  for (h, k), n, d in zip(reference.beams, numerator, denominator))
-    return float(numerator.sum() / norm), 0.0, parts
-
-
-def _control(path: Path) -> dict:
-    return {"control": path.read_text("latin-1"),
-            "files": {str(file.relative_to(path.parent)): file.read_text("latin-1")
-                      for file, _, _ in _read_control(path)}}
-
-
-def _pendry(reference: Path | Curves, curves: Curves, vi: float, shift: tuple) -> tuple[float, float, tuple[Beam, ...]]:
-    with tempfile.TemporaryDirectory(prefix="cleed-") as folder:
-        work = Path(folder)
-        if isinstance(reference, Curves):
-            lines = []
-            for i, (h, k) in enumerate(reference.beams):
-                np.savetxt(work / f"{i}.dat", np.c_[reference.energy, reference.intensity[:, i]])
-                lines.append(f"ef={i}.dat:ti=({h},{k}):wt=1.")
-            reference = work / "fit.ctr"
-            reference.write_text("\n".join(lines) + "\n", encoding="ascii")
-        options = ["-v", str(vi), "-s", ",".join(map(str, shift)), "-w", str(work / "iv")]
-        result = r_factor(reference, curves, options=options)
-        parts = []
-        for i, (_, name, weight) in enumerate(_read_control(reference), 1):
-            if weight == 0:
-                continue
-            path = work / f"iv.{i:02d}e"
-            if not path.exists():
-                raise CleedError(f"no comparison for beam {name}")
-            lines = path.read_text("latin-1").splitlines()
-            match = re.match(r"# indiv\. Rp = (\S+)", lines[1]) if len(lines) > 1 else None
-            if not match:
-                raise CleedError(f"missing Pendry factor for beam {name}")
-            # crfac writes an empty line between disjoint ranges. Never count gaps in the weight.
-            points, span, previous = 0, 0.0, None
-            for line in lines:
-                if line.startswith("#"):
-                    continue
-                if not line.strip():
-                    previous = None
-                    continue
-                energy = float(line.split()[0])
-                if previous is not None:
-                    span += energy - previous
-                points += 1
-                previous = energy
-            parts.append((name, float(match[1]), points, weight, span * weight))
-        norm = sum(part[-1] for part in parts)
-        if not 0 < norm < math.inf:
-            raise CleedError("no usable Pendry comparison")
-        beams = tuple(Beam(name, value, points, weight, value * amount / norm)
-                      for name, value, points, weight, amount in parts)
-        return result.value, result.shift, beams
+class _Budget(CleedError):
+    pass
 
 
 class Objective:
-    """Compare calculate(surface) with a control file or Curves. Potential and shifts are in eV.
+    """Compare calculate(surface, values) against a control file or Curves. Potential and shifts are in eV.
 
-    The solver identity must include its version. Give additional inputs and options as text or
-    immutable references. The budget is shared by all evaluations, including failed calculations.
+    Give the solver identity including version and identify the other inputs. List parameters used
+    only by the solver in free. The budget covers attempted evaluations, including failed ones.
     """
 
     def __init__(
         self, surface: InputFile, parameters: Sequence[Parameter], groups: Sequence[Group],
-        calculate: Callable[[InputFile], Curves], reference: PathType | Curves, *,
-        solver: str, inputs: Mapping[str, str], budget: int, factor: str = "rp", vi: float = 4.0,
-        shift: tuple[float, float, float] | None = None,
+        calculate: Callable, reference: PathType | Curves, *, solver: str, inputs: Mapping[str, str],
+        budget: int, factor: str = "rp", vi: float = 4.0, shift: tuple[float, float, float] = (-10.0, 10.0, 0.5),
+        free: Sequence[str] = (),
     ):
         if not solver.strip() or type(budget) is not int or budget <= 0 or not 0 < vi < math.inf:
             raise ValueError("supply a solver identity, a positive integer budget and a positive potential")
         if factor not in ("rp", "rs"):
             raise ValueError("choose one R factor, rp or rs")
+        shift = tuple(map(float, shift))
+        first, last, step = shift
+        if not all(map(math.isfinite, shift)) or first > last or step <= 0:
+            raise ValueError("invalid shift range or step")
         self.parameters = tuple(replace(p, bounds=tuple(p.bounds)) for p in parameters)
-        self.groups = tuple(Group(g.parameter, tuple(map(tuple, g.terms))) for g in groups)
-        names = {p.name for p in self.parameters}
-        if len(names) != len(self.parameters) or names != {g.parameter for g in self.groups}:
-            raise ValueError("each distinct parameter needs a group")
+        self.groups = tuple(replace(g, terms=tuple(map(tuple, g.terms))) for g in groups)
+        names = {p.name: p.value for p in self.parameters}
+        moved = {g.parameter for g in self.groups}
+        if (len(names) != len(self.parameters) or len(set(free)) != len(free)
+                or moved & set(free) or names.keys() != moved | set(free)):
+            raise ValueError("each distinct parameter needs a group or a name in free")
         self._surface = surface.copy()
-        count = len(surface.atoms)
+        atoms = surface.atoms
         for group in self.groups:
-            if not group.terms or not any(w for _, _, w in group.terms):
+            if not any(w for _, _, w in group.terms):
                 raise ValueError("an empty group cannot move")
             for atom, axis, weight in group.terms:
-                if (type(atom) is not int or not 0 <= atom < count or axis not in ("x", "y", "z")
+                if (type(atom) is not int or not 0 <= atom < len(atoms) or axis not in ("x", "y", "z")
                         or not math.isfinite(weight)):
                     raise ValueError("invalid atom, axis or weight")
-        if factor == "rs" and (shift is not None or not isinstance(reference, Curves)):
-            raise ValueError("rs takes unshifted Curves on a common grid")
-        if factor == "rp":
-            if shift is None:
-                shift = (-10.0, 10.0, 0.5)
-            shift = tuple(map(float, shift))
-            first, last, step = shift
-            if not all(map(math.isfinite, shift)) or first > last or step <= 0:
-                raise ValueError("invalid shift range or step")
+            atom, axis, weight = group.terms[0]
+            if not group.relative and (weight != 1 or names[group.parameter] != getattr(atoms[atom], axis)):
+                raise ValueError(f"{group.parameter} must start at the first coordinate with weight 1, or use relative=True")
+        # Accept the original one-argument callback for purely structural fits. Never retry a failed solver.
+        self._calculate = calculate
+        if not free:
+            try:
+                signature(calculate).bind(surface, names)
+            except TypeError:
+                self._calculate = lambda structure, values: calculate(structure)
+            except ValueError:  # a callable without a Python signature
+                pass
         if isinstance(reference, Curves):
-            reference = _checked(reference)
-            self._reference = Curves(reference.energy.copy(), list(reference.beams), reference.intensity.copy())
-            data = dict(energy=reference.energy.tolist(), beams=np.asarray(reference.beams).tolist(),
-                        intensity=reference.intensity.tolist())
+            ref = checked(reference, theory=False)
+            self._reference = Curves(ref.energy.copy(), ref.beams, ref.intensity.copy())
+            data = dict(energy=ref.energy.tolist(), beams=ref.beams, intensity=ref.intensity.tolist())
+            program = {"core_sha256": sha256(Path(core.find_library()).read_bytes()).hexdigest()}
         else:
             self._reference = Path(reference).absolute()
-            data = _control(self._reference)
-        self._calculate, self._factor = calculate, factor
-        self._vi, self._shift = vi, shift
+            data = control(self._reference)
+            program = {"crfac_sha256": sha256(Path(find_program("crfac")).read_bytes()).hexdigest()}
+        self._factor, self._vi, self._shift = factor, vi, shift
         self._solver, self._inputs = solver, dict(inputs)
+        self._coverage = None
         self.budget, self.calls = budget, 0
-        self._setup = dict(schema="cleed.fit/1", surface=str(surface), reference=data, budget=budget,
+        self._setup = dict(schema="cleed.fit/2", surface=str(surface), reference=data, budget=budget,
                            parameters=[asdict(p) for p in self.parameters], groups=[asdict(g) for g in self.groups],
-                           vi=vi, shift=shift)
-        if factor == "rp":
-            self._setup["crfac_sha256"] = sha256(Path(find_program("crfac")).read_bytes()).hexdigest()
+                           free=list(free), vi=vi, shift=shift, **program)
 
     def _structure(self, values: Sequence[float]) -> InputFile:
         if len(values) != len(self.parameters):
@@ -282,52 +199,64 @@ class Objective:
     def __call__(self, values: Sequence[float]) -> Result:
         """Evaluate one vector in parameter units. A failed trial consumes a call and raises."""
         if self.calls >= self.budget:
-            raise CleedError("fit budget exhausted")
+            raise _Budget("fit budget exhausted")
         self.calls += 1
         values = tuple(map(float, values))
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always")
-            curves = _checked(self._calculate(self._structure(values)))
-            if self._factor == "rp":
-                if isinstance(self._reference, Path) and _control(self._reference) != self._setup["reference"]:
+        structure = self._structure(values)
+        named = {p.name: v for p, v in zip(self.parameters, values)}
+        try:
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                curves = checked(self._calculate(structure, named), theory=True)
+                if isinstance(self._reference, Path) and control(self._reference) != self._setup["reference"]:
                     raise CleedError("the control file or measured data changed during the fit")
-                total, shift, parts = _pendry(self._reference, curves, self._vi, self._shift)
-            else:
-                total, shift, parts = _smooth(self._reference, curves, self._vi)
+                total, shift, parts, coverage = compare(
+                    self._reference, curves, self._factor, self._vi, self._shift, self._coverage
+                )
+                first, last, step = self._shift
+                if first != last and (shift <= first or shift + step > last + 1e-6):
+                    warnings.warn("energy shift at the edge of the search range", CleedWarning, stacklevel=2)
+        finally:
+            for item in caught:
+                warnings.warn(item.message, stacklevel=2)
+        messages = tuple(str(w.message) for w in caught)
         if (not parts or not 0 <= total <= 2 or not math.isfinite(shift)
                 or any(not 0 <= b.value <= 2 or b.points < 2 or not 0 < b.weight < math.inf for b in parts)):
             raise CleedError("invalid R factor or beam comparison")
-        return Result(values, self._factor, total, parts, shift, tuple(str(w.message) for w in caught),
+        if self._coverage is None:
+            self._coverage = coverage
+        return Result(values, self._factor, total, parts, shift, messages,
                       self.calls, self._solver, self._inputs.copy(), self._setup)
 
 
-def _simplex(objective: Objective, start: Sequence[float], tolerance: float) -> Result:
-    """Ordinary Nelder-Mead with bounds, in the units of each parameter."""
-    initial = objective(start)
+def _simplex(evaluate, parameters, start: Sequence[float], tolerance: float) -> np.ndarray:
+    """Run bounded Nelder-Mead and return the final steps in parameter units."""
+    initial = evaluate(start)
     vertices = [initial]
-    for i, p in enumerate(objective.parameters):
+    for i, p in enumerate(parameters):
         if p.fixed:
             continue
         point = list(start)
         low, high = p.bounds
         direction = 1 if high - start[i] >= start[i] - low else -1
         point[i] = min(high, max(low, start[i] + direction * p.step))
-        vertices.append(objective(point))
+        vertices.append(evaluate(point))
 
     if len(vertices) == 1:
-        return initial
+        return np.zeros(len(parameters))
     # Arithmetic on a simplex face can round even a constant coordinate away from its starting value.
-    low, high = np.array([(p.value, p.value) if p.fixed else p.bounds for p in objective.parameters]).T
+    low, high = np.array([(p.value, p.value) if p.fixed else p.bounds for p in parameters]).T
 
     def trial(point):
-        return objective(np.clip(point, low, high))
+        return evaluate(np.clip(point, low, high))
 
     while True:
         vertices.sort(key=lambda result: result.total)
         best, worst = vertices[0], vertices[-1]
         points = np.array([v.values for v in vertices])
-        if np.max(abs(points - points[0])) <= tolerance:
-            return best
+        steps = np.max(abs(points - points[0]), axis=0)
+        if max(steps) <= tolerance:
+            return steps
         centre = points[:-1].mean(axis=0)
         delta = centre - points[-1]
         reflected = trial(centre + delta)
@@ -346,9 +275,68 @@ def _simplex(objective: Objective, start: Sequence[float], tolerance: float) -> 
 
 
 def fit(objective: Objective, starts: Sequence[Sequence[float]], *, tolerance: float = 1e-5) -> Result:
-    """Return the lowest R from the supplied simplex starts. Tolerance is the spread in parameter units."""
+    """Minimise R over separate simplex starts. Tolerance is the final spread in parameter units.
+
+    A failed evaluation ends that start. FitError carries the partial result on exhaustion or
+    if every trial failed. Each end records the best valid point reached, including interrupted starts.
+    """
     starts = [tuple(map(float, start)) for start in starts]
     if not starts or not 0 < tolerance < math.inf:
         raise ValueError("give at least one start and a positive tolerance")
-    best = min((_simplex(objective, start, tolerance) for start in starts), key=lambda result: result.total)
-    return replace(best, calls=objective.calls, driver=dict(method="simplex", starts=starts, tolerance=tolerance))
+    driver = dict(method="simplex", starts=starts, tolerance=tolerance)
+    parameters = objective.parameters
+    size = 1 + sum(not p.fixed for p in parameters)
+    ends, first_scores, messages = [], [], []
+    best, exhausted = None, False
+
+    def evaluate(point):
+        nonlocal local, previous, steps
+        result = objective(point)
+        if previous is not None:
+            steps = np.abs(np.subtract(result.values, previous))
+        previous = result.values
+        if len(initial) < size:
+            initial.append(result.total)
+        if local is None or result.total < local.total:
+            local = result
+        return result
+
+    for start in starts:
+        before, local, initial = objective.calls, None, []
+        previous, steps = None, np.zeros(len(parameters))
+        reason = "tolerance" if size > 1 else "fixed"
+        try:
+            steps = _simplex(evaluate, parameters, start, tolerance)
+        except _Budget:
+            reason, exhausted = "budget", True
+        except Exception as error:
+            reason = f"{type(error).__name__}: {error}"
+            messages.append(f"start {len(ends) + 1} stopped: {reason}")
+        calls = objective.calls - before
+        if initial:
+            first_scores.append(initial[0])
+        if size > 1 and len(initial) == size and len(set(initial)) == 1:
+            messages.append("all initial simplex points have the same R. Does the solver read the structure?")
+        if local is None:
+            ends.append(End(None, None, calls, reason))
+            continue
+        ends.append(End(local.values, local.total, calls, reason))
+        if best is None or local.total < best.total:
+            best = local
+        for p, value, step in zip(parameters, local.values, steps):
+            if not p.fixed and min(value - p.bounds[0], p.bounds[1] - value) <= step:
+                messages.append(f"{p.name} is within one step of a bound")
+    if len(first_scores) > 1 and len(set(first_scores)) == 1:
+        messages.append("all starts have the same initial R. Does the solver read the structure?")
+    places = [end.values for end in ends if end.values is not None]
+    if len(places) > 1 and np.any(np.ptp(places, axis=0) > tolerance):
+        messages.append("starts ended at different parameter values")
+    for message in dict.fromkeys(messages):
+        warnings.warn(message, CleedWarning, stacklevel=2)
+    if best is not None:
+        best = replace(best, calls=objective.calls, driver=driver, ends=tuple(ends),
+                       warnings=tuple(dict.fromkeys([*best.warnings, *messages])))
+    if exhausted or best is None:
+        message = "fit budget exhausted" if exhausted else f"all starts failed: {ends[0].reason}"
+        raise FitError(message, best, tuple(ends))
+    return best

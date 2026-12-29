@@ -301,6 +301,9 @@ The improved reliability factor :math:`R_s` uses the same ratio as Pendry's
 
 with :math:`\alpha = 4` and :math:`\beta = 0.15`.
 
+CLEED averages neighbouring :math:`Y_s` values before squaring and weights each beam's ratio by its common
+energy span and control weight, so do not compare values for noisy, unsmoothed curves between programs.
+
 Environment
 -----------
 

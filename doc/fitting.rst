@@ -4,18 +4,22 @@
 Fitting positions from Python
 ******************************
 
-The experimental module ``cleed.fitting`` lets you vary atomic coordinates
-and compare calculated intensities with reference curves. Supply a function
-``calculate(surface)``. It receives a fresh ``cleed.InputFile`` for each
-trial and returns ``cleed.Curves``. Rows correspond to energies in eV.
-Each column belongs to one beam.
+For a CLEED search with a control file use ``csearch``. A simplex can
+stop too early in a flat valley. With ``csearch --repeat 5`` you can
+repeat the search from its result.
+
+Use the experimental module ``cleed.fitting`` for another solver or your
+own Python function. For each trial ``calculate(surface, values)``
+receives a fresh ``cleed.InputFile`` and a dictionary of parameter
+values by name. Return ``cleed.Curves``, with one row per energy in eV
+and one column per beam.
 
 Recover a height
 ================
 
 Here a peak moves by 10 eV for each angstrom of height. We make the
 reference curve at 0.12 Å and start the search twice. This example uses
-invented curves and needs only the Python package.
+invented curves and the CLEED library supplied with the Python package.
 
 .. code-block:: python
 
@@ -26,18 +30,19 @@ invented curves and needs only the Python package.
 
    energy = np.arange(40.0, 120.5, 0.5)
 
-   def calculate(surface):
+   def calculate(surface, values):
        """Return one beam on the grid in eV for a height in angstrom."""
        centre = 70 + 10 * surface.atoms[0].z
        intensity = 0.15 + 1 / (1 + ((energy - centre) / 5) ** 2)
        return cleed.Curves(energy, [(1, 0)], intensity[:, None])
 
-   reference = calculate(cleed.InputFile("po: X 0 0 0.12"))
+   reference = calculate(cleed.InputFile("po: X 0 0 0.12"), {"height": 0.12})
    height = Parameter("height", "angstrom", 0.0, (-0.4, 0.4), 0.04)
    move = Group("height", [(0, "z", 1.0)])
    objective = Objective(
        cleed.InputFile("po: X 0 0 0"), [height], [move], calculate, reference,
        solver="single-peak/1", inputs={}, factor="rs", vi=4.0, budget=200,
+       shift=(0, 0, 0.5),
    )
    best = fit(objective, [(-0.10,), (0.20,)])
    print(best.factor, round(best.values[0], 3), best.total)
@@ -48,20 +53,53 @@ The height should round to 0.120 Å. A variable energy shift could mimic a
 change in height for this single peak. The comparison above fixes the
 shift at zero. For a single trial, call ``objective([0.10])``.
 
-A parameter has a name, a unit, its value in the starting structure,
-inclusive bounds and an initial simplex step. Atom numbers start at zero.
-Each term adds the weight times the change in the parameter to the original
-coordinate. The weight is in angstrom per parameter unit.
-``Group("height", [(0, "z", 1), (1, "z", -0.5)])`` moves the second atom
-half as far in the opposite direction. For equal changes of symmetry-related
-heights use ``Group.height("height", cleed.find_symmetry(surface, bulk), 0)``.
-Keep the atom order. A parameter with ``fixed=True`` must keep its initial
-value in every start.
+A parameter has a name, unit, starting value, inclusive bounds and initial
+simplex step. Set ``fixed=True`` to keep its value in every start.
+Number atoms from zero. A group adds the change in its parameter times
+each weight to the original coordinates. Weights are in angstrom per
+parameter unit. Contributions from different groups add.
 
-The simplex stops when the spread of each parameter is at most
-``tolerance`` (default 0.00001 in the respective units). The best result
-across starts may still be a local minimum. The budget covers all starts.
-A failed calculation consumes a call and raises an exception.
+By default the starting value must equal the first coordinate and its
+weight must be one. For a displacement from the input structure use
+``Group("dz", [(0, "z", 1), (1, "z", -0.5)], relative=True)`` and
+start ``dz`` at zero. Atom 1 moves half as far in the opposite direction.
+For equal changes in the heights of symmetry partners use
+``Group.height("height", cleed.find_symmetry(surface, bulk), 0)``.
+Keep the atom order. This helper covers heights only.
+
+List each parameter that moves no atom in ``free``, for example
+``free=["fraction"]``. A missing or misspelled name raises an error.
+Your solver can read the fraction, vibration amplitude, angle or optical
+potential from ``values``. The potential used to *compare* curves is
+set separately by ``vi``. For a purely structural fit the earlier
+``calculate(surface)`` also works. A CLEED callback can return
+``cleed.calculate(surface, bulk, phase=phase)`` with fixed bulk and
+phase shifts.
+
+Reading the ends of a search
+============================
+
+Each start runs one bounded simplex. It stops when all vertices differ
+from the best by at most ``tolerance`` in each parameter (default
+0.00001 in its own unit). Try several starts. Even a small final simplex
+can be far from the minimum.
+
+The budget counts all attempts across all starts. Calling the objective
+directly raises on a failed trial. In ``fit`` the failure ends that
+start and the next start can run. The best valid trial is kept even if
+its start stopped early. Read ``best.ends`` in start order for the
+best values, R, call count and reason for stopping. An untried start
+has zero calls. Missing values and R are ``None``. Exhaustion or no
+valid trial raises ``FitError`` with ``ends`` and ``best``, which
+can be ``None``.
+
+Python emits warnings if the initial vertices or the first points of
+different starts all give the same R. Check that the solver reads the
+structure. The interface cannot detect curves returned one trial late.
+Check also for starts that finish more than the tolerance apart, a shift
+at the edge of the scan or a parameter within its last step of a bound.
+This step is the final simplex extent from the best point along that
+coordinate, or the last change between valid trials if interrupted.
 
 Which factor when?
 ==================
@@ -74,24 +112,30 @@ Which factor when?
      - Input and purpose
      - Processing
    * - ``rp`` (default)
-     - Reproduce a Pendry comparison with ``crfac``. Supply a control file
-       with its measured curves, or a ``Curves`` object.
-     - Uses the program's smoothing and common shift search. The default
-       range is −10 to 10 eV in steps of 0.5 eV.
+     - Use Pendry's factor for a comparison with a Pendry search.
+     - CLEED smoothing, interpolation and one shift for all beams.
    * - ``rs``
-     - Examine the smooth factor of Imre et al. on two sets of curves
-       with the same beams and uniform energy grid.
-     - Uses the samples as supplied. No smoothing of intensities,
-       interpolation or shift search. The separate command ``crfac -r rs``
-       processes its inputs before comparison.
+     - Examine the smooth factor of Imre et al. [SmoothFit]_.
+     - The same preparation and shift search. For array input supply
+       at least four points on the same uniform energy grid.
 
-For a CLEED calculation the function can return
-``cleed.calculate(surface, bulk, phase=phase)`` with the bulk input and
-phase shift folder held fixed. For ``rp``, give ``shift=(first, last, step)``
-in eV. The program adds the shift to the theoretical energies. The step
-also sets the spacing of comparison points. The default ``vi`` is 4 eV.
-Keep the potential, grid and processing the same when comparing fits.
-Never add or rank totals from different factors.
+For either factor, supply a control file with measured curves to use
+``crfac``, or a ``Curves`` object to use ``cleed.core.r_factor``.
+The default ``vi`` is 4 eV. Set ``shift=(first, last, step)`` in eV.
+CLEED adds the shift to theoretical energies. The default scan runs
+from −10 to 10 eV by 0.5 eV. The step also sets the maximum spacing of
+comparison points. Keep the potential, grid and processing the same
+when comparing fits. Never combine totals from different factors.
+
+The first successful trial fixes the theoretical energies, beam indices
+and usable samples of each compared beam or sum. Extra theory beams
+may stay and columns can change order. Every term of a ``ti=`` sum must
+be present. A beam starts when its intensity first exceeds
+:math:`10^{-10}`. Measured intensities can be negative after background
+subtraction. Fewer than two usable points give a warning and prevent a
+score. Changes to the input data raise an error. A different winning shift
+can change the overlap and point count on otherwise fixed grids. CLEED
+uses the common interval at that shift and leaves out gaps.
 
 What is compared?
 =================
@@ -123,15 +167,20 @@ Use the extra term only near a minimum.
      0 & \text{otherwise}.
    \end{cases}
 
-The following numerical choices belong to this interface. For ``rs``
-take centred differences over three samples and integrate by trapezoids
-over the interior points. This needs at least four energies. Set the local
-:math:`Y` to zero if both numerator and denominator vanish. Two flat curves
-have no defined R and raise an error. Missing samples and unequal grids also
-raise errors. Sum the numerators and denominators separately across beams
-before division. For ``rp`` the total comes directly from ``crfac``. It weights
-individual ratios by the control weight times the common energy span of
-each beam.
+For :math:`R_s` CLEED averages neighbouring :math:`Y` values before
+squaring. It forms the ratio for each beam, then takes the weighted
+mean of these ratios. The weight is the common energy span times the
+control weight (one for arrays). The same beam weighting applies to
+:math:`R_p`. Do not compare values for noisy, unsmoothed curves
+between programs.
+
+Imre et al. [SmoothFit]_ recommend a step of 0.5 eV or less and describe
+the choice of :math:`\alpha=4` and :math:`\beta=0.15` as partly
+arbitrary (page 9, including note 13). They advise smoothing first
+and note that :math:`R_s` may be slightly more sensitive than
+:math:`R_p` to strong noise (page 11, section 4.3 and note 15). Their range of 0.6 to 1.3
+times :math:`|V_{0i}|` refers to the smoothing parameter of their I(V)
+Curve Editor. Keep the physical potential for ``vi``.
 
 What to save
 ============
@@ -140,21 +189,24 @@ The result gives the factor, total, shift in eV, individual beam scores,
 point counts, warnings and number of calls. Each beam has its own
 ``value`` and its weighted ``contribution`` to the total. Individual
 ``crfac`` scores have five decimal places. Their weighted sum can differ
-slightly from the total, which the program prints to six places. Both formulas are unchanged
-by a constant positive intensity multiplier. The scale is therefore
-``None`` (JSON ``null``). Save the JSON record with the versioned calculation
+slightly from the total, which the program prints to six places. Both
+formulas are unchanged by a constant positive intensity multiplier.
+The scale is therefore ``None`` (JSON ``null``). Save the JSON record with the versioned calculation
 function and any files it needs. Identify the solver in ``solver`` and give
 the contents or immutable identifiers of its other inputs in ``inputs``.
 Include the bulk, phase shifts, options and any random seed. The record
-contains the starting surface, moves, reference data, settings, starts
-and result. Keep measured data with their licence notices.
+uses schema ``cleed.fit/2``. It contains the starting surface, moves,
+reference data, settings, starts, ends and result. Keep measured data
+with their licence notices.
 
 Fractions and height
 ====================
 
 Run ``python examples/fraction_profile.py`` from the source tree to see how
-a change of height can hide a change of area. This example uses raw invented
-intensities so that a common scale :math:`s` can be fitted. The model is
+a change of height can hide a change of area. First ``Objective`` and
+``fit`` recover the fraction at fixed height using ``rs``. A separate
+profile uses the raw invented intensities so that a common scale
+:math:`s` can be fitted. The model is
 :math:`s[x I_A+(1-x) I_B+hD]`. Here :math:`D` is the common intensity
 change per angstrom and :math:`h` is the height change in angstrom. At each
 fraction the script fits the scale alone or the scale and its product with
@@ -166,12 +218,19 @@ curves a change of scale can absorb any change of fraction. When :math:`D`
 is close to :math:`I_A-I_B` per angstrom, a change in height can compensate
 for a change in fraction. The profile becomes flatter.
 
-The Jacobian uses unit changes of fraction and scale and one angstrom of
-height. Divide it by the data norm. The script reports “not determined”
-for a condition number of at least a million or a profile span at most
-:math:`10^{-8}`. These checks apply only to this noiseless example.
-They give no error bars for a measured surface. The command ``cleed mix``
-still uses fixed structures.
+Assume independent noise with standard deviation 1 percent of the
+root mean square intensity. The Jacobian uses steps of 0.01 in fraction,
+1 percent of the fitted scale and 0.01 Å (1 pm) in height. Divide by the
+data norm and scale each column to unit length for the condition number.
+For the predicted scatter of the fraction, undo those scalings in the
+linear least squares response to noise.
+
+The script reports “not determined” if the columns are dependent or the
+predicted standard deviation of the fraction reaches 0.05. It rises from
+about 0.002 at fixed height to 0.67 with height free. These noise and
+resolution choices illustrate the example only. They give no error bars
+for a measured surface. The command ``cleed mix`` still uses fixed
+structures.
 
 .. [SmoothFit] A. M. Imre, L. Hammer, U. Diebold, M. Riva and M. Schmid,
    “An improved reliability factor for quantitative low-energy electron diffraction”,
