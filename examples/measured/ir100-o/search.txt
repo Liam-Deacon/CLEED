@@ -1,0 +1,15 @@
+spn: 6
+spp: 0 z 1 0 0 0 0 0
+spp: 1 x 0 0 1 0 0 0
+spp: 1 z 0 1 0 0 0 0
+spp: 2 x 0 0 -1 0 0 0
+spp: 2 z 0 1 0 0 0 0
+spp: 3 z 0 0 0 1 0 0
+spp: 4 z 0 0 0 0 1 0
+spp: 5 z 0 0 0 0 0 1
+spp: 6 z 0 0 0 0 0 1
+zr: 0.92 13.65
+rfr: 15
+rm: Ir_bulk 0.6
+rm: Ir_top 0.6
+rm: O_ads 0.6

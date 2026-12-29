@@ -358,8 +358,11 @@ the angle and two distances, from four start azimuths.
 Without the option the R factors at the end were 0.082 to 0.115, with it 0.0797 for all four starts. The two distances were nearly the same
 in all eight searches (within 0.006 Å), so here only the angle was wrong.
 
-The option is not a proof. A new simplex starts with the size ``-d`` at the result, so it can miss another valley. Use
-several start structures or :ref:`the scan <algorithm-scan>` for this. There is a warning if no two new simplices in a row
+**The option is not a proof.** A new simplex starts with the size ``-d`` at the result, so it can miss another valley. An
+example is the film of TiTe\ :sub:`2` in :ref:`measured_minima`. One search ended with 1.31 Å for a deep distance and an R
+factor of 0.1363. With ``--repeat 4`` it stayed there: 0.1362, and no distance changed by more than about 0.01 Å. But
+searches from other starts found up to 2.28 Å with nearly the same R factor. So use several start structures or
+:ref:`the scan <algorithm-scan>`. There is a warning if no two new simplices in a row
 ended at the same structure: use a larger number. If this does not help, the curves perhaps do not depend on one of the
 parameters.
 
