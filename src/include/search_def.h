@@ -227,6 +227,9 @@ struct search_str
 */    
 #define R_TOLERANCE     5.0e-4  /* tolerance of R factors for termination */
 
+#define SR_SX_SAME_PAR  0.005   /* csearch --repeat: the result stays if no parameter changes more than this
+                                   and the R factor not more than R_TOLERANCE */
+
 #define DPOS            0.10    /* initial displacement of parameters from 
                                    input geometry (used to set up the vertex
                                    for sr_amoeba) */

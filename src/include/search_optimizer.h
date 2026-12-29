@@ -46,6 +46,8 @@ typedef struct sr_optimizer_config {
   // cppcheck-suppress unusedStructMember
   real de_init_span;
   // cppcheck-suppress unusedStructMember
+  int repeats;
+  // cppcheck-suppress unusedStructMember
   int scan_points;
   // cppcheck-suppress unusedStructMember
   real scan_span;

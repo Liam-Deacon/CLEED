@@ -171,6 +171,7 @@ static int test_config_from_env_pso(void)
     CLEED_TEST_ASSERT(test_set_env_value("CSEARCH_DE_WEIGHT", "0.65") == 0);
     CLEED_TEST_ASSERT(test_set_env_value("CSEARCH_DE_CR", "0.85") == 0);
     CLEED_TEST_ASSERT(test_set_env_value("CSEARCH_DE_SPAN", "1.75") == 0);
+    CLEED_TEST_ASSERT(test_set_env_value("CSEARCH_REPEAT", "7") == 0);
     CLEED_TEST_ASSERT(test_set_env_value("CSEARCH_SCAN_POINTS", "250") == 0);
     CLEED_TEST_ASSERT(test_set_env_value("CSEARCH_SCAN_SPAN", "0.35") == 0);
 
@@ -188,6 +189,7 @@ static int test_config_from_env_pso(void)
     CLEED_TEST_ASSERT(fabs(cfg.de_weight - 0.65) < 1e-6);
     CLEED_TEST_ASSERT(fabs(cfg.de_crossover - 0.85) < 1e-6);
     CLEED_TEST_ASSERT(fabs(cfg.de_init_span - 1.75) < 1e-6);
+    CLEED_TEST_ASSERT(cfg.repeats == 7);
     CLEED_TEST_ASSERT(cfg.scan_points == 250);
     CLEED_TEST_ASSERT(fabs(cfg.scan_span - 0.35) < 1e-6);
 
@@ -203,6 +205,7 @@ static int test_config_from_env_pso(void)
     CLEED_TEST_ASSERT(test_unset_env_value("CSEARCH_DE_WEIGHT") == 0);
     CLEED_TEST_ASSERT(test_unset_env_value("CSEARCH_DE_CR") == 0);
     CLEED_TEST_ASSERT(test_unset_env_value("CSEARCH_DE_SPAN") == 0);
+    CLEED_TEST_ASSERT(test_unset_env_value("CSEARCH_REPEAT") == 0);
     CLEED_TEST_ASSERT(test_unset_env_value("CSEARCH_SCAN_POINTS") == 0);
     CLEED_TEST_ASSERT(test_unset_env_value("CSEARCH_SCAN_SPAN") == 0);
 
@@ -284,6 +287,7 @@ static int test_config_apply(void)
     cfg.de_weight = 0.65;
     cfg.de_crossover = 0.85;
     cfg.de_init_span = 1.75;
+    cfg.repeats = 7;
     cfg.scan_points = 250;
     cfg.scan_span = 0.35;
     sr_optimizer_config_apply(&cfg);
@@ -294,6 +298,7 @@ static int test_config_apply(void)
     CLEED_TEST_ASSERT(fabs(sr_de_init_span - 1.75) < 1e-6);
     CLEED_TEST_ASSERT(sr_de_iter_limit == 123);
     CLEED_TEST_ASSERT(sr_de_eval_limit == 456);
+    CLEED_TEST_ASSERT(sr_simplex_repeats == 7);
     CLEED_TEST_ASSERT(sr_scan_points == 250);
     CLEED_TEST_ASSERT(fabs(sr_scan_span - 0.35) < 1e-6);
     CLEED_TEST_ASSERT(sr_scan_iter_limit == 123);

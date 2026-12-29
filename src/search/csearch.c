@@ -115,6 +115,7 @@ int main(int argc, char *argv[])
   int i_par;
   int i_atoms;
   int ndim;
+  int repeat_given = 0;
   const sr_optimizer_def *optimizer;
   sr_optimizer_config opt_cfg;
 
@@ -304,6 +305,15 @@ int main(int argc, char *argv[])
       continue;
     }
 
+    if (strcmp(argv[i_arg], "--repeat") == 0) {
+      opt_cfg.repeats = sr_parse_required_positive_int(
+          argc, argv, &i_arg,
+          "*** error (SEARCH): number of new simplices not given\n",
+          "*** error (SEARCH): invalid number of new simplices (option --repeat)\n");
+      repeat_given = 1;
+      continue;
+    }
+
     if (strcmp(argv[i_arg], "--scan-points") == 0) {
       opt_cfg.scan_points = sr_parse_required_positive_int(
           argc, argv, &i_arg,
@@ -362,6 +372,14 @@ int main(int argc, char *argv[])
     fprintf(STDERR,
       "*** error (SEARCH): \"%s\" cannot continue from a vertex file (option -v)\n",
       optimizer->name);
+    #endif
+    exit(1);
+  }
+
+  if (repeat_given && optimizer != NULL && optimizer->type != SR_SIMPLEX)
+  {
+    #ifdef ERROR
+    fprintf(STDERR, "*** error (SEARCH): only the simplex method can use --repeat, not \"%s\"\n", optimizer->name);
     #endif
     exit(1);
   }

@@ -42,6 +42,8 @@ void search_usage(FILE *output) {
     fprintf(output, "  --de-weight <n>       : set DE weight factor.\n");
     fprintf(output, "  --de-cr <n>           : set DE crossover rate.\n");
     fprintf(output, "  --de-span <n>         : set DE initial span.\n");
+    fprintf(output, "  --repeat <n>          : simplex: at the end start again with a new simplex around\n"
+                    "                         the result, up to n times, until the result stays.\n");
     fprintf(output, "  --scan-points <n>     : set number of rough structures in the scan.\n");
     fprintf(output, "  --scan-span <n>       : set largest change of each parameter in the scan.\n");
     fprintf(output, "  -v <vertex_file>      : file to read vertex information if resuming search\n"

@@ -241,6 +241,13 @@ Options
      - number > 0, in Å
      - value of ``-d``
      - Differential evolution: the first population has values from -span to +span.
+   * - ``--repeat``
+     - integer > 0
+     - not used
+     - Simplex: largest number of new simplex searches at the end. Each one starts at the best structure with a new
+       simplex of the size ``-d``, with steps in the negative and in the positive direction by turns. The search ends
+       when two of them, one after the other, change no parameter by more than 0.005 and the R factor by no more than
+       5e-4. ``--max-evals`` is valid for all of them together. See :ref:`below <csearch_repeat>`. With other methods the option is an error.
    * - ``--scan-points``
      - integer > 0
      - 100 × parameters, at least 200
@@ -269,7 +276,7 @@ The names of the methods (capital letters are allowed):
      - Stops if
    * - ``si``, ``sx``, ``simplex``
      - Downhill simplex
-     - The best and the worst vertex agree to 5e-4, or ``--max-evals``.
+     - The best and the worst vertex agree to 5e-4, or ``--max-evals``. With ``--repeat`` only if the result stays.
    * - ``po``, ``powell``
      - Powell
      - The value changes less than about 2.5e-4 in one iteration, ``--max-evals`` or
@@ -294,6 +301,67 @@ All methods minimise the R factor plus the penalty ``rg`` (see below). :ref:`alg
 annealing is, compared with the simplex method. Particle swarm and differential evolution
 practically always run until one of the
 limits is reached, because the R factor of real data is never less than 5e-4.
+
+.. _csearch_repeat:
+
+.. rubric:: Is it really the minimum? The option ``--repeat``
+
+The simplex method stops when the R factors of all vertices are nearly equal. This is also true in a flat valley, where
+the R factor changes little over a long way, for example if a small change of the angle of incidence is balanced by the
+atoms. Then the result depends on the start. With ``--repeat 20`` the search starts again at its result with a new, large
+simplex, until two of them, with steps in opposite directions, find nothing better.
+
+An example with a known answer: curves of Cu(001) were calculated for an angle of incidence of 0.5 degrees at the azimuth
+22.5 degrees, with slightly different vibrations, damping and phase shifts than in the model. The search with ``sa: 1`` had to find
+the angle and two distances, from four start azimuths.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 16 14 14 14 14 14 14
+
+   * - Start azimuth
+     - Angle, without
+     - Azimuth, without
+     - Calculations
+     - Angle, ``--repeat 20``
+     - Azimuth, ``--repeat 20``
+     - Calculations
+   * - 0
+     - 0.45
+     - 5
+     - 42
+     - 0.49
+     - 25
+     - 206
+   * - 90
+     - **0.17**
+     - **86**
+     - 72
+     - 0.45
+     - 22
+     - 216
+   * - 180
+     - 0.48
+     - 9
+     - 80
+     - 0.50
+     - 25
+     - 253
+   * - 270
+     - **0.13**
+     - **98**
+     - 75
+     - 0.50
+     - 23
+     - 278
+
+Without the option the R factors at the end were 0.082 to 0.115, with it 0.0797 for all four starts. The two distances were nearly the same
+in all eight searches (within 0.006 Å), so here only the angle was wrong.
+
+The option is not a proof. A new simplex starts with the size ``-d`` at the result, so it can miss another valley. Use
+several start structures or :ref:`the scan <algorithm-scan>` for this. There is a warning if no two new simplices in a row
+ended at the same structure: use a larger number. If this does not help, the curves perhaps do not depend on one of the
+parameters.
 
 If a limit has ended a simplex or Powell search, a swarm, a differential evolution or a scan, the end of the log file has the line
 ``=> The search has stopped at the largest number of calculations (--max-evals)`` (or ``iterations (--max-iters)``, but
@@ -357,7 +425,7 @@ Environment
   :envvar:`CSEARCH_PSO_SWARM`, :envvar:`CSEARCH_PSO_INERTIA`,
   :envvar:`CSEARCH_PSO_C1`, :envvar:`CSEARCH_PSO_C2`, :envvar:`CSEARCH_PSO_VMAX`,
   :envvar:`CSEARCH_DE_POP`, :envvar:`CSEARCH_DE_WEIGHT`, :envvar:`CSEARCH_DE_CR`,
-  :envvar:`CSEARCH_DE_SPAN`, :envvar:`CSEARCH_SCAN_POINTS` and :envvar:`CSEARCH_SCAN_SPAN` are the defaults of the options with the same name.
+  :envvar:`CSEARCH_DE_SPAN`, :envvar:`CSEARCH_REPEAT`, :envvar:`CSEARCH_SCAN_POINTS` and :envvar:`CSEARCH_SCAN_SPAN` are the defaults of the options with the same name.
 
 .. _csearch_examples:
 

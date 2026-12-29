@@ -163,6 +163,11 @@ target_include_directories(test_search_scan PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
 target_link_libraries(test_search_scan PRIVATE $<IF:$<BOOL:${WIN32}>,searchStatic,search> m)
 add_test(NAME search.scan COMMAND test_search_scan)
 
+add_executable(test_search_repeat test_search_repeat.c $<TARGET_OBJECTS:cleed_test_support>)
+target_include_directories(test_search_repeat PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+target_link_libraries(test_search_repeat PRIVATE $<IF:$<BOOL:${WIN32}>,searchStatic,search> m)
+add_test(NAME search.repeat COMMAND test_search_repeat)
+
 add_executable(test_search_vertex_stats
     test_search_vertex_stats.c
     $<TARGET_OBJECTS:cleed_test_support>

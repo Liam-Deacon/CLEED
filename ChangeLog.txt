@@ -40,5 +40,7 @@ CLEED
     * 2026-12-29: a search for the angle of incidence goes on if a measured beam disappears. Each missing beam adds 10 to the
       R factor, and a part of 10 if it is missing in a part of the measured points (new option -l of crfac). ftsmooth -m s:
       the last average is symmetric.
+    * 2026-12-29: csearch --repeat <n> starts a simplex search again at its result, until two in a row change nothing. A single
+      search can stop too early in a flat valley.
     * 2026-12-23 and 2026-12-24: corrections which change intensities and R factors. See
       https://liam-deacon.github.io/CLEED/corrections.html for the input which is concerned.
