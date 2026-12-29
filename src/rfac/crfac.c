@@ -169,7 +169,7 @@ struct crargs  args;              /* program parameters from argument list */
  fprintf(output, "\n");
  if (args.all_groups) write_groups(output, iv_cur, &args, s_min, r_name);
 
- if (fflush(output) != 0 || ferror(output) || (output != STDOUT && fclose(output) != 0))
+ if (fflush(output) != 0 || ferror(output) || (args.outfile != NULL && fclose(output) != 0))
  {
    fprintf(STDERR, "*** error (crfac): could not write the R factors\n");
    exit(1);

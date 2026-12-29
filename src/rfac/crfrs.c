@@ -200,6 +200,7 @@ real cr_rs(const real *eng, const real *e_int, const real *t_int, real vi)
   /* each part of the range for itself, there are no derivatives across a gap */
   for (int first = 0, n = 0; first < n_eng; first += n + 1) {
     for (n = 0; first + n < n_eng && !IS_EQUAL_REAL(eng[first + n], F_GAP); n++) { ; }
+    if (n < 2) continue;                     /* a single point has no derivatives and adds nothing */
     cr_rs_derivatives(eng + first, e_int + first, n, arrays.e_d1, arrays.e_d2);
     cr_rs_derivatives(eng + first, t_int + first, n, arrays.t_d1, arrays.t_d2);
     cr_rs_fill_y(e_int + first, arrays.e_d1, arrays.e_d2, n, vi, arrays.e_y);
