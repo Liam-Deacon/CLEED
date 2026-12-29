@@ -34,7 +34,7 @@ HERE = Path(__file__).resolve().parent
 # imaginary part of the potential in eV
 CASES = {"ag100": 4.5, "tite2": 5.8, "ni111-o": 4.0, "ir100-o": 5.7, "fe2o3": 4.4403}
 SLOW = ("ir100-o", "fe2o3")
-STRUCTURES = ("published", "start", "fitted", "wrong")
+STRUCTURES = ("published", "raised", "start", "fitted", "wrong")
 
 # The nickel curves are not copied. They are read from the older example ``examples/models/nio``.
 NICKEL = {"0_1": "nio_0001.fsm", "1_0": "nio_0100.fsm", "1_1": "nio_0101.smo2", "-1_0.5": "nio_1212.fsm",

@@ -106,6 +106,14 @@ Later changes
   the heights (table IV of 10.1103/xydg-j877), so the errors of both atoms were combined.
 * 28th December 2026, after the same review: only the sideways shift of nickel is compared without its sign. The script had
   left out the sign of all coordinates, which could have hidden a wrong sign. No result changed.
+* 29th December 2026, after all results were published: the height of the first nickel layer in the published structure of
+  Ni(111)-O was our assumption. The summary of the thesis, which we had used, does not give it. The summary of the article
+  (10.1016/0039-6028(90)90586-W) has 1.95 angstrom from the nickel atom without O to the second layer, and
+  ``published.inp`` has 1.913. The page said that the summary of the article does not give this distance. That was wrong,
+  we had not read it. ``raised.inp`` has O and the first nickel layer 0.037 angstrom higher, and all else is the same. R is
+  0.216 and not 0.293 (0.223 and not 0.317 without smoothing). The shift of the energy is 2.25 eV and not 0.75. We knew
+  the results before this change, so the tables keep 0.293. The search started from the ideal surface and does not
+  change.
 * 28th December 2026, calculations after the same review, which do not replace a result in the tables. All R factors are
   those of ``crfac``, and the limit is R (1 + RR).
 

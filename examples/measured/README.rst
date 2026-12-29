@@ -28,6 +28,7 @@ Each folder has these files:
 ``surface.ctr``        Which calculated beam belongs to which column, with the weights of the domains.
 ``surface.bul``        Bulk and settings.
 ``published.inp``      Published structure.
+``raised.inp``         Only for nickel: ``published.inp`` with another height of the first layer, see below.
 ``start.inp``          Ideal surface, the start of the search. For silver this is the published structure.
 ``fitted.inp``         Structure with the lowest R factor of all searches. ``PROTOCOL.rst`` has the starts.
 ``searches``           Results of the searches from all starts, only for ``tite2`` and ``ir100-o``.
@@ -76,4 +77,5 @@ ni111-o
     them, and we do not know it. An article about this surface is Braun and Held, https://doi.org/10.1016/j.susc.2005.07.024. We
     could not read it, so we do not know if it has these curves. The published structure is that of Vu Grimsby et al.,
     another measurement, https://doi.org/10.1016/0039-6028(90)90586-W, with the numbers of the summary of the thesis
-    https://doi.org/10.14288/1.0061777.
+    https://doi.org/10.14288/1.0061777. It gives no distance to the second nickel layer, so in ``published.inp`` this
+    height is our assumption. In ``raised.inp`` it is from the summary of the article.

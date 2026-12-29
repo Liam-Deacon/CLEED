@@ -5,7 +5,8 @@ Compared with measurements
 **************************
 
 We calculated curves for the published structures of five surfaces and compared them with measured curves. Pendry's R
-factor is 0.09 to 0.15 for four surfaces and 0.29 for the fifth. A structure which is wrong on purpose has 0.57 or more.
+factor is 0.09 to 0.15 for four surfaces and 0.29 for the fifth, where one height was our assumption (:ref:`measured_height`). A
+structure which is wrong on purpose has 0.57 or more.
 Six distances of the ideal surfaces were clearly different from the published ones. The searches moved all six to the
 published values, within the error bars. In our fit, three distances deep inside of a film are not fixed: searches from
 other starts give other values with nearly the same R factor.
@@ -100,8 +101,41 @@ result.
 **The curves of nickel** are those of an older example, :file:`examples/models/nio`, which is in CLEED since its first
 public version. The files say that they were recorded in April 2001, averaged and smoothed. They do not say who
 measured them, and we do not know it. An article about this surface :cite:`measured-Braun2005` exists, but we could not
-read it. Of the article with the structure we could only read the summary. It does not say how far the first nickel
-layer is from the second one, so we used the distance of the bulk.
+read it.
+
+.. _measured_height:
+
+The height of the first nickel layer
+------------------------------------
+
+Here our "published" structure has an **assumption**. We took the numbers from the summary of a `thesis
+<https://doi.org/10.14288/1.0061777>`__ of the first author. It does not say how far the first nickel layer is from the
+second one, so we used the distance of the bulk for the three atoms below O. The summary of the article
+:cite:`measured-VuGrimsby1990` does give a height, and we had missed it:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 46 27 27
+
+   * - Structure
+     - Ni without O above layer 2
+     - R
+   * - Our assumption, used in the tables
+     - 1.913 Å
+     - 0.293
+   * - O and the first nickel layer 0.037 Å higher
+     - 1.950 Å
+     - 0.216
+   * - Result of the search
+     - 1.983 Å
+     - 0.078
+
+The height is that above the mean height of layer 2.
+
+**The height of the article fits better.** Nothing else was changed, only the shift of the energy was fitted again, as
+always. But this is a structure which we put together from rounded numbers, *not the exact published one*. We also knew
+the results before we made it. So the other tables keep 0.293. The search does not depend on it, because it started from
+the ideal surface.
 
 .. _measured_changes:
 
@@ -297,7 +331,7 @@ structure with the lowest *R*.
 
 ✓ was clearly different from the published value at the start, and agrees after the search. *Not fixed*: other searches
 found other values with nearly the same *R*, see :ref:`measured_minima`. \* The data set gives no error: 0.03 Å is
-**our assumption**. *Not known*: the summary of the article does not say it.
+**our assumption**. *Not known*: we have no number. For layers 1 to 2 see :ref:`measured_height`.
 
 *Upwards* and *sideways* are the shifts of the three nickel atoms below the oxygen atom. *Heights* is the difference of
 the heights of the two kinds of atoms in the second layer.
@@ -312,6 +346,11 @@ nickel, all values from 0 to 0.072 Å are possible.
 
 **Silver has a second check**: another program found 2.008 and 2.051 Å with the same curves :cite:`measured-Tang2026`
 (calculated from the coordinates in table 1 of that article). CLEED finds 2.010 and 2.048 Å.
+
+**Oxygen on nickel has a second check for one distance.** X-ray absorption gives 1.85 ± 0.05 Å from O to Ni
+:cite:`measured-Pedio1990`, and CLEED finds 1.835 Å. This error is too large to check the small movements of the nickel
+atoms. The summary of that article also says that the nickel surface is moved outwards by about 0.15 Å. It does not say
+from where this is measured, so we cannot compare it with our distances.
 
 .. _measured_minima:
 
@@ -591,6 +630,7 @@ In the folder of the source code, with the Python package:
    tite2    fitted        0.136  0.115    0.187      0.186   6.75   3522    28
    tite2    wrong         0.781  0.115    0.795      0.700   9.00   3518    14
    ni111-o  published     0.293  0.139    0.317      0.317   0.75   1645    36
+   ni111-o  raised        0.216  0.139    0.223      0.223   2.25   1647    11
    ni111-o  start         0.629  0.139    0.595      0.595   2.50   1646    47
    ni111-o  fitted        0.078  0.139    0.117      0.117   3.00   1646    51
    ni111-o  wrong         0.763  0.139    0.774      0.774   2.25   1647    36
