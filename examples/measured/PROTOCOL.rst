@@ -111,9 +111,13 @@ Later changes
   (10.1016/0039-6028(90)90586-W) has 1.95 angstrom from the nickel atom without O to the second layer, and
   ``published.inp`` has 1.913. The page said that the summary of the article does not give this distance. That was wrong,
   we had not read it. ``raised.inp`` has O and the first nickel layer 0.037 angstrom higher, and all else is the same. R is
-  0.216 and not 0.293 (0.223 and not 0.317 without smoothing). The shift of the energy is 2.25 eV and not 0.75. We knew
-  the results before this change, so the tables keep 0.293. The search started from the ideal surface and does not
-  change.
+  0.216 and not 0.293 (0.223 and not 0.317 without smoothing). The shift of the energy is 2.25 eV and not 0.75. The
+  tables keep 0.293, which is the planned comparison. We knew the results before this change. The search started from the
+  ideal surface and does not change.
+* 29th December 2026, after the same check: the 0.12 angstrom of the summary of the thesis can be the difference of the
+  heights of both kinds of nickel atoms, as in our files, or the movement from the height in the bulk. With 1.95 angstrom
+  the difference is about 0.20 in the second case. The result of the search, 0.094, agrees only with the first one. This
+  is open. The table of the coordinates keeps 0.120.
 * 28th December 2026, calculations after the same review, which do not replace a result in the tables. All R factors are
   those of ``crfac``, and the limit is R (1 + RR).
 

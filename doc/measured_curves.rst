@@ -8,7 +8,8 @@ We calculated curves for the published structures of five surfaces and compared 
 factor is 0.09 to 0.15 for four surfaces and 0.29 for the fifth, where one height was our assumption (:ref:`measured_height`). A
 structure which is wrong on purpose has 0.57 or more.
 Six distances of the ideal surfaces were clearly different from the published ones. The searches moved all six to the
-published values, within the error bars. In our fit, three distances deep inside of a film are not fixed: searches from
+published values, within the error bars. For one of the six, on nickel, this depends on how the source is read
+(:ref:`measured_height`). In our fit, three distances deep inside of a film are not fixed: searches from
 other starts give other values with nearly the same R factor.
 
 **This is no independent proof of the structures.** All curves were measured by others and are used again here. For three
@@ -51,7 +52,7 @@ R factors
      - not made
 
 *Pendry's R factor from* :ref:`crfac` *for the published structure, the ideal surface and a structure which is wrong on
-purpose.* Small is good. We had written before the first calculation: up to 0.20 is good, up to 0.30 is usable, and
+purpose.* The "published" structure of nickel is put together from a summary, see :ref:`measured_height`. Small is good. We had written before the first calculation: up to 0.20 is good, up to 0.30 is usable, and
 more is a failure.
 
 The surfaces in full: a film of about 4.5 layers of TiTe\ :sub:`2` on Au(111), Ni(111)-(2×2)-O, Ir(100)-(2×1)-O and Fe\ :sub:`2`\ O\
@@ -132,10 +133,20 @@ second one, so we used the distance of the bulk for the three atoms below O. The
 
 The height is that above the mean height of layer 2.
 
-**The height of the article fits better.** Nothing else was changed, only the shift of the energy was fitted again, as
-always. But this is a structure which we put together from rounded numbers, *not the exact published one*. We also knew
-the results before we made it. So the other tables keep 0.293. The search does not depend on it, because it started from
-the ideal surface.
+**The raised structure has a lower R than our first one in this calculation.** Nothing else was changed, only the shift
+of the energy was fitted again, as always. It is still put together from rounded numbers, and *not the exact published
+structure*. The other tables keep 0.293, because that is the comparison which we had planned. The raised structure came
+later, when we knew the results. The search does not depend on it, because it started from the ideal surface.
+
+**A second number can be read in two ways.** The summary of the thesis says that the nickel atoms below O move 0.12 Å
+towards O, and that the others move towards the bulk. It does not say from where the 0.12 Å are counted:
+
+- *Difference of the heights of both kinds of nickel atoms.* This is what our files have. The search found 0.094 ± 0.020
+  Å, which agrees.
+- *Movement from the height in the bulk.* With 1.95 Å for the others the difference is then about 0.20 Å, and the result
+  of the search does **not** agree.
+
+We do not know which one is meant.
 
 .. _measured_changes:
 
@@ -337,7 +348,8 @@ found other values with nearly the same *R*, see :ref:`measured_minima`. \* The 
 the heights of the two kinds of atoms in the second layer.
 
 **Six distances were clearly different from the published values at the start, and agree after the searches.** This is
-the result which counts.
+the result which counts. *Ni upwards* is one of them, and it only agrees with the first way to read the source
+(:ref:`measured_height`). With the second way there are five.
 
 **Three distances of TiTe**\ :sub:`2` **are not fixed in our fit.** They are in the third layer and below it.
 

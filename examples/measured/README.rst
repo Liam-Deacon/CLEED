@@ -75,7 +75,8 @@ ni111-o
     (``nio_0101.smo2`` twice over three points, the other nine with a Fourier filter, and ``nio_1212.fsm`` also once over
     three points). They do not say who measured
     them, and we do not know it. An article about this surface is Braun and Held, https://doi.org/10.1016/j.susc.2005.07.024. We
-    could not read it, so we do not know if it has these curves. The published structure is that of Vu Grimsby et al.,
+    could not read it, so we do not know if it has these curves. The structure is put together from Vu Grimsby et al.,
     another measurement, https://doi.org/10.1016/0039-6028(90)90586-W, with the numbers of the summary of the thesis
     https://doi.org/10.14288/1.0061777. It gives no distance to the second nickel layer, so in ``published.inp`` this
-    height is our assumption. In ``raised.inp`` it is from the summary of the article.
+    height is our assumption. In ``raised.inp`` it is from the summary of the article. So both
+    are not the exact published structure.
