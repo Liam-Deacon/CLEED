@@ -100,6 +100,7 @@ extern real sr_de_crossover;
 extern real sr_de_init_span;
 extern int sr_scan_eval_limit;
 extern int sr_scan_iter_limit;
+extern int sr_simplex_repeats;
 extern int sr_scan_points;
 extern real sr_scan_span;
 

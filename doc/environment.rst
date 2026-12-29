@@ -193,6 +193,10 @@ this is an error for an option. Text behind the number of a variable is not noti
 
    Same as ``--de-span``. Greater than 0, in Å. Default: the value of ``-d``.
 
+.. envvar:: CSEARCH_REPEAT
+
+   Same as ``--repeat``. Integer greater than 0. Default: no new simplex. Other methods than the simplex method ignore it.
+
 .. envvar:: CSEARCH_SCAN_POINTS
 
    Same as ``--scan-points``. Integer greater than 0. Default: 100 times the number of parameters, at least 200.

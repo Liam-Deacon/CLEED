@@ -77,6 +77,11 @@ Rules:
   with a warning. A single 0 at an end is a measured value. If the background was subtracted and negative values were set to
   0, a curve can have several real zeros at its end: write a very small number instead of 0 there. Nothing is compared in a
   gap of the curve, and what is a gap can depend on the option ``-v``. See :ref:`crfac_range`.
+- ``ti=(1,0)*0.5+(0,1)*0.5`` is an average of calculated beams. It is right if the measured curve is the same average, or if
+  the beams are equal by symmetry. At a tilted angle of incidence only those pairs stay equal which are mirror images in a mirror
+  plane that contains the incident beam. ``crfac`` does not know the angle and gives no message. In a test with Cu(001)
+  at 2 degrees, the average of four beams against one of them gave R = 0.20 for the same crystal. The command
+  ``cleed symmetry --control`` checks a control file, also for the angle (:ref:`symmetry_beams`).
 - An experimental file with less than two points is an error. A curve with less than two energies in the common
   range is left out with a warning. The common range depends on the shift.
 

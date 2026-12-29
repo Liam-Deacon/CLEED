@@ -181,8 +181,10 @@ Implementation Notes
 * The coefficients and the tolerance are fixed.
 * There are no hard limits for the parameters. The ranges in the input file (``zr:``) and too short distances (``rm:``)
   add a penalty to the R factor.
-* The program does not start again by itself. After each step it writes the simplex to the vertex file
-  (:file:`*.ver`). Use ``-v`` to go on from there, or start again from the new structure with another ``-d``.
+* The size of the simplex is not tested, so a search can stop in a flat valley, far from the minimum. The option
+  ``--repeat`` starts again at the result with a new large simplex, until the result stays, see
+  :ref:`csearch <csearch_repeat>`. Without it the program does not start again by itself.
+* After each step the program writes the simplex to the vertex file (:file:`*.ver`). Use ``-v`` to go on from there.
 
 References
 ==========

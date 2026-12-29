@@ -124,6 +124,26 @@ int sr_simplex_read_vertex(sr_simplex_buffers *b, const char *bak_file,
 /** @brief Write the simplex to `${sr_project}.ver`, and the old file to `${sr_project}.vbk` (sr_amoeba.c). */
 int sr_write_vertex_file(const real **p, const real *y, int ndim);
 
+/** sr_sx_repeat(): no two new simplices in a row ended at the same structure. */
+#define SR_SX_MOVES 1
+
+/**
+ * @brief Repeat a finished simplex search with new simplices around its result, until the result stays.
+ *
+ * The simplex method stops when the values of all corners are nearly equal, also in a flat valley far from the minimum.
+ * A new, large simplex at the same place goes on from there.
+ * @param b Last simplex, with calculated values. At the end the last one.
+ * @param dpos First step along each parameter. Its sign changes from simplex to simplex, the first one has -dpos.
+ * @param repeats Largest number of new simplices.
+ * @param func Function which is minimised.
+ * @param limit Largest number of calls of @p func, with those which are already in @p evals.
+ * @param log_file Log file, lines are added to it.
+ * @param evals Number of calls until now.
+ * @return 0 if the result stays, SR_SX_MOVES, SR_AMOEBA_MAX_EVALS if no calculations are left, or -1 on failure.
+ */
+int sr_sx_repeat(sr_simplex_buffers *b, real dpos, int repeats, real (*func)(const real *), int limit,
+                 const char *log_file, int *evals);
+
 #ifdef __cplusplus
 } /* extern "C" */
 #endif

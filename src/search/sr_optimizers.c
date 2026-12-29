@@ -226,6 +226,7 @@ void sr_optimizer_config_init(sr_optimizer_config *cfg)
   cfg->de_weight = (real)0.0;
   cfg->de_crossover = (real)0.0;
   cfg->de_init_span = (real)0.0;
+  cfg->repeats = 0;
   cfg->scan_points = 0;
   cfg->scan_span = (real)0.0;
 }
@@ -292,6 +293,7 @@ void sr_optimizer_config_from_env(sr_optimizer_config *cfg)
   (void)sr_optimizer_read_real_env("CSEARCH_DE_WEIGHT", &cfg->de_weight);
   (void)sr_optimizer_read_real_env("CSEARCH_DE_CR", &cfg->de_crossover);
   (void)sr_optimizer_read_real_env("CSEARCH_DE_SPAN", &cfg->de_init_span);
+  (void)sr_optimizer_read_int_env("CSEARCH_REPEAT", &cfg->repeats);
   (void)sr_optimizer_read_int_env("CSEARCH_SCAN_POINTS", &cfg->scan_points);
   (void)sr_optimizer_read_real_env("CSEARCH_SCAN_SPAN", &cfg->scan_span);
 }
@@ -351,6 +353,7 @@ void sr_optimizer_config_apply(const sr_optimizer_config *cfg)
   if (cfg->de_init_span > 0.0) {
     sr_de_init_span = cfg->de_init_span;
   }
+  sr_simplex_repeats = (cfg->repeats > 0) ? cfg->repeats : 0;
   if (cfg->scan_points > 0) {
     sr_scan_points = cfg->scan_points;
   }
