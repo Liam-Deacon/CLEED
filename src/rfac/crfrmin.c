@@ -76,12 +76,28 @@ static int cr_count_iv_curves(const struct crivcur *iv_cur)
   return n_list;
 }
 
+/* Points of the common range for one part of a curve which are not in (range / step): both ends, and F_GAP */
+#define CR_EXTRA_POINTS 3
+
+/* The number of parts of a curve between its gaps, without the first one */
+static int cr_count_gaps(const struct crelist *list, int leng, real gap)
+{
+  int n_parts = 0;
+
+  for (int i = 0; i < leng; i += cr_part(list + i, leng - i, gap)) n_parts++;
+  return MAX(n_parts, 1) - 1;
+}
+
 static int cr_max_overlap_length(const struct crivcur *iv_cur, int n_list,
                                  const struct crargs *args)
 {
   int n_leng = 0;
+  int n_gaps = 0;
 
   for (int i_list = 0; i_list < n_list; i_list++) {
+    if (iv_cur[i_list].exp_leng < 1 || iv_cur[i_list].the_leng < 1) continue;
+    n_gaps = MAX(n_gaps, cr_count_gaps(iv_cur[i_list].exp_list, iv_cur[i_list].exp_leng, iv_cur[i_list].exp_gap) +
+                         cr_count_gaps(iv_cur[i_list].the_list, iv_cur[i_list].the_leng, iv_cur[i_list].the_gap));
 #ifdef SHIFT_DE
     real faux = (iv_cur[i_list].exp_list[iv_cur[i_list].exp_leng - 1].energy -
                  iv_cur[i_list].exp_list[0].energy);
@@ -95,7 +111,7 @@ static int cr_max_overlap_length(const struct crivcur *iv_cur, int n_list,
 #endif
   }
 
-  return n_leng + 3;        /* both ends of the range, end of the list */
+  return n_leng + CR_EXTRA_POINTS * (n_gaps + 1);
 }
 
 /********************************************************************
@@ -114,19 +130,51 @@ int cr_beam_exists( real *sum, real intens)
   return 0;
 }
 
+/* The energies where both curves have values. F_GAP is between two parts of the range if one of the curves has a gap. */
 static int cr_build_overlap(real *eng, real *e_int, real *t_int, real shift,
                             const struct crargs *args,
                             const struct crivcur *curve)
 {
+  int n_leng = 0;
+  int n_exp, n_the;
+
+  eng[0] = F_END_OF_LIST;
+  for (int i_exp = 0; i_exp < curve->exp_leng; i_exp += n_exp) {
+    n_exp = cr_part(curve->exp_list + i_exp, curve->exp_leng - i_exp, curve->exp_gap);
+    for (int i_the = 0; i_the < curve->the_leng; i_the += n_the) {
+      const int first = (n_leng > 0) ? n_leng + 1 : 0;
+      int n;
+
+      n_the = cr_part(curve->the_list + i_the, curve->the_leng - i_the, curve->the_gap);
 #ifdef SHIFT_DE
-  return cr_mklide(eng, e_int, t_int, args->s_step, shift,
-                   curve->exp_list, curve->exp_leng,
-                   curve->the_list, curve->the_leng);
+      n = cr_mklide(eng + first, e_int + first, t_int + first, args->s_step, shift,
+                    curve->exp_list + i_exp, n_exp, curve->the_list + i_the, n_the);
 #else
-  return cr_mklist(eng, e_int, t_int, shift,
-                   curve->exp_list, curve->exp_leng,
-                   curve->the_list, curve->the_leng);
+      n = cr_mklist(eng + first, e_int + first, t_int + first, shift,
+                    curve->exp_list + i_exp, n_exp, curve->the_list + i_the, n_the);
 #endif
+      if (n < 2) continue;
+      if (first > 0) {
+        eng[n_leng] = F_GAP;
+        e_int[n_leng] = t_int[n_leng] = 0.;
+      }
+      n_leng = first + n;
+    }
+  }
+  return n_leng;
+}
+
+/* The common energy range without the gaps */
+static real cr_range(const real *eng, int n_leng)
+{
+  real range = 0.;
+
+  for (int i = 1, first = 0; i <= n_leng; i++) {
+    if (i < n_leng && !IS_EQUAL_REAL(eng[i], F_GAP)) continue;
+    range += eng[i - 1] - eng[first];
+    first = i + 1;
+  }
+  return range;
 }
 
 static void cr_compute_rfactor(const struct crargs *args, const real *eng,
@@ -170,7 +218,54 @@ static void cr_compute_rfactor(const struct crargs *args, const real *eng,
   }
 }
 
-/* The sums over all curves for one shift. Returns the number of curves which are used, -1: not enough memory */
+/* The part of a measured beam which is lost, because the beam does not exist there in the theory: 0. to 1.
+
+   The first energy of a beam is an energy in the vacuum, and it does not depend on the inner potential. So the shift does
+   not count here, and the result is the same for all shifts. Points less than vi below the first calculated energy with an
+   intensity are not lost: the energies of the experiment are not exact, and a beam begins slowly. Nor are points above
+   the last calculated energy without intensity, because the beam can begin anywhere between these two energies.
+   A beam which does not exist at any measured energy is lost completely. */
+static real cr_lost_part(const struct crivcur *curve, real vi)
+{
+  int n = 0, n_lost = 0, n_exists = 0;
+
+  for (int i = 0; i < curve->exp_leng; i++) {
+    const real energy = curve->exp_list[i].energy;
+
+    if (energy < curve->calc_first_eng - E_ROUND || energy > curve->calc_last_eng + E_ROUND) continue;
+    n++;
+    if (curve->the_leng < 1) continue;
+    if (energy > curve->the_list[0].energy - E_ROUND) n_exists++;
+    else if (energy < MIN(curve->the_list[0].energy - vi, curve->dark_eng) + E_ROUND) n_lost++;
+  }
+  if (n < 2) return 0.;                              /* not measured at the energies of the calculation */
+  return n_exists == 0 ? 1. : (real)n_lost / n;
+}
+
+/********************************************************************
+ What the measured beams which do not exist in the theory add to the R
+ factor with the option -l (LOST_BEAM for each beam, or a part of it).
+
+ FILE *warnings - (input) for a message about each beam which is lost in
+          more than half of the measured points, or NULL.
+********************************************************************/
+real cr_lost_beams( const struct crivcur *iv_cur, real vi, FILE *warnings)
+{
+  real sum = 0.;
+
+  for (int i_list = 0; iv_cur[i_list].group_id != I_END_OF_LIST; i_list++) {
+    const real part = iv_cur[i_list].weight == 0. ? 0. : cr_lost_part(&iv_cur[i_list], vi);
+
+    sum += LOST_BEAM * part;
+    if (warnings != NULL && part > 0.5)
+      fprintf(warnings, "* warning (cr_rmin): %.0f %% of the measured points of IV curve No. %d (%s) are at energies where the "
+              "beam does not exist in the theory. They are not compared\n", 100. * part, i_list,
+              iv_cur[i_list].exp_file != NULL ? iv_cur[i_list].exp_file : "");
+  }
+  return sum;
+}
+
+/* The sums over all curves for one shift. Returns the number of curves which are used, -1: not enough memory. */
 static int cr_accumulate_shift(const struct crargs *args,
                                const struct crivcur *iv_cur, int n_list,
                                real shift, real *eng, real *e_int,
@@ -191,7 +286,7 @@ static int cr_accumulate_shift(const struct crargs *args,
     n_leng = cr_build_overlap(eng, e_int, t_int, shift, args, curve);
 
     if (n_leng > 1) {
-      const real range = eng[n_leng - 1] - eng[0];
+      const real range = cr_range(eng, n_leng);
       const real weighted = range * curve->weight;
       real r_single = 0.0;
 
@@ -209,7 +304,7 @@ static int cr_accumulate_shift(const struct crargs *args,
       *norm += weighted;
       *rfac += weighted * r_single;
     }
-    else if (warnings != NULL)
+    else if (warnings != NULL && curve->the_leng > 0)    /* the reader has a warning for an empty curve */
       fprintf(warnings,
               "* warning (cr_rmin): No overlap in IV curve No. %d for shift %.1f eV\n",
               i_list, shift);
@@ -217,7 +312,9 @@ static int cr_accumulate_shift(const struct crargs *args,
   return n_curves;
 }
 
-/* Returns the number of curves which are used for the best shift, 0: there is nothing to compare, -1: not enough memory */
+/* Returns the number of curves which are used for the best shift, 0: there is nothing to compare, -1: not enough memory.
+   With args->count_lost, cr_lost_beams is added to the R factor. If there is nothing to compare with any shift, each beam
+   which is lost in part counts as lost completely, and the number of these beams is returned. */
 static int cr_find_best_shift(const struct crargs *args,
                               const struct crivcur *iv_cur, int n_list,
                               real *eng, real *e_int, real *t_int,
@@ -228,6 +325,7 @@ static int cr_find_best_shift(const struct crargs *args,
   real shift_rfac;
   real shift_norm;
   real shift_range;
+  const real lost = args->count_lost ? cr_lost_beams(iv_cur, args->vi, NULL) : 0.;
 
   *p_r_min = *p_s_min = *p_e_range = 0.;
 
@@ -245,7 +343,7 @@ static int cr_find_best_shift(const struct crargs *args,
     if(n_curves < 0) return -1;
     if(shift_norm == 0.) continue;                    /* no curves to compare */
 
-    shift_rfac /= shift_norm;
+    shift_rfac = shift_rfac / shift_norm + lost;
 
 #ifdef CONTROL
     fprintf(STDCTR,"(cr_rmin): shift = %4.1f, rfac = %.6f range = %.1f\n",
@@ -260,6 +358,14 @@ static int cr_find_best_shift(const struct crargs *args,
       n_best = n_curves;
     }
   }  /* for shift ... */
+
+  if(n_best == 0 && lost > 0.)
+  {
+    for(int i_list = 0; i_list < n_list; i_list ++)
+      n_best += (iv_cur[i_list].weight != 0. && cr_lost_part(&iv_cur[i_list], args->vi) > 0.);
+    *p_r_min = LOST_BEAM * n_best;
+    *p_s_min = args->s_ini;
+  }
 
 #ifdef CONTROL
   fprintf(STDCTR,"(cr_rmin): r_min = %.6f (shift = %4.1f)\n",
@@ -293,6 +399,15 @@ int cr_best_shift( const struct crivcur *iv_cur, const struct crargs *args, FILE
   return n_curves;
 }
 
+/* An empty line is a gap. Most programs for diagrams do not draw a line there. */
+static void cr_write_points(FILE *file, const real *eng, const real *intens, int n_leng, real factor)
+{
+  for (int i = 0; i < n_leng; i++) {
+    if (IS_EQUAL_REAL(eng[i], F_GAP)) fprintf(file, "\n");
+    else fprintf(file, "%f %e\n", eng[i], intens[i] * factor);
+  }
+}
+
 static void cr_write_iv_curves(const struct crivcur *iv_cur, int n_list,
                                const struct crargs *args, real shift,
                                real total_r, real total_range, real *eng,
@@ -305,7 +420,7 @@ static void cr_write_iv_curves(const struct crivcur *iv_cur, int n_list,
     const int n_leng = cr_build_overlap(eng, e_int, t_int, shift, args, curve);
 
     if (n_leng > 1) {
-      const real e_range = curve->weight == 0. ? 0. : eng[n_leng - 1] - eng[0]; /* its part of the total range */
+      const real e_range = curve->weight == 0. ? 0. : cr_range(eng, n_leng); /* its part of the total range */
       real rfac = 0.0;
       const char *r_name = NULL;
       real the_sum = 0.0;
@@ -332,8 +447,7 @@ static void cr_write_iv_curves(const struct crivcur *iv_cur, int n_list,
               e_range / total_range, e_range, total_range);
       fprintf(out_stream, "# rel. weight = %.3f\n", curve->weight);
       fprintf(out_stream, "# shift: Eth = Eex - (%.1f eV)\n", shift);
-      for (int i_leng = 0; i_leng < n_leng; i_leng++)
-        fprintf(out_stream, "%f %e\n", eng[i_leng], t_int[i_leng]);
+      cr_write_points(out_stream, eng, t_int, n_leng, 1.);
 
       cr_close_iv_file(out_stream, linebuffer);
 
@@ -361,8 +475,7 @@ static void cr_write_iv_curves(const struct crivcur *iv_cur, int n_list,
       fprintf(out_stream, "# rel. energy range  = %.3f = (%.1f eV)/(%.1f eV)\n",
               e_range / total_range, e_range, total_range);
       fprintf(out_stream, "# rel. weight = %.3f\n", curve->weight);
-      for (int i_leng = 0; i_leng < n_leng; i_leng++)
-        fprintf(out_stream, "%f %e\n", eng[i_leng], e_int[i_leng] * the_sum);
+      cr_write_points(out_stream, eng, e_int, n_leng, the_sum);
 
       cr_close_iv_file(out_stream, linebuffer);
     }
@@ -434,6 +547,8 @@ real *eng, *e_int, *t_int;
 #endif
    exit(1);
  }
+
+ if(!args->count_lost) (void)cr_lost_beams(iv_cur, args->vi, warnings);
 
  if(args->iv_out == 1)
  {

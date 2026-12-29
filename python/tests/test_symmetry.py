@@ -579,9 +579,10 @@ def test_sums_for_the_control_file(tmp_path):
     # only groups of different sizes: they need weights, because cleed_sym has one beam of each group
     mixed = [number for number, text in enumerate(sums[1]) if "*2" in text]
     assert len(mixed) > 1 and not any("*" in text for text in sums[0])
-    assert compare(sums[0], mixed, curves[0]) < 1e-3
-    assert compare(sums[1], mixed, curves[1]) < 1e-3
-    assert compare(sums[0], mixed, curves[1]) > 3e-3  # crfac leaves out the beams which are not there
+    # one of the measured curves has zeros at the start, which crfac leaves out
+    assert compare(sums[0], mixed, curves[0]) < 1e-5
+    assert compare(sums[1], mixed, curves[1]) < 1e-5
+    assert compare(sums[0], mixed, curves[1]) > 2e-3  # crfac leaves out the beams which are not there
     checked = [result.check_control(InputFile("\n".join(f"ti={text}" for text in texts)), curve.beams)
                for texts, curve in zip(sums, curves)]
     assert all(line.endswith(": one complete group") for lines in checked for line in lines)

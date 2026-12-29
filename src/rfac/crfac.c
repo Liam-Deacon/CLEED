@@ -33,6 +33,7 @@ static void write_groups(FILE *output, const struct crivcur *iv_cur, const struc
  int n_list, n_group, i, j;
 
  one_shift.s_ini = one_shift.s_fin = shift;
+ one_shift.count_lost = 0;                            /* only for the average of all */
  for(n_list = 0; iv_cur[n_list].group_id != I_END_OF_LIST; n_list ++) { ; }
  group = (struct crivcur *)malloc((n_list + 1) * sizeof(struct crivcur));
  if(group == NULL) no_memory_left();
@@ -74,6 +75,7 @@ int i_list;
 
 real r_min, s_min, e_range;
 real rr;
+real lost = 0.;                   /* part of r_min which comes from beams that do not exist in the theory */
 
 /*
  main structures:
@@ -82,8 +84,6 @@ struct crargs  args;              /* program parameters from argument list */
 	struct crivcur *iv_cur;           /* input data */
 	
 	char rfversion[STRSZ];            /* current program version */
-	char t[2] = "t";
-	char e[2] = "e";
 	const char *r_name = "Rp";        /* type of the R factor */
 	FILE *output = STDOUT;
 
@@ -102,7 +102,7 @@ struct crargs  args;              /* program parameters from argument list */
   Read data from files 
 **********************************************************************/
  if (args.outfile != NULL && (!strcmp(args.outfile, "-") || !strcmp(args.outfile, "stdout"))) args.outfile = NULL;
- iv_cur = cr_input(args.ctrfile, args.thefile, args.outfile, args.iv_file);
+ iv_cur = cr_input(args.ctrfile, args.thefile, args.outfile, args.iv_file, args.count_lost);
 
 #ifdef CONTROL
  fprintf(STDCTR,"crfac: after cr_input\n");
@@ -119,21 +119,14 @@ struct crargs  args;              /* program parameters from argument list */
 
  for(i_list = 0; iv_cur[i_list].group_id != I_END_OF_LIST; i_list ++)
  {
-   int no_memory =
-     (cr_lorentz(iv_cur+i_list, args.vi / 2., e) == I_NO_MEMORY) ||     /* experimental */
-     (cr_lorentz(iv_cur+i_list, args.vi / 2., t) == I_NO_MEMORY);       /* theoretical */
+   const int ok = cr_prepare(iv_cur+i_list, args.vi, STDWAR);
 
-#ifdef CONTROL
-   fprintf(STDCTR,"before spline\n");
-#endif
-
-/* prepare cubic spline */
-   no_memory = no_memory ||
-     (cr_spline((iv_cur+i_list)->exp_list, (iv_cur+i_list)->exp_leng) == I_NO_MEMORY) ||
-     (cr_spline((iv_cur+i_list)->the_list, (iv_cur+i_list)->the_leng) == I_NO_MEMORY);
-   (iv_cur+i_list)->exp_spline = 1;
-   (iv_cur+i_list)->the_spline = 1;
-   if (no_memory) no_memory_left();
+   if (ok == I_NO_MEMORY) no_memory_left();
+   if (ok == 0)
+   {
+     fprintf(STDWAR, "* warning (crfac): IV curve No. %d is not used: less than two measured intensities are left\n", i_list);
+     iv_cur[i_list].weight = 0.;
+   }
  }  /* for i_list */
  
 #ifdef CONTROL
@@ -170,7 +163,10 @@ struct crargs  args;              /* program parameters from argument list */
  else if (args.r_type == R1_FACTOR) r_name = "R1";
  else if (args.r_type == R2_FACTOR) r_name = "R2";
  else if (args.r_type == RB_FACTOR) r_name = "Rb1";
- fprintf(output, "%.6f %.6f %.2f %.2f\t\t#  %-3s RR  shift  range\n", r_min, rr, s_min, e_range, r_name);
+ fprintf(output, "%.6f %.6f %.2f %.2f\t\t#  %-3s RR  shift  range", r_min, rr, s_min, e_range, r_name);
+ if (args.count_lost) lost = cr_lost_beams(iv_cur, args.vi, NULL);
+ if (lost > 0.) fprintf(output, ", with lost beams: %.6f", lost);   /* csearch reads this number */
+ fprintf(output, "\n");
  if (args.all_groups) write_groups(output, iv_cur, &args, s_min, r_name);
 
  if (fflush(output) != 0 || ferror(output) || (output != STDOUT && fclose(output) != 0))

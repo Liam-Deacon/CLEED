@@ -52,11 +52,11 @@ specifies the output file where the R factor values are written to (default: sta
 .RS
 specifies the R factor type to be calculated. Valid arguments are:
 .br
-\&'r1' : calculate $R sub 1$
+\&'r1' : calculate the mean absolute difference $R sub 1 = {sum |I sub expt - c I sub theory|} / {sum I sub expt}$ with $c = {sum I sub expt} / {sum I sub theory}$
 .br
-\&'r2' : calculate the mean-square displacement $R sub 2 = {sum {(c I sub expt - I sub theory)} sup 2} / sum I sub theory sup 2$, where $c$ is a scaling factor.
+\&'r2' : calculate the mean-square difference $R sub 2 = {sum {(I sub expt - c I sub theory)} sup 2} / {sum I sub expt sup 2}$ with the same $c$
 .br
-\&'rb' : (calculates $R sub B1$ and $R sub B2$)
+\&'rb' : calculate $R sub B1 = 3 (1 - C)$ with the correlation $C$ of the intensities
 .br
 \&'rp' : calculates the Pendry R factor $R sub p$. This provides the level of agreement on shape of curves, not the intensity by comparing logarithmic derivatives, $R sub p = {1 over I(E)} * {delta I(E) over delta E}$, and is the standard in I(V) analysis. The Pendry R factor is problematic with experimental noise as it is sensitive to positions of peaks, not intensity and therefore noisy data will result in extra 'peaks'. The workaround for this is to smooth or average the experimental data using a tool such as 
 .B ftsmooth
@@ -81,6 +81,10 @@ for more information.
 .I <optical_potential>
 .RS 
 specifies the value of the optical potential $V sub i$ (in eV) used in the evaluation of Pendry's R-factor ($R sub p$). $2 V sub i$ determines smallest resolvable features in the IV curves. The default is 4 eV, however in situations where the interlayer spacings are very small, such as for intermetallic compounds, $V sub i$ may need to be increased (but should remain <5eV). With values below 0.2 eV the curves are not smoothed.
+.RE
+.IP -l
+.RS
+each beam which was measured, but does not exist in the theory at these energies, adds 10 to the R factor. If it does not exist in a part of the measured points, it adds this part of 10. Without this option it is left out with a warning, or the program stops if the beam is not in the theoretical input. For a search of the angle of incidence.
 .RE
 .IP -V 
 .RS 

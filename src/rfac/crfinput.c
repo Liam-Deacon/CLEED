@@ -64,7 +64,7 @@ static void check_output(const char *out_file, const char *iv_file, int n_cur, c
  }
 }
 
-struct crivcur *cr_input( char *ctr_file, char *the_file, const char *out_file, const char *iv_file)
+struct crivcur *cr_input( char *ctr_file, char *the_file, const char *out_file, const char *iv_file, int keep_lost)
 
 /*
 
@@ -99,6 +99,10 @@ ef=/usr/leed/RU001/Ru001cl.iv1:ti=(-1.,1.)+(1.,-1.):id=11:wt=1.
 ef=/usr/leed/RU001/Ru001cl.iv2:ti=(-1.,2.)         :id=12:wt=1.
 ef=/usr/leed/RU001/Ru001cl.iv3:ti=(-2.,2.)+(2.,-2.):id=11:wt=1.
 --- End of File ---
+
+If a beam has no calculated intensities, its curve is left out with a warning. If it is
+not in the_file at all, the program stops. With keep_lost both are curves without
+theoretical points (the_leng = 0).
 
 return value: pointer to a list of IV curves (struct crivcur *cur_list).
               This list is terminated by the value I_END_OF_LIST in 
@@ -225,6 +229,16 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
      Read experimental IV curve from file and store to exp_list.  
   */
          cur_list[i_cur].exp_list = cr_rdexpt(cur_list+i_cur, exp_file); 
+         free(cur_list[i_cur].exp_file);
+         cur_list[i_cur].exp_file = (char *)malloc(strlen(exp_file) + 1);
+         if (cur_list[i_cur].exp_file == NULL)
+         {
+#ifdef ERROR
+           fprintf(STDERR,"*** error (cr_input): allocation error (exp_file)\n");
+#endif
+           exit(1);
+         }
+         strcpy(cur_list[i_cur].exp_file, exp_file);
          
        }/* if "ef=" */
 
@@ -245,7 +259,8 @@ char line_buffer[STRSZ],    /* buffer for a single command line */
          cur_list[i_cur].the_list =
              cr_rdcleed(cur_list+i_cur, /* IV curve structure */
                         the_buffer,     /* theoretical input */
-                        index_list);    /* control list for beam average */
+                        index_list,     /* control list for beam average */
+                        keep_lost);
     /*
        If the energy of appearance is not specified, use first energy
        in the theoretical file.

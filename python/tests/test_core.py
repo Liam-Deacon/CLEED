@@ -99,16 +99,14 @@ def test_same_result_as_crfac_for_random_curves(seed, tmp_path):
 
 
 def test_flat_curves_in_crfac(tmp_path):
-    """One pair without structure does not spoil the others, and large values are possible."""
+    """R1 and R2 of the literature also exist for a calculated curve without structure."""
     energy = np.arange(50.0, 53)
     good, flat = (energy, np.array([1.0, 5, 2])), (energy, np.array([3.0, 3, 3]))
-    for kind in ("r1", "r2"):
-        with pytest.warns(cleed.CleedWarning):
-            assert crfac(tmp_path, [(good, good, 1.0), (good, flat, 1.0)], kind, 0.1, (0, 0, 1))[::3] == (0, 2)
-        assert crfac(tmp_path, [(good, flat, 1.0)], kind, 0.1, (0, 0, 1)) is None
+    # The integral of the experiment is 6.5, so the scaled theory is 3.25. The first and
+    # the last point have half the weight.
+    for kind, value in (("r1", 3.5 / 6.5), ("r2", 6.375 / 27.5)):
+        assert crfac(tmp_path, [(good, flat, 1.0)], kind, 0.1, (0, 0, 1)).value == pytest.approx(value, abs=1e-6)
     assert crfac(tmp_path, [(good, good, 0.0)], "rp", 4, (0, 0, 1)) is None
-    nearly = (energy, np.array([1.0, 1.001, 1]))
-    assert crfac(tmp_path, [((energy, np.array([1.0, 100, 1])), nearly, 1.0)], "r1", 0.1, (0, 0, 1)).value > 2911
 
 
 def test_default_values(curves, pairs):

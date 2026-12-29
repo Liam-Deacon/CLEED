@@ -505,6 +505,14 @@ int main(int argc, char *argv[])
 /* The same line for all methods. The simplex method also prints values of structures outside the limits. */
   log_stream = fopen(log_file, "a");
   if (log_stream == NULL) { OPEN_ERROR(log_file); }
+  if (sr_search->lost_min > 0.)
+  {
+    fprintf(log_stream, "\n=> Not all measured beams exist at all their energies in the best structure: %.4f of the R factor",
+            sr_search->lost_min);
+    fprintf(STDWAR, "* warning (SEARCH): at least one measured beam of \"%s.ctr\" does not exist at all its energies in the best "
+            "structure. This adds %.4f to the R factor, 10 for a beam without any intensities. Check the angle, or remove the "
+            "beam\n", sr_project, sr_search->lost_min);
+  }
   fprintf(log_stream, "\n=> Result, the best structure inside the limits: R factor + penalty = %.4f, "
           "files %s.pmin, %s.bmin and %s.rmin\n", sr_search->rtot_min, sr_project, sr_project, sr_project);
   sr_close_log(log_stream);

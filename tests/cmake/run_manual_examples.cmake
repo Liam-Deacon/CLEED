@@ -288,7 +288,11 @@ foreach(curve IN LISTS curves)
 endforeach()
 # rm: and zr: are only for the search
 run("could not interpret line[ \r]*\n[ \t]*([^rz \t]|r[^m]|z[^r])" "${CLEED_SYM}" -i sier.inp -b sier.bul -o sier.res)
-run("warning|error" "${CRFAC}" -c sier.ctr -t sier.res)
+# These curves begin at 50 eV, also for the beams which only exist from 190 or 230 eV on. So this one warning of cr_rmin is right.
+run("error|No overlap|warning \\(([^c]|cr[^_]|cr_[^r]|cr_r[^m])" "${CRFAC}" -c sier.ctr -t sier.res)
+if(NOT out MATCHES "measured points of IV curve No. 13 \\(Si111_Er_expt_14\\)")
+    message(FATAL_ERROR "no warning about beams which do not exist: ${out}")
+endif()
 file(READ "${MANUAL}/part-3/ch14-rfactor-io.rst" page)
 # The measured curves for the line on the page are not available. But RR = sqrt(8 V_i / range) must be right for both
 # lines, V_i is 4 eV if there is no -v. All numbers without decimal points: 10^12 RR^2 * 100 range = 32 * 10^14.
@@ -309,7 +313,7 @@ foreach(text page out)
 endforeach()
 
 # The start simplex has 6 structures, the search stops soon after it. Chapter 18 names the files.
-run("could not interpret|warning .(sr|cr)_" "${CSEARCH}" -i sier.inp -d 0.05 --max-evals 7)
+run("could not interpret|No overlap|warning .(sr|cr_[^r]|cr_r[^m])" "${CSEARCH}" -i sier.inp -d 0.05 --max-evals 7)
 file(READ "${DIR}/sier.log" log)
 # --max-evals must be the reason for the end
 if(NOT log MATCHES "stopped at the largest number of calculations")

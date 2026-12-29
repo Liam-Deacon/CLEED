@@ -37,6 +37,12 @@ Look for the features which you have used.
    * - ``crfac``, or a search with ``csearch``
      - nearly always
      - :ref:`correction_rfactor`
+   * - Measured curves with two or more zeros at the beginning or at the end, or with a gap
+     - always, R and the error bars, can be large
+     - :ref:`correction_zeros`
+   * - R1 or R2: ``-r r1``, ``-r r2``, ``rft: r1`` or ``rft: r2``
+     - always, the numbers are not those of the literature
+     - :ref:`correction_r1r2`
    * - ``dr1`` or ``dr3`` with a value above 0
      - always, often more than 10 %
      - :ref:`correction_displacements`
@@ -93,9 +99,15 @@ Look for the features which you have used.
    * - Result files (:file:`*.res`) which were joined or changed by hand
      - if the list of beams is there twice, or a beam
      - :ref:`correction_lists`
+   * - Phase shift files whose values jump by about π, in ``data/phase`` :file:`Pt_nrel.phs` and :file:`S_TiS2.phs`
+     - at energies near a jump
+     - :ref:`correction_jumps`
    * - Several angles of incidence (``sa: 2`` or more)
      - some options, or if a calculation failed
      - :ref:`correction_angles`
+   * - Search of the angle of incidence with ``sa: 1``
+     - if a measured beam does not exist with all angles
+     - :ref:`correction_lost_beams`
    * - The structure in a :file:`.pmin` file
      - if it has a penalty
      - :ref:`correction_search`
@@ -474,6 +486,41 @@ Phase shifts in Rydberg
    * - Corrected
      - 23 December 2026, pull request `#87`_
 
+.. _correction_jumps:
+
+Phase shifts which jump by π
+----------------------------
+
+.. list-table::
+   :widths: 18 82
+
+   * - Programs
+     - ``cleed_sym``, ``cleed_nsym``
+   * - Input
+     - A phase shift file with values which jump by about π from one energy to the next, for example from -1.56 to 1.56.
+       Many programs write values between -π/2 and π/2. In ``data/phase`` these are :file:`Pt_nrel.phs` with six jumps,
+       :file:`S_TiS2.phs` with four, and :file:`H_H2O.phs` below 13.6 eV.
+   * - Effect
+     - Between the two energies of a jump, the programs used values from the whole range between them. A partial wave which
+       hardly scatters became a strong one, and the other way round. The values at the energies of the table were correct.
+   * - Size
+     - For ``Ni111_Cu`` with the phase shifts of Ni and Cu written between -π/2 and π/2, single intensities changed by up to
+       41 % of the maximum of the beam. The Pendry R factor was 0.263 instead of 0.248. The smallest one for all heights of
+       Cu was 0.097 instead of 0.083, the height changed by less than 0.001 Å. The three examples in ``examples/models``
+       have no jumps.
+   * - Since
+     - Version of 2014
+   * - In your files
+     - Look for a phase shift which changes its sign from about -1.5 to 1.5, or back. The corrected programs print a warning
+       if there is a jump.
+   * - What to do
+     - If there is a jump in the range of your energies, calculate the intensities again. Repeat the search.
+   * - Corrected
+     - 29 December 2026, pull request `#133`_. A fall of more than 3π/4 is a jump, and a rise of more than 3π/4 if the phase
+       shift falls around it.
+       Otherwise a rise can be a resonance: then the values do not change, and there is a warning. See
+       :ref:`phase_shift_file`. Files without a jump give the same numbers as before.
+
 .. _correction_beams:
 
 Superstructures and missing beams
@@ -633,6 +680,109 @@ Pendry R factor and energy shift with the same calculated curves:
 
 R1, R2 and Rb change by similar amounts.
 
+.. _correction_zeros:
+
+Zeros and gaps in measured curves
+---------------------------------
+
+.. list-table::
+   :widths: 18 82
+
+   * - Programs
+     - ``crfac``, ``caoi_rfac``, ``csearch``, the library ``cleed_core`` and the Python functions, for all types of R factors
+   * - Input
+     - 1. A measured curve which begins or ends with two or more intensities of exactly 0. This happens if all beams are in
+          one table, or if a program writes 0 for energies which were not measured.
+       2. A measured or calculated curve with a gap: a step of more than :math:`2 V_i` (8 eV by default) and of more than
+          three times the usual step.
+   * - Effect
+     - Energies without a measurement were compared, and they counted in the range. The zeros were compared with the
+       calculated curve, although the zeros before a calculated beam appears were always left out. In a gap the program
+       compared a smooth curve which it had made up.
+   * - Size
+     - Curves of ``Ni111_Cu``, which have neither zeros nor gaps, were changed for this test:
+
+       - With zeros from 50 eV to the first measured energy, Rp was 0.451 and is 0.248, as without the zeros. The range was
+         1992 eV and is 1525 eV. The smallest Rp for all heights of Cu was 0.322 and is 0.083. Its error bar was ±0.028 Å
+         and is ±0.013 Å. The height itself changed by 0.001 Å.
+       - Without the points between 200 and 240 eV, Rp was 0.265 and is 0.246. With three gaps of 20 eV it was 0.277 and is
+         0.245. The range was 1522.5 eV and is 1322.5 eV, so :math:`RR` was too small, 0.145 instead of 0.156. The height
+         changed by 0.001 to 0.002 Å.
+   * - Since
+     - Version of 2014
+   * - In your files
+     - Look at the first and the last lines of the measured curves, and for missing energies. A curve without two zeros in a
+       row at its ends and without gaps gives the same numbers as before. The corrected ``crfac`` prints a warning with the
+       name of the file and the energies which it leaves out.
+   * - What to do
+     - Calculate the R factors and the error bars again. If the curves have many such energies, repeat the search.
+   * - Corrected
+     - 29 December 2026, pull request `#133`_. ``cleed errors`` refused curves with gaps for a few days before, now it accepts
+       them. Rp of a curve
+       with only zeros was 1. Now it is not used, with a warning. A single zero at an end is still compared, because it can be
+       a real minimum. **Zeros which are real:** if a background was subtracted and negative values were set to 0, a weak beam
+       can end with several zeros which were measured. They are left out now. Write a very small number instead of 0 if you
+       want to compare them, see :ref:`crfac_range`.
+
+.. _correction_r1r2:
+
+Definitions of R1 and R2
+------------------------
+
+.. list-table::
+   :widths: 18 82
+
+   * - Programs
+     - ``crfac`` and ``caoi_rfac`` with ``-r r1`` or ``-r r2``, ``csearch`` with ``rft: r1`` or ``rft: r2``, the library
+       ``cleed_core`` and the Python functions with ``kind="r1"`` or ``kind="r2"``. Rp, Rs and Rb have not changed.
+   * - Input
+     - All
+   * - Effect
+     - The names are those of the literature, but the formulas were others. R1 was
+       :math:`\sum |I_t - c I_e| / \sum |I_t - \langle I_t \rangle|`, so it was divided by the contrast of the calculated
+       curve, which is another number for each model. R2 was the square root of
+       :math:`\sum (I_t - c I_e)^2 / \sum (I_t - \langle I_t \rangle)^2` with
+       :math:`c = \sqrt{\sum I_t^2 / \sum I_e^2}`. Now both are those of Van Hove et al., Surf. Sci. Rep. 19 (1993) 191,
+       page 219, see :ref:`crfac_types`. The sums over the points were replaced by integrals over the energy. A calculated
+       curve without structure was left out. Now it counts.
+   * - Size
+     - See the next table. For 45 heights of Cu on Ni(111), the smallest R1 is at 6.136 Å instead of 6.133 Å, and the
+       smallest R2 at 6.137 Å instead of 6.134 Å. The smallest Rp is at 6.141 Å.
+   * - Since
+     - Version of 2014. The notes in the source say 26 October 1992, and 1 March 1993 for the factor :math:`c` of R2.
+   * - What to do
+     - A published R1 or R2 of CLEED is not the R1 or R2 of other programs. It cannot be converted without the curves.
+       Calculate the values again. Repeat a comparison of models or a fit with R1 or R2.
+   * - Corrected
+     - 29 December 2026, pull request `#133`_
+
+R1, R2 and the energy shift with the same calculated curves:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 20 20 20 20
+
+   * - Example
+     - R1 before
+     - R1 now
+     - R2 before
+     - R2 now
+   * - ``Ni111_Cu``
+     - 0.376 at -6.5 eV
+     - 0.276 at -6.5 eV
+     - 0.399 at -5.5 eV
+     - 0.078 at -5.5 eV
+   * - ``Ni111_2x2O``
+     - 0.875 at 5 eV
+     - 0.673 at 3.5 eV
+     - 0.954 at 4 eV
+     - 0.828 at 5 eV
+   * - ``r7hcp``
+     - 0.853 at 5 eV
+     - 0.427 at 4 eV
+     - 0.691 at 3.5 eV
+     - 0.170 at 3 eV
+
 .. _correction_lists:
 
 Beams and curves which were left out
@@ -749,6 +899,41 @@ version of 2014 has these faults (its files are from March 2008). They were corr
 - ``-s`` of ``caoi_rfac`` with one number still used the range and the step of the default values.
 - With ``wt=0`` in the control file the angles had wrong weights in the total R factor, see :ref:`correction_lists`. This
   was corrected on 28 December 2026.
+
+.. _correction_lost_beams:
+
+Beams which disappear in a search of the angle
+----------------------------------------------
+
+.. list-table::
+   :widths: 18 82
+
+   * - Programs
+     - ``csearch``
+   * - Input
+     - ``sa: 1`` in the :file:`.inp` file, and a measured beam which only exists with some of the angles. These are the
+       beams which emerge near the end of the energy range.
+   * - Effect
+     - 1. If the beam was not in the list of the LEED program with an angle, ``crfac`` stopped, and so the whole search
+          stopped.
+       2. If the beam was in the list, but its intensities were all 0, it was left out with a warning. The R factor was the
+          one of the other beams. So an angle could be the best one because a beam was missing.
+   * - Size
+     - A search with calculated curves of Cu on Ni(111) instead of measured ones, for 12° and with a start at 7°, stopped at
+       the fifth structure. Now it finds 12°. In a scan of the angle with a height of Cu which is wrong by 0.29 Å, the best
+       angle was 24°, where two of the six beams are missing. Now it is 10°, the correct one. With the correct height the
+       best angle was correct before, too.
+   * - Since
+     - The stop: 23 December 2026 (`#87`_). Before that, ``crfac`` did not refuse beams which are not in the list. The
+       second fault: version of 2014. For that version this was only read in the source, not tested.
+   * - In your files
+     - Look for warnings ``curve is ignored`` or ``No overlap`` in the output of ``csearch``. Calculate the best structure
+       with ``crfac -l``. If the output ends with ``with lost beams:``, a measured beam is missing, or a part of it.
+   * - What to do
+     - If a beam is missing in the best structure, or a large part of it, repeat the search.
+   * - Corrected
+     - 29 December 2026, pull request `#133`_. The search goes on. Each missing beam adds 10 to the R factor, and a part of 10 if the beam does not
+       exist at a part of the measured energies, see :ref:`crfac_lost`. Searches without ``sa: 1`` are not concerned.
 
 .. _correction_search:
 
@@ -872,7 +1057,8 @@ in the version of 2014. If nothing else is said, they were corrected on 24 Decem
        missing atom, and search again.
    * - ``rft:`` (type of the R factor) and ``rfr:`` (range of the shifts)
      - Not used. Each search used the Pendry R factor and shifts from -10 to 10 eV. For ``Ni111_Cu`` the height of Cu is
-       6.157 Å with ``rp``, 6.158 Å with ``r1``, and 6.154 to 6.155 Å with ``r2``, ``rb`` and ``rs``.
+       6.157 Å with ``rp``, 6.158 Å with ``r1``, and 6.154 to 6.155 Å with ``r2``, ``rb`` and ``rs`` (with the old
+       definitions of R1 and R2, see :ref:`correction_r1r2`).
      - ``rft:`` or ``rfr:`` in :file:`*.inp`. The text behind the numbers in the :file:`.dum` file names the type which was
        used (``Rp``). The numbers ``rf`` in the :file:`.log` file are Pendry R factors. Search again if you need the other
        type or range.
@@ -944,6 +1130,13 @@ All entries are in the version of 2014. Sizes which are not in the table were no
        status 0. This can depend on the computer. In addition, ``-y``, ``-d``, ``-r``, ``-i`` and ``-o`` did something
        else than described or nothing, and ``-m s`` wrote the first point twice. Smooth your curves again.
      - `#87`_
+   * -
+     - The last step of ``-m s``, an average over five points, used values which were already averaged. So a peak was not
+       symmetric any more. The curves of ``Ni111_Cu`` changed by up to 0.8 % of their maximum. With these curves the
+       smallest Rp for all heights of Cu changed from 0.0899 to 0.0887, the height by less than 0.001 Å. The fault is in
+       the version of 2014 too, but only programs since 23 December 2026 gave usable results. Smooth your curves again if
+       you need them exactly.
+     - `#133`_
    * - :ref:`mkiv`
      - The energy of the reference image was read as 0 eV. The beam current of ``-b`` was ignored.
      - `#87`_
@@ -1107,6 +1300,12 @@ These ended with a message, a crash or an empty file. They are listed here to ex
    * - ``ftsmooth``, ``debye``
      - The output could be incomplete on a full disk, without an error.
      - `#125`_
+   * - ``cleed_sym``, ``cleed_nsym``
+     - "Singular matrix or allocation error" for vibrations which are too large for the Bessel functions, for example more
+       than 4 Å at 500 eV. This happens if ``dr1`` is not in Å. This page said that the limit is an energy of 19 keV,
+       but that is only so for a vibration of 0.65 Å. With 0.1 Å it is above 700 keV. Now the message gives the vibration
+       and the limit.
+     - `#133`_
    * - C functions
      - ``basis_get_normal`` read outside of the unit cell. No program uses it.
      - `#125`_
@@ -1285,15 +1484,7 @@ available here, so nothing was measured. The notes help to judge results from th
 Known faults which are not corrected
 ====================================
 
-- **Phase shifts with jumps** of about π from one energy to the next: values between these energies are wrong.
-  Look at the file and add or subtract π.
-- ``crfac``: leading zeros are removed from the calculated curve, but not from the measured curve.
-- ``crfac``: R1, R2 and Rb do not follow the definitions in the literature exactly. For example, R1 is divided by the
-  sum of the differences from the mean value. Rp was compared with an independent program.
-- A search for the angle of incidence stops if a beam disappears.
 - Powell's method can stop too early in a narrow valley, see :ref:`algorithm-powell`.
-- ``ftsmooth -m s`` averages values which are already smoothed.
-- Above 19 keV the Bessel functions overflow. LEED does not use such energies.
 
 Limits of this page
 ===================
@@ -1304,7 +1495,8 @@ Limits of this page
   0.0005 %. Large unit cells and other elements were not compared with TensErLEED.
 - ``cleed_sym`` was compared with ``cleed_nsym`` for 14,000 random structures of all plane groups. The two programs
   share most of their code.
-- The Pendry R factor was compared with a separate program for 452 pairs of curves.
+- The Pendry R factor was compared with a separate program for 452 pairs of curves. The formulas of R1 and R2 were
+  compared with three later articles. The first articles (1977) and the source of Rb could not be read.
 - The sizes are measured for the examples which are named. Your structure can have larger or smaller changes.
 - For the sizes on this page, the programs were built from the source of September 2014 (with a small correction,
   because it does not compile as it is), of January 2026 and of December 2026.
@@ -1345,3 +1537,4 @@ If you find a wrong result, please open an issue: https://github.com/Liam-Deacon
 .. _#125: https://github.com/Liam-Deacon/CLEED/pull/125
 .. _#127: https://github.com/Liam-Deacon/CLEED/pull/127
 .. _#130: https://github.com/Liam-Deacon/CLEED/pull/130
+.. _#133: https://github.com/Liam-Deacon/CLEED/pull/133

@@ -958,6 +958,11 @@ if(NOT rc EQUAL 0 OR NOT log_contents MATCHES "z_par:\t1.000 *\n" OR NOT log_con
     OR best MATCHES "\nip: 0.0+\nit: 0.0+\n")
   message(FATAL_ERROR "search of the angles (rc=${rc}): ${best} ${log_contents} ${stderr}")
 endif()
+# the search goes on if a beam disappears with another angle (only then, the option -s rf_range above has no -l)
+file(READ "${workdir}/angles.dum" used)
+if(NOT used MATCHES "# -r rp -s [-0-9.,]+ -l\n")
+  message(FATAL_ERROR "search of the angles without the option -l: ${used}")
+endif()
 # also more than one turn, and a negative it. A senseless number must not run forever.
 foreach(angles "0:725.5:0.00:5.50" "0:-30:0.00:330.00" "-2:350:2.00:170.00" "2:360:2.00:360.00" "2:-3600:2.00:0.00"
     "5.1254:30.375:5.1254:30.375")

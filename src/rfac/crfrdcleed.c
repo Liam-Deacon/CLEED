@@ -5,7 +5,7 @@ GH/11.08.95
 
   struct crelist *cr_rdcleed( struct crivcur *iv_cur,
                                char *buffer,
-                               char *index_list )
+                               char *index_list, int keep_lost )
 
  Read theoretical IV curves from CLEED program
 
@@ -36,7 +36,7 @@ GH/11.08.95
 
 struct crelist *cr_rdcleed( struct crivcur *iv_cur,
 			    char *buffer, 
-			    char *index_list )
+			    char *index_list, int keep_lost )
 
 /*********************************************************************
 Read theoretical IV curves (one per geometry) for the beams 
@@ -66,10 +66,13 @@ parameters: - iv_cur: pointer to structure crivcur. All available
             - buffer: file buffer containing theoretical input.
             - index_list: command line for interpreter rfintindl.
 	    Syntax: see cr_intindl
+            - keep_lost: a beam which does not exist gives a curve without
+              points (the_leng = 0).
 
 return value: pointer to the IV curve (struct crelist). The
 	      list is terminated by a pair of negative values.
-              NULL, if there are less than two non-zero intensities.
+              NULL, if there are less than two non-zero intensities, and
+              keep_lost is 0.
 *********************************************************************/
 
 {
@@ -82,6 +85,7 @@ return value: pointer to the IV curve (struct crelist). The
   int lines, len;
   int n_beam, n_eng;
   int line = 1;                     /* number of the line in line_buffer */
+  int first_line = 1;               /* flag: no energy was read yet */
 
   long offs, data_offs;
   long buffer_len;
@@ -281,10 +285,10 @@ return value: pointer to the IV curve (struct crelist). The
   if (i_read < 1)
   {
     #ifdef ERROR
-    fprintf(STDERR, "*** error (cr_rdcleed): "
-            "no beam of \"%s\" is in the theoretical input\n", index_list);
+    fprintf(STDERR, "%s (cr_rdcleed): "
+            "no beam of \"%s\" is in the theoretical input\n", keep_lost ? "* warning" : "*** error", index_list);
     #endif
-    exit(1);
+    if (!keep_lost) exit(1);
   }
 
 /* 
@@ -332,6 +336,7 @@ return value: pointer to the IV curve (struct crelist). The
   /* preset some values */
   iv_cur->the_sort = 1;              /* reset sort flag */
   iv_cur->the_equidist = 1;          /* reset equidistance flag */
+  iv_cur->dark_eng = F_END_OF_LIST;
 
   max_int = 0.;
   int_sum = 0.;
@@ -367,6 +372,10 @@ return value: pointer to the IV curve (struct crelist). The
         #endif
         exit(1);
       }
+
+      if (first_line || (list[i_eng].energy < iv_cur->calc_first_eng)) iv_cur->calc_first_eng = list[i_eng].energy;
+      if (first_line || (list[i_eng].energy > iv_cur->calc_last_eng)) iv_cur->calc_last_eng = list[i_eng].energy;
+      first_line = 0;
 
       /* calculate average intensities and check maximum */
       list[i_eng].intens = 0.;
@@ -410,6 +419,7 @@ return value: pointer to the IV curve (struct crelist). The
         i_eng++;
  
       }  /* if beam exists */
+      else if (list[i_eng].energy > iv_cur->dark_eng) iv_cur->dark_eng = list[i_eng].energy;
       
     }  /* if *linebuffer != '#' */
     
@@ -423,6 +433,13 @@ return value: pointer to the IV curve (struct crelist). The
     #endif
     free(line_buffer);
     free(beam);
+    if (keep_lost)
+    {
+      iv_cur->the_leng = 0;
+      list[0].energy = F_END_OF_LIST;
+      list[0].intens = F_END_OF_LIST;
+      return(list);
+    }
     free(list);
     return(NULL);
   }

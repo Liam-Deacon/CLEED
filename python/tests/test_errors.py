@@ -317,15 +317,6 @@ def test_parameters_without_an_answer(project, lines, message):
         cleed.error_bars(with_parameters(surface, *lines), bulk, folder / "x.ctr")
 
 
-def test_a_gap_in_a_measured_curve_is_refused(project, capsys):
-    """crfac draws a smooth curve through the gap and counts it as measured, so var(R) would be too small."""
-    folder, _ = project
-    lines = (folder / "01.iv").read_text().splitlines(keepends=True)
-    (folder / "01.iv").write_text("".join(line for line in lines if not 100 < float(line.split()[0]) < 130))
-    assert main(["errors", str(folder / "x.inp")]) == 1
-    assert "no measured point between 100 and 130 eV in 01.iv" in capsys.readouterr().err
-
-
 def test_atoms_of_another_search_are_refused(project, capsys):
     folder, _ = project
     (folder / "x.pmin").write_text("po: Ni_BVH 0 0 2 dr1 0.05\n")

@@ -26,7 +26,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .files import _NUMBER, InputFile, PathType, read_lines
+from .files import InputFile, PathType
 from .programs import CleedError, CleedWarning, RFactor, calculate, r_factor, search
 
 _FIRST = 0.02  # first displacement (angstrom)
@@ -327,7 +327,6 @@ def error_bars(
     :raises NoMinimumError: if the structure is not at a minimum of the R factor
     """
     surface, bulk = (file if isinstance(file, InputFile) else InputFile.read(file) for file in (surface, bulk))
-    _refuse_gaps(control, vi)
     return _error_bars(_Surface(surface, bulk, control, vi, phase), vi, largest, processes, report)
 
 
@@ -435,23 +434,6 @@ def _refitted(region: _Region) -> ErrorBars | None:
     if known:
         region.report(f"others fitted again: (R - R_min) / var(R) is {min(known):.2f} to {max(known):.2f} at the ends")
     return ErrorBars(region.given, smallest, region.vi, bars, covariance)
-
-
-def _refuse_gaps(control: PathType, vi: float) -> None:
-    """crfac fills a gap in a measured curve with a smooth curve and counts it as measured."""
-    for line in read_lines(control):
-        name, weight = re.search(r"ef=\s*([^:\s]*)", line), re.search(r"wt=\s*([^:\s]*)", line)
-        if name is None or line.lstrip().startswith("#") or weight and float(weight[1]) == 0:
-            continue
-        rows = [_NUMBER.findall(row) for row in read_lines(Path(control).parent / name[1])
-                if not row.lstrip().startswith("#")]
-        energies = np.sort([float(row[0]) for row in rows if len(row) > 1])
-        steps = np.diff(energies)
-        if len(steps) and steps.max() > max(3 * np.median(steps), 2 * abs(vi)):
-            where = int(steps.argmax())
-            raise ValueError(f"there is no measured point between {energies[where]:g} and {energies[where + 1]:g} eV in "
-                             f"{name[1]}. crfac would fill this gap with invented values and count it in dE. Write the two "
-                             "parts into two files with a line for each in the control file, and search again")
 
 
 def _coordinates(moves: np.ndarray, symmetric: bool) -> tuple[list[tuple[list[int], int]], list[tuple[list[int], int]]]:

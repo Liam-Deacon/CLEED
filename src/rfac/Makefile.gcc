@@ -59,6 +59,7 @@ CRFACLIB= crfinput.o \
           crflorentz.o \
           crfmklide.o \
           crfmklist.o \
+          crfprepare.o \
           crfrdargs.o \
           crfrdcleed.o \
           crfrdexpt.o \

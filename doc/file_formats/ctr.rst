@@ -73,6 +73,10 @@ Rules:
   ``ti=-(1,0)``, calculate the R factors again.
 - ``#`` begins a comment, except in the name of the experimental file. Empty lines are allowed.
 - The energies of a curve can be in any order. Points with the same energy are joined to their average, with a warning.
+- Two or more intensities of exactly 0 in a row at an end of an experimental curve mean "not measured". They are left out,
+  with a warning. A single 0 at an end is a measured value. If the background was subtracted and negative values were set to
+  0, a curve can have several real zeros at its end: write a very small number instead of 0 there. Nothing is compared in a
+  gap of the curve, and what is a gap can depend on the option ``-v``. See :ref:`crfac_range`.
 - An experimental file with less than two points is an error. A curve with less than two energies in the common
   range is left out with a warning. The common range depends on the shift.
 

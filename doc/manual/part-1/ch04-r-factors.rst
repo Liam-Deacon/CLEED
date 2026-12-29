@@ -70,30 +70,29 @@ Typical values for good structural determinations are:
 4.3 Other R-Factors
 -------------------
 
-CLEED also supports alternative R-factors. The sums include all energies at which the two curves are compared, all
-with the same weight. :math:`\langle I_{\text{th}} \rangle` is the mean value of the theoretical curve.
+CLEED also supports alternative R-factors. The integrals and sums include all energies at which the two curves are
+compared. R1 and R2 are the definitions of Van Hove et al., Surf. Sci. Rep. 19 (1993) 191, page 219.
 
 **R1 (mean absolute difference, option** ``-r r1`` **):**
 
 .. math::
 
-   R_1 = \frac{\sum |I_{\text{th}} - c \cdot I_{\text{exp}}|}
-              {\sum |I_{\text{th}} - \langle I_{\text{th}} \rangle|},
-   \quad c = \frac{\sum I_{\text{th}}}{\sum I_{\text{exp}}}
+   R_1 = \frac{\sum |I_{\text{exp}} - c \cdot I_{\text{th}}|}
+              {\sum I_{\text{exp}}},
+   \quad c = \frac{\sum I_{\text{exp}}}{\sum I_{\text{th}}}
    \tag{4.4}
 
 **R2 (mean-square difference, option** ``-r r2`` **):**
 
 .. math::
 
-   R_2 = \sqrt{\frac{\sum (I_{\text{th}} - c \cdot I_{\text{exp}})^2}
-                    {\sum (I_{\text{th}} - \langle I_{\text{th}} \rangle)^2}},
-   \quad c = \sqrt{\frac{\sum I_{\text{th}}^2}{\sum I_{\text{exp}}^2}}
+   R_2 = \frac{\sum (I_{\text{exp}} - c \cdot I_{\text{th}})^2}
+              {\sum I_{\text{exp}}^2},
+   \quad c = \frac{\sum I_{\text{exp}}}{\sum I_{\text{th}}}
    \tag{4.5}
 
-These are the formulas of the program. In most publications there are integrals, the differences are divided by
-:math:`\int I_{\text{exp}} \, dE` and :math:`\int I_{\text{exp}}^2 \, dE` instead, and :math:`R_2` often has no
-square root. Therefore the values of ``crfac`` are usually larger than published ones.
+Until December 2026 the program used other formulas for these two, see :ref:`correction_r1r2`. Some authors take the
+square root of :math:`R_2`, so look at the definition before you compare values.
 
 **Rb (correlation of the intensities, option** ``-r rb`` **):**
 
@@ -102,6 +101,8 @@ square root. Therefore the values of ``crfac`` are usually larger than published
    R_B = 3 \, (1 - C), \quad
    C = \frac{\sum I_{\text{th}} I_{\text{exp}}}
             {\sqrt{\sum I_{\text{th}}^2 \, \sum I_{\text{exp}}^2}}
+
+The factor 3 is a choice of this program, so do not compare the value with an :math:`R_B` of another one.
 
 **Rs:** A modification of :math:`R_P` with a smooth Y-function, see :ref:`crfac_rs`.
 

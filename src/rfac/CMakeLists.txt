@@ -41,6 +41,7 @@ SET (rfaclib_SRCS
     crflorentz.c
     crfmklide.c
     crfmklist.c
+    crfprepare.c
     crfrdargs.c
     crfrdcleed.c
     crfrdexpt.c

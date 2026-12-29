@@ -124,8 +124,11 @@ real f_aux;
    fprintf(STDCTR,"(cr_tsort): theor. IV curve is not equidistant\n");
 #endif
 
- iv_cur->the_first_eng = iv_cur->the_list[0].energy;
- iv_cur->the_last_eng = iv_cur->the_list[iv_cur->the_leng - 1].energy;
+ if (iv_cur->the_leng > 0)                      /* 0: a beam which does not exist */
+ {
+   iv_cur->the_first_eng = iv_cur->the_list[0].energy;
+   iv_cur->the_last_eng = iv_cur->the_list[iv_cur->the_leng - 1].energy;
+ }
  iv_cur->the_sort = 1;
 
 /*********************************************************************

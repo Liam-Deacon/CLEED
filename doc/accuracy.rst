@@ -356,9 +356,6 @@ The command says it if the question has no answer:
      - R does not behave like at a single minimum: a second one is near, or R stays small if several coordinates change
        together. The message says which coordinates. Fit fewer of them, use more data, or look at the curves in the new
        files.
-   * - ``no measured point between ...``
-     - A measured curve has a gap. ``crfac`` draws a smooth curve through it and counts it as measured. Write the two parts
-       into two files, with a line for each in the control file, and search again.
 
 Limits
 ======

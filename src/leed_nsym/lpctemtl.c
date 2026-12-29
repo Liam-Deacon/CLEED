@@ -27,6 +27,12 @@ GH/19.09.00 - change definition of dr2: mean square displacement.
 #include "leed.h"
 
 
+#ifdef REAL_IS_FLOAT
+#define MAX_ALPHA  80.          /* cosh overflows at 89 */
+#else
+#define MAX_ALPHA 700.          /* cosh overflows at 710 */
+#endif
+
 /**
  * @brief Calculate atomic scattering factors which depend on the temperature
  * (isotropic vibrations).
@@ -59,6 +65,9 @@ GH/19.09.00 - change definition of dr2: mean square displacement.
  *
  * @return Scattering factors as a column with (l_max_t+1) elements. The matrix is
  *         not necessarily equal to the first argument: use the returned value.
+ *
+ * @note The program ends with an error if 4 a E is above MAX_ALPHA, for example with
+ *       vibrations of more than 4 Angstrom at 500 eV.
  *
  * @ingroup leed_fn_param
  */
@@ -119,6 +128,16 @@ mat Jl;                        /* Bessel function */
    8./6., as if dr2 were half of the mean square displacement. */
  alpha_4e = 4./6. * dr2 * energy;
 
+/* cosh(alpha_4e) is too large for a number. exp(-alpha_4e) is 0 then, and the result would be NaN. */
+ if(alpha_4e > MAX_ALPHA)
+ {
+#ifdef ERROR
+   fprintf(STDERR, "*** error (leed_par_temp_tl): the vibration of an atom, %.3f Angstrom, is too large for %.0f eV in "
+           "the crystal. The limit is %.3f Angstrom. Has the number behind \"dr1\" or \"dr3\" the right unit?\n",
+           R_sqrt(dr2)*BOHR, energy*HART, R_sqrt(MAX_ALPHA*6./4./energy)*BOHR);
+#endif
+   leed_exit(1);
+ }
  Jl = c_bess(Jl, 0., -alpha_4e, l_max_t+l_max_0);
 
 /* multiply Bessel function with sqrt(4pi) * i^l * exp(-alpha_4e) */

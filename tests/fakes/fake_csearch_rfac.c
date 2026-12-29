@@ -136,7 +136,11 @@ int main(int argc, char **argv)
     /* the options, so that the test sees them in the .dum file */
     const char *type = arg_value(argc, argv, "-r");
     const char *shifts = arg_value(argc, argv, "-s");
-    printf("# -r %s -s %s\n", type ? type : "", shifts ? shifts : "");
+    int lost = 0;
+    for (int i = 1; i < argc; i++) {
+        lost |= strcmp(argv[i], "-l") == 0;
+    }
+    printf("# -r %s -s %s%s\n", type ? type : "", shifts ? shifts : "", lost ? " -l" : "");
     return 0;
 }
 

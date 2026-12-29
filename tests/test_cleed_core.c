@@ -233,24 +233,27 @@ static int test_special_curves(void)
 
     /* one pair without a result does not change the others */
     for (int type = CLEED_RP; type <= CLEED_RS; type++) {
-        const int constant = (type != CLEED_R1 && type != CLEED_R2);      /* a constant curve can be compared */
         CLEED_TEST_ASSERT(compare(type, equal, 1, ones, 1., &r) == CLEED_OK);
         CLEED_TEST_ASSERT(r.curves == 1 && fabs(r.value) < 1e-7 && r.range == 2.);
         CLEED_TEST_ASSERT(compare(type, equal, 3, ones, 1., &r) == CLEED_OK && isfinite(r.value));
-        CLEED_TEST_ASSERT(r.curves >= (size_t)(1 + constant) && r.curves <= 3 && r.range == 2. * (double)r.curves);
-        CLEED_TEST_ASSERT(constant || (r.curves == 1 && fabs(r.value) < 1e-7));
+        CLEED_TEST_ASSERT(r.curves == 2 && r.range == 4.);                /* the third one has no measured intensity */
         CLEED_TEST_ASSERT(compare(type, equal, 1, tiny, 1., &r) == CLEED_OK && r.curves == 1 && fabs(r.value) < 1e-7);
         /* the step is larger than the range, and very much larger */
         CLEED_TEST_ASSERT(compare(type, equal, 1, ones, 100., &r) == CLEED_OK && r.range == 2.);
         CLEED_TEST_ASSERT(compare(type, equal, 1, ones, 1000., &r) == CLEED_OK && isfinite(r.value));
         CLEED_TEST_ASSERT_NEAR(r.range, 0.0005, 1e-9);
     }
-    CLEED_TEST_ASSERT(compare(CLEED_R1, equal + 2, 1, ones, 1., &r) == CLEED_ERROR_OVERLAP);
-    CLEED_TEST_ASSERT(compare(CLEED_R2, equal + 2, 1, ones, 1., &r) == CLEED_ERROR_OVERLAP);
+    CLEED_TEST_ASSERT(compare(CLEED_R1, equal + 4, 1, ones, 1., &r) == CLEED_ERROR_OVERLAP);
+    CLEED_TEST_ASSERT(compare(CLEED_R2, equal + 4, 1, ones, 1., &r) == CLEED_ERROR_OVERLAP);
 
-    /* large values: R1 = 2 S|t - e St/Se| / ..., with St = 3.001, Se = 102, <t> = 1.000333.. */
+    /* Definitions of the literature: R1 = S|e - c t| / Se and R2 = S(e - c t)^2 / Se^2 with c = Se / St. S is an integral,
+       so the first and the last point have half the weight. The scaled theory of the first pair is 6.5 / 2 = 3.25. */
+    CLEED_TEST_ASSERT(compare(CLEED_R1, equal + 2, 1, ones, 1., &r) == CLEED_OK);
+    CLEED_TEST_ASSERT_NEAR(r.value, 3.5 / 6.5, 1e-12);
+    CLEED_TEST_ASSERT(compare(CLEED_R2, equal + 2, 1, ones, 1., &r) == CLEED_OK);
+    CLEED_TEST_ASSERT_NEAR(r.value, 6.375 / 27.5, 1e-12);
     CLEED_TEST_ASSERT(compare(CLEED_R1, flat, 1, ones, 1., &r) == CLEED_OK);
-    CLEED_TEST_ASSERT_NEAR(r.value, (2. * (1. - 3.001 / 102.) + 300.1 / 102. - 1.001) / (2. * 0.001 * 2. / 3.), 1e-6);
+    CLEED_TEST_ASSERT_NEAR(r.value, (101. / 2.001 - 1. + 100. - 1.001 * 101. / 2.001) / 101., 1e-12);
     return 0;
 }
 

@@ -11,6 +11,8 @@ Changes:
 
 *********************************************************************/
 
+#include <string.h>
+
 #include "cleed_memory.h"
 #include "ftsmooth.h"
 
@@ -28,7 +30,7 @@ int ftsmooth(FILE *out_stream, double *x, double *fx, int n_x,
   int i_k, n_k;
   int N;
 
-  double *k, *fk_s, *fk_c; 
+  double *k, *fk_s, *fk_c, *before;
 
   double norm1;
   double x_0;
@@ -188,28 +190,26 @@ int ftsmooth(FILE *out_stream, double *x, double *fx, int n_x,
   fprintf(out_stream,"# 5 point smooth\n");
   if(!stdout_flag) printf("#> 5 point smooth\n");
 
-  /* 1st data point no smooth */
+  /* 1st and last data point: no smooth. The averages need the values before this step. */
+  before = (double *) cleed_need(malloc((size_t)n_x * sizeof(double)));
+  memcpy(before, fx, (size_t)n_x * sizeof(double));
 
   /* 2nd data point 3 point smooth */
-  faux = 0.25 * (fx[0] + fx[2]) + 0.5 * fx[1];
-  fx[1] = faux;
+  fx[1] = 0.25 * (before[0] + before[2]) + 0.5 * before[1];
 
   /* data points 2 to n_x - 3 */
   for( i_x = 2; i_x < n_x - 2; i_x ++)
   {
-    faux = 0.0625*(fx[i_x-2] + fx[i_x+2]) + 
-           0.25  *(fx[i_x-1] + fx[i_x+1]) + 
-           0.375 * fx[i_x];
-    fx[i_x] = faux;
+    fx[i_x] = 0.0625*(before[i_x-2] + before[i_x+2]) +
+              0.25  *(before[i_x-1] + before[i_x+1]) +
+              0.375 * before[i_x];
   }  /* for i_x */
 
   /* 2nd last data point 3 point smooth */
-  faux = 0.25 * (fx[n_x-1] + fx[n_x-3]) + 0.5 * fx[n_x-2];
-  fx[n_x-2] = faux;
-
-  /* last data point =  no smooth */
+  fx[n_x-2] = 0.25 * (before[n_x-1] + before[n_x-3]) + 0.5 * before[n_x-2];
 
   /* clean up */
+  free(before);
   free(k); 
   free(fk_s);
   free(fk_c);
