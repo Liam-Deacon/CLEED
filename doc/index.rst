@@ -39,6 +39,7 @@ Contents:
    symmetry
    mixtures
    fitting
+   start_spread
    fit_model
    search_methods
    library
