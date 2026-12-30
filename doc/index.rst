@@ -27,6 +27,7 @@ Contents:
    notebooks
    accuracy
    measured_curves
+   held_out_beams
    background
    manual/index
    settings

@@ -43,6 +43,8 @@ CLEED
       the last average is symmetric.
     * 2026-12-29: csearch --repeat <n> starts a simplex search again at its result, until two in a row change nothing. A single
       search can stop too early in a flat valley.
+    * 2026-12-30: cleed.heldout (Python package) keeps groups of equal beams out of a fit, scores them at the fitted
+      energy shift, and ranks several structures. The answer can be that none is good enough.
     * 2026-12-29: five surfaces with measured curves in examples/measured, and a script which compares them with CLEED.
     * 2026-12-30: for Ni(111)-O, published.inp assumed 1.913 angstrom from the Ni atom without O to layer 2.
       Using 1.95 angstrom from the article abstract in raised.inp lowers R from 0.293 to 0.216 without changing the search.
