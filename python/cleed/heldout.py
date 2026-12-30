@@ -7,6 +7,7 @@ import math
 import re
 from collections.abc import Mapping
 from copy import deepcopy
+from decimal import Decimal
 from hashlib import sha256
 from numbers import Real
 from pathlib import Path
@@ -262,16 +263,28 @@ def rank(candidates: Mapping[str, dict], *, limit: float, training_limit: float 
 
     A consistent record is no proof of its origin.
     """
+    training_limit = limit if training_limit is None else training_limit
     try:
-        return _rank(candidates, limit, limit if training_limit is None else training_limit)
+        rows, vi, span = _rows(candidates, limit, training_limit)
     except (ArithmeticError, AttributeError, LookupError, TypeError) as error:
         raise ValueError("invalid score record or ranking arguments") from error
+    rows.sort(key=lambda row: row["held_out_r"])
+    rr = variance(1., vi, span)
+    pendry = next((row["held_out_r"] * (1 + rr) for row in rows if not row["reason"]), None)
+    for row in rows:
+        if not row["reason"] and row["held_out_r"] > pendry:
+            row["reason"] = "Pendry limit"
+    inside = [row["name"] for row in rows if not row["reason"]]
+    return dict(outcome="none" if not inside else "one" if len(inside) == 1 else "several",
+                inside=inside, limit=limit, training_limit=training_limit, pendry_limit=pendry,
+                rr=rr, range_ev=span, ranking=rows)
 
 
-def _rank(candidates, limit, training_limit):
+def _rows(candidates, limit, training_limit):
+    """Check the arguments and all records. Return the scores, vi and the held-out range, both in eV."""
     if not isinstance(candidates, Mapping) or not candidates or not all(isinstance(k, str) for k in candidates):
         raise ValueError("supply a nonempty mapping from candidate names to scores")
-    if any(not isinstance(v, Real) or isinstance(v, bool) or not 0 <= v <= 2 for v in (limit, training_limit)):
+    if any(not isinstance(v, (Real, Decimal)) or isinstance(v, bool) or not 0 <= v <= 2 for v in (limit, training_limit)):
         raise ValueError("supply absolute R limits from 0 to 2")
     rows = []
     for name, record in candidates.items():
@@ -293,13 +306,4 @@ def _rank(candidates, limit, training_limit):
                                                        ("held-out limit", test > limit)) if failed)
         rows.append(dict(name=name, training_r=train, held_out_r=test, shift_ev=record["training"]["shift_ev"],
                          reason=reason))
-    rows.sort(key=lambda row: row["held_out_r"])
-    rr = variance(1., common[0]["vi"], span)
-    pendry = next((row["held_out_r"] * (1 + rr) for row in rows if not row["reason"]), None)
-    for row in rows:
-        if not row["reason"] and row["held_out_r"] > pendry:
-            row["reason"] = "Pendry limit"
-    inside = [row["name"] for row in rows if not row["reason"]]
-    return dict(outcome="none" if not inside else "one" if len(inside) == 1 else "several",
-                inside=inside, limit=limit, training_limit=training_limit, pendry_limit=pendry,
-                rr=rr, range_ev=span, ranking=rows)
+    return rows, common[0]["vi"], span

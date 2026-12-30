@@ -6,6 +6,7 @@ import re
 import textwrap
 from contextlib import nullcontext
 from copy import deepcopy
+from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
 
@@ -566,3 +567,17 @@ def test_empty_held_out():
     plan["held_out"] = []
     with pytest.raises(ValueError, match="two whole groups"):
         training(data, plan)
+
+
+def test_decimal_limits():
+    limits = {"limit": Decimal("0.1"), "training_limit": Decimal("0.2")}
+    assert rank({"A": prediction(peaks())}, **limits)["inside"] == ["A"]
+    with pytest.raises(ValueError, match="ranking arguments"):  # Decimal refuses to compare it
+        rank({"A": prediction(peaks())}, limit=Decimal("NaN"))
+
+
+def test_internal_errors_stay_visible():
+    """Only a wrong record is a ValueError. A fault of the program must not look like one."""
+    record = prediction(peaks())
+    with patch.object(heldout, "variance", side_effect=TypeError("internal")), pytest.raises(TypeError, match="internal"):
+        rank({"A": record}, limit=0.1)
