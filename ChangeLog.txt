@@ -48,5 +48,7 @@ CLEED
     * 2026-12-30: crfac reports the line of an unreadable energy. sr_amoeba handles invalid arguments safely.
     * 2026-12-29: experimental Python module cleed.fitting for fitting atomic positions and solver parameters.
       It uses Pendry's R by default and also offers the smooth factor of Imre et al.
+    * 2026-12-30: cleed.fitting can fit vibrations (dr1) and move symmetry partners in the plane (Group.directions,
+      Group.in_plane). cleed.domains adds the intensities of rotated or mirrored domains. Tested with invented curves.
     * 2026-12-23 and 2026-12-24: corrections which change intensities and R factors. See
       https://liam-deacon.github.io/CLEED/corrections.html for the input which is concerned.
