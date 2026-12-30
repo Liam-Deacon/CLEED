@@ -466,6 +466,26 @@ Follow the search in another window::
 
     tail -f Ni111_Cu.log
 
+Check a saved simplex before restarting
+---------------------------------------
+
+In the search folder, set the same :envvar:`CLEED_PHASE` for ``cleed restart`` and ``csearch``.
+Use the :ref:`Python package <python_package>` to record the inputs as soon as the search stops, before editing them::
+
+    cp Ni111_Cu.ver first.ver
+    cleed restart Ni111_Cu.inp -v first.ver --save
+
+Keep :file:`first.ver.json` beside :file:`first.ver`. To continue only on a match (exit 0)::
+
+    cleed restart Ni111_Cu.inp -v first.ver && csearch -i Ni111_Cu.inp -v first.ver
+
+The check reads decimal numbers as ``csearch`` writes them. It compares vertices, ordered moves,
+angles, phase shifts and fit inputs, including comments and spacing. If one of them is different, or
+the record is damaged, the exit code is 1. A curve or phase file with the same name and content may be
+in another folder. A missing record gives ``unverified`` (exit 3). The check cannot find a change made
+between the search and ``--save``.
+When ``csearch`` reads the vertices, it checks the number of parameters before any calculation.
+
 Files
 -----
 
