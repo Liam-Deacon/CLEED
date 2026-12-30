@@ -1,5 +1,6 @@
 """Fits to invented curves and two perturbations of a square surface in cleed_nsym."""
 
+from itertools import permutations
 from pathlib import Path
 
 import numpy as np
@@ -91,23 +92,41 @@ def test_reject_vibration():
 
 
 def test_zero_amplitude():
-    """Allow an exact zero in angstrom without rounding small negative trials to zero."""
+    """A fixed offset can give zero angstrom. Write zero without a minus sign."""
     parameter = Parameter("u", "angstrom", 0.08, (-1, 1), 0.01)
+    reference = cleed.Curves(ENERGY, BEAMS, _peaks(60, 90))
+
+    def calculate(surface, values):
+        assert [line.split()[-1] for line in surface.lines] == ["0.06", "0"]
+        return reference
+
+    pair = cleed.InputFile("po: X 0 0 2 dr1 0.08\npo: Y 1 0 2 dr1 0.02")
+    group = Group("u", [(0, "dr1", 1), (1, "dr1", 1)])
+    _objective(pair, [parameter], [group], calculate, reference)([0.06])
+
+
+def test_overlapping_amplitudes():
+    """Round the final dr1 once to 12 places in angstrom, independent of group order."""
+    parameters = [Parameter(name, "angstrom", start, (-1e5, 1e5), 0.01)
+                  for name, start in (("u", 0.08), ("a", 0), ("b", 0))]
+    groups = [Group(p.name, [(0, "dr1", 1)], relative=p.name != "u") for p in parameters]
     reference = cleed.Curves(ENERGY, BEAMS, _peaks(60, 90))
     trials = []
 
     def calculate(surface, values):
-        trials.append([float(line.split()[-1]) for line in surface.lines])
+        trials.append(surface["po"].split()[-1])
         return reference
 
-    run = _objective(_surface([(0, 0)]), [parameter], [Group("u", [(0, "dr1", 1)])], calculate, reference)
-    with pytest.raises(ValueError, match="nonnegative"):
-        run([-1e-20])
-    run([1e-20])
-    pair = cleed.InputFile("po: X 0 0 2 dr1 0.08\npo: Y 1 0 2 dr1 0.02")
-    group = Group("u", [(0, "dr1", 1), (1, "dr1", 1)])
-    _objective(pair, [parameter], [group], calculate, reference)([0.06])
-    assert trials == [[1e-20], [0.06, 0.0]]
+    for order in permutations(groups):
+        trials.clear()
+        run = _objective(_surface([(0, 0)]), parameters, order, calculate, reference)
+        for u in (-1e-20, 1e-20, -4e-13, 2e-12):
+            run([u, 0.1, -0.1])
+        run([2e-12, 1e5, -1e5])
+        run([0.08, 4e-13, 4e-13])
+        with pytest.raises(ValueError, match="nonnegative"):
+            run([-2e-12, 0.1, -0.1])
+        assert trials == ["0", "0", "0", "2e-12", "2e-12", "0.080000000001"]
 
 
 def test_site_directions():
@@ -151,6 +170,10 @@ def test_domain_beams():
     assert result.beams == beams
     np.testing.assert_array_equal(result.energy, curves.energy)
     np.testing.assert_array_equal(curves.intensity, table)
+    weights = [0.3, 0.7 + 5e-13]
+    copies = [cleed.Curves(curves.energy, beams, table[:, order]) for order in ([1, 2, 3, 0], [1, 0, 3, 2])]
+    mixed = domains(curves, [TURN, MIRROR], weights)
+    np.testing.assert_array_equal(mixed.intensity, cleed.combine(copies, weights).intensity)
     # Threefold rotation in an oblique reciprocal basis.
     trio = cleed.Curves(curves.energy, [(1, 0), (0, 1), (-1, -1)], table[:, :3])
     np.testing.assert_array_equal(domains(trio, [((0, 1), (-1, -1))], [1]).intensity, table[:, [1, 2, 0]])

@@ -8,7 +8,6 @@ from collections.abc import Sequence
 import numpy as np
 
 from .files import Curves
-from .mixtures import combine
 from .programs import CleedWarning
 
 
@@ -37,19 +36,15 @@ def domains(curves: Curves, operations: Sequence, weights: Sequence[float]) -> C
     Each operation has the two rows used by Curves.renamed. Output beam (h, k)
     needs input beam (h, k) @ operation. The area fractions are dimensionless.
     """
-    for data in (operations, weights, curves.energy, curves.beams, curves.intensity):
-        if np.iscomplexobj(data) or np.ma.is_masked(data):
-            raise ValueError("domains need real numbers without missing values")
-    operations = np.asarray(operations, dtype=float)
-    weights = np.asarray(weights, dtype=float)
+    arrays = (operations, weights, curves.energy, curves.beams, curves.intensity)
+    if any(np.iscomplexobj(a) or np.ma.is_masked(a) for a in arrays):
+        raise ValueError("domains need real numbers without missing values")
+    operations, weights, energy, beams, intensity = (np.asarray(a, dtype=float) for a in arrays)
     if operations.ndim != 3 or operations.shape[1:] != (2, 2) or not np.isfinite(operations).all():
         raise ValueError("give a finite 2 by 2 matrix for each domain")
     if (weights.shape != (len(operations),) or not (weights >= 0).all()
             or not abs(weights.sum() - 1) <= 1e-12):
         raise ValueError("give one nonnegative weight per domain, with sum one")
-    energy = np.asarray(curves.energy, dtype=float)
-    beams = np.asarray(curves.beams, dtype=float)
-    intensity = np.asarray(curves.intensity, dtype=float)
     if energy.ndim != 1 or not len(energy) or not np.isfinite(energy).all() or not (np.diff(energy) > 0).all():
         raise ValueError("give increasing energies in eV")
     if beams.ndim != 2 or beams.shape[1] != 2 or not len(beams) or not np.isfinite(beams).all():
@@ -57,12 +52,12 @@ def domains(curves: Curves, operations: Sequence, weights: Sequence[float]) -> C
     if (intensity.shape != (len(energy), len(beams)) or not np.isfinite(intensity).all()
             or (intensity < 0).any()):
         raise ValueError("give a finite nonnegative intensity for each energy and beam")
-    copies = []
-    for number, operation in enumerate(operations, 1):
-        turned = intensity[:, _columns(beams, operation, number)]
-        for other, copy in enumerate(copies, 1):
-            if np.array_equal(copy.intensity, turned):
-                warnings.warn(f"domains {other} and {number} have identical intensities. "
+    copies = np.empty((len(operations), *intensity.shape))
+    for i, operation in enumerate(operations):
+        copies[i] = intensity[:, _columns(beams, operation, i + 1)]
+        for j in range(i):
+            if np.array_equal(copies[j], copies[i]):
+                warnings.warn(f"domains {j + 1} and {i + 1} have identical intensities. "
                               "Only their combined weight affects these curves.", CleedWarning, stacklevel=2)
-        copies.append(Curves(energy, curves.beams, turned))
-    return combine(copies, weights)
+    mixed = np.tensordot(weights / weights.sum(), copies, axes=1)
+    return Curves(energy.copy(), list(map(tuple, beams.tolist())), mixed)

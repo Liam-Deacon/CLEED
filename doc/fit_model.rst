@@ -63,13 +63,18 @@ This applies the area rule in :ref:`mixtures` to the inverse rotations
 and reflections in :eq:`symmetry-domains`.
 The rows of each matrix give the input beams needed for (1,0) and (0,1),
 as in ``Curves.renamed``. For example, the second matrix above needs
-(k,h) for every (h,k). ``domains`` checks all beams before calling
-``combine``. For random occupations within one coherence length see
+(k,h) for every (h,k). ``domains`` checks all beams before adding the
+weighted intensities. For random occupations within one coherence length see
 :ref:`mixed_sites`. There the scattering is averaged before the layers
 are calculated.
 
 Tie overlayer atoms
 ===================
+
+As in :ref:`debye`, ``dr1`` is the radial root mean square displacement
+:math:`\sqrt{\langle x^2\rangle + \langle y^2\rangle + \langle z^2\rangle}`
+in Å. For an isotropic vibration the root mean square displacement
+along any one axis is :math:`\mathrm{dr1}/\sqrt{3}`.
 
 ``Group("u", [(0, "dr1", 1), (1, "dr1", 1)])`` adds the same change
 to both amplitudes. Start at the first amplitude. Equal values stay
@@ -95,7 +100,8 @@ Limits
    * - Input
      - Limit
    * - Vibrations
-     - One radial root mean square amplitude in Å per fitted ``po:`` line.
+     - Give one ``dr1`` per fitted ``po:`` line. The fit rounds the sum
+       once to 12 decimal places in Å before rejecting negative values.
        ``dr3``, ``nd3``, ``dmt`` and separate values per element are refused.
    * - Domains
      - Use normal incidence and operations of your substrate. The curves

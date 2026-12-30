@@ -9,7 +9,6 @@ import re
 import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
-from decimal import Decimal
 from hashlib import sha256
 from pathlib import Path
 
@@ -62,7 +61,10 @@ def _plane(symmetry, atom):
 
 @dataclass(frozen=True)
 class Group:
-    """Terms (atom from zero, x/y/z/dr1, angstrom per parameter unit) moved by the same parameter."""
+    """Terms (atom from zero, x/y/z/dr1, angstrom per parameter unit) moved by the same parameter.
+
+    Each fitted dr1 is rounded once to 12 decimal places in angstrom before checking its sign.
+    """
 
     parameter: str
     terms: Sequence[tuple[int, str, float]]
@@ -164,11 +166,12 @@ def _dr1(surface, atom, value=None):
     match = _NUMBER.match(line, end + kind.end())
     if not match or not re.match(r"\s*(?:[#!]|$)", line[match.end():]):
         raise ValueError(f"atom {atom} needs one dr1 amplitude in angstrom")
-    amplitude = float(match[1]) if value is None else value
+    original = float(match[1])
+    amplitude = original if value is None else value
     if not 0 <= amplitude < math.inf:
         raise ValueError(f"atom {atom} needs a finite, nonnegative dr1 amplitude in angstrom")
-    if value is not None:
-        surface.lines[number] = line[:match.start(1)] + f"{value:.10g}" + line[match.end(1):]
+    if value is not None and (value != original or match[1].startswith("-")):
+        surface.lines[number] = line[:match.start(1)] + str(value or 0) + line[match.end(1):]
     return amplitude
 
 
@@ -244,31 +247,25 @@ class Objective:
     def _structure(self, values: Sequence[float]) -> InputFile:
         if len(values) != len(self.parameters):
             raise ValueError("supply one value per parameter, including fixed parameters")
-        trials = {}
+        changes = {}
         for p, value in zip(self.parameters, values):
             if not p.bounds[0] <= value <= p.bounds[1] or (p.fixed and value != p.value):
                 raise ValueError(f"invalid value of {p.name}")
-            trials[p.name] = p.value, value
+            changes[p.name] = value - p.value
         surface = self._surface.copy()
-        moved = {}
+        moved, amplitudes = {}, {}
         for group in self.groups:
-            start, trial = trials[group.parameter]
             for atom, axis, weight in group.terms:
                 key = atom, axis
-                old = moved.get(key, self._initial[key])
-                if axis == "dr1" and trial != start:
-                    # Keep a fixed decimal offset exact at zero (e.g. 0.02 + 0.06 - 0.08).
-                    # Subtract the start first so that even a tiny negative trial retains its sign.
-                    u, w, initial, value = (Decimal(str(float(x))) for x in (old, weight, start, trial))
-                    moved[key] = float(u - w * initial + w * value)
+                delta = weight * changes[group.parameter]
+                if axis == "dr1":
+                    amplitudes.setdefault(atom, [self._initial[key]]).append(delta)
                 else:
-                    moved[key] = old + weight * (trial - start)
+                    moved[key] = moved.get(key, self._initial[key]) + delta
+        for atom, terms in amplitudes.items():
+            _dr1(surface, atom, round(math.fsum(terms), 12))
         for (atom, axis), coordinate in moved.items():
-            if coordinate == self._initial[atom, axis]:
-                continue
-            if axis == "dr1":
-                _dr1(surface, atom, coordinate)
-            else:
+            if coordinate != self._initial[atom, axis]:
                 surface.move(atom, **{axis: coordinate})
         return surface
 
