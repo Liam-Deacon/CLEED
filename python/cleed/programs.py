@@ -255,6 +255,7 @@ def calculate(
     program: str = "cleed_nsym",
     phase: PathType | None = None,
     options: Sequence[str] = (),
+    _execute: Callable[..., tuple[str, str]] | None = None,
 ) -> Curves:
     """Calculate the I(V) curves of a structure.
 
@@ -269,7 +270,9 @@ def calculate(
         work = Path(name)
         _write(surface, work / "surface.inp")
         _write(bulk, work / "surface.bul")
-        _, errors = _run(
+        # The window supplies a cancellable runner with the same arguments and output as _run.
+        execute = _run if _execute is None else _execute
+        _, errors = execute(
             [executable, "-i", "surface.inp", "-b", "surface.bul", "-o", "surface.res", *options],
             cwd=work, env=environment_for(program, executable, find_program, phase or os.environ.get("CLEED_PHASE")),
         )

@@ -1,0 +1,17 @@
+CLEED uses Qt Core, GUI and Widgets via PySide6 Essentials and Shiboken6
+(6.12 series) for its optional desktop window. These libraries are used
+under the GNU Lesser General Public License version 3. See COPYING.LESSER
+and COPYING (GNU General Public License version 3). CLEED itself is
+GPL-3.0-or-later.
+
+The libraries are installed separately and loaded dynamically. You may
+modify them, replace them with compatible versions and reverse engineer
+the application to debug those modifications. For corresponding source,
+use the version shown under Licences in the window.
+
+Qt source and notices, including third-party components
+https://download.qt.io/archive/qt/6.12/
+https://doc.qt.io/qt-6/licensing.html
+
+Qt for Python sources, including Shiboken
+https://code.qt.io/cgit/pyside/pyside-setup.git/

@@ -27,6 +27,7 @@ Contents:
    notebooks
    accuracy
    measured_curves
+   held_out_beams
    background
    manual/index
    settings
@@ -34,9 +35,13 @@ Contents:
    algorithms/index
    api/index
    python_package
+   cleed_gui
    symmetry
    mixtures
    fitting
+   start_spread
+   fit_model
+   search_methods
    library
    webassembly
    file_formats

@@ -10,10 +10,15 @@ const memory = new WebAssembly.Memory({ initial: 256, maximum: 65536 });        
 
 self.onmessage = async function (event) {
   const { files: { programs, ...files }, options } = event.data;
+  const warnings = [];
+  const capture = (create) => (settings) => create({ ...settings, printErr(line) {
+    if (/warning/i.test(line)) { warnings.push(line); }
+    settings.printErr(line);
+  } });
   try {
     let result;
     if (files["result.res"]) {
-      const program = await runProgram(createRfactor, files,
+      const program = await runProgram(capture(createRfactor), files,
         ["-c", "curves.ctr", "-t", "result.res", "-w", "iv", "-o", "rfactor"], programs.crfac, memory);
       result = {};                                 // rfactor, iv.01e, iv.01t, iv.02e ...
       program.FS.readdir("/").filter((name) => /^(rfactor|iv\.\d+[et])$/.test(name)).forEach(function (name) {
@@ -21,9 +26,9 @@ self.onmessage = async function (event) {
         result[name] = program.FS.readFile("/" + name, { encoding: "utf8" });
       });
     } else {
-      result = await calculate(createLeed, files, options, programs.leed, memory);
+      result = await calculate(capture(createLeed), files, options, programs.leed, memory);
     }
-    self.postMessage({ result: result });
+    self.postMessage({ result, warnings });
   } catch (error) {
     self.postMessage({ error: String(error.message || error) });
   }

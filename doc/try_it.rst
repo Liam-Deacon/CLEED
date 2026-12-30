@@ -6,7 +6,11 @@ Try it here
 
 Your browser calculates the diffraction of slow electrons from a real surface, one layer of copper on nickel (111).
 Move the atoms until the calculated curves (lines) agree with the measured ones (points). There is nothing to install,
-and nothing leaves your computer.
+and nothing leaves your computer. The example runs when you open the page and again when you change a setting.
+Choose *Stop* to interrupt it. A stopped scan keeps its completed rows without choosing a best height.
+
+Heights are in angstroms (Å) and energies in electron volts (eV). The labels *fcc* and *hcp* mean face-centred
+cubic and hexagonal close-packed sites.
 
 The electrons come back from the crystal in a few directions only. Each direction is a **beam**, with a name such as
 (1,0), and makes one spot on a screen. The curves show how bright each beam is at each energy of the electrons. The **R
@@ -103,10 +107,10 @@ What you see
 
 - Points and lines are the curves which ``crfac`` compares. Both are smoothed, and each has the same height, because the R
   factor of Pendry does not use the brightness of a beam :cite:p:`try-Pendry1980`. One point stands for 5 eV.
-- The picture has four beams. The R factor uses all five measured curves. The fifth is the sum of the beams (1,1) and
-  (2,-1), which were not measured separately.
-- The start is the example ``examples/models/nicu`` of CLEED without a change. The measured curves come from video images
-  of the year 2000.
+- The picture has four beams. The R factor uses all five measured curves. Open *Beam values* to see each pair of curves.
+- The start is the example ``examples/models/nicu`` of CLEED without a change.
+  The five measured curves came with the first public CLEED release and
+  `name neither the experimenter nor a licence <https://github.com/Liam-Deacon/CLEED/blob/master/examples/measured/DATA_SETS.rst#already-in-cleed>`__.
 
 **Why does the inner potential hardly matter?** It moves all curves together:
 
@@ -125,8 +129,9 @@ finds -8.5, -0.5 and 7.5 eV, and the R factor stays at 0.07. With 20 eV the shif
 Repeat it on your computer
 ==========================
 
-The button *Download the input files* gives you a ZIP file with everything for the structure on the page. Unpack it,
-open a terminal in its folder (Git Bash on Windows), and use the :ref:`installed programs <Installation>`:
+*Download results, inputs and receipt* saves one ZIP archive. It includes the curves, the comparison in
+``rfactor`` and a record of the settings and files in ``receipt.json``. A scan adds ``scan.csv`` with one row for each height which was calculated.
+Unpack it, open a terminal in its folder (Git Bash on Windows), and use the :ref:`installed programs <Installation>`:
 
 .. code-block:: console
 
@@ -136,8 +141,7 @@ open a terminal in its folder (Git Bash on Windows), and use the :ref:`installed
    0.082474 0.143800 -1.50 1547.50		#  Rp  RR  shift  range
 
 This is the result for 2.08 Å after the first step above. ``README.txt`` has the line for your structure, and ``browser.res`` the
-intensities of your browser. They are the same numbers, digit for digit, if the same version calculates. The page names
-its version below the buttons.
+intensities of your browser. Compare these numbers with your own result. The page shows the version below the buttons.
 
 Limits
 ======
@@ -146,9 +150,9 @@ Limits
 - The button changes one number and keeps the others. A real search changes all of them together, and tries more models.
 - The calculation is as accurate as the example: one energy every 4 eV, and partial waves up to
   *l* = 9 (copper 8). For a publication use more of both and see if the result changes.
-- The browser must know WebAssembly with SIMD, as all current ones do. The programs and data are about 0.2 MB. After that
-  the page works without a network. It uses up to 3 processor cores and up to 550 MB of memory (the
-  highest value during six scans in Chromium).
+- The browser needs WebAssembly with instructions that process several numbers at once.
+  It uses up to three processor cores and can reuse the programs after loading.
+  If your browser blocks a restart after *Stop*, reload the page.
 - Larger surfaces and your own data need the installed programs, or a page of your own: :ref:`webassembly`.
 
 .. bibliography::
