@@ -6,8 +6,8 @@ The curves are the work of others. We measured nothing. The files ``curves.csv``
 texts have the licence of CLEED (GPL 3 or later).
 
 What we changed: other names of the beams, empty lines removed, numbers with five digits. The curves of iron oxide end at
-366 eV, and the 16 of its 38 beams which start above 350 eV are left out, because the calculation ends there. The published
-structures were written in the format of CLEED. The authors have not checked or approved this work.
+366 eV, and the 16 of its 38 beams which start above 350 eV are left out, because the calculation ends there. We wrote
+the reference models in the format of CLEED. The authors have not checked or approved this work.
 
 Checked on 28th December 2026: each number in ``curves.csv`` is that of the original file, rounded to five digits.
 

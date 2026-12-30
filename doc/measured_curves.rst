@@ -4,11 +4,13 @@
 Compared with measurements
 **************************
 
-We calculated curves for the published structures of five surfaces and compared them with measured curves. Pendry's R
-factor is 0.09 to 0.15 for four surfaces and 0.29 for the fifth. A structure which is wrong on purpose has 0.57 or more.
-Six distances of the ideal surfaces were clearly different from the published ones. The searches moved all six to the
-published values, within the error bars. In our fit, three distances deep inside of a film are not fixed: searches from
-other starts give other values with nearly the same R factor.
+We compared calculated and measured curves for five surfaces. Pendry's R factor was 0.092 to 0.152 for four reference
+structures. For nickel it was 0.293 with the height we assumed and 0.216 with the height in the
+:ref:`article abstract <measured_height>`. Deliberately wrong structures gave at least 0.566.
+
+Six distances differed from the reference by more than the combined error at the start. All six agreed after the
+searches. For three distances deep in the TiTe\ :sub:`2` film, different starts gave different values at nearly
+the same R.
 
 **This is no independent proof of the structures.** All curves were measured by others and are used again here. For three
 of the five surfaces the published structure was fitted to the same curves with another program. There a small R factor
@@ -25,7 +27,7 @@ R factors
    :widths: 34 22 22 22
 
    * - Surface
-     - Published
+     - Reference
      - Ideal
      - Wrong
    * - Ag(100)
@@ -49,9 +51,9 @@ R factors
      - 0.645
      - not made
 
-*Pendry's R factor from* :ref:`crfac` *for the published structure, the ideal surface and a structure which is wrong on
-purpose.* Small is good. We had written before the first calculation: up to 0.20 is good, up to 0.30 is usable, and
-more is a failure.
+The reference column keeps the original comparison with :ref:`crfac`. For nickel it uses our
+:ref:`assumed height <measured_height>`. Before calculating R we set the limits at 0.20 for a good result and
+0.30 for a usable one. Higher values fail.
 
 The surfaces in full: a film of about 4.5 layers of TiTe\ :sub:`2` on Au(111), Ni(111)-(2×2)-O, Ir(100)-(2×1)-O and Fe\ :sub:`2`\ O\
 :sub:`3`\ (1-102), the last one up to 350 eV.
@@ -85,7 +87,7 @@ What was fitted to the same curves?
      - Positions in the plane: symmetry
    * - Ni(111)-O
      - Not known for the vibrations and :math:`V_i`
-     - Structure: another measurement :cite:`measured-VuGrimsby1990`
+     - Our reconstruction from another measurement :cite:`measured-VuGrimsby1990`, see :ref:`measured_height`
    * - Ir(100)-O
      - Positions, vibrations of O and of the first iridium layer, :math:`V_i` :cite:`measured-Imre2025`
      - Vibrations of deeper atoms: Debye temperature
@@ -100,8 +102,45 @@ result.
 **The curves of nickel** are those of an older example, :file:`examples/models/nio`, which is in CLEED since its first
 public version. The files say that they were recorded in April 2001, averaged and smoothed. They do not say who
 measured them, and we do not know it. An article about this surface :cite:`measured-Braun2005` exists, but we could not
-read it. Of the article with the structure we could only read the summary. It does not say how far the first nickel
-layer is from the second one, so we used the distance of the bulk.
+read it.
+
+.. _measured_height:
+
+The height of the first nickel layer
+------------------------------------
+
+**We wrongly called our nickel model the published structure.** We used the
+`thesis abstract <https://doi.org/10.14288/1.0061777>`__ and assumed the bulk spacing of 2.033 Å for the three Ni
+atoms bonded to O. This put the fourth Ni atom 1.913 Å above layer 2. We were wrong to say that the article
+abstract :cite:`measured-VuGrimsby1990` omitted this height. It gives 1.95 Å.
+
+Both references use rounded values from the abstracts. Neither gives the exact published structure.
+In both, we set the three bonded Ni atoms 0.12 Å above the fourth, using the approximate value in the article.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 46 27 27
+
+   * - Structure
+     - Fourth Ni above layer 2
+     - R
+   * - ``published.inp`` (original reference)
+     - 1.913 Å
+     - 0.293
+   * - ``raised.inp`` (O and layer 1 up 0.037 Å)
+     - 1.950 Å
+     - 0.216
+   * - ``fitted.inp`` (search from the ideal surface)
+     - 1.983 Å
+     - 0.078
+
+We measure from the mean height of layer 2. Only the search result has a buckled second layer.
+The fourth Ni atom lies 1.995 Å above its three nearest neighbours in layer 2 and 1.983 Å above the mean.
+
+We added ``raised.inp`` **after we knew the results**. We kept all settings and fitted the energy shift again.
+The lower R does not prove that this structure is correct. This comparison did not affect the search, which
+started from the ideal surface in ``start.inp``. All runs used the same phase shifts, made with the original
+coordinates in ``phase.inp``.
 
 .. _measured_changes:
 
@@ -125,7 +164,7 @@ What we changed after the first results
      - 0.147
      - 0.093
    * - Vibrations were too small by :math:`\sqrt{2}`
-     - Ni(111)-O
+     - Ni(111)-O, original reference
      - 0.305
      - 0.293
    * - Angle 0.89° and not 0°
@@ -166,11 +205,11 @@ All rules and changes are in :file:`examples/measured/PROTOCOL.rst`.
 
 .. _measured_positions:
 
-Does a search find the published positions?
+Does a search find the reference positions?
 ===========================================
 
 :ref:`csearch` started from the ideal surface. It fitted 2 coordinates of silver, 9 of TiTe\ :sub:`2`, 7 of oxygen on
-nickel and 6 of oxygen on iridium, and for each surface one shift of the energy. All of them are in the table, in Å.
+nickel and 6 of oxygen on iridium. The table gives these distances in Å. Each search also fitted one energy shift.
 For TiTe\ :sub:`2` and iridium we made more than one search, see :ref:`measured_minima`, and the table has the
 structure with the lowest *R*.
 
@@ -181,7 +220,7 @@ structure with the lowest *R*.
    * - Distance
      - Start
      - CLEED
-     - Published
+     - Reference
    * - **Ag(100)**
      -
      -
@@ -295,23 +334,25 @@ structure with the lowest *R*.
      - 1.907 ± 0.011
      - 1.919 \*
 
-✓ was clearly different from the published value at the start, and agrees after the search. *Not fixed*: other searches
-found other values with nearly the same *R*, see :ref:`measured_minima`. \* The data set gives no error: 0.03 Å is
-**our assumption**. *Not known*: the summary of the article does not say it.
+✓ marks the six distances that came within the combined error during the search. We add the two squared errors and
+take the square root. For \* we used 0.03 Å where no individual error was given.
 
-*Upwards* and *sideways* are the shifts of the three nickel atoms below the oxygen atom. *Heights* is the difference of
-the heights of the two kinds of atoms in the second layer.
+For nickel, *upwards* is the height of the three bonded atoms above the fourth. *Sideways* is the magnitude of their
+twist. The reference height of O (1.130 Å) comes from the 1.83 Å bond and our in-plane positions.
+The :ref:`height of the fourth atom <measured_height>` is a separate comparison. The row *layers 1 to 2* measures
+the spacing between mean planes. *Heights in layer 2* measures the buckling of that layer.
 
-**Six distances were clearly different from the published values at the start, and agree after the searches.** This is
-the result which counts.
-
-**Three distances of TiTe**\ :sub:`2` **are not fixed in our fit.** They are in the third layer and below it.
-
-**The other 11 cannot show anything**, because they agreed already at the start. For one of them, the sideways shift of
-nickel, all values from 0 to 0.072 Å are possible.
+Eleven distances already agreed at the start, including the nickel twist (0 to 0.072 Å is possible).
+Four nickel coordinates lack reference values. Three distances in the TiTe\ :sub:`2` film are
+:ref:`not fixed by the fit <measured_minima>`.
 
 **Silver has a second check**: another program found 2.008 and 2.051 Å with the same curves :cite:`measured-Tang2026`
 (calculated from the coordinates in table 1 of that article). CLEED finds 2.010 and 2.048 Å.
+
+**Oxygen on nickel has a second check for one distance.** X-ray absorption gives 1.85 ± 0.05 Å from O to Ni
+:cite:`measured-Pedio1990`, and CLEED finds 1.835 Å. This error is too large to check the small movements of the nickel
+atoms. The summary of that article also says that the nickel surface is moved outwards by about 0.15 Å. It does not say
+from where this is measured, so we cannot compare it with our distances.
 
 .. _measured_minima:
 
@@ -470,13 +511,13 @@ in eV, ``vi:`` in the bulk file. *R* is 0 for equal curves, and about 1 for curv
 program which does not smooth. For a bad fit they can be higher: the ideal nickel surface has 0.629 with and 0.595
 without smoothing. For a comparison with articles we wrote a separate program from the equation,
 :file:`examples/measured/pendry.py`. "Not smoothed" on this page means that we did not smooth. The curves of nickel were
-smoothed before they came into CLEED:
+smoothed before they came into CLEED.
 
 .. list-table::
    :header-rows: 1
    :widths: 36 32 32
 
-   * - Published structure
+   * - Reference structure
      - CLEED
      - The authors
    * - Ag(100)
@@ -495,7 +536,8 @@ smoothed before they came into CLEED:
      - 0.181
      - 0.161
 
-*R factors of the published structure without smoothing.* The value of the authors for iron oxide is for the same
+*R factors without further smoothing.* Nickel uses the :ref:`original assumption <measured_height>`.
+The value of the authors for iron oxide is for the same
 energies as ours, from their calculated curves. For all energies they give 0.154.
 
 The R factors of the authors are lower in all four cases. Their articles and files say this:
@@ -591,6 +633,7 @@ In the folder of the source code, with the Python package:
    tite2    fitted        0.136  0.115    0.187      0.186   6.75   3522    28
    tite2    wrong         0.781  0.115    0.795      0.700   9.00   3518    14
    ni111-o  published     0.293  0.139    0.317      0.317   0.75   1645    36
+   ni111-o  raised        0.216  0.139    0.223      0.223   2.25   1647    11
    ni111-o  start         0.629  0.139    0.595      0.595   2.50   1646    47
    ni111-o  fitted        0.078  0.139    0.117      0.117   3.00   1646    51
    ni111-o  wrong         0.763  0.139    0.774      0.774   2.25   1647    36
@@ -661,7 +704,7 @@ Sources
    * - Ni(111)-(2×2)-O
      - Older example of CLEED, not known who measured them. Article about this surface, which we could not read
        :cite:`measured-Braun2005`
-     - Other measurement :cite:`measured-VuGrimsby1990`
+     - Reconstructed from abstracts, see :ref:`measured_height`
    * - Ir(100)-(2×1)-O
      - Documentation of ViPErLEED, CC BY 4.0
      - :cite:`measured-Imre2025`, article about this surface :cite:`measured-Ferstl2016`
