@@ -1,7 +1,7 @@
 CLEED against measured curves
 *****************************
 
-Five surfaces with measured I(V) curves and published structures. The results are explained on the page "Compared with
+Five surfaces with measured I(V) curves and reference structures. The results are explained on the page "Compared with
 measurements" of the documentation. The rules, and each change of them, are in ``PROTOCOL.rst``. ``DATA_SETS.rst`` lists
 all measured curves which we found, with their licences.
 
@@ -11,6 +11,7 @@ Calculate again
 With the Python package of CLEED (``pip install .`` in the main folder)::
 
     python run.py                 three surfaces
+    python run.py ni111-o         both nickel references, the ideal surface, the fit and the wrong structure
     python run.py --all           also ir100-o and fe2o3, which are slow
     python run.py --errors ag100  with error bars
     python run.py --fit ag100     one search from the ideal surface
@@ -27,7 +28,8 @@ Each folder has these files:
 ``curves.csv``         Measured curves, energy in eV and one column for each beam. Not for nickel, see below.
 ``surface.ctr``        Which calculated beam belongs to which column, with the weights of the domains.
 ``surface.bul``        Bulk and settings.
-``published.inp``      Published structure.
+``published.inp``      Original reference. For nickel we assumed one height, see below.
+``raised.inp``         Nickel only. The same model with O and the first nickel layer 0.037 angstrom higher.
 ``start.inp``          Ideal surface, the start of the search. For silver this is the published structure.
 ``fitted.inp``         Structure with the lowest R factor of all searches. ``PROTOCOL.rst`` has the starts.
 ``searches``           Results of the searches from all starts, only for ``tite2`` and ``ir100-o``.
@@ -72,8 +74,11 @@ ni111-o
     Not copied. ``run.py`` reads them from ``examples/models/nio``, an example which is in CLEED since its first public
     version. The files say how they were made: recorded in April 2001, two to six curves averaged, then smoothed
     (``nio_0101.smo2`` twice over three points, the other nine with a Fourier filter, and ``nio_1212.fsm`` also once over
-    three points). They do not say who measured
-    them, and we do not know it. An article about this surface is Braun and Held, https://doi.org/10.1016/j.susc.2005.07.024. We
-    could not read it, so we do not know if it has these curves. The published structure is that of Vu Grimsby et al.,
-    another measurement, https://doi.org/10.1016/0039-6028(90)90586-W, with the numbers of the summary of the thesis
-    https://doi.org/10.14288/1.0061777.
+    three points). We do not know who measured them. We could not read Braun and Held,
+    https://doi.org/10.1016/j.susc.2005.07.024, to check if they used these curves.
+
+    Both references use rounded numbers from abstracts. Neither is the exact published structure.
+    We used the thesis abstract (https://doi.org/10.14288/1.0061777) and assumed bulk spacing for the three Ni atoms
+    bonded to O. This puts the fourth Ni atom 1.913 angstrom above layer 2 in ``published.inp``. After the comparison
+    we added ``raised.inp`` with 1.95 angstrom from the article abstract of Vu Grimsby et al.,
+    https://doi.org/10.1016/0039-6028(90)90586-W. The search started from ``start.inp``.

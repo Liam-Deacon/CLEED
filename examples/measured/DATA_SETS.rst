@@ -75,12 +75,13 @@ of their own. We only read them where they are and made no copy.
 
    * - Surface
      - Curves
-     - Published structure
+     - Sources for the structure
    * - Ni(111)-(2x2)-O, **used here**
      - ``examples/models/nio``, text, 10 beams, 72 to 299 eV, 1647 eV together, normal, two mirror domains
      - `Braun and Held 2005 <https://doi.org/10.1016/j.susc.2005.07.024>`__ is about this surface. We could not read it,
        so we do not know if it has these curves. Other measurement:
-       `Vu Grimsby et al. 1990 <https://doi.org/10.1016/0039-6028(90)90586-W>`__
+       `Vu Grimsby et al. 1990 <https://doi.org/10.1016/0039-6028(90)90586-W>`__. For our two reconstructions
+       see ``README.rst``.
    * - Ni(111)-Cu, Ru(0001)-benzene
      - ``examples/models/nicu`` and ``rubenz``, text, integer beams, normal
      - `Held 2003 <https://doi.org/10.1007/s00339-002-2005-4>`__, `Held et al. 2001
