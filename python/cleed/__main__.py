@@ -12,7 +12,7 @@ import sys
 import warnings
 from pathlib import Path
 
-from . import __version__, convergence, errors, mixtures
+from . import __version__, convergence, errors, mixtures, restart
 from .files import Curves, InputFile
 from .programs import PROGRAMS, CleedError, CleedWarning, environment_for, find_program
 from .slabs import from_slab, to_slab
@@ -129,14 +129,15 @@ def _analyse(command: str, arguments: list[str]) -> int:
     with warnings.catch_warnings():
         warnings.showwarning = show
         try:
-            return {"converge": convergence.main, "errors": errors.main}[command](arguments)
+            return _ANALYSES[command](arguments)
         except (CleedError, OSError, ValueError, KeyError) as error:
             print(f"{type(error).__name__}: {error}", file=sys.stderr)
             return 1
 
 
 #: commands of this file. The others are programs.
-COMMANDS = ("converge", "errors", "from-slab", "mix", "symmetry", "to-slab")
+_ANALYSES = {"converge": convergence.main, "errors": errors.main, "restart": restart.main}
+COMMANDS = (*_ANALYSES, "from-slab", "mix", "symmetry", "to-slab")
 
 
 def main(arguments: list[str]) -> int:
@@ -151,11 +152,12 @@ def main(arguments: list[str]) -> int:
                     print(f"  {name:<12}not found")
         print("\nAre lm and ep good enough?            python -m cleed converge -h"
               "\nError bars of the result of a search: python -m cleed errors -h"
+              "\nCheck saved vertices before restart:  python -m cleed restart -h"
               "\nFind the symmetry of a surface:       python -m cleed symmetry -h"
               "\nSeveral structures on one surface:    python -m cleed mix -h"
               "\nConvert structures of other programs: python -m cleed from-slab -h, to-slab -h")
         return 0
-    if arguments[0] in ("converge", "errors"):
+    if arguments[0] in _ANALYSES:
         return _analyse(arguments[0], arguments[1:])
     if arguments[0] == "symmetry":
         return _symmetry(arguments[1:])
