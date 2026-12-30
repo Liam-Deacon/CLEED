@@ -136,8 +136,12 @@
 
   /* Capture the files and scan history before waiting for any checksum. */
   async function archive(item, scans, assets, beam) {
-    const { version, commit: short } = origin(item.result), { page_commit, providers } = assets;
-    const commit = /^[a-f0-9]{40}$/.test(page_commit) && page_commit.slice(0, 12) === short ? page_commit : null;
+    const { version, commit: short } = origin(item.result), { page_commit } = assets;
+    // crfac does not print its version. Look for it and the revision in the file.
+    const providers = assets.providers.map(({ text, ...provider }) =>
+      ({ ...provider, version: text.includes(version) && text.includes(short) ? version : null, licence: GPL }));
+    const known = providers.every((provider) => provider.version) && page_commit?.slice(0, 12) === short;
+    const commit = known ? page_commit : null;
     const data = { "README.txt": readme(item), ...item.files, "browser.res": item.result, ...item.curves };
     const csv = ["site,height_angstrom,r_factor,shift_eV,state"];
     const history = Object.entries(scans).map(([site, items]) => {
@@ -164,8 +168,8 @@
     const cleed_nsym = item.together ? Array.from({ length: WORKERS }, (_, i) => [...args, "-p", (i + 1) + "/" + WORKERS]) : [args];
     const receipt = {
       schema: "leed.run/1", program: "CLEED", version, commit, page_commit, inputs, files,
-      providers: providers.map((provider) => ({ ...provider, version, licence: GPL })),
-      settings: { ...item.values, workers: WORKERS, comparison_potential: 4, shifts: [-10, 10, 0.5],
+      providers,
+      settings: { ...item.values, workers: item.together ? WORKERS : 1, comparison_potential: 4, shifts: [-10, 10, 0.5],
         arguments: { cleed_nsym, crfac: ["-c", "curves.ctr", "-t", "result.res", "-w", "iv", "-o", "rfactor"] } },
       units: { length: "angstrom", energy: "eV", r_factor: "dimensionless", intensity: "arbitrary units" },
       source: { example: "examples/models/nicu", measurements: NOTICE, url: CATALOGUE, licence: UNKNOWN },
@@ -291,7 +295,7 @@
     <details class="cleed-try-values" hidden><summary>Beam values</summary>
       <label for="cleed-try-beam">Beam</label><select id="cleed-try-beam">${
         SERIES.map(([name, file]) => `<option value="${file}">${name}</option>`).join("")}</select>
-      <p>The fifth curve is the sum of beams (1,1) and (2,-1), measured together and used in the R factor.</p>
+      <p>The fifth measured curve is compared with the sum of the calculated beams (1,1) and (2,-1). It counts in the R factor.</p>
       <p>Intensities are smoothed and shown in arbitrary units. The plot gives each curve the same maximum height
       and shows every tenth measured point.</p>
       <div tabindex="0" role="region" aria-label="Beam values"><table><thead><tr>
@@ -607,7 +611,8 @@
       const file = name + ".wasm", bytes = await (await get(file)).arrayBuffer();
       const sha256 = await digest(bytes).catch(() => null);
       signal.throwIfAborted();
-      return { module: await WebAssembly.compile(bytes), provider: { name, file, sha256 } };
+      const text = new TextDecoder("latin1").decode(bytes);
+      return { module: await WebAssembly.compile(bytes), provider: { name, file, sha256, text } };
     };
     const names = ["worker.js", "calculate.js", "cleed_nsym.js", "crfac.js"];
     const [build, leed, crfac, ...scripts] = await Promise.all([

@@ -81,6 +81,8 @@ for _name in ('Ni111_Cu.inp', 'Ni111_Cu.bul', 'Ni111_Cu.ctr', 'nicu_11.smo2', 'n
 try:
     _commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=_here, text=True,
                                       stderr=subprocess.DEVNULL).strip()
+    if subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--', '.', '../examples', '../data/phase'], cwd=_here).returncode:
+        _commit = None                              # the page has changes which are not in this commit
 except (OSError, subprocess.CalledProcessError):
     _commit = None
 with open(os.path.join(_try, 'input.json'), 'w', encoding='utf-8') as _file:

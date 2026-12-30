@@ -202,7 +202,7 @@ def check_archive(archive, scan=False):
     assert note["result"]["r_factor"] == {"name": "Rp", "value": r, "shift": shift, "energy_range": span}
     settings = note["settings"]
     assert settings["comparison_potential"] == 4 and settings["shifts"] == [-10, 10, 0.5]
-    assert 1 <= settings["workers"] <= 3
+    assert settings["workers"] == len(settings["arguments"]["cleed_nsym"])
     assert settings["arguments"]["crfac"] == ["-c", "curves.ctr", "-t", "result.res", "-w", "iv", "-o", "rfactor"]
     assert bool(note["scan"]) == scan
     if scan:
@@ -220,7 +220,7 @@ def download(page):
         page.get_by_role("button", name="Download results, inputs and receipt").click()
     archive = zipfile.ZipFile(io.BytesIO(Path(event.value.path()).read_bytes()))
     note = check_archive(archive, page.locator(".cleed-try-scans").is_visible())
-    assert note["settings"]["workers"] == page.evaluate("Math.min(navigator.hardwareConcurrency || 2, 3)")
+    assert note["settings"]["workers"] in (1, page.evaluate("Math.min(navigator.hardwareConcurrency || 2, 3)"))
     for control in ("site", "height", "spacing", "potential", "damping", "vibration"):
         value = page.locator("#cleed-try-" + control).input_value()
         assert note["settings"][control] == (value if control == "site" else float(value)), control
@@ -400,7 +400,7 @@ def check_receipt_failure(browser, address):
     move(page, "2.12")
     page.evaluate("window.finish()")
     expect(result).to_contain_text("R factor 0.19", timeout=60000)
-    page.evaluate("crypto.subtle.digest = async () => { throw new Error('no checksums'); }")
+    page.evaluate("() => { crypto.subtle.digest = async () => { throw new Error('no checksums'); }; }")
     button.click()
     expect(page.locator("[data-is=error]")).to_contain_text("Open the online guide")
     assert page.evaluate("window.saves") == 0

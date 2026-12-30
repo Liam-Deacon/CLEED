@@ -130,7 +130,7 @@ Repeat it on your computer
 ==========================
 
 *Download results, inputs and receipt* saves one ZIP archive. It includes the curves, the comparison in
-``rfactor`` and a record of the settings and files in ``receipt.json``. A scan adds ``scan.csv`` with one row per height.
+``rfactor`` and a record of the settings and files in ``receipt.json``. A scan adds ``scan.csv`` with one row for each height which was calculated.
 Unpack it, open a terminal in its folder (Git Bash on Windows), and use the :ref:`installed programs <Installation>`:
 
 .. code-block:: console
