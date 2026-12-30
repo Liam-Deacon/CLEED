@@ -1,5 +1,6 @@
 """Fits to invented curves and two perturbations of a square surface in cleed_nsym."""
 
+from enum import IntEnum
 from itertools import permutations
 from pathlib import Path
 
@@ -153,8 +154,10 @@ def test_site_directions():
     assert Group.directions(symmetry, 0) == ()
     with pytest.raises(ValueError, match="rotation axis"):
         Group.in_plane("u", symmetry, 0)
-    with pytest.raises(ValueError, match="atom"):
-        Group.directions(symmetry, -1)
+    for atom in (-1, 1, True, 0.0, "0"):
+        with pytest.raises(ValueError, match="atom"):
+            Group.directions(symmetry, atom)
+    assert Group.directions(symmetry, IntEnum("Atom", {"COPPER": 0}).COPPER) == ()
     symmetry = cleed.find_symmetry(_surface([(1, 1), (-1, 1), (-1, -1), (1, -1)]), BULK)
     along, = Group.directions(symmetry, 0)
     np.testing.assert_allclose(along, np.ones(2) / np.sqrt(2), atol=1e-8, rtol=0)
@@ -211,6 +214,20 @@ def test_domain_errors():
     close = cleed.Curves(ENERGY, [(0, 1), (0, 1.000001)], curves.intensity)
     with pytest.raises(ValueError, match="ambiguous"):
         domains(close, [IDENTITY], [1])
+    masked = np.ma.masked_array(curves.intensity, mask=np.zeros_like(curves.intensity))
+    masked[0, 0] = np.ma.masked
+    for bad in (curves.intensity.astype(complex), masked):
+        with pytest.raises(ValueError, match="real numbers without missing"):
+            domains(cleed.Curves(ENERGY, BEAMS, bad), [IDENTITY], [1])
+    for energy in (ENERGY[::-1], ENERGY * 0, ENERGY[:, None], np.where(ENERGY == ENERGY[0], np.nan, ENERGY)):
+        with pytest.raises(ValueError, match="increasing energies"):
+            domains(cleed.Curves(energy, BEAMS, curves.intensity), [IDENTITY], [1])
+    for beams in ([1, 0], [(1, 0, 0)] * 2, [(np.inf, 0), (0, 1)]):
+        with pytest.raises(ValueError, match="beam indices"):
+            domains(cleed.Curves(ENERGY, beams, curves.intensity), [IDENTITY], [1])
+    for bad in (curves.intensity[1:], -curves.intensity, curves.intensity * np.nan):
+        with pytest.raises(ValueError, match="nonnegative intensity"):
+            domains(cleed.Curves(ENERGY, BEAMS, bad), [IDENTITY], [1])
 
 
 def _recover(run, target):
