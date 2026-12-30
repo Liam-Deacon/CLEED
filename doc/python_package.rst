@@ -37,7 +37,7 @@ These parts are not in the package. :ref:`Install CLEED with CMake <Installation
 * most phase shifts. The package only has ``Cu_BVH`` and ``Ni_BVH`` for the example, and ``Null``. All others are in the
   folder ``data/phase`` of the `source code <https://github.com/Liam-Deacon/CLEED>`_, but not all of them are checked,
   see :ref:`phase_shift_file`. Set :envvar:`CLEED_PHASE` to this folder, or to your own one.
-* the examples. They are in the folder ``examples`` of the source code.
+* the examples apart from the simulation in the :ref:`CLEED window <cleed_gui>`. The others are in ``examples`` of the source code.
 * :ref:`mkiv`, which needs libtiff.
 
 This is enough for the examples on this page. :envvar:`CLEED_PHASE` is only needed for the last one, with oxygen:

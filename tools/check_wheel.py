@@ -65,6 +65,21 @@ def files_of(wheel: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
     return [info for info in wheel.infolist() if not info.is_dir()]  # delocate also writes the folders
 
 
+def check_ui(names: set[str], prefix: str) -> list[str]:
+    """Check the optional window in the wheel or source archive, including its simulated data."""
+    folder = prefix + "cleed/ui/"
+    expected = {"__init__.py", "plot.py", "run.py", "window.py", "example/README.txt",
+                "example/demo.inp", "example/demo.bul", "example/demo.res"}
+    actual = {name[len(folder):] for name in names if name.startswith(folder)}
+    faults = [f"unexpected or missing UI file: {name}" for name in sorted(actual ^ expected)]
+    for notice in ("COPYING.LESSER", "QT-NOTICES.txt"):
+        if not any(Path(name).name == notice for name in names):
+            faults.append(f"missing {notice}")
+    faults += [f"unexpected file {name}" for name in names if any(part in name for part in
+               ("src/cleed-gui/", "src/mkiv-gui/", "PySide6/", "shiboken6/", "__pycache__/"))]
+    return faults
+
+
 def check_wheel(path: Path) -> list[str]:
     faults = []
     with zipfile.ZipFile(path) as wheel, tempfile.TemporaryDirectory() as folder:
@@ -81,6 +96,10 @@ def check_wheel(path: Path) -> list[str]:
             faults += [f"{name} has the folder {found[0].decode('latin-1')}" for found in FOLDERS.finditer(data)]
             print(f"{info.file_size:9} {name}  {note}")
         names = {info.filename for info in files_of(wheel)}
+        faults += check_ui(names, "")
+        entries = [wheel.read(name) for name in names if name.endswith(".dist-info/entry_points.txt")]
+        if not any(re.search(rb"(?m)^cleed-gui\s*=\s*cleed\.ui:main\s*$", data) for data in entries):
+            faults.append("missing cleed-gui launcher")
         programs = {re.sub(r"\.exe$", "", name[len("cleed/_programs/bin/"):]) for name in names
                     if name.startswith("cleed/_programs/bin/") and not name.endswith(".dll")}
         if programs != set(PROGRAMS):
@@ -104,6 +123,7 @@ def check_archive(path: Path) -> list[str]:
         for member in archive:
             if member.isfile():
                 files[member.name.partition("/")[2]] = archive.extractfile(member).read()
+    faults += check_ui(set(files), "python/")
     for folder in sorted({"/".join(name.split("/")[:2]) for name in files}):
         inside = [data for name, data in files.items() if name == folder or name.startswith(folder + "/")]
         print(f"{sum(map(len, inside)):9} {folder}  {len(inside)} files")
