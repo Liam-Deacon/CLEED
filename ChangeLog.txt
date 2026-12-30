@@ -43,5 +43,7 @@ CLEED
     * 2026-12-29: csearch --repeat <n> starts a simplex search again at its result, until two in a row change nothing. A single
       search can stop too early in a flat valley.
     * 2026-12-29: five surfaces with measured curves in examples/measured, and a script which compares them with CLEED.
+    * 2026-12-29: experimental Python module cleed.fitting for fitting atomic positions and solver parameters.
+      It uses Pendry's R by default and also offers the smooth factor of Imre et al.
     * 2026-12-23 and 2026-12-24: corrections which change intensities and R factors. See
       https://liam-deacon.github.io/CLEED/corrections.html for the input which is concerned.
