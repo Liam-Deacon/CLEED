@@ -201,7 +201,7 @@ def test_manual_example():
     block = page.read_text(encoding="utf-8").split(".. code-block:: python\n\n")[1]
     code = takewhile(lambda line: not line.strip() or line.startswith("   "), block.splitlines())
     example = {}
-    exec(dedent("\n".join(code)), example)
+    exec(dedent("\n".join(code)), example)  # nosec B102: the example on our own page
     coarse, best = example["coarse"], example["best"]
     assert coarse.driver["method"] == "custom" and best.driver["method"] == "simplex"
     assert best.driver["starts"] == [coarse.values] and best.total < coarse.total
