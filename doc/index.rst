@@ -27,6 +27,7 @@ Contents:
    notebooks
    accuracy
    measured_curves
+   held_out_beams
    background
    manual/index
    settings
@@ -37,7 +38,6 @@ Contents:
    symmetry
    mixtures
    fitting
-   held_out_beams
    library
    webassembly
    file_formats
