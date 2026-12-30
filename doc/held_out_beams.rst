@@ -75,6 +75,11 @@ windows depended on the fitted shift.
 Keep equivalent beams together
 -------------------------------
 
+Grouping keeps equivalent beams on the same side of the split. It does
+not make them independent. If you measured them separately, average
+their intensities before splitting. Enter the mean as one beam so its
+energy range counts once. Counting it twice makes RR too small.
+
 Give each observed index once, including singletons. To group by surface
 symmetry instead, replace ``groups=...`` with
 ``symmetry=cleed.find_symmetry(surface, bulk)``. Use the measured incidence
@@ -117,6 +122,10 @@ Pendry limit.
 Among those that pass, use the smallest held-out R and the summed
 held-out range :math:`\Delta E` for Pendry's increment
 (:ref:`accuracy_derivation`). Both :math:`V_i` and :math:`\Delta E` are in eV.
+Average separately measured equivalent beams first so their range enters
+:math:`\Delta E` only once. Even within one group, counting the same
+information twice makes RR too small. The same rule applies to
+`error bars <accuracy.html#limits>`__.
 
 .. math::
 

@@ -506,3 +506,63 @@ def test_single_rr():
         result = rank({"A": a}, limit=0.1)
         variance.assert_called_once()
     assert result["pendry_limit"] == a["held_out"]["r"] * (1 + result["rr"])
+
+
+def test_saved_ranges():
+    record = prediction(peaks())
+    part = record["held_out"]
+    for width in (1e308, 5e307):  # First the total overflows, then only the weighted sum.
+        for row in part["beams"]:
+            row.update(intervals_ev=[[0., width]], range_ev=width, r=2.)
+        part.update(range_ev=2 * width, r=0.)
+        with pytest.raises(ValueError):
+            rank({"wrong": record}, limit=0.1)
+    for value in (math.nan, math.inf):
+        bad = prediction(peaks())
+        bad["training"]["beams"][0]["range_ev"] = value
+        with pytest.raises(ValueError, match="beam score"):
+            rank({"bad": bad}, limit=0.1)
+        bad = prediction(peaks())
+        bad["held_out"]["range_ev"] = value
+        with pytest.raises(ValueError):
+            rank({"bad": bad}, limit=0.1)
+
+
+@pytest.mark.parametrize("wrap", [lambda record: [("A", record)], lambda record: {42: record}])
+def test_rank_candidates(wrap):
+    with pytest.raises(ValueError):
+        rank(wrap(prediction(peaks())), limit=0.1)
+
+
+@pytest.mark.parametrize("limits", [
+    {"limit": "0.1"}, {"limit": None}, {"limit": np.array([0.1])}, {"limit": np.bool_(True)},
+    {"limit": 0.1, "training_limit": []},
+])
+def test_rank_limits(limits):
+    with pytest.raises(ValueError):
+        rank({"A": prediction(peaks())}, **limits)
+
+
+@pytest.mark.parametrize("grid", [[-5, 5, 1e-320], [-1, 1e6, 1], [-1e7, 0, 100], [0, 0, 1001]])
+def test_rank_grid(grid):
+    record = prediction(peaks())
+    record["shift_grid_ev"] = [0, 1e6, 1]
+    assert rank({"A": record}, limit=0.1)["inside"] == ["A"]
+    record["shift_grid_ev"] = grid
+    with pytest.raises(ValueError, match="shift grid"):
+        rank({"bad": record}, limit=0.1)
+
+
+def test_rank_vi():
+    record = prediction(peaks())
+    record["split"]["vi"] = 1e308
+    with pytest.raises(ValueError, match="vi"):
+        rank({"bad": record}, limit=0.1)
+
+
+def test_empty_held_out():
+    data = peaks()
+    plan = manual(data)
+    plan["held_out"] = []
+    with pytest.raises(ValueError, match="two whole groups"):
+        training(data, plan)

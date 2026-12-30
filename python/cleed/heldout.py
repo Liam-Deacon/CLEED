@@ -5,8 +5,10 @@ from __future__ import annotations
 import json
 import math
 import re
+from collections.abc import Mapping
 from copy import deepcopy
 from hashlib import sha256
+from numbers import Real
 from pathlib import Path
 
 import numpy as np
@@ -93,7 +95,7 @@ def _plan(beams, groups, held_out, seed, vi):
 def _check_plan(plan, beams=None):
     if beams is None:
         beams = {tuple(b) for g in plan["groups"] for b in g}
-    if not plan["held_out"] or _plan(beams, plan["groups"], plan["held_out"], plan["seed"], plan["vi"]) != plan:
+    if _plan(beams, plan["groups"], plan["held_out"], plan["seed"], plan["vi"]) != plan:
         raise ValueError("inconsistent beam split")
 
 
@@ -164,8 +166,7 @@ def _compare(observed, theory, vi, grid, shift=None):
             energy, values = energy[keep], values[keep]
             _check_range(_parts(energy, vi) if len(energy) > 1 else [], beam)
         pairs.append(((energy, values), (theory.energy, y)))
-    scan = grid if shift is None else (shift, shift, grid[2])
-    total = core.r_factor(pairs, vi=vi, shift=scan)
+    total = core.r_factor(pairs, vi=vi, shift=grid if shift is None else (shift, shift, grid[2]))
     fixed = (total.shift, total.shift, grid[2])
     rows = []
     for beam, pair in zip(observed.beams, pairs):
@@ -180,7 +181,7 @@ def _compare(observed, theory, vi, grid, shift=None):
                     intervals.append([float(low), float(high)])
         if shift is not None and intervals != [list(part) for part in _parts(measured, vi)]:
             raise ValueError(f"measured grid too sparse to preserve gaps in the fixed window for beam {beam}")
-        if abs(_check_range(intervals, beam) - single.range) > 1e-8:
+        if not math.isclose(_check_range(intervals, beam), single.range, rel_tol=0, abs_tol=1e-8):
             raise ValueError(f"inconsistent energy range for beam {beam}")
         points = _points(measured, calculated, vi, total.shift, grid[2])
         rows.append(dict(beam=list(beam), r=single.value, points=points, range_ev=single.range, intervals_ev=intervals))
@@ -226,12 +227,13 @@ def _coverage(part, beams):
         raise ValueError("beam table does not match the split")
     for row in rows:
         span = _check_range(row["intervals_ev"], row["beam"])
-        if (abs(span - row["range_ev"]) > 1e-8 or not 0 <= row["r"] <= 2
+        if (not math.isfinite(row["range_ev"]) or abs(span - row["range_ev"]) > 1e-8 or not 0 <= row["r"] <= 2
                 or type(row["points"]) is not int or row["points"] < 2):
             raise ValueError("invalid beam score, range or point count")
     span = sum(row["range_ev"] for row in rows)
     mean = sum(row["r"] * row["range_ev"] for row in rows) / span
-    if (not math.isclose(part["range_ev"], span, rel_tol=0, abs_tol=1e-8)
+    if (not all(map(math.isfinite, (part["range_ev"], span, mean)))
+            or not math.isclose(part["range_ev"], span, rel_tol=0, abs_tol=1e-8)
             or sum(row["points"] for row in rows) != part["points"]
             or not 0 <= part["r"] <= 2 or abs(part["r"] - mean) > 1e-12):
         raise ValueError("inconsistent total R, range or point count")
@@ -245,29 +247,35 @@ def _settings(record):
     _check_plan(plan)
     if not re.fullmatch("[a-fA-F0-9]{64}", digest):
         raise ValueError("invalid reference digest")
-    first, last, step = grid
+    first, last, step = grid  # Match check_options in cleed_rfactor.c.
     shift = record["training"]["shift_ev"]
-    if (not all(map(math.isfinite, grid)) or step <= 0 or not first <= shift <= last + 1e-6 * step
-            or shift != record["held_out"]["shift_ev"] or abs(math.remainder(shift - first, step)) > 1e-8):
-        raise ValueError("invalid shift grid or held-out shift")
+    if (plan["vi"] > 1e3 or not -1e6 <= first <= last <= 1e6 or not 0 < step <= 1e3 or (last - first) / step > 1e6
+            or not first <= shift <= last + 1e-6 * step or shift != record["held_out"]["shift_ev"]
+            or abs(math.remainder(shift - first, step)) > 1e-8):
+        raise ValueError("invalid vi, shift grid or held-out shift")
     _coverage(record["training"], plan["training"])
     return (dict(plan, seed=None), digest.lower(), grid), _coverage(record["held_out"], plan["held_out"])
 
 
-def rank(candidates: dict[str, dict], *, limit: float, training_limit: float | None = None) -> dict:
+def rank(candidates: Mapping[str, dict], *, limit: float, training_limit: float | None = None) -> dict:
     """Rank by dimensionless held-out Pendry R. The training limit defaults to the same absolute limit.
 
     A consistent record is no proof of its origin.
     """
-    training_limit = limit if training_limit is None else training_limit
-    if not candidates or any(isinstance(v, bool) or not 0 <= v <= 2 for v in (limit, training_limit)):
-        raise ValueError("supply candidates and absolute R limits from 0 to 2")
+    try:
+        return _rank(candidates, limit, limit if training_limit is None else training_limit)
+    except (ArithmeticError, AttributeError, LookupError, TypeError) as error:
+        raise ValueError("invalid score record or ranking arguments") from error
+
+
+def _rank(candidates, limit, training_limit):
+    if not isinstance(candidates, Mapping) or not candidates or not all(isinstance(k, str) for k in candidates):
+        raise ValueError("supply a nonempty mapping from candidate names to scores")
+    if any(not isinstance(v, Real) or isinstance(v, bool) or not 0 <= v <= 2 for v in (limit, training_limit)):
+        raise ValueError("supply absolute R limits from 0 to 2")
     rows = []
     for name, record in candidates.items():
-        try:
-            settings, windows = _settings(record)
-        except (KeyError, TypeError, IndexError, OverflowError) as error:
-            raise ValueError(f"invalid score record for {name}") from error
+        settings, windows = _settings(record)
         if not rows:
             common, expected, span = settings, windows, record["held_out"]["range_ev"]
         if common != settings:
