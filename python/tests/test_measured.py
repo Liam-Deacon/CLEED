@@ -13,8 +13,6 @@ import cleed
 
 ROOT = Path(__file__).resolve().parents[2]
 MEASURED = ROOT / "examples" / "measured"
-if not MEASURED.is_dir():
-    pytest.skip("the measured examples are not here", allow_module_level=True)
 
 
 def load(name):
