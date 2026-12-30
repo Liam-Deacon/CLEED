@@ -1,8 +1,10 @@
 """examples/measured: CLEED against measured curves"""
 
 import importlib.util
+import math
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -25,10 +27,36 @@ pendry = load("pendry")
 run = load("run")
 
 
+def test_nickel_reference():
+    """Only O and the first nickel layer rise by 0.037 angstrom in the second reference."""
+    folder = MEASURED / "ni111-o"
+    original, raised = (cleed.InputFile.read(folder / name) for name in ("published.inp", "raised.inp"))
+
+    def geometry(surface, height):
+        oxygen, a, b, c, free, *second = surface.atoms
+        assert free.name == "Ni_free" and len(second) == 4
+        assert free.z - np.mean([atom.z for atom in second]) == pytest.approx(height)
+        bonds = [math.dist((atom.x, atom.y, atom.z), (oxygen.x, oxygen.y, oxygen.z)) for atom in (a, b, c)]
+        return bonds + [atom.z - free.z for atom in (a, b, c)]
+
+    assert geometry(raised, 1.950) == pytest.approx(geometry(original, 1.913))
+    for old, new in zip(original.atoms, raised.atoms):
+        assert (old.name, old.x, old.y) == (new.name, new.x, new.y)
+        assert new.z - old.z == pytest.approx(0 if old.name == "Ni_bulk" else 0.037)
+
+    def vibrations(surface):
+        return [line.split()[5:] for line in surface.lines if line.startswith("po:")]
+
+    assert vibrations(original) == vibrations(raised)
+
+
 @pytest.mark.parametrize("name", run.CASES)
 def test_files(name):
     """All curves, phase shifts and atoms are there, and the coordinates of the tables belong to the atoms."""
     folder = MEASURED / name
+    # Listing the structures only needs the case name. Avoid writing the curves to disk.
+    listed = run.Case.structures(SimpleNamespace(name=name))
+    assert ("raised" in listed) == (folder / "raised.inp").is_file()
     curves = run.measured(name)
     assert set(pendry.read_control(str(folder / "surface.ctr"))) == set(curves)
     assert all(len(points) > 50 and (np.diff(points[:, 0]) > 0).all() for points in curves.values())

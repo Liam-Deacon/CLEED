@@ -72,6 +72,7 @@ start ``dz`` at zero. Atom 1 moves half as far in the opposite direction.
 For equal changes in the heights of symmetry partners use
 ``Group.height("height", cleed.find_symmetry(surface, bulk), 0)``.
 Keep the atom order. This helper covers heights only.
+For vibrations, in-plane displacements and domain weights see :ref:`fit_model`.
 
 List each parameter that moves no atom in ``free``, for example
 ``free=["fraction"]``. A missing or misspelled name raises an error.
