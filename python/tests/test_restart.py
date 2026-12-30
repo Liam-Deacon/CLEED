@@ -12,7 +12,6 @@ import pytest
 from cleed import _commands
 from cleed.__main__ import main
 
-ROOT = Path(__file__).resolve().parents[2]
 MOVES = "spp: 0 z 1 0\nspp: 1 z 0 1"
 VERTICES = "2 3 x\n0.3 0 0\n0.2 0.1 0\n0.4 0 0.1\nWed Dec 30 01:02:03 2026\n"
 
@@ -197,7 +196,9 @@ def test_file_names_with_accents(project, capsys):
     assert "cristal-é.iv" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("text", ["", "2 3 x\n0.1 0 0\n", VERTICES.replace("0.1", "nan")])
+@pytest.mark.parametrize("text", [
+    "", "2 3 x\n0.1 0 0\n", VERTICES.replace("2 3", "2 4"), VERTICES.replace("0.1", "nan"),
+])
 def test_never_record_a_broken_simplex(project, text, capsys):
     (project / "x.ver").write_text(text)
     assert check("--save") == 1
@@ -256,12 +257,17 @@ def test_phase_directory_of_csearch(single, monkeypatch, capsys):
     for variable in ("CLEED_PHASE", "CSEARCH_LEED", "CSEARCH_RFAC"):
         monkeypatch.delenv(variable, raising=False)
     monkeypatch.setenv("CLEED_BIN", str(programs))
-    assert check("--save") == 1
-    assert "CLEED_PHASE" in capsys.readouterr().err
     installed = shutil.copytree(single / "phase", programs.parent / "phase")
-    change(installed / "A.phs", "0.7", "0.8")
+    assert check("--save") == 1
+    assert "set CLEED_PHASE for this search" in capsys.readouterr().err
+    assert not Path("x.ver.json").exists()
+    monkeypatch.setenv("CLEED_PHASE", str(installed))
     assert check("--save") == 0
     assert check() == 0
+    monkeypatch.delenv("CLEED_PHASE")
+    assert check() == 1
+    assert "set CLEED_PHASE for this search" in capsys.readouterr().err
+    change(single / "phase/A.phs", "0.7", "0.8")
     monkeypatch.setenv("CLEED_PHASE", "phase")
     assert check() == 1
     assert "A.phs" in capsys.readouterr().err
@@ -321,7 +327,7 @@ def test_record_layout_and_changed_entry(single, capsys):
 
 
 @pytest.mark.parametrize("row", [
-    "0.3 1_0", "0.3 1e999", "NaN 0", "0.3 infinity", "0.3 name", "0.3_1 0", "0.3 0x10",
+    "0.3 1_0", "0.3 1e999", "NaN 0", "0.3 infinity", "0.3 name", "0.3_1 0", "0.3 0x1p0",
 ])
 def test_invalid_numbers(single, row, capsys):
     change(Path("x.ver"), "0.3 0", row)
@@ -343,77 +349,58 @@ def test_extra_fields_and_exponents(single):
     assert check() == 0
 
 
-def simplex(size):
-    """Text of an example simplex with dimensionless test coordinates."""
-    return f"{size} {size + 1}\n" + ("0.3" + " 0" * size + "\n") * (size + 1)
-
-
-def test_nicu_size_on_save_and_check(single, monkeypatch, capsys):
+def test_carriage_return_between_energy_and_phase(single, capsys):
+    phase = single / "phase/A.phs"
+    data = b"3 0 eV\n50\n120\n100\n160\n150\n200\n250\n"
+    phase.write_bytes(data)
     assert check("--save") == 0
-    model = ROOT / "examples/models/nicu"
-    for path in model.iterdir():
-        if path.name.startswith(("Ni111_Cu.", "nicu_")):
-            shutil.copy(path, single)
-    monkeypatch.setenv("CLEED_PHASE", str(ROOT / "data/phase"))
-    args = ["restart", "Ni111_Cu.inp", "-v", "first.ver"]
-    vertices = Path("first.ver")
-    vertices.write_text(simplex(3).replace("0.3 0", "0.3 1_0", 1))
-    assert main([*args, "--save"]) == 1
-    assert "invalid vertices" in capsys.readouterr().err
-    vertices.write_text(simplex(1))
-    assert main([*args, "--save"]) == 1
-    assert "expected 3" in capsys.readouterr().err
-    assert not Path("first.ver.json").exists()
-    # An earlier checker could save this one-dimensional simplex. Recreate that record.
-    vertices.write_text(simplex(3))
-    assert main([*args, "--save"]) == 0
-    assert main(args) == 0
-    record = Path("first.ver.json")
-    data = json.loads(record.read_text())
-    data["inputs"]["saved vertices"] = json.loads(Path("x.ver.json").read_text())["inputs"]["saved vertices"]
-    record.write_text(json.dumps(data))
-    shutil.copy("x.ver", vertices)
-    assert main(args) == 1
-    assert "expected 3" in capsys.readouterr().err
-
-
-@pytest.mark.parametrize("moves,size", [
-    ("sz:", 1), ("sz: 0", 3), ("sz: 1\nsa:", 3), ("sa: 1", 5),
-    ("spn: 2\nspp: 0 x 1 0\nspp: 0 z 0 1\nsa: 1", 4),
-    ("sr: 2\npo: A 1 0 1\npo: A 3 0 1", 4),
-    ("sr: 2 1 0\npo: A 2 0 1\npo: A 1 0 1\nsz: 1", 2),
-    ("sr: 4\npo: A 2 0 1\npo: A 0 2 1", 2),
-    ("sr: 2 1-1\npo: A 2 -2 1", 3),
-    ("sr: 2\npo: A 1 0 1\npo: A -1.03 0 1", 4),
-])
-def test_number_of_moves(single, moves, size, capsys):
-    Path("x.inp").write_text(f"b1: 4 0\nb2: 0 4\npo: A 0 0 1\n{moves}\n")
-    Path("x.ver").write_text(simplex(size + 1))
-    assert check("--save") == 1
-    assert f"expected {size}" in capsys.readouterr().err
-    Path("x.ver").write_text(simplex(size))
-    assert check("--save") == 0
+    phase.write_bytes(data.replace(b"\n", b"\r\n"))
     assert check() == 0
+    phase.write_bytes(data.replace(b"50\n", b"50\r", 1))
+    assert check() == 1
+    assert "A.phs" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("moves", [
-    "sr: 2\npo: A 1 0 1", "sr: 5", "sr: 3 1", "sr: 0_2", "sr:", "spn:", "spn: -1", "sz: -1", "spn: 0_1",
-])
-def test_uncertain_number_of_moves(single, moves):
-    Path("x.inp").write_text(f"a1: 4 0\na2: 0 4\npo: A 0 0 1\n{moves}\n")
-    assert check("--save") == 1
-    assert not Path("x.ver.json").exists()
-
-
-@pytest.mark.parametrize("side,expected", [(4.03, 0), (4.05, 1)])
-def test_rotation_must_fit_the_lattice(single, side, expected):
-    Path("x.inp").write_text(f"a1: 4 0\na2: 0 {side}\npo: A 0 0 1\nsr: 4\n")
-    assert check("--save") == expected
-
-
-def test_atom_many_cells_from_axis(single):
-    Path("x.inp").write_text("a1: 4 0\na2: 2 3.464\nsr: 3\npo: A 1.15 0.48 1\n"
-                             "po: A 3.01 0.75 1\npo: A 1999.841 3462.764 1\n")
-    Path("x.ver").write_text(simplex(3))
+@pytest.mark.parametrize("file", ["x.inp", "x.bul", "x.ctr", "beam.iv", "x.ver"])
+def test_lone_carriage_return_is_not_a_line_break(project, file):
+    path = project / file
+    data = path.read_bytes().replace(b"\r\n", b"\n")
     assert check("--save") == 0
-    assert check() == 0
+    path.write_bytes(data.replace(b"\n", b"\r", 1))
+    assert check() == 1
+
+
+@pytest.mark.parametrize("file", ["x.inp", "x.bul"])
+def test_trailing_blank_line_counts(single, file):
+    path = single / file
+    assert check("--save") == 0
+    path.write_bytes(path.read_bytes() + b"\n")
+    assert check() == 1
+
+
+def test_carriage_return_before_vertex_clock(project):
+    path = project / "x.ver"
+    assert check("--save") == 0
+    path.write_bytes(VERTICES.replace("\nWed", "\rWed").encode())
+    assert check() == 1
+
+
+@pytest.mark.parametrize("surface", ["x.inp", "x.bul"])
+def test_each_input_read_once(single, monkeypatch, surface):
+    if surface == "x.bul":
+        Path("x.bul").write_bytes(Path("x.bul").read_bytes() + Path("x.inp").read_bytes())
+    Path("x.ctr").write_text("ef=beam.iv:ti=(1,0)\nef=beam.iv:ti=(0,1)\n")
+    read_bytes = Path.read_bytes
+    reads = []
+
+    def read(path):
+        reads.append(path)
+        return read_bytes(path)
+
+    monkeypatch.setattr(Path, "read_bytes", read)
+    assert main(["restart", surface, "--save"]) == 0
+    files = {surface, "x.bul", "x.ctr", "x.ver", "phase/A.phs", "beam.iv"}
+    assert sorted(reads) == sorted(map(Path, files))
+    reads.clear()
+    assert main(["restart", surface]) == 0
+    assert sorted(reads) == sorted(map(Path, [*files, "x.ver.json"]))

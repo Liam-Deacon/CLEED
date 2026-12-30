@@ -479,8 +479,10 @@ Keep :file:`first.ver.json` beside :file:`first.ver`. To continue only on a matc
 
     cleed restart Ni111_Cu.inp -v first.ver && csearch -i Ni111_Cu.inp -v first.ver
 
-Wrong dimensions, changed inputs or a damaged record give exit 1. A missing record gives ``unverified`` (exit 3).
-The check compares vertices, ordered moves, angles, phase shifts and fit inputs, even comments and spacing.
+The check reads decimal numbers as ``csearch`` writes them. It compares vertices, ordered moves,
+angles, phase shifts and fit inputs, including comments and spacing. Changed inputs or a damaged
+record give exit 1. A missing record gives ``unverified`` (exit 3).
+When ``csearch`` reads the vertices, it checks the number of parameters before any calculation.
 
 Files
 -----
