@@ -34,7 +34,7 @@ HERE = Path(__file__).resolve().parent
 # imaginary part of the potential in eV
 CASES = {"ag100": 4.5, "tite2": 5.8, "ni111-o": 4.0, "ir100-o": 5.7, "fe2o3": 4.4403}
 SLOW = ("ir100-o", "fe2o3")
-STRUCTURES = ("published", "start", "fitted", "wrong")
+STRUCTURES = ("published", "raised", "start", "fitted", "wrong")
 
 # The nickel curves are not copied. They are read from the older example ``examples/models/nio``.
 NICKEL = {"0_1": "nio_0001.fsm", "1_0": "nio_0100.fsm", "1_1": "nio_0101.smo2", "-1_0.5": "nio_1212.fsm",
@@ -47,7 +47,7 @@ class Coordinate(NamedTuple):
     It is the sum of factor times position over ``terms`` (atom of the file, axis, factor). For the error bar the atoms
     of ``move`` are moved, so that this coordinate changes and those above stay. ``error`` is the published error bar.
     ``mirror``: the mirror image of the surface has the other sign and gives the same curves, so the sign is left out.
-    ``known``: the published structure has a value.
+    ``known``: a reference value is available.
     """
 
     name: str
@@ -150,7 +150,7 @@ class Case:
         return cleed.InputFile.read(path if path.exists() or structure != "start" else path.with_name("published.inp"))
 
     def curves(self, surface: cleed.InputFile, symmetry: bool) -> cleed.Curves:
-        """Calculate the curves, faster with the symmetry of the published structure."""
+        """Calculate the curves, faster with the symmetry of the reference structure."""
         program = "cleed_sym" if symmetry and self.name != "fe2o3" else "cleed_nsym"
         return cleed.calculate(surface, self.bulk, program=program, phase=HERE / self.name)
 
@@ -228,11 +228,12 @@ class Case:
 
 
 def print_coordinates(case: Case, errors: bool) -> None:
-    """The fitted coordinates beside the published ones."""
+    """Print the fitted and reference coordinates in angstrom."""
     published, start, fitted = (case.values(case.read(name)) for name in ("published", "start", "fitted"))
     ours = case.errors(case.read("fitted")) if errors else [None] * len(fitted)
     bar = "     -".rjust(7)
-    print(f"\n{case.name:<22}{'start':>8}{'fitted':>8}{'+-':>7}{'published':>11}{'+-':>7}{'difference':>12}")
+    label = "reference" if case.name == "ni111-o" else "published"
+    print(f"\n{case.name:<22}{'start':>8}{'fitted':>8}{'+-':>7}{label:>11}{'+-':>7}{'difference':>12}")
     for coordinate, a, b, c, error in zip(COORDINATES[case.name], start, fitted, published, ours):
         literature = f"{c:11.3f}{bar if coordinate.error is None else f'{coordinate.error:7.3f}'}{b - c:12.3f}"
         print(f"  {coordinate.name:<20}{a:8.3f}{b:8.3f}{bar if error is None else f'{error:7.3f}'}"

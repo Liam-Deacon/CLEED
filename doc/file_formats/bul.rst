@@ -364,9 +364,9 @@ surface and go to about 300 eV or more. In these cases :math:`R_P` became better
 
 "Constant" is ``vr: -10``, for Ni(111)-Cu ``vr: -8``.
 
-**Shorter ranges.** The next table uses the published structures and only a part of the same curves, up to the energy above
-each column. The values are :math:`R_P` with the constant and with the changing potential. ``crfac`` smooths the curves.
-These values are from another program which does not, so they are larger:
+**Shorter ranges.** The next table uses the reference structures. For oxygen on nickel we
+:ref:`assumed the height of the first layer <measured_height>`. Each column gives the upper energy limit.
+Each pair gives :math:`R_P` for the constant and changing potentials, calculated without the smoothing of ``crfac``.
 
 .. list-table::
    :header-rows: 1
@@ -400,7 +400,7 @@ These values are from another program which does not, so they are larger:
 
 Up to 150 eV the changing potential was worse for iridium and for oxygen on nickel, a little better for silver, and the same
 for TiTe\ :sub:`2`. Up to 250 eV and more it was better for three surfaces. For oxygen on nickel it was worse at each range
-with the published structure, and better only after a search with each potential (first table). The structures were not
+with our original reference, and better only after a search with each potential (first table). The structures were not
 fitted again for the shorter ranges, and we have no surface which was only measured up to 150 eV. So these numbers do not
 give an energy from which the changing potential is necessary. If you are not sure, make a search with each of the two
 potentials and compare the R factors.
