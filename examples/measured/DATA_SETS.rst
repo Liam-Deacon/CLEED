@@ -47,7 +47,7 @@ May be passed on
      - "Creative Commons Attribution 4.0 International"
      - R 0.154, error bars: `Kraushofer et al. 2025 <https://doi.org/10.1103/PhysRevResearch.7.013005>`__
    * - Cu(111)-(5x√3)rect-Te
-     - 79 beams, 20 to 500 eV, about 17500 eV together, normal
+     - 79 beams, 18.5 to 497 eV, about 17500 eV together, normal
      - Documentation of ViPErLEED, CSV
      - As for Ag(100)
      - R 0.174: `Kißlinger et al. 2021 <https://doi.org/10.1103/PhysRevB.104.155426>`__

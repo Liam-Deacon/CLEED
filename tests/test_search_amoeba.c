@@ -112,6 +112,13 @@ static int run_amoeba_regression(void)
     }
 
     configure_simplex(p, y);
+    CLEED_TEST_ASSERT(sr_amoeba(p, y, 0, 1e-6, quadratic_2d, &nfunk) == -1);
+    CLEED_TEST_ASSERT(sr_amoeba(p, y, -1, 1e-6, quadratic_2d, &nfunk) == -1);
+    CLEED_TEST_ASSERT(sr_amoeba(NULL, y, ndim, 1e-6, quadratic_2d, &nfunk) == -1);
+    CLEED_TEST_ASSERT(sr_amoeba(p, NULL, ndim, 1e-6, quadratic_2d, &nfunk) == -1);
+    CLEED_TEST_ASSERT(sr_amoeba(p, y, ndim, 1e-6, NULL, &nfunk) == -1);
+    CLEED_TEST_ASSERT(sr_amoeba(p, y, ndim, 1e-6, quadratic_2d, NULL) == -1);
+
     const int rc = sr_amoeba(p, y, ndim, 1e-6, quadratic_2d, &nfunk);
     if (rc != 0) {
         fprintf(stderr, "sr_amoeba failed: %d\n", rc);

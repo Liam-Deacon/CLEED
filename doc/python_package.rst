@@ -12,19 +12,14 @@ on the command line. The programs come with the package.
 Installation
 ============
 
+CLEED is not yet on PyPI. To install the package from source, you need Git and compilers for C and C++.
+The installer fetches CMake. You do not need libtiff.
+
 .. code-block:: console
 
-   $ python3 -m pip install cleed
+   $ python3 -m pip install git+https://github.com/Liam-Deacon/CLEED.git
 
-.. note::
-
-   The first version on PyPI is in preparation. Until then use
-   ``python3 -m pip install git+https://github.com/Liam-Deacon/CLEED.git``. This compiles the programs, see below.
-
-This installs the programs too, on Linux, macOS (11 or newer) and Windows (64 bit). There is nothing to compile and to
-configure, and nothing is downloaded later. On other computers, pip compiles the programs. This needs a C and a C++
-compiler, but neither CMake nor libtiff: pip fetches CMake itself. In the folder of the source code,
-``python3 -m pip install .`` does the same.
+If you already have the source code, run ``python3 -m pip install .`` in its top folder instead.
 
 The programs are commands in the terminal: :ref:`cleed <cleed>`, ``cleed_nsym``, ``cleed_sym``, :ref:`csearch`,
 :ref:`crfac`, :ref:`caoi_leed`, :ref:`caoi_rfac`, :ref:`latt`, :ref:`patt`, :ref:`ftsmooth` and :ref:`debye`.

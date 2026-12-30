@@ -22,15 +22,9 @@ input files, on `the issue page <https://github.com/Liam-Deacon/CLEED/issues>`_ 
 Installation
 ------------
 
-The easiest way is the :ref:`Python package <python_package>`. It brings the programs with it, and there is nothing to
-compile on Linux, macOS and Windows:
-
-.. code-block:: console
-
-   $ python3 -m pip install cleed
-
-(In preparation. That page says what to use until then.) It does not have the examples, most of the phase shifts, and
-:ref:`mkiv`. The rest of this section is for an installation with everything.
+CLEED is not yet on PyPI. Follow the :ref:`Python package instructions <python_package>` to install it
+from source. The package omits the examples, most phase shifts and :ref:`mkiv`.
+The rest of this section is for an installation with everything.
 
 CLEED needs a C compiler, `CMake <https://cmake.org/>`_ (3.16 or newer, 3.20 for the commands below)
 and libtiff:

@@ -345,7 +345,7 @@ return value: pointer to the IV curve (struct crelist). The
   for ( offs = data_offs ;
       ((len = bgets(buffer, offs, buffer_len, line_buffer)) > -1) && 
       (i_eng < n_eng);  
-      offs += (long)len)
+      offs += (long)len, line ++)
   {
     if((line_buffer[0] != '#') && !rf_blank(line_buffer))      /* no comment */
     {
@@ -357,7 +357,14 @@ return value: pointer to the IV curve (struct crelist). The
   Read energy first, then intensities.
 ************************************************/
       text = read_number(line_buffer, " \t", &(list[i_eng].energy));
-      for (i_beam = 0; (text != NULL) && (i_beam < n_beam); i_beam++)
+      if (text == NULL)
+      {
+        #ifdef ERROR
+        fprintf(STDERR, "*** error (cr_rdcleed): cannot read the energy on line %d of the theoretical input\n", line);
+        #endif
+        exit(1);
+      }
+      for (i_beam = 0; i_beam < n_beam; i_beam++)
       {
         text = read_number(text, " \t", &(beam[i_beam].f_val2));
         if (text == NULL) break;
