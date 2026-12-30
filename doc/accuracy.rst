@@ -240,7 +240,8 @@ is missing.
    * - ``schema``, ``version``, ``unit``
      - Format of the record, version of the Python package, and ``angstrom``, the unit of all lengths.
    * - ``r_factor.name``, ``given``, ``minimum``
-     - ``Pendry`` or ``rs``, R of the structure in the input files, and the best R which was found. R is dimensionless.
+     - ``Pendry`` or ``rs``, R of the structure in the input files, and R of the minimum to which the error bars belong.
+       Another calculated point can be lower by up to 0.5 % of var(R). R is dimensionless.
    * - ``rr``, ``variance``, ``limit``
      - Relative error of R, var(R) = ``minimum`` times ``rr``, and ``minimum`` plus var(R). All are dimensionless. They
        come from the formula above. The picture and the printed table use the value of ``crfac``, which has six digits.
