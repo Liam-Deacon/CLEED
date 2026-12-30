@@ -40,9 +40,14 @@ class Parameter:
             raise ValueError(f"check the bounds, value and step of {self.name}")
 
 
+def _index(value, size):
+    """Whether value is an integer from zero to size - 1. True and False are no numbers of atoms."""
+    return isinstance(value, int) and not isinstance(value, bool) and 0 <= value < size
+
+
 def _partners(symmetry, atom):
     partner = symmetry._group.over.partner
-    if type(atom) is not int or not 0 <= atom < partner.shape[1]:
+    if not _index(atom, partner.shape[1]):
         raise ValueError("no such overlayer atom")
     return partner[:, atom]
 
@@ -55,13 +60,17 @@ def _plane(symmetry, atom):
     # Averaging the operations fixing the site projects onto the allowed displacements.
     projection = turns[partner[:, atom]].mean(axis=0)
     rank = round(np.trace(projection))
-    directions = np.eye(2) if rank == 2 else [_line_direction(projection)] if rank == 1 else []
+    if rank == 1:
+        directions = [_line_direction(projection)]
+    else:
+        directions = np.eye(2)[:rank]
     return partner, turns, tuple(tuple(map(float, d)) for d in directions)
 
 
 @dataclass(frozen=True)
 class Group:
-    """Terms (atom from zero, x/y/z/dr1, angstrom per parameter unit) moved by the same parameter.
+    """
+    Terms (atom from zero, x/y/z/dr1, angstrom per parameter unit) moved by the same parameter.
 
     Each changed dr1 is rounded once to 12 decimal places in angstrom before checking its sign.
     """
@@ -88,7 +97,7 @@ class Group:
         partner, turns, directions = _plane(symmetry, atom)
         if not directions:
             raise ValueError(f"atom {atom} is on a rotation axis and has no in-plane displacement")
-        if type(direction) is not int or not 0 <= direction < len(directions):
+        if not _index(direction, len(directions)):
             raise ValueError(f"atom {atom} has {len(directions)} in-plane direction(s), numbered from zero")
         terms = []
         for image in np.flatnonzero(partner.any(axis=0)):
@@ -211,8 +220,7 @@ class Objective:
             if not any(w for _, _, w in group.terms):
                 raise ValueError("an empty group cannot move")
             for atom, axis, weight in group.terms:
-                if (type(atom) is not int or not 0 <= atom < len(atoms) or axis not in ("x", "y", "z", "dr1")
-                        or not math.isfinite(weight)):
+                if not _index(atom, len(atoms)) or axis not in ("x", "y", "z", "dr1") or not math.isfinite(weight):
                     raise ValueError("invalid atom, axis or weight")
                 self._initial[atom, axis] = _dr1(surface, atom) if axis == "dr1" else getattr(atoms[atom], axis)
             atom, axis, weight = group.terms[0]

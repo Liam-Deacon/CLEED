@@ -30,21 +30,23 @@ def _columns(beams, operation, number):
     return columns
 
 
-def domains(curves: Curves, operations: Sequence, weights: Sequence[float]) -> Curves:
-    """Add intensities at normal incidence, preserving energies (eV) and beam order.
-
-    Each operation has the two rows used by Curves.renamed. Output beam (h, k)
-    needs input beam (h, k) @ operation. The area fractions are dimensionless.
-    """
+def _numbers(curves, operations, weights):
+    """The five arrays of a sum, checked."""
     arrays = (operations, weights, curves.energy, curves.beams, curves.intensity)
     if any(np.iscomplexobj(a) or np.ma.is_masked(a) for a in arrays):
         raise ValueError("domains need real numbers without missing values")
-    operations, weights, energy, beams, intensity = (np.asarray(a, dtype=float) for a in arrays)
+    return tuple(np.asarray(a, dtype=float) for a in arrays)
+
+
+def _check_domains(operations, weights):
     if operations.ndim != 3 or operations.shape[1:] != (2, 2) or not np.isfinite(operations).all():
         raise ValueError("give a finite 2 by 2 matrix for each domain")
     if (weights.shape != (len(operations),) or not (weights >= 0).all()
             or not abs(weights.sum() - 1) <= 1e-12):
         raise ValueError("give one nonnegative weight per domain, with sum one")
+
+
+def _check_curves(energy, beams, intensity):
     if energy.ndim != 1 or not len(energy) or not np.isfinite(energy).all() or not (np.diff(energy) > 0).all():
         raise ValueError("give increasing energies in eV")
     if beams.ndim != 2 or beams.shape[1] != 2 or not len(beams) or not np.isfinite(beams).all():
@@ -52,6 +54,18 @@ def domains(curves: Curves, operations: Sequence, weights: Sequence[float]) -> C
     if (intensity.shape != (len(energy), len(beams)) or not np.isfinite(intensity).all()
             or (intensity < 0).any()):
         raise ValueError("give a finite nonnegative intensity for each energy and beam")
+
+
+def domains(curves: Curves, operations: Sequence, weights: Sequence[float]) -> Curves:
+    """
+    Add intensities at normal incidence, preserving energies (eV) and beam order.
+
+    Each operation has the two rows used by Curves.renamed. Output beam (h, k)
+    needs input beam (h, k) @ operation. The area fractions are dimensionless.
+    """
+    operations, weights, energy, beams, intensity = _numbers(curves, operations, weights)
+    _check_domains(operations, weights)
+    _check_curves(energy, beams, intensity)
     copies = np.empty((len(operations), *intensity.shape))
     for i, operation in enumerate(operations):
         copies[i] = intensity[:, _columns(beams, operation, i + 1)]
