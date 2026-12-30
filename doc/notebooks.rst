@@ -8,7 +8,8 @@ These Jupyter notebooks use the :ref:`Python package <python_package>` with a re
 determination, copper on the (111) surface of nickel. You can read the saved results here,
 run a notebook on your computer or use a Binder button to run it in your browser.
 
-The first start on Binder can take several minutes while it compiles CLEED.
+The first start on Binder can take several minutes while it compiles CLEED. Its servers are small.
+In our trial the four notebooks needed about 8, 7, 27 and 3 minutes to run completely.
 Binder discards your files when the session ends. Download any changes you want to keep.
 Binder is a public server. Do not upload measured data that you cannot share.
 
@@ -56,7 +57,7 @@ Error bars from Pendry's R factor, two parameters which depend on each other, an
 
 Automatic search from several starts and with several methods. Some searches end in a wrong
 structure. This notebook shows how to notice it, and what helps.
-On Binder the searches can take several minutes. Run one notebook at a time.
+On Binder this notebook needs about half an hour. Run one notebook at a time.
 
 :doc:`Open this notebook <generated_notebooks/3_search>`
 
