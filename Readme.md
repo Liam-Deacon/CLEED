@@ -15,13 +15,12 @@ See also the [original manual](https://github.com/Liam-Deacon/CLEED/blob/master/
 Installation
 ------------
 
-The easiest way is the [Python package](https://liam-deacon.github.io/CLEED/python_package.html), which brings the
-programs with it. There is nothing to compile on Linux, macOS and Windows:
+The [Python package](https://liam-deacon.github.io/CLEED/python_package.html) is not yet on PyPI.
+To install it from source, you need Git and compilers for C and C++.
 
-    python3 -m pip install cleed
+    python3 -m pip install git+https://github.com/Liam-Deacon/CLEED.git
 
-(In preparation. Until the first version is on PyPI: `python3 -m pip install git+https://github.com/Liam-Deacon/CLEED.git`,
-which needs a C compiler.) It does not have the examples, most of the phase shifts, and `mkiv`.
+The package includes the programs except `mkiv`. It omits the examples and most phase shifts.
 
 For an installation with everything, CLEED needs a C compiler, CMake (3.21 or newer) and libtiff:
 

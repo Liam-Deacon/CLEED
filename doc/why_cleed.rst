@@ -159,10 +159,10 @@ in the original program if available.
 What CLEED does not do
 ----------------------
 
-As of 28th December 2026, CLEED does not calculate :ref:`phase shifts <phase_shift_file>`, and it has
-no tensor search. :ref:`cleed symmetry <symmetry>` finds the symmetry of a structure, but you put its lines
-into the input files yourself. :ref:`cleed mix <mixtures>` fits the fractions of several structures,
-but not their atoms at the same time.
+As of 30th December 2026, CLEED does not calculate :ref:`phase shifts <phase_shift_file>`, and it has
+no tensor search. :ref:`cleed symmetry <symmetry>` finds the symmetry of a structure. With ``--write NAME``
+it writes new input files with the symmetry lines. :ref:`cleed mix <mixtures>` fits the fractions of several
+structures, but not their atoms at the same time.
 
 :ref:`cleed errors <accuracy_errors>` calculates error bars for the positions of the atoms in a search. It does not
 do this for vibrations, angles or fractions, and it cannot see a second structure which fits as well.

@@ -279,7 +279,7 @@ static int sr_amoeba_run(sr_amoeba_ctx *ctx)
 int sr_amoeba(real **p, real *y, int ndim, real ftol,
               real (*funk)(const real *), int *nfunk)
 {
-  sr_amoeba_ctx ctx;
+  sr_amoeba_ctx ctx = {0};
   int rc = sr_amoeba_init(&ctx, p, y, ndim, ftol, funk, nfunk);
   if (rc != 0) {
     sr_amoeba_free(&ctx);

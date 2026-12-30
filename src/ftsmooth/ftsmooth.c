@@ -53,7 +53,6 @@ int ftsmooth(FILE *out_stream, double *x, double *fx, int n_x,
   x_0    = 0.25 * faux;
   x_max  = 2 * (faux + 2. * x_0);
   x_step = faux/(n_x - 1);
-  i_k = 0;
 
   if (x_step <= 0.) 
   {

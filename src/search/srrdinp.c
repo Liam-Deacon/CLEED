@@ -645,10 +645,10 @@ ip:  (*.bul)
    {
 
      #ifdef REAL_IS_DOUBLE
-       iaux = sscanf(buf+i_str+3 ," %lf",
+       sscanf(buf+i_str+3 ," %lf",
      #endif
      #ifdef REAL_IS_FLOAT
-       iaux = sscanf(buf+i_str+3 ," %f",
+       sscanf(buf+i_str+3 ," %f",
      #endif
             &(sr_search->phi_0) );
      angle_lines |= 2;
@@ -664,10 +664,10 @@ it:  (*.bul)
    {
 
 #ifdef REAL_IS_DOUBLE
-     iaux = sscanf(buf+i_str+3 ," %lf",
+     sscanf(buf+i_str+3 ," %lf",
 #endif
 #ifdef REAL_IS_FLOAT
-     iaux = sscanf(buf+i_str+3 ," %f",
+     sscanf(buf+i_str+3 ," %f",
 #endif
             &(sr_search->theta_0) );
      angle_lines |= 1;
@@ -937,10 +937,10 @@ ip:
    {
 
      #ifdef REAL_IS_DOUBLE
-       iaux = sscanf(buf+i_str+3 ," %lf",
+       sscanf(buf+i_str+3 ," %lf",
      #endif
      #ifdef REAL_IS_FLOAT
-       iaux = sscanf(buf+i_str+3 ," %f",
+       sscanf(buf+i_str+3 ," %f",
      #endif
             &(sr_search->phi_0) );
 
@@ -956,10 +956,10 @@ it:
    {
 
      #ifdef REAL_IS_DOUBLE
-       iaux = sscanf(buf+i_str+3 ," %lf",
+       sscanf(buf+i_str+3 ," %lf",
      #endif
      #ifdef REAL_IS_FLOAT
-       iaux = sscanf(buf+i_str+3 ," %f",
+       sscanf(buf+i_str+3 ," %f",
      #endif
             &(sr_search->theta_0) );
 
@@ -1063,10 +1063,10 @@ sm:
      else
      {
        #ifdef REAL_IS_DOUBLE
-         iaux = sscanf(buf+i_str+3 ," %lf %lf %lf %lf",
+         sscanf(buf+i_str+3 ," %lf %lf %lf %lf",
        #endif
        #ifdef REAL_IS_FLOAT
-         iaux = sscanf(buf+i_str+3 ," %f %f %f %f",
+         sscanf(buf+i_str+3 ," %f %f %f %f",
        #endif
                      (sr_search->mir_point)+1, (sr_search->mir_point)+2,
                      (sr_search->mir_dir)+1,   (sr_search->mir_dir)+2   );

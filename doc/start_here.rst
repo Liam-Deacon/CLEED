@@ -77,8 +77,7 @@ Before you start
 
 :ref:`Install CLEED <Installation>`. Then copy the example, so that you can change it.
 
-**After** ``python3 -m pip install cleed``, there is nothing to set. The example is not in this
-package, it comes with the source code:
+**After installing the Python package**, there is nothing to set. Copy the example from the source code.
 
 .. code-block:: console
 
