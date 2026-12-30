@@ -469,29 +469,18 @@ Follow the search in another window::
 Check a saved simplex before restarting
 ---------------------------------------
 
-Two searches can have the same number of parameters in a different order.
-With the :ref:`Python package <python_package>`, save a record as soon as
-the search stops, while its inputs are still in place. In the example above,
-copy the vertices to a fresh name and keep the same :envvar:`CLEED_PHASE`::
+In the search folder, set the same :envvar:`CLEED_PHASE` for ``cleed restart`` and ``csearch``.
+Use the :ref:`Python package <python_package>` to record the inputs as soon as the search stops, before editing them::
 
     cp Ni111_Cu.ver first.ver
     cleed restart Ni111_Cu.inp -v first.ver --save
 
-This creates :file:`first.ver.json` once. Keep it with :file:`first.ver`.
-Making a record later cannot tell you what inputs an old search used.
-Before continuing, run the check in the search folder::
+Keep :file:`first.ver.json` beside :file:`first.ver`. To continue only on a match (exit 0)::
 
     cleed restart Ni111_Cu.inp -v first.ver && csearch -i Ni111_Cu.inp -v first.ver
 
-Only a match (exit 0) starts the search here. A change or damaged record gives
-exit 1. A missing record gives ``unverified`` (exit 3). The check itself runs no
-calculation. Without ``-v`` it checks :file:`Ni111_Cu.ver` in this example.
-
-It compares the saved vertices, atoms and moves in order, angles, bulk settings,
-phase shifts, R factor settings, control file and measured curves. Even a title,
-comment or spacing change in the inputs counts. You can copy the folder.
-Use ``--phase DIR`` for the phase shifts if :envvar:`CLEED_PHASE` is unset.
-The record does not cover changes to programs or wrapper scripts.
+Wrong dimensions, changed inputs or a damaged record give exit 1. A missing record gives ``unverified`` (exit 3).
+The check compares vertices, ordered moves, angles, phase shifts and fit inputs, even comments and spacing.
 
 Files
 -----

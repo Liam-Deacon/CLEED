@@ -3,8 +3,7 @@
 Each command is the program of this package with the same name, wherever ``PATH`` and ``CLEED_BIN`` lead to. It gets the
 phase shifts of the package if ``CLEED_PHASE`` is not set, and ``csearch`` starts the other programs of the package.
 
-``cleed converge``, ``errors``, ``from-slab``, ``mix``, ``restart``, ``symmetry`` and ``to-slab`` are the commands of
-``python -m cleed``.
+``cleed`` runs the Python commands in ``COMMANDS``, including ``restart``, just like ``python -m cleed``.
 The program ``cleed`` refuses an argument without a ``-``, so nothing else can be meant.
 """
 
