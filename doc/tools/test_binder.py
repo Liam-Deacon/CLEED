@@ -75,6 +75,8 @@ def test_scripts():
     for path in (BINDER / "postBuild", BINDER / "start"):
         assert os.access(path, os.X_OK), path
         subprocess.run(["sh", "-n", path], check=True)
+    # The CMake which pip downloads did not start in the image of Binder.
+    assert (BINDER / "apt.txt").read_text().split() == ["cmake", "ninja-build"]
     build = (BINDER / "postBuild").read_text().splitlines()
     assert "CMAKE_BUILD_PARALLEL_LEVEL=2 python -m pip install --no-deps ." in build
     assert "python -c 'import matplotlib.pyplot'" in build
