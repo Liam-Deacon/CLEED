@@ -39,6 +39,7 @@ Contents:
    mixtures
    fitting
    fit_model
+   search_methods
    library
    webassembly
    file_formats
