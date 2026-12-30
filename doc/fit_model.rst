@@ -100,8 +100,8 @@ Limits
    * - Input
      - Limit
    * - Vibrations
-     - Give one ``dr1`` per fitted ``po:`` line. The fit rounds the sum
-       once to 12 decimal places in Å before rejecting negative values.
+     - Give one ``dr1`` per fitted ``po:`` line. The fit rounds a changed
+       sum once to 12 decimal places in Å before rejecting negative values.
        ``dr3``, ``nd3``, ``dmt`` and separate values per element are refused.
    * - Domains
      - Use normal incidence and operations of your substrate. The curves

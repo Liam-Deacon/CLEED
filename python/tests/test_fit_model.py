@@ -129,6 +129,24 @@ def test_overlapping_amplitudes():
         assert trials == ["0", "0", "0", "2e-12", "2e-12", "0.080000000001"]
 
 
+def test_start_keeps_amplitude():
+    """The starting values give the surface as it was written, also with more than 12 decimals."""
+    text = "po: X 0 0 0 dr1 0.12345678901234"
+    parameters = [Parameter(name, "angstrom", 0, (-1, 1), 0.01) for name in ("a", "b")]
+    groups = [Group(p.name, [(0, "dr1", 1)], relative=True) for p in parameters]
+    reference = cleed.Curves(ENERGY, BEAMS, _peaks(60, 90))
+    trials = []
+
+    def calculate(surface, values):
+        trials.append(surface.lines[0])
+        return reference
+
+    run = _objective(cleed.InputFile(text), parameters, groups, calculate, reference)
+    run([0, 0])
+    run([0.1, 0])
+    assert trials == [text, "po: X 0 0 0 dr1 0.223456789012"]
+
+
 def test_site_directions():
     """Displacements in angstrom on a rotation axis, diagonal mirror and general site."""
     symmetry = cleed.find_symmetry(_surface([(0, 0)]), BULK)

@@ -63,7 +63,7 @@ def _plane(symmetry, atom):
 class Group:
     """Terms (atom from zero, x/y/z/dr1, angstrom per parameter unit) moved by the same parameter.
 
-    Each fitted dr1 is rounded once to 12 decimal places in angstrom before checking its sign.
+    Each changed dr1 is rounded once to 12 decimal places in angstrom before checking its sign.
     """
 
     parameter: str
@@ -263,7 +263,8 @@ class Objective:
                 else:
                     moved[key] = moved.get(key, self._initial[key]) + delta
         for atom, terms in amplitudes.items():
-            _dr1(surface, atom, round(math.fsum(terms), 12))
+            if any(terms[1:]):
+                _dr1(surface, atom, round(math.fsum(terms), 12))
         for (atom, axis), coordinate in moved.items():
             if coordinate != self._initial[atom, axis]:
                 surface.move(atom, **{axis: coordinate})
