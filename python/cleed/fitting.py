@@ -1,13 +1,15 @@
-"""Experimental fits of atomic coordinates and named solver parameters."""
+"""Experimental fits of atomic coordinates, vibrations and named solver parameters."""
 
 from __future__ import annotations
 
 import inspect
 import json
 import math
+import re
 import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
+from decimal import Decimal
 from hashlib import sha256
 from pathlib import Path
 
@@ -15,9 +17,9 @@ import numpy as np
 
 from . import core
 from ._fit_curves import Beam, checked, compare, control
-from .files import Curves, InputFile, PathType
+from .files import _NUMBER, Curves, InputFile, PathType
 from .programs import CleedError, CleedWarning, find_program
-from .symmetry import Symmetry
+from .symmetry import Symmetry, _line_direction
 
 
 @dataclass(frozen=True)
@@ -39,9 +41,28 @@ class Parameter:
             raise ValueError(f"check the bounds, value and step of {self.name}")
 
 
+def _partners(symmetry, atom):
+    partner = symmetry._group.over.partner
+    if type(atom) is not int or not 0 <= atom < partner.shape[1]:
+        raise ValueError("no such overlayer atom")
+    return partner[:, atom]
+
+
+def _plane(symmetry, atom):
+    # Like symmetry._search_lines, change from lattice to Cartesian coordinates.
+    partner = _partners(symmetry, atom)
+    group = symmetry._group
+    turns = np.array([np.linalg.solve(group.unit, w @ group.unit)[:2, :2] for w, _ in group.operations])
+    # Averaging the operations fixing the site projects onto the allowed displacements.
+    projection = turns[partner[:, atom]].mean(axis=0)
+    rank = round(np.trace(projection))
+    directions = np.eye(2) if rank == 2 else [_line_direction(projection)] if rank == 1 else []
+    return partner, turns, tuple(tuple(map(float, d)) for d in directions)
+
+
 @dataclass(frozen=True)
 class Group:
-    """Terms (atom from zero, axis, angstrom per parameter unit) moved by the same parameter."""
+    """Terms (atom from zero, x/y/z/dr1, angstrom per parameter unit) moved by the same parameter."""
 
     parameter: str
     terms: Sequence[tuple[int, str, float]]
@@ -50,12 +71,31 @@ class Group:
     @classmethod
     def height(cls, parameter: str, symmetry: Symmetry, atom: int) -> Group:
         """Move the height of an overlayer atom and all its symmetry partners together, in angstrom."""
-        partners = symmetry._group.over.partner  # the same images as symmetry._search_lines
-        if type(atom) is not int or not 0 <= atom < partners.shape[1]:
-            raise ValueError("no such overlayer atom")
-        images = np.flatnonzero(partners[:, atom].any(axis=0))
+        images = np.flatnonzero(_partners(symmetry, atom).any(axis=0))
         others = tuple((int(i), "z", 1.0) for i in images if i != atom)
         return cls(parameter, ((int(atom), "z", 1.0), *others))
+
+    @staticmethod
+    def directions(symmetry: Symmetry, atom: int) -> tuple[tuple[float, float], ...]:
+        """Allowed in-plane unit vectors (x, y), dimensionless. A rotation axis gives an empty tuple."""
+        return _plane(symmetry, atom)[2]
+
+    @classmethod
+    def in_plane(cls, parameter: str, symmetry: Symmetry, atom: int, direction: int = 0) -> Group:
+        """Displace an atom in angstrom along one of directions (from zero) and move its partners."""
+        partner, turns, directions = _plane(symmetry, atom)
+        if not directions:
+            raise ValueError(f"atom {atom} is on a rotation axis and has no in-plane displacement")
+        if type(direction) is not int or not 0 <= direction < len(directions):
+            raise ValueError(f"atom {atom} has {len(directions)} in-plane direction(s), numbered from zero")
+        terms = []
+        for image in np.flatnonzero(partner.any(axis=0)):
+            # Several operations can give the same image. Count its displacement once.
+            turn = turns[partner[:, image]].mean(axis=0)
+            for axis, weight in zip("xy", directions[direction] @ turn):
+                if abs(weight) > 1e-12:
+                    terms.append((int(image), axis, float(weight)))
+        return cls(parameter, tuple(terms), relative=True)
 
 
 @dataclass(frozen=True)
@@ -111,6 +151,27 @@ class _Budget(CleedError):
     pass
 
 
+def _dr1(surface, atom, value=None):
+    """Read or replace a single isotropic amplitude in angstrom, preserving the rest of the line."""
+    number, _, places = surface._atom_lines()[atom]
+    line = surface.lines[number]
+    if not line.lstrip().lower().startswith("po:"):
+        raise ValueError("dr1 fits need overlayer atoms (po:)")
+    end = places[-1][1]
+    kind = re.match(r"\s*([^\s#]*)", line[end:])
+    if kind[1] != "dr1":
+        raise ValueError(f"atom {atom} needs dr1, found {kind[1] or 'no vibration'}")
+    match = _NUMBER.match(line, end + kind.end())
+    if not match or not re.match(r"\s*(?:[#!]|$)", line[match.end():]):
+        raise ValueError(f"atom {atom} needs one dr1 amplitude in angstrom")
+    amplitude = float(match[1]) if value is None else value
+    if not 0 <= amplitude < math.inf:
+        raise ValueError(f"atom {atom} needs a finite, nonnegative dr1 amplitude in angstrom")
+    if value is not None:
+        surface.lines[number] = line[:match.start(1)] + f"{value:.10g}" + line[match.end(1):]
+    return amplitude
+
+
 class Objective:
     """Compare calculate(surface, values) against a control file or Curves. Potential and shifts are in eV.
 
@@ -142,15 +203,17 @@ class Objective:
             raise ValueError("each distinct parameter needs a group or a name in free")
         self._surface = surface.copy()
         atoms = surface.atoms
+        self._initial = {}
         for group in self.groups:
             if not any(w for _, _, w in group.terms):
                 raise ValueError("an empty group cannot move")
             for atom, axis, weight in group.terms:
-                if (type(atom) is not int or not 0 <= atom < len(atoms) or axis not in ("x", "y", "z")
+                if (type(atom) is not int or not 0 <= atom < len(atoms) or axis not in ("x", "y", "z", "dr1")
                         or not math.isfinite(weight)):
                     raise ValueError("invalid atom, axis or weight")
+                self._initial[atom, axis] = _dr1(surface, atom) if axis == "dr1" else getattr(atoms[atom], axis)
             atom, axis, weight = group.terms[0]
-            if not group.relative and (weight != 1 or names[group.parameter] != getattr(atoms[atom], axis)):
+            if not group.relative and (weight != 1 or names[group.parameter] != self._initial[atom, axis]):
                 raise ValueError(f"{group.parameter} must start at the first coordinate with weight 1, or use relative=True")
         contract = "calculate(surface, values) must take two required positional arguments"
         try:
@@ -181,20 +244,31 @@ class Objective:
     def _structure(self, values: Sequence[float]) -> InputFile:
         if len(values) != len(self.parameters):
             raise ValueError("supply one value per parameter, including fixed parameters")
-        changes = {}
+        trials = {}
         for p, value in zip(self.parameters, values):
             if not p.bounds[0] <= value <= p.bounds[1] or (p.fixed and value != p.value):
                 raise ValueError(f"invalid value of {p.name}")
-            changes[p.name] = value - p.value
+            trials[p.name] = p.value, value
         surface = self._surface.copy()
-        atoms = surface.atoms
         moved = {}
         for group in self.groups:
+            start, trial = trials[group.parameter]
             for atom, axis, weight in group.terms:
                 key = atom, axis
-                moved[key] = moved.get(key, getattr(atoms[atom], axis)) + weight * changes[group.parameter]
+                old = moved.get(key, self._initial[key])
+                if axis == "dr1" and trial != start:
+                    # Keep a fixed decimal offset exact at zero (e.g. 0.02 + 0.06 - 0.08).
+                    # Subtract the start first so that even a tiny negative trial retains its sign.
+                    u, w, initial, value = (Decimal(str(float(x))) for x in (old, weight, start, trial))
+                    moved[key] = float(u - w * initial + w * value)
+                else:
+                    moved[key] = old + weight * (trial - start)
         for (atom, axis), coordinate in moved.items():
-            if coordinate != getattr(atoms[atom], axis):
+            if coordinate == self._initial[atom, axis]:
+                continue
+            if axis == "dr1":
+                _dr1(surface, atom, coordinate)
+            else:
                 surface.move(atom, **{axis: coordinate})
         return surface
 
