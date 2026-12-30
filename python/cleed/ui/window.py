@@ -45,6 +45,17 @@ def _fill(table, headers, rows):
     table.setCurrentCell(0, 0)
 
 
+def _message(parent, title, text, buttons=q.QMessageBox.StandardButton.Ok):
+    """Show a file name as it is, never as formatted text. A question starts at No."""
+    box = q.QMessageBox(parent)
+    box.setTextFormat(Qt.TextFormat.PlainText)
+    box.setText(f"{title}\n\n{text}")  # macOS shows no window title.
+    box.setStandardButtons(buttons)
+    if buttons & q.QMessageBox.StandardButton.No:
+        box.setDefaultButton(q.QMessageBox.StandardButton.No)
+    return box.exec()
+
+
 def _licences():
     try:
         folder = distribution("cleed")
@@ -52,8 +63,8 @@ def _licences():
                  if f.name in ("COPYING", "COPYING.LESSER", "QT-NOTICES.txt")]
     except PackageNotFoundError:
         paths = ["See COPYING, COPYING.LESSER and QT-NOTICES.txt in the source folder."]
-    q.QMessageBox.information(None, "Licences", f"CLEED · GPL version 3 or later\n"
-                              f"Qt {qVersion()} and PySide6 {PySide6.__version__} · LGPL version 3\n\n" + "\n".join(paths))
+    _message(None, "Licences", f"CLEED · GPL version 3 or later\n"
+             f"Qt {qVersion()} and PySide6 {PySide6.__version__} · LGPL version 3\n\n" + "\n".join(paths))
 
 
 class Window(q.QWidget):
@@ -170,15 +181,13 @@ class Window(q.QWidget):
         self.files, self.reference, self.result = files, reference, result
         self.name = "Simulated example   ·   Cu on Ni" if demo else path.name
         self.label = "Simulated run  1.90 Å" if demo else "Calculated"
-        if path == EXAMPLE.with_suffix(".res"):
-            self.name = "Simulated reference   ·   Cu on Ni   ·   2.10 Å"
-            self.label = "Simulated reference  2.10 Å"
         self.source.setText("   |   ".join(p.name if demo else str(p) for p in paths))
         self.source.setCursorPosition(0)
         self.plot.sites = sites
         _fill(self.sites, ["Layer", "Site", "x", "y", "z"], [(s, a.name, a.x, a.y, a.z) for s, a in sites])
         self._refresh()
-        self.state.setText("Ready to calculate." if len(files) == 2 else "Viewing one file. Open a pair to calculate.")
+        self.state.setText("Ready to calculate." if len(files) == 2 else "Viewing a calculated result." if result
+                           else "Viewing one file. Open a pair to calculate.")
         self.log.clear()
         if len(files) == 2:
             try:
@@ -294,11 +303,11 @@ class Window(q.QWidget):
         if not path.lower().endswith("." + kind):
             path += "." + kind
         if os.path.islink(path):
-            q.QMessageBox.warning(self, "Link selected", "Choose a file instead of a symbolic link.")
+            _message(self, "Link selected", "Choose a file instead of a symbolic link.")
             return
-        if os.path.lexists(path) and q.QMessageBox.question(
-                self, "Replace file?", f"Replace {path}?", defaultButton=q.QMessageBox.StandardButton.No
-        ) != q.QMessageBox.StandardButton.Yes:
+        choices = q.QMessageBox.StandardButton
+        if os.path.lexists(path) and _message(self, "Replace file?", f"Replace {path}?",
+                                              choices.Yes | choices.No) != choices.Yes:
             return
         output = QSaveFile(path)
         ok = output.open(QIODevice.OpenModeFlag.WriteOnly)
@@ -314,4 +323,4 @@ class Window(q.QWidget):
         elif ok:
             ok = self.plot.grab().save(output, "PNG")
         if not ok or not output.commit():
-            q.QMessageBox.warning(self, "Could not save the file", output.errorString())
+            _message(self, "Could not save the file", output.errorString())

@@ -100,10 +100,15 @@ def test_picture(window, tmp_path, monkeypatch):
 @pytest.mark.parametrize("kind", ["csv", "png"])
 def test_confirm_replace(window, tmp_path, monkeypatch, kind):
     """Reject a replacement and then accept one."""
-    path = tmp_path / f"example.{kind}"
+    path = tmp_path / f"<img src=x>.{kind}"
     path.write_bytes(b"previous")
     for answer in [q.QMessageBox.StandardButton.No, q.QMessageBox.StandardButton.Yes]:
-        monkeypatch.setattr(q.QMessageBox, "question", lambda *a, choice=answer, **k: choice)
+        def ask(box, choice=answer):
+            assert str(path) in box.text() and box.textFormat() == Qt.TextFormat.PlainText
+            assert box.defaultButton() is box.button(q.QMessageBox.StandardButton.No)
+            return choice
+
+        monkeypatch.setattr(q.QMessageBox, "exec", ask)
         save(window, path, monkeypatch)
         assert (path.read_bytes() == b"previous") == (answer == q.QMessageBox.StandardButton.No)
 
@@ -325,10 +330,18 @@ def test_stop_after_previous_run(window, monkeypatch):
     assert "Cancelled" in window.state.text()
 
 
+def test_open_result(window, monkeypatch):
+    """A result alone shows its curves and does not ask for a calculation."""
+    monkeypatch.setattr(q.QFileDialog, "getOpenFileName", lambda *a: (str(EXAMPLE.with_suffix(".res")), ""))
+    window.open.click()
+    assert window.state.text() == "Viewing a calculated result."
+    assert len(window.plot.series) == 1 and window.csv.isEnabled() and not window.run.isEnabled()
+
+
 def test_failed_save(window, tmp_path, monkeypatch):
     """A missing destination folder must give a visible error."""
     errors = []
-    monkeypatch.setattr(q.QMessageBox, "warning", lambda *a: errors.append(a[1]))
+    monkeypatch.setattr(q.QMessageBox, "exec", lambda box: errors.append(box.text().splitlines()[0]))
     save(window, tmp_path / "absent" / "curves.csv", monkeypatch)
     assert errors == ["Could not save the file"]
 

@@ -70,7 +70,9 @@ only ``Ni_BVH``, ``Cu_BVH`` and ``Null``. For other atoms set
 simulation. Reopen files after editing them. The calculation uses the
 copy read when you opened them.
 
-**Cancel** stops this calculation. Closing the window stops it too.
+**Cancel** stops the program which calculates. Closing the window stops it too.
+If you replaced it with a script of your own which starts other programs,
+these may go on.
 After a cancellation or error the previous curves remain. Read the
 messages below the tables for warnings and the end of the solver output.
 
