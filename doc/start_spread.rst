@@ -93,8 +93,9 @@ Before you draw a conclusion
 * **The same surface can look different.** A rotation or mirror of the surface, or a shift by one cell, can
   turn one end into the other. The program does not know the symmetry of your surface, but you can give it,
   as shown below.
-* **Each start has its own energy shift.** Two ends can therefore be compared with slightly different parts
-  of the measured curves. The saved fit does not keep these shifts.
+* **Each start has its own energy shift.** Two ends can therefore be compared with different parts of the
+  measured curves. The wider the shift range of your fit, the more these parts can differ. The saved fit
+  keeps only the shift of its best result, so the program cannot check this.
 * **No difference is no proof.** All starts may have missed a better structure.
 * **This is no error bar.** Use ``cleed errors`` for that.
 

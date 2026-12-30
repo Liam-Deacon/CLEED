@@ -47,6 +47,9 @@ def spread(file, span, operations=()):
         if e["reason"] in ("tolerance", "fixed"):
             _check(e["calls"] > 0 and 0 <= e["total"] <= 2 and e["points"] == r["points"] > 0, f"check R/points #{i}")
             rows.append((e["total"], i, list(_images(r, e["values"], atoms, operations))))
+            for p, value in zip(r["parameters"], e["values"]):
+                if not p["fixed"] and value in p["bounds"]:
+                    print(f"#{i}: {p['name']} is at its limit {value:g} {p['unit']}")
         else:
             print(f"#{i}", e["reason"])
     print("Solver", r["solver"], "|", "Supplied alignment" if operations else "No alignment", end=" | ")
@@ -70,10 +73,6 @@ def spread(file, span, operations=()):
         diff, start = max(inside, key=lambda row: row[0][i, j])
         print(f"{i} {atoms[i].name:<9} {'xyz'[j]}      {diff[i, j]:<24.3g} #{start}")
     print(f"The difference is below 0.02 Å in {best.size - large.sum()} of {best.size} coordinates.")
-    for start in sorted([name, *(row[1] for row in inside)]):
-        for p, value in zip(r["parameters"], r["ends"][start - 1]["values"]):
-            if not p["fixed"] and value in p["bounds"]:
-                print(f"#{start}: {p['name']} is at its limit {value:g} {p['unit']}")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Compare fitted coordinates across starts.")

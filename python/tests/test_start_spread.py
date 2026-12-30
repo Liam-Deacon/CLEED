@@ -170,7 +170,7 @@ def test_one_operation_per_structure(tmp_path, capsys):
 
 
 def test_limits(tmp_path, capsys):
-    """Name each parameter in Å which is exactly at a limit, for the best end and the ends inside, never a fixed one."""
+    """Name each parameter in Å which is exactly at a limit in a finished start, never a fixed one."""
     r = _record(_end(0.04), _end(), _end(-2, 0.119), _end(-2, 0.5))
     r["parameters"].append(dict(r["parameters"][0], name="dy", bounds=[0, 0], fixed=True))
     r["groups"].append(dict(parameter="dy", terms=[[0, "y", 1]]))
@@ -182,7 +182,13 @@ def test_limits(tmp_path, capsys):
     for operations in ((), turned):
         spread(path, 800, operations)
         lines = [line for line in capsys.readouterr().out.splitlines() if "limit " in line and line[0] == "#"]
-        assert lines == ["#1: dx is at its limit 0.04 angstrom", "#3: dx is at its limit -2 angstrom"]
+        assert lines == ["#1: dx is at its limit 0.04 angstrom", "#3: dx is at its limit -2 angstrom",
+                         "#4: dx is at its limit -2 angstrom"]
+    for end in r["ends"][1:]:
+        end["reason"] = "budget"
+    spread(_save(path, r), 800)
+    text = capsys.readouterr().out
+    assert "#1: dx is at its limit 0.04 angstrom" in text and "#3: dx" not in text and "insufficient" in text
 
 
 def test_smallest_r_is_the_best(tmp_path, capsys):
