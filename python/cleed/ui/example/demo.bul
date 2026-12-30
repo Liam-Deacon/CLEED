@@ -1,0 +1,17 @@
+c: Simulated square nickel substrate. GPL-3.0-or-later.
+a1: 2.50 0 0
+a2: 0 2.50 0
+a3: 0 0 -3.54
+m1: 1 0
+m2: 0 1
+pb: Ni_BVH 0 0 0 dr1 0.04
+pb: Ni_BVH 1.25 1.25 -1.77 dr1 0.04
+vr: -9
+vi: 4
+ei: 50
+ef: 170
+es: 2
+it: 0
+ip: 0
+ep: 0.01
+lm: 6
