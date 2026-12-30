@@ -13,6 +13,7 @@
   border-radius: 6px;
   padding: 16px;
   margin-bottom: 24px;
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 
@@ -21,7 +22,7 @@
   padding-left: 12px;
 }
 
-.cleed-try svg { display: block; font: 13px sans-serif; overflow: hidden; }
+.cleed-try svg { display: block; max-width: 100%; font: 13px sans-serif; overflow: hidden; }
 .cleed-try svg text { fill: var(--ink); }
 .cleed-try svg text.grey { fill: var(--grey); }
 .cleed-try svg .grid { stroke: var(--grid); }
@@ -77,6 +78,8 @@
 .cleed-try .cleed-try-result { font-weight: bold; min-height: 3em; }
 
 .cleed-try button {
+  max-width: calc(100% - 8px);
+  white-space: normal;
   min-height: 40px;
   margin: 0 8px 8px 0;
   padding: 6px 14px;
@@ -90,10 +93,37 @@
 
 .cleed-try button:disabled { opacity: .45; cursor: default; }
 .cleed-try button.main { color: var(--paper); background: var(--theory); border-color: var(--theory); }
-.cleed-try :is(button, select, input, summary):focus-visible { outline: 3px solid var(--copper); outline-offset: 2px; }
+.cleed-try :is(button, select, input, summary, [tabindex], a):focus-visible { outline: 3px solid var(--copper); outline-offset: 2px; }
 .cleed-try table { color: inherit; margin-top: 8px; }
 .cleed-try td, .cleed-try th { padding: 2px 16px 2px 0; text-align: right; }
 .cleed-try .cleed-try-version { font-size: 85%; color: var(--grey); margin-bottom: 0; }
 
 .cleed-try-check { margin-bottom: 24px; }
 .cleed-try-check summary { cursor: pointer; line-height: 1.5; }
+
+.cleed-try summary { cursor: pointer; padding: 6px 0; }
+.cleed-try-values > div, .cleed-try-scans details { max-height: 20rem; overflow: auto; }
+.cleed-try-values table { white-space: nowrap; }
+.cleed-try-values th { position: sticky; top: 0; background: var(--paper); }
+.cleed-try [data-is="error"]:empty { display: none; }
+.cleed-try a { color: var(--theory); text-decoration: underline; }
+.cleed-try [hidden] { display: none; }
+
+@media (max-width: 480px) {
+  .cleed-try { padding: 10px; }
+  .cleed-try select, .cleed-try table { font-size: 90%; }
+  .cleed-try td, .cleed-try th { padding-right: 8px; }
+}
+
+@media (prefers-color-scheme: dark) {
+  .cleed-try {
+    color-scheme: dark;
+    --paper: #142332;
+    --ink: #f3f6fb;
+    --grey: #bdcad6;
+    --grid: #506375;
+    --theory: #69c4ff;
+    --copper: #ff9963;
+    --nickel: #8294a5;
+  }
+}
