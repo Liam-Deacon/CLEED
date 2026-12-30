@@ -780,7 +780,7 @@ def main(arguments: Sequence[str]) -> int:
             json.dump(result.to_record(inputs), stream, allow_nan=False)
             stream.write("\n")
         files = _save(result, output)
-        temporary.replace(target)
+        os.replace(temporary, target)
     except BaseException:
         temporary.unlink(missing_ok=True)
         raise
