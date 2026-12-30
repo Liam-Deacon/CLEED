@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+
+# Build the programs from the checkout and prepare the fonts before the first plot.
+CMAKE_BUILD_PARALLEL_LEVEL=2 python -m pip install --no-deps .
+python -c 'import matplotlib.pyplot'

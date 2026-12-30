@@ -5,8 +5,13 @@ Notebooks (Python)
 *******************
 
 These Jupyter notebooks use the :ref:`Python package <python_package>` with a real structure
-determination, copper on the (111) surface of nickel. You can read them here with all results. To
-change something and to see what happens, run them on your computer.
+determination, copper on the (111) surface of nickel. You can read the saved results here,
+run a notebook on your computer or use a Binder button to run it in your browser.
+
+The first start on Binder can take several minutes while it compiles CLEED. Its servers are small.
+In our trial the four notebooks needed about 8, 7, 27 and 3 minutes to run completely.
+Binder discards your files when the session ends. Download any changes you want to keep.
+Binder is a public server. Do not upload measured data that you cannot share.
 
 1. Your first surface
 =====================
@@ -21,6 +26,10 @@ slider, and try other places of the copper atoms. Start with this one.
 
 :doc:`Open this notebook <generated_notebooks/1_first_surface>`
 
+.. image:: https://mybinder.org/badge_logo.svg
+   :alt: Run “Your first surface” on Binder
+   :target: https://mybinder.org/v2/gh/Liam-Deacon/CLEED/HEAD?labpath=examples%2Fnotebooks%2F1_first_surface.ipynb
+
 2. How accurate is the position?
 ================================
 
@@ -34,6 +43,10 @@ Error bars from Pendry's R factor, two parameters which depend on each other, an
 
 :doc:`Open this notebook <generated_notebooks/2_how_accurate>`
 
+.. image:: https://mybinder.org/badge_logo.svg
+   :alt: Run “How accurate is the position?” on Binder
+   :target: https://mybinder.org/v2/gh/Liam-Deacon/CLEED/HEAD?labpath=examples%2Fnotebooks%2F2_how_accurate.ipynb
+
 3. Let the computer search
 ==========================
 
@@ -44,8 +57,13 @@ Error bars from Pendry's R factor, two parameters which depend on each other, an
 
 Automatic search from several starts and with several methods. Some searches end in a wrong
 structure. This notebook shows how to notice it, and what helps.
+On Binder this notebook needs about half an hour. Run one notebook at a time.
 
 :doc:`Open this notebook <generated_notebooks/3_search>`
+
+.. image:: https://mybinder.org/badge_logo.svg
+   :alt: Run “Let the computer search” on Binder
+   :target: https://mybinder.org/v2/gh/Liam-Deacon/CLEED/HEAD?labpath=examples%2Fnotebooks%2F3_search.ipynb
 
 4. From an atom to a curve
 ==========================
@@ -59,6 +77,10 @@ Follow :ref:`how_it_works` in Python. Read the Cu phase shifts, vary one setting
 at a time and reconstruct Pendry's R factor from the five pairs of curves.
 
 :doc:`Open this notebook <generated_notebooks/4_from_atom_to_curve>`
+
+.. image:: https://mybinder.org/badge_logo.svg
+   :alt: Run “From an atom to a curve” on Binder
+   :target: https://mybinder.org/v2/gh/Liam-Deacon/CLEED/HEAD?labpath=examples%2Fnotebooks%2F4_from_atom_to_curve.ipynb
 
 How to run them
 ===============

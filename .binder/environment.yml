@@ -1,0 +1,11 @@
+name: cleed
+channels:
+  - conda-forge
+dependencies:
+  # No exact version: another one than in the image of Binder replaces all of Jupyter and fails.
+  - python=3.13
+  - pip
+  - pip:
+      - numpy==2.4.6
+      - matplotlib==3.11.2
+      - ipywidgets==8.1.9
