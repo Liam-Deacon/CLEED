@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
+import json
 import math
 import re
 import sys
@@ -21,7 +23,7 @@ import tempfile
 import warnings
 from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -68,6 +70,8 @@ class ErrorBar:
     """(R - R_min) / var(R) at both ends of ``refitted``, calculated with all others fitted again. It should be 1."""
     problem: str = ""  #: why there is no error bar. Then ``fixed`` and ``refitted`` are ``nan``
     curve: list[tuple[float, float]] = field(default_factory=list)  #: displacements and R factors, others fixed
+    atom: int | None = None  #: first atom of the group, counted from 0
+    axis: str | None = None  #: x, y or z
 
 
 @dataclass
@@ -84,11 +88,39 @@ class ErrorBars:
     parameters: list[float] = field(default_factory=list)
     """Error bars of the parameters of ``spp``. They are no lengths"""
     calculations: int = 0  #: number of calculated structures
+    kind: str = "rp"  #: R factor of the search
 
     @property
     def variance(self) -> float:
         """Pendry's var(R)."""
         return self.r_factor.value * self.r_factor.rr
+
+    def to_record(self, inputs: dict[str, str | None] | None = None) -> dict:
+        """Return a JSON record in angstrom, angstrom squared and eV. Pass input files' SHA-256 digests by role."""
+        from . import __version__
+
+        def clean(value):
+            if isinstance(value, dict):
+                return {key: clean(item) for key, item in value.items()}
+            if isinstance(value, (list, tuple)):
+                return [clean(item) for item in value]
+            if isinstance(value, (float, np.floating)):
+                return float(value) if math.isfinite(value) else None
+            return value
+
+        r = self.r_factor
+        return clean({
+            "schema": "cleed.errors/1", "version": __version__, "unit": "angstrom",
+            "r_factor": {"name": "Pendry" if self.kind == "rp" else self.kind, "minimum": r.value,
+                         "variance": self.variance, "limit": r.value + self.variance, "rr": r.rr,
+                         "shift": r.shift, "energy_range": r.range, "vi": self.vi, "given": self.given.value},
+            "coordinates": [asdict(bar) for bar in self.coordinates], "covariance": self.covariance.tolist(),
+            "others": [{"name": name, "best": best, "error": error} for name, best, error in self.others],
+            "parameters": self.parameters, "calculations": self.calculations,
+            "inputs": {key: (inputs or {}).get(key) for key in ("input", "positions", "bulk", "control")},
+            "not_included": ["phase shifts", "vibrations", "optical potential", "angle of incidence",
+                             "atoms missing in the model"],
+        })
 
     def of(self, factors: Sequence[float]) -> float:
         """Error bar of a sum of the coordinates, for example ``of([1, -1])`` for the distance of two layers.
@@ -348,6 +380,9 @@ def _error_bars(function: _Surface, vi: float, largest: float, processes: int, r
                      for name, value, factors in function.others]
     result.parameters = [result.of(factors) for factors in function.parameters]
     result.calculations = len(function.known)
+    result.kind = function.kind
+    for bar, (atoms, axis) in zip(result.coordinates, function.chosen):
+        bar.atom, bar.axis = atoms[0], "xyz"[axis]
     return result
 
 
@@ -495,6 +530,7 @@ class _Surface:
 
         by_hand = "spn" in surface and int(surface["spn"].split()[0]) > 0
         chosen, others = _coordinates(self.moves, symmetric=not by_hand)
+        self.chosen = chosen
         self.names = [self._name(*coordinate) for coordinate in chosen]
         self.start = np.array([self.positions[atoms[0], axis] for atoms, axis in chosen])
         # the coordinates are matrix @ parameters. From here on only the coordinates are used
@@ -699,18 +735,27 @@ def main(arguments: Sequence[str]) -> int:
     parser.add_argument("-o", "--output", help="start of the names of the new files, default: <input>_errors")
     options = parser.parse_args(arguments)
     project = options.input.with_suffix("")
-    surface, bulk = InputFile.read(options.input), InputFile.read(options.bulk or project.with_suffix(".bul"))
-    print(f"Structure: {_with_best_positions(surface, bulk, project)}", flush=True)
+    paths = {"input": options.input, "bulk": options.bulk or project.with_suffix(".bul"),
+             "control": options.control or project.with_suffix(".ctr")}
+    surface, bulk = InputFile.read(options.input), InputFile.read(paths["bulk"])
+    structure = _with_best_positions(surface, bulk, project)
+    print(f"Structure: {structure}", flush=True)
+    best = project.with_suffix(".pmin")
+    paths["positions"] = best if structure == best.name else None
+    inputs = {key: hashlib.sha256(path.read_bytes()).hexdigest() if path else None for key, path in paths.items()}
     if "vi" in bulk and abs(float(bulk["vi"].split()[0]) - options.potential) > 0.01:
         print(f"V_0i is {options.potential:g} eV here (-v), but vi in the bulk file is {bulk['vi'].split()[0]}. Take the value "
               "of the R factor in your fit", file=sys.stderr)
     if "sa" in surface and surface["sa"].split()[:1] != ["0"]:
         print("The angles of incidence stay fixed (sa: 1 in the input file)", file=sys.stderr)
-    result = error_bars(surface, bulk, options.control or project.with_suffix(".ctr"), vi=options.potential,
+    result = error_bars(surface, bulk, paths["control"], vi=options.potential,
                         largest=options.range, processes=options.processes,
                         report=lambda text: print(text, file=sys.stderr, flush=True))
     print()
     _print(result)
-    files = _save(result, options.output or f"{project}_errors")
+    output = options.output or f"{project}_errors"
+    files = _save(result, output)
+    Path(f"{output}.json").write_text(json.dumps(result.to_record(inputs), allow_nan=False) + "\n", encoding="utf-8")
+    files.append(f"{output}.json")
     print(f"{result.calculations} structures were calculated. New files:\n{', '.join(files)}")
     return 0

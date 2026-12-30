@@ -199,12 +199,12 @@ search, the command finds the places where R reaches this limit:
    Not included: errors of phase shifts, vibrations, V_0i, angle of incidence, and of
    the model, for example missing atoms.
    125 structures were calculated. New files:
-   Ni111_Cu_errors.csv, Ni111_Cu_errors_curves.csv, Ni111_Cu_errors.png
+   Ni111_Cu_errors.csv, Ni111_Cu_errors_curves.csv, Ni111_Cu_errors.png, Ni111_Cu_errors.json
 
 The command starts with the heights in the file :file:`Ni111_Cu.pmin`, which ``csearch`` has written. A search stops near
 the minimum, not exactly in it. Here the command found a slightly better place, 0.003 Å away, and all numbers belong to
-this one. Three new files contain the table
-with the covariance matrix, the calculated points, and this picture (only if matplotlib is installed):
+this one. The two CSV files contain the table with the covariance matrix and the calculated points.
+The command also writes a JSON file and, if matplotlib is installed, this picture.
 
 .. figure:: _static/figures/error_bars_nicu.png
    :alt: R factor for the three heights, with the limit
@@ -212,6 +212,28 @@ with the covariance matrix, the calculated points, and this picture (only if mat
 
    Blue: R if only this height changes. Red: R if the two others are fitted again. The crosses are calculated, the red
    curve is only a parabola to each of them. The grey line is the limit.
+
+**For a plot or a calculation**, use :file:`Ni111_Cu_errors.json` (schema ``cleed.errors/1``). It keeps the limit,
+curves and covariance of one run together at full precision. For example, read the limit and the R factors
+at the calculated heights of copper, with the other atoms fixed.
+
+.. code-block:: python
+
+   import json
+
+   with open("Ni111_Cu_errors.json", encoding="utf-8") as file:
+       result = json.load(file)
+   copper = result["coordinates"][0]
+   print(result["r_factor"]["limit"])
+   for displacement, r in copper["curve"]:
+       print(copper["best"] + displacement, r)
+
+Lengths are in Å, energies in eV. The rows and columns of ``covariance`` (Å²) follow ``coordinates``. Atom numbers
+start at zero. Each pair of sides gives the lower side first. A side with a ``limit`` gives only a lower bound on
+the distance. Never treat ``null`` as zero. Read ``problem`` if there is no error bar.
+
+``ErrorBars.to_record()`` gives the same data in Python. The command supplies ``inputs`` with the SHA-256 hashes
+of the input, bulk and control files and of the positions (``.pmin``) if used. Missing hashes are ``null``.
 
 Which of the two is right?
 --------------------------
