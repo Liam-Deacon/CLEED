@@ -96,6 +96,9 @@ jobs:
           make -C doc html SPHINXOPTS="--keep-going -n -W -j auto"
           touch doc/_build/html/.nojekyll
 
+      - name: Binder files and the links to the notebooks
+        run: python doc/tools/test_binder.py
+
       - name: Interactive figure in a browser
         run: python doc/tools/test_interactive.py
 

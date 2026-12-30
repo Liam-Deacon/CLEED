@@ -1,4 +1,5 @@
 [![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2FLiam-Deacon%2FCLEED.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2FLiam-Deacon%2FCLEED?ref=badge_shield)
+[![Run the first notebook on Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Liam-Deacon/CLEED/HEAD?labpath=examples%2Fnotebooks%2F1_first_surface.ipynb)
 
 CLEED package
 =============

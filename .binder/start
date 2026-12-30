@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+
+# Each worker in the height scans starts a separate LEED calculation.
+# Python 3.13 adds four workers to this count, even on a large host.
+export PYTHON_CPU_COUNT=1
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+exec "$@"
