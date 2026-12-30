@@ -36,6 +36,7 @@ Contents:
    python_package
    symmetry
    mixtures
+   fitting
    library
    webassembly
    file_formats
