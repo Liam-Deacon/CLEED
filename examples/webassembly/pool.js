@@ -5,7 +5,8 @@
      const result = await pool.calculateTogether(files);      // one structure, all workers
      pool.close();
 
-   "files" and the results are the same as in calculate.js. */
+   "files" and the results are the same as in calculate.js. Both calls accept an optional
+   array for the warnings of this calculation. */
 function makePool(workerFile, size) {
   if (!Number.isInteger(size) || size < 1) { throw new Error("wrong number of workers: " + size); }
   const jobs = [];                                 // not started yet
@@ -32,10 +33,16 @@ function makePool(workerFile, size) {
     if (workers.length === 0) { jobs.splice(0).forEach((job) => job.reject(new Error(reason))); }
   };
   for (let i = 0; i < size; i++) {
-    const worker = new Worker(workerFile);
+    let worker;
+    try { worker = new Worker(workerFile); } catch (error) {
+      workers.slice().forEach((started) => stop(started, error.message));
+      throw error;
+    }
     worker.onmessage = function (event) {
+      if (!workers.includes(worker)) { return; }
       const job = worker.job;
       worker.job = null;
+      if (job.warnings && event.data.warnings) { job.warnings.push(...event.data.warnings); }
       if (event.data.error === undefined) { job.resolve(event.data.result); } else { job.reject(new Error(event.data.error)); }
       next();
     };
@@ -45,10 +52,10 @@ function makePool(workerFile, size) {
     workers.push(worker);
   }
 
-  const start = function (files, options) {
+  const start = function (files, options, warnings) {
     return new Promise(function (resolve, reject) {
       if (workers.length === 0) { reject(new Error("there is no web worker")); return; }
-      jobs.push({ files: files, options: options, resolve: resolve, reject: reject });
+      jobs.push({ files, options, warnings, resolve, reject });
       next();
     });
   };
@@ -56,13 +63,13 @@ function makePool(workerFile, size) {
   /* Both functions copy the list of files, because the page may change it before the calculation starts. */
   return {
     /* The next free worker calculates this structure. */
-    calculate: function (files) { return start({ ...files }, []); },
+    calculate: function (files, warnings) { return start({ ...files }, [], warnings); },
 
     /* Each worker calculates a part of the energies of this structure. */
-    calculateTogether: async function (files) {
+    calculateTogether: async function (files, warnings) {
       const copy = { ...files };
       const parts = await Promise.all(
-        Array.from({ length: size }, (_, k) => start(copy, ["-p", (k + 1) + "/" + size])));
+        Array.from({ length: size }, (_, k) => start(copy, ["-p", (k + 1) + "/" + size], warnings)));
       const lines = parts.map((text) => text.split("\n").filter((line) => line !== ""));
       const energies = lines.map((part) => part.filter((line) => line[0] !== "#"));
       const result = lines[0].filter((line) => line[0] === "#");

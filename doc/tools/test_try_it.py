@@ -11,19 +11,23 @@ Needs playwright (python3 -m pip install playwright).
 """
 
 import argparse
+import csv
+import datetime
 import functools
 import gzip
 import http.server
 import io
+import json
+import math
 import os
 import re
 import subprocess
 import tempfile
 import threading
 import zipfile
+from hashlib import sha256
+from itertools import zip_longest
 from pathlib import Path
-
-from playwright.sync_api import expect, sync_playwright
 
 # from a native build: height, R factor, energy shift
 SCAN = """fcc 1.80 0.6059 4.0
@@ -79,31 +83,149 @@ def find(directory, name):
                 if path.is_file() and os.access(path, os.X_OK))
 
 
-def intensities(text):
-    return [line for line in text.splitlines() if line and line[0] != "#"]
+ROOT = Path(__file__).resolve().parents[2]
+INPUTS = {"Ni111_Cu.inp", "Ni111_Cu.bul", "Ni111_Cu.ctr", "Cu_BVH.phs", "Ni_BVH.phs",
+          "nicu_11.smo2", "nicu_10.fsm", "nicu_01.fsm", "nicu_02.fsm", "nicu_20.fsm"}
+CURVES = {f"iv.{i:02}{kind}" for i in range(1, 6) for kind in "et"}
+NOTICE = "The five measured curves came with the first public CLEED release and name neither the experimenter nor a licence."
+CATALOGUE = "https://github.com/Liam-Deacon/CLEED/blob/master/examples/measured/DATA_SETS.rst#already-in-cleed"
 
 
-def native(directory, archive):
-    """Calculate the files of the archive again. All intensities and the line of crfac must be the same."""
+def contents(archive, file):
+    """Read one UTF-8 member without changing spaces or line endings."""
+    return archive.read("cleed-try-it/" + file).decode()
+
+
+def compare(mine, browser, line, comparison, version, revision):
+    """Require identical printed headers, energies in eV, intensities and full comparison line."""
+    headers = ("#vn ", "#rv ", "#en ", "#bn ", "#bi ")
+    expected = [row for row in mine.splitlines() if row.startswith(headers)]
+    actual = [row for row in browser.splitlines() if row.startswith(headers)]
+    assert expected == actual, "different version, revision, energies or beams"
+    vn, rv, energy, count, *beams = expected
+    assert vn.startswith(f"#vn cleed_nsym ({version} ") and rv == "#rv " + revision, (vn, rv)
+    assert energy.startswith("#en 108 ") and count == f"#bn {len(beams)}" and beams, (energy, count)
+    assert all(row.startswith(f"#bi {i} ") for i, row in enumerate(beams)), "beam order"
+    rows = [[row for row in text.splitlines() if not row.startswith("#")] for text in (mine, browser)]
+    assert len(rows[0]) == len(rows[1]) == 108, "wrong number of energies"
+    for i, (left, right) in enumerate(zip(*rows), 1):
+        assert left == right, f"different energy or intensity at row {i}"
+        values = left.split()
+        assert len(values) == len(beams) + 1 and all(math.isfinite(float(x)) for x in values), i
+    assert comparison.splitlines() == line.splitlines() and len(line.splitlines()) == 1, "different crfac line"
+    values = line.partition("#")[0].split()
+    assert len(values) == 4 and all(math.isfinite(float(x)) for x in values), line
+
+
+def negative_controls(mine, browser, line, comparison, version, revision):
+    """One intensity digit and a different source revision must each break replay."""
+    changed = re.sub(r"^(\d+\.\d+ +)(\d)", lambda m: m[1] + str((int(m[2]) + 1) % 10), browser, count=1, flags=re.M)
+    wrong = browser.replace("#rv " + revision, "#rv " + ("0" if revision[0] != "0" else "1") + revision[1:])
+    for text, reason in ((changed, "different energy or intensity"), (wrong, "different version, revision")):
+        assert text != browser
+        try:
+            compare(mine, text, line, comparison, version, revision)
+        except AssertionError as error:
+            assert reason in str(error), error
+        else:
+            raise AssertionError("accepted " + reason)
+
+
+def native(directory, archive, assets):
+    """Replay one export with native programs from this checkout, comparing at printed precision."""
+    commit, date = subprocess.check_output(["git", "log", "-1", "--date=short", "--format=%H %cd"],
+                                           cwd=ROOT, text=True).split()
+    version = (ROOT / "VERSION").read_text().strip().split("-")[0]
+    revision = commit[:12] + " " + date
+    receipt = json.loads(contents(archive, "receipt.json"))
+    assert receipt["commit"] == receipt["page_commit"] == commit and receipt["version"] == version, \
+        "build the page and both programs from this commit, without changes"
+    leed, crfac = find(directory, "cleed_nsym"), find(directory, "crfac")
+    info = subprocess.check_output([crfac, "--version"], text=True)
+    assert info.startswith(f"crfac - version {version} ") and "Revision: " + revision in info.splitlines(), info[:100]
+    for provider in receipt["providers"]:
+        data = (assets / provider["file"]).read_bytes()
+        assert provider["version"] == (version if provider["name"] == "cleed_nsym" else None)
+        assert sha256(data).hexdigest() == provider["sha256"], provider["file"]
+        assert revision.encode() in data and version.encode() in data, provider["file"]
+    print("  replay", commit, version, "inputs", json.dumps(receipt["inputs"], sort_keys=True))
+    print("  browser", receipt["providers"], "native", [sha256(Path(path).read_bytes()).hexdigest() for path in (leed, crfac)])
     with tempfile.TemporaryDirectory() as name:
-        archive.extractall(name)
-        folder = Path(name) / "cleed-try-it"
+        folder = Path(name)
+        for file in INPUTS:
+            (folder / file).write_bytes(archive.read("cleed-try-it/" + file))
         environment = {**os.environ, "CLEED_PHASE": str(folder)}
-        subprocess.run([find(directory, "cleed_nsym"), "-i", "Ni111_Cu.inp", "-b", "Ni111_Cu.bul", "-o", "mine.res"],
+        subprocess.run([leed, "-i", "Ni111_Cu.inp", "-b", "Ni111_Cu.bul", "-o", "mine.res"],
                        cwd=folder, env=environment, check=True, capture_output=True)
-        line = subprocess.run([find(directory, "crfac"), "-c", "Ni111_Cu.ctr", "-t", "mine.res"],
-                              cwd=folder, check=True, capture_output=True, text=True).stdout.strip()
-        mine, browser = (intensities((folder / file).read_text()) for file in ("mine.res", "browser.res"))
-        assert len(mine) == 108 and mine == browser, "other intensities"
-        assert "  " + line + "\n" in (folder / "README.txt").read_text(), "other R factor than " + line
-    return line
+        line = subprocess.check_output([crfac, "-c", "Ni111_Cu.ctr", "-t", "mine.res"], cwd=folder, text=True)
+        args = ((folder / "mine.res").read_text(), contents(archive, "browser.res"), line,
+                contents(archive, "rfactor"), version, revision)
+        compare(*args)
+        negative_controls(*args)
+        assert "  " + line.rstrip("\n") + "\n" in contents(archive, "README.txt"), "different README comparison"
+    return line.rstrip("\n")
+
+
+def check_time(record):
+    """Check UTC calculation time and elapsed seconds."""
+    assert record["completed_utc"].endswith("Z")
+    datetime.datetime.fromisoformat(record["completed_utc"].removesuffix("Z"))
+    assert math.isfinite(record["duration_s"]) and record["duration_s"] >= 0
+
+
+def check_archive(archive, scan=False):
+    """Check exact member bytes, hashes, data notice, comparison in eV and scan state."""
+    files = INPUTS | CURVES | {"browser.res", "README.txt", "rfactor"}
+    if scan:
+        files.add("scan.csv")
+    names = {"cleed-try-it/" + file for file in files | {"receipt.json"}}
+    assert archive.testzip() is None and sorted(archive.namelist()) == sorted(names), archive.namelist()
+    note = json.loads(contents(archive, "receipt.json"))
+    assert note["schema"] == "leed.run/1" and note["program"] == "CLEED"
+    assert sorted(p["file"] for p in note["providers"]) == ["cleed_nsym.wasm", "crfac.wasm"]
+    for provider in note["providers"]:
+        assert provider["file"] == provider["name"] + ".wasm" and re.fullmatch("[a-f0-9]{64}", provider["sha256"])
+    assert sorted(entry["file"] for entry in note["files"]) == sorted(files)
+    inputs = {}
+    for entry in note["files"]:
+        file = entry["file"]
+        assert entry["sha256"] == sha256(archive.read("cleed-try-it/" + file)).hexdigest(), file
+        if file in INPUTS:
+            inputs[entry["role"]] = entry["sha256"]
+        if file.startswith("nicu_") or file in CURVES and file.endswith("e"):
+            assert entry["licence"] == "not stated by the source", file
+    assert len(inputs) == len(INPUTS) and inputs == note["inputs"]
+    assert note["source"]["measurements"] == NOTICE and note["source"]["url"] == CATALOGUE
+    assert NOTICE + "\n" + CATALOGUE in contents(archive, "README.txt")
+    assert "The files belong to CLEED" not in contents(archive, "README.txt")
+    assert "Measured curves, licence: not stated by the source" in note["warnings"]
+    check_time(note)
+    r, _, shift, span = map(float, contents(archive, "rfactor").partition("#")[0].split())
+    assert note["result"]["r_factor"] == {"name": "Rp", "value": r, "shift": shift, "energy_range": span}
+    settings = note["settings"]
+    assert settings["comparison_potential"] == 4 and settings["shifts"] == [-10, 10, 0.5]
+    assert settings["workers"] == len(settings["arguments"]["cleed_nsym"])
+    assert settings["arguments"]["crfac"] == ["-c", "curves.ctr", "-t", "result.res", "-w", "iv", "-o", "rfactor"]
+    assert bool(note["scan"]) == scan
+    if scan:
+        rows = list(csv.DictReader(io.StringIO(contents(archive, "scan.csv"))))
+        for run in note["scan"]["runs"]:
+            check_time(run)
+            points = [row for row in rows if row["site"] == run["site"]]
+            assert len(points) == run["count"] and all(row["state"] == run["state"] for row in points)
+    return note
 
 
 def download(page):
+    """Download the current ZIP and check its settings against all six controls."""
     with page.expect_download() as event:
-        page.get_by_role("button", name="Download").click()
+        page.get_by_role("button", name="Download results, inputs and receipt").click()
     archive = zipfile.ZipFile(io.BytesIO(Path(event.value.path()).read_bytes()))
-    assert archive.testzip() is None and len(archive.namelist()) == 12, archive.namelist()
+    note = check_archive(archive, page.locator(".cleed-try-scans").is_visible())
+    assert note["settings"]["workers"] in (1, page.evaluate("Math.min(navigator.hardwareConcurrency || 2, 3)"))
+    for control in ("site", "height", "spacing", "potential", "damping", "vibration"):
+        value = page.locator("#cleed-try-" + control).input_value()
+        assert note["settings"][control] == (value if control == "site" else float(value)), control
     return archive
 
 
@@ -113,11 +235,16 @@ CONTROL = """() => {
   const Original = window.Worker;
   window.waiting = null;
   window.broken = false;
+  window.terminated = 0;
   window.Worker = class extends Original {
+    terminate() { window.terminated++; super.terminate(); }
     set onmessage(action) {
       super.onmessage = (event) => {
         const answer = () => window.broken ? this.failure({ message: "out of memory" }) : action(event);
-        if (window.waiting) { window.waiting.push(answer); } else { answer(); }
+        if (window.waiting) { window.waiting.push(answer); } else {
+          answer();
+          if (event.data.result?.rfactor && --window.remaining === 0) window.waiting = [];
+        }
       };
     }
     set onerror(action) { this.failure = action; super.onerror = action; }
@@ -164,9 +291,127 @@ def look(page, selector):
     return page.locator(selector).first.evaluate("(line) => { const style = getComputedStyle(line); return [style.stroke, style.opacity]; }")
 
 
+def check_values(page, archive):
+    """Visit the table by keyboard and compare both energy columns and all intensity digits."""
+    summary = page.locator(".cleed-try-values summary")
+    summary.focus()
+    summary.press("Enter")
+    beam = page.get_by_label("Beam", exact=True)
+    expect(beam).to_be_visible()
+    expect(page.locator(".cleed-try-values")).to_contain_text("arbitrary units")
+    rows = page.locator(".cleed-try-values tbody tr")
+    page.emulate_media(color_scheme="dark")
+    expect(page.locator("#cleed-try")).to_have_css("background-color", "rgb(20, 35, 50)")
+    assert look(page, ".cleed-try-curves .theory") != look(page, ".cleed-try-curves .measured")
+    for index in (2, 3, 4, 5, 1):
+        base = f"iv.{index:02}"
+        beam.select_option(base)
+        columns = [[line.split() for line in contents(archive, base + suffix).splitlines()
+                    if line and not line.startswith("#")] for suffix in "et"]
+        expected = [a + b for a, b in zip_longest(*columns, fillvalue=["", ""])]
+        expect(rows).to_have_count(len(expected))
+        assert rows.evaluate_all("(rows) => rows.map(r => Array.from(r.cells, c => c.textContent))") == expected, base
+        assert page.locator("#cleed-try").evaluate("el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth")
+    before = json.loads(contents(archive, "receipt.json"))
+    after = json.loads(contents(download(page), "receipt.json"))
+    assert after["result"]["beam"] == "(1,1) + (2,-1)"
+    for key in ("duration_s", "completed_utc", "inputs", "files"):
+        assert before[key] == after[key], key
+    summary.press("Enter")
+    page.emulate_media(color_scheme="light")
+
+
+def check_stop(browser, address):
+    """Stop a blocked fetch, the first run, a slider run and a scan after exactly two heights."""
+    script = """() => {
+      const get = window.fetch;
+      window.fetch = (url, options) => {
+        if (!url.endsWith("input.json") || window.pending) return get(url, options);
+        window.pending = options.signal;
+        return new Promise((resolve, reject) => { window.late = () => reject(new Error("old request")); });
+      };
+      window.waiting = [];
+    }"""
+    page = open_page(browser, address, "() => { (" + CONTROL + ")(); (" + script + ")(); }")
+    result = page.locator(".cleed-try-result")
+    stop = page.get_by_role("button", name="Stop", exact=True)
+    retry = page.get_by_role("button", name="Try again")
+    scan = page.get_by_role("button", name="Find the best height")
+    expect(result).to_contain_text("Loading")
+    stop.press("Enter")
+    assert page.evaluate("window.pending.aborted")
+    expect(retry).to_be_focused()
+    expect(page.locator("#cleed-try img")).to_be_visible()
+    retry.press("Enter")
+    page.wait_for_function("() => window.waiting.length > 0")
+    page.evaluate("window.late()")
+    expect(result).to_contain_text("Calculating")
+    stop.press("Enter")
+    assert page.evaluate("window.terminated > 0")
+    page.evaluate("window.release()")
+    retry.press("Enter")
+    expect(result).to_contain_text("R factor 0.25", timeout=60000)
+    expect(scan).to_be_focused()
+
+    page.evaluate("window.waiting = []")
+    move(page, "2.06")
+    page.wait_for_function("() => window.waiting.length > 0")
+    stop.press("Enter")
+    expect(retry).to_be_focused()
+    expect(page.get_by_role("button", name="Download")).to_be_disabled()
+    page.evaluate("window.retired = window.waiting; window.waiting = null")
+    move(page, "2.12")
+    expect(result).to_contain_text("R factor 0.19", timeout=60000)
+    page.evaluate("window.retired.forEach(answer => answer())")
+    expect(result).to_contain_text("R factor 0.19")
+    page.evaluate("window.remaining = 2")
+    scan.press("Enter")
+    rows = page.locator(".cleed-try-scans tbody tr")
+    expect(rows).to_have_count(2, timeout=60000)
+    page.wait_for_function("() => window.waiting?.length > 0")
+    stop.press("Enter")
+    expect(scan).to_be_focused()
+    status = page.locator(".cleed-try-scans [role=status]")
+    expect(status).to_have_text("Partial scan. 2 of 15 heights calculated.")
+    page.evaluate("window.release(1)")
+    archive = download(page)
+    run = json.loads(contents(archive, "receipt.json"))["scan"]["runs"][0]
+    assert run["state"] == "partial" and run["count"] == 2 and "best" not in run
+    expect(rows).to_have_count(2)
+    assert all("partial" in row for row in rows.all_text_contents())
+    expect(page.locator("#cleed-try-height")).to_have_value("2.12")
+    expect(status).not_to_contain_text("best")
+    close(page)
+
+
+def check_receipt_failure(browser, address):
+    """Late or failed SHA-256 requests cannot save an obsolete ZIP."""
+    page = open_page(browser, address)
+    result = page.locator(".cleed-try-result")
+    expect(result).to_contain_text("R factor 0.25", timeout=60000)
+    page.evaluate("""() => {
+      const digest = crypto.subtle.digest.bind(crypto.subtle);
+      const hold = new Promise(resolve => { window.finish = resolve; });
+      crypto.subtle.digest = async (...args) => { await hold; return digest(...args); };
+      window.saves = 0;
+      HTMLAnchorElement.prototype.click = () => { window.saves++; };
+    }""")
+    button = page.get_by_role("button", name="Download")
+    button.click()
+    expect(button).to_be_disabled()
+    move(page, "2.12")
+    page.evaluate("window.finish()")
+    expect(result).to_contain_text("R factor 0.19", timeout=60000)
+    page.evaluate("() => { crypto.subtle.digest = async () => { throw new Error('no checksums'); }; }")
+    button.click()
+    expect(page.locator("[data-is=error]")).to_contain_text("Open the online guide")
+    assert page.evaluate("window.saves") == 0
+    close(page)
+
+
 def check_changes(browser, address):
     """An old result must never look like the result of new settings"""
-    page = open_page(browser, address, CONTROL)
+    page = open_page(browser, address, CONTROL, color_scheme="light")
     result, button = page.locator(".cleed-try-result"), page.get_by_role("button", name="Download")
     expect(result).to_contain_text("R factor 0.25", timeout=60000)
     page.get_by_role("button", name="Find the best height").click()
@@ -199,7 +444,7 @@ def check_changes(browser, address):
             page.get_by_role("button", name="Find the best height").click()
         else:
             move(page, "2.04")
-        expect(result).to_have_text("The calculation failed, so there is no result. web worker: out of memory", timeout=60000)
+        expect(result).to_have_text("The calculation failed. web worker: out of memory. Choose Try again or reload the page.", timeout=60000)
         expect(button).to_be_disabled()
         assert page.locator(".cleed-try-curves svg > *, .cleed-try-scans .here").count() == 0, "old curves after a failure"
     page.evaluate("window.broken = false")
@@ -214,7 +459,7 @@ def check_changes(browser, address):
     move(page, "2.12")
     expect(result).to_have_text("Calculating ...")
     page.clock.fast_forward(61000)
-    expect(result).to_have_text("The calculation failed, so there is no result. No answer after 60 seconds.")
+    expect(result).to_have_text("The calculation failed. No answer after 60 seconds. Choose Try again or reload the page.")
     page.evaluate("window.waiting = null")
     page.get_by_role("button", name="Try again").click()
     expect(result).to_contain_text("R factor 0.19, energy shift 1.5 eV", timeout=60000)
@@ -226,7 +471,7 @@ def check_again(browser, address):
     Server.cache = "no-store"
     page = open_page(browser, address, CONTROL)
     result, status = page.locator(".cleed-try-result"), page.locator(".cleed-try-scans [role=status]")
-    scan, rows = page.get_by_role("button", name="Find the best height"), page.locator(".cleed-try tbody tr")
+    scan, rows = page.get_by_role("button", name="Find the best height"), page.locator(".cleed-try-scans tbody tr")
     expect(result).to_contain_text("R factor 0.25", timeout=60000)
     Server.missing = NEEDED  # and not set_offline: with it WebKit refuses "blob:" too, which needs no network
     scan.click()
@@ -240,16 +485,16 @@ def check_again(browser, address):
     page.evaluate("window.waiting = []")
     scan.click()
     expect(rows).to_have_count(0)
-    page.wait_for_function("() => window.waiting.length > 1")
+    page.wait_for_function("() => window.waiting.length > 0")
     page.get_by_role("button", name="Stop").click()
     scan.click()
     page.evaluate("window.release(1)")
-    page.wait_for_function("""() => document.querySelectorAll(".cleed-try tbody tr").length > 2 &&
+    page.wait_for_function("""() => document.querySelectorAll(".cleed-try-scans tbody tr").length > 2 &&
         document.querySelector(".cleed-try-scans [role=status]").textContent.startsWith("Calculating")""", timeout=60000)
     expect(status).to_contain_text("The best of 15 heights for fcc is", timeout=120000)
     expect(rows).to_have_count(15)
     height = page.locator("label[for=cleed-try-height] output").text_content().split()[0]
-    row = page.locator(".cleed-try tbody tr", has_text=height).text_content()
+    row = page.locator(".cleed-try-scans tbody tr", has_text=height).text_content()
     expect(result).to_contain_text(f"R factor {float(row.removeprefix('fcc' + height)[:6]):.2f},")
 
     # an error for older settings does not stop the calculation for the new ones
@@ -283,7 +528,7 @@ def check_picture(browser, address, text, **options):
     close(page)
 
 
-def check(browser, address, programs, picture):
+def check(browser, address, programs, picture, assets):
     Server.sent.clear()
     page = open_page(browser, address, viewport={"width": 360, "height": 740})
     box, result = page.locator(".cleed-try"), page.locator(".cleed-try-result")
@@ -295,12 +540,14 @@ def check(browser, address, programs, picture):
     commit = re.fullmatch(r"https://github.com/Liam-Deacon/CLEED/tree/([0-9a-f]{12})", links[0])
     assert commit and links[1] == f"https://github.com/Liam-Deacon/CLEED/blob/{commit[1]}/COPYING", links
     archive = download(page)
-    example = Path(__file__).resolve().parents[2] / "examples" / "models" / "nicu"
+    check_values(page, archive)
+    assert page.locator("a", has_text="name neither the experimenter").get_attribute("href") == CATALOGUE
+    example = ROOT / "examples" / "models" / "nicu"
     for name in ("Ni111_Cu.inp", "Ni111_Cu.bul", "nicu_10.fsm"):  # the start is the example without a change
         words = [text.split() for text in ((example / name).read_text(), archive.read("cleed-try-it/" + name).decode())]
         assert words[0] == words[1], name
     if programs:
-        print("  start: " + native(programs, archive))
+        print("  start: " + native(programs, archive, assets))
 
     page.context.set_offline(True)  # all files are loaded
     curve = ".cleed-try-curves .grid + .measured + .theory"  # of the first beam
@@ -328,23 +575,32 @@ def check(browser, address, programs, picture):
                  "po: Ni_BVH 1.2450 0.7188 2.0300 dr3 0.025", "vr: -7.00", "vi: 4.50"):
         assert line in text, line + " is missing in:\n" + text
     if programs:
-        print("  all sliders moved: " + native(programs, archive))
+        print("  all sliders moved: " + native(programs, archive, assets))
 
     page.get_by_role("button", name="Back to the start").click()
     expect(result).to_have_text(re.compile(r"R factor 0\.25, energy shift -6\.0 eV"), timeout=60000)
-    page.get_by_role("button", name="Find the best height").click()
-    page.get_by_role("button", name="Stop").click()
     status = page.locator(".cleed-try-scans [role=status]")
-    expect(status).to_have_text("Stopped.")
     page.get_by_role("button", name="Find the best height").click()
     expect(status).to_have_text("The best of 15 heights for fcc is 2.08 Å, with an R factor of 0.08. Very good agreement.", timeout=120000)
-    rows = page.locator(".cleed-try tbody tr").evaluate_all("(rows) => rows.map((row) => Array.from(row.cells, (cell) => cell.textContent).join(' '))")
+    rows = page.locator(".cleed-try-scans tbody tr").evaluate_all("(rows) => rows.map((row) => Array.from(row.cells, (cell) => cell.textContent).join(' '))")
     assert "\n".join(rows) == SCAN, "\n".join(rows)
     expect(page.locator("label[for=cleed-try-height] output")).to_have_text("2.08 Å")
     expect(result).to_have_text(re.compile(r"R factor 0\.08, energy shift -1\.5 eV"), timeout=60000)
+    archive = download(page)
+    scan = json.loads(contents(archive, "receipt.json"))["scan"]
+    assert scan["runs"][0]["state"] == "complete" and scan["runs"][0]["count"] == 15
+    csv_rows = list(csv.DictReader(io.StringIO(contents(archive, "scan.csv"))))
+    assert [float(row["height_angstrom"]) for row in csv_rows] == scan["heights"]
+    printed = page.evaluate("""rows => rows.map(row => [row.site, Number(row.height_angstrom).toFixed(2),
+      Number(row.r_factor).toFixed(4), Number(row.shift_eV).toFixed(1)].join(" "))""", csv_rows)
+    assert printed == SCAN.splitlines(), printed
     if programs:
-        print("  best height: " + native(programs, download(page)))
+        print("  best height: " + native(programs, archive, assets))
+    page.locator(".cleed-try-scans summary").press("Enter")
+    page.emulate_media(color_scheme="dark")
+    expect(page.locator(".cleed-try-scans tbody")).to_be_visible()
     assert box.evaluate("(box) => box.scrollWidth <= box.clientWidth && box.getBoundingClientRect().right <= innerWidth"), "too wide"
+    page.emulate_media(color_scheme="light")
     if picture:
         page.set_viewport_size({"width": 450, "height": 740})
         page.wait_for_function("() => document.querySelector('.cleed-try-curves svg').width.baseVal.value > 350")
@@ -378,6 +634,8 @@ def main():
     parser.add_argument("--picture", action="store_true")
     parser.add_argument("html", type=Path)
     options = parser.parse_args()
+    if options.native and options.without_programs:
+        parser.error("--native requires a page with both programs")
     http.server.ThreadingHTTPServer.handle_error = lambda *_: None  # a browser which closes a connection early
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Server, directory=str(options.html)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -390,12 +648,19 @@ def main():
                 browser = getattr(playwright, name).launch()
             address = f"http://127.0.0.1:{server.server_port}/try_it.html"
             if not options.without_programs:
-                check(browser, address, options.native, options.picture)
+                check(browser, address, options.native, options.picture, options.html / "_static" / "try_it")
                 strict = Server.policy
                 Server.policy = strict + "; worker-src 'self' blob:"
+                check_stop(browser, address)
+                check_receipt_failure(browser, address)
                 check_changes(browser, address)
                 check_again(browser, address)
                 Server.policy = strict
+                check_picture(browser, address, "No answer after 60 seconds.", script="""() => {
+                  const timer = window.setTimeout;
+                  window.setTimeout = (fn, ms, ...args) => timer(fn, ms === 60000 ? 5 : ms, ...args);
+                  window.fetch = () => new Promise(() => {});
+                }""")
                 check_picture(browser, address, "do not run in this browser", script="() => { WebAssembly.compile = async () => { throw new Error('no'); }; }")
             check_picture(browser, address, "needs JavaScript", java_script_enabled=False)
             if not options.without_programs:
@@ -408,4 +673,6 @@ def main():
 
 
 if __name__ == "__main__":
+    from playwright.sync_api import expect, sync_playwright
+
     main()

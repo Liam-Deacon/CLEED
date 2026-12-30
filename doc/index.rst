@@ -34,10 +34,12 @@ Contents:
    algorithms/index
    api/index
    python_package
+   cleed_gui
    symmetry
    mixtures
    fitting
    fit_model
+   search_methods
    library
    webassembly
    file_formats

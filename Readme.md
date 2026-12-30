@@ -21,7 +21,7 @@ To install it from source, you need Git and compilers for C and C++.
 
     python3 -m pip install git+https://github.com/Liam-Deacon/CLEED.git
 
-The package includes the programs except `mkiv`. It omits the examples and most phase shifts.
+The package includes the programs except `mkiv`. It omits most phase shifts. For the [desktop window](doc/cleed_gui.rst) and its simulated example, run `python3 -m pip install ".[ui]"` in the source folder, then `cleed-gui`.
 
 For an installation with everything, CLEED needs a C compiler, CMake (3.21 or newer) and libtiff:
 
