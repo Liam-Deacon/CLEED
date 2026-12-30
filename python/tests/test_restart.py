@@ -404,3 +404,21 @@ def test_each_input_read_once(single, monkeypatch, surface):
     reads.clear()
     assert main(["restart", surface]) == 0
     assert sorted(reads) == sorted(map(Path, [*files, "x.ver.json"]))
+
+
+@pytest.mark.parametrize("space", ["\t", " \t", "\xa0"])
+def test_only_spaces_before_the_name_of_a_curve(single, capsys, space):
+    # crfac skips spaces only: any other character belongs to the name of the file.
+    Path("x.ctr").write_bytes(f"ef={space}beam.iv:ti=(1,0)\n".encode("latin-1"))
+    assert main(["restart", "x.inp", "--save"]) == 1
+    assert "only spaces" in capsys.readouterr().err
+    assert not Path("x.ver.json").exists()
+
+
+def test_spaces_and_another_folder_are_no_change(single):
+    Path("x.ctr").write_text("ef=  beam.iv:ti=(1,0)\n")
+    assert main(["restart", "x.inp", "--save"]) == 0
+    (single / "curves").mkdir()
+    shutil.copy("beam.iv", "curves")
+    Path("x.ctr").write_text("ef=  curves/beam.iv:ti=(1,0)\n")
+    assert main(["restart", "x.inp"]) == 0

@@ -103,6 +103,8 @@ def _target(path, inputs):
         if len(files) != 1 or not any(m[2] for m in fields):
             raise ValueError(f"expected one ef= and a ti= in {path}, line {index + 1}")
         match = files[0]
+        if line[match.start():match.start(1)].strip(" ") != "ef=":  # crfac takes a tab as part of the name
+            raise ValueError(f"only spaces may stand between ef= and the file name in {path}, line {index + 1}")
         curve = Path(os.fsdecode(match[1].encode("latin-1")))
         if curve not in curves:
             curves[curve] = sha256(_read(curve)).hexdigest()
