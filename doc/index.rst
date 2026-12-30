@@ -38,6 +38,7 @@ Contents:
    symmetry
    mixtures
    fitting
+   fit_model
    library
    webassembly
    file_formats
