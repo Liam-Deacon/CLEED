@@ -1,8 +1,7 @@
 """Worked example. These adapters are not part of the CLEED package interface.
 
 Run python examples/search_methods.py with the CLEED library, SciPy >= 1.12
-and cma. Add --full for the largest budget and --cleed to include a calculated
-Cu/Ni(111) reference with cleed_nsym. No measured curves are used.
+and cma. Add --full for the largest budget. No measured curves are used.
 Both invented problems shift peaks away from 70 eV. The linear terms
 vanish only at the target.
 
@@ -19,15 +18,12 @@ calculations before fitting. Report all attempts and uncertainty across surfaces
 from __future__ import annotations
 
 import argparse
-from hashlib import sha256
-from pathlib import Path
 
 import numpy as np
 
 import cleed
-from cleed.fitting import FitError, Group, Objective, Parameter, fit
+from cleed.fitting import FitError, Objective, Parameter, fit
 
-ROOT = Path(__file__).resolve().parents[1]
 SEEDS = range(1, 11)
 MAX_DISTANCE = 0.02
 MAX_R = 0.01
@@ -93,11 +89,7 @@ def differential_evolution(*, seed: int):
             if first:
                 first = False
                 return initial
-            try:
-                return score(x)
-            except (TypeError, ValueError, StopIteration) as error:
-                # SciPy interprets these as map or iteration errors.
-                raise RuntimeError(f"{type(error).__name__}: {error}") from error
+            return score(x)
 
         def stop(intermediate_result):
             return converged(intermediate_result.population)
@@ -124,9 +116,16 @@ def cma_es(*, seed: int):
         options = dict(bounds=bounds, seed=np.nan, randn=np.random.RandomState(seed).randn,
                        maxstd=np.inf, verb_log=settings["verb_log"], verbose=settings["verbose"])
         strategy = cma.CMAEvolutionStrategy(np.zeros(len(bounds[0])), settings["sigma"], options)
+        # Inject the start in internal coordinates, including near a transformed bound.
+        strategy.inject([strategy.mean], force=True)
         while True:
             population = strategy.ask()
-            scores = [score(x) for x in population]
+            if strategy.countiter == 0:
+                if not np.allclose(population[0], 0, atol=1e-12):
+                    raise RuntimeError("CMA-ES did not return the starting point first")
+                scores = [initial] + [score(x) for x in population[1:]]
+            else:
+                scores = [score(x) for x in population]
             if converged(population):
                 return
             strategy.tell(population, scores)
@@ -152,27 +151,7 @@ def _invented(name):
                         reference=reference, solver=name + "/1", inputs={})
 
 
-def _copper():
-    model = ROOT / "examples" / "models" / "nicu"
-    surface = cleed.InputFile.read(model / "Ni111_Cu.inp")
-    bulk = cleed.InputFile.read(model / "Ni111_Cu.bul")
-    bulk["ef"], bulk["es"] = 110, 2
-    target = (0.12,)
-
-    def calculate(structure, values):
-        curves = cleed.calculate(structure, bulk, phase=ROOT / "data" / "phase")
-        index = curves.beams.index((0, 0))
-        return cleed.Curves(curves.energy, [(0, 0)], curves.intensity[:, [index]])
-
-    known = surface.copy()
-    known.move(0, z=surface.atoms[0].z + target[0])
-    solver = sha256(Path(cleed.find_program("cleed_nsym")).read_bytes()).hexdigest()
-    return target, dict(surface=surface, groups=[Group("x", [(0, "z", 1)], relative=True)],
-                        calculate=calculate, reference=calculate(known, {}), solver="cleed_nsym/" + solver,
-                        inputs={"bulk": str(bulk), "phase": "data/phase"})
-
-
-def _spend(run, factory, seed, *, restart):
+def _spend(run, factory, seed):
     rng = np.random.default_rng(seed)
     starts = []
     best = None
@@ -184,23 +163,21 @@ def _spend(run, factory, seed, *, restart):
         starts.append(start)
         search = factory(seed=seed + len(SEEDS) * k) if factory else None
         try:
-            result = fit(run, [start], search=search, tolerance=1e-5 if restart else 1e-10)
+            result = fit(run, [start], search=search)
         except FitError as error:
             if error.ends[0].reason != "budget" or error.best is None:
                 raise
             result = error.best
         if best is None or result.total < best.total:
             best = result
-        if not restart:
-            break
     if run.calls != run.budget:
         raise ValueError(f"used {run.calls} of {run.budget} calls")
     return best, starts
 
 
-def _compare(name, problem, budgets, seeds, *, restart):
-    target, inputs = problem
-    parameters = [Parameter(key, "angstrom", 0, (-0.4, 0.4), 0.08) for key in "xy"[:len(target)]]
+def _compare(name, budgets):
+    target, inputs = _invented(name)
+    parameters = [Parameter(key, "angstrom", 0, (-0.4, 0.4), 0.08) for key in "xy"]
     options = dict(parameters=parameters, shift=(0, 0, 0.5), **inputs)
     check = Objective(**options, budget=1)(target)
     if check.total > 1e-12:
@@ -211,29 +188,25 @@ def _compare(name, problem, budgets, seeds, *, restart):
         for factory in (None, differential_evolution, cma_es):
             method = factory.__name__ if factory else "simplex"
             hits = 0
-            for seed in seeds:
+            for seed in SEEDS:
                 run = Objective(**options, budget=budget)
-                best, starts = _spend(run, factory, seed, restart=restart)
+                best, starts = _spend(run, factory, seed)
                 distance = np.linalg.norm(np.subtract(best.values, target))
                 hit = distance <= MAX_DISTANCE and best.total <= MAX_R
                 hits += int(hit)
                 shown = ", ".join(f"{x:.9f}" for x in starts[0])
                 print(f"{method:22} {seed:4} {run.calls:5} {len(starts):6} {best.total:12.6g} "
                       f"{distance:18.6g} {'yes' if hit else 'no':>5}   {shown}")
-            print(f"{method} at {budget} calls found the target in {hits}/{len(seeds)} seeds")
+            print(f"{method} at {budget} calls found the target in {hits}/{len(SEEDS)} seeds")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Compare three searches with equal call budgets.")
     parser.add_argument("--full", action="store_true", help="include 540 calls per seed as well as 60 and 180")
-    parser.add_argument("--cleed", action="store_true", help="also fit the Cu/Ni(111) example with cleed_nsym")
     args = parser.parse_args()
     budgets = (60, 180, 540) if args.full else (60, 180)
     print(f"Hit if Euclidean distance <= {MAX_DISTANCE} angstrom and Pendry R <= {MAX_R}.")
     print("Bounds ±0.4 angstrom, step 0.08 angstrom, fixed zero energy shift. Reference and check excluded.")
     print("Invented fits restart at tolerance 1e-5 angstrom.")
     for problem in ("valley", "several minima"):
-        _compare(problem, _invented(problem), budgets, SEEDS, restart=True)
-    if args.cleed:
-        print("Cu/Ni uses one start at tolerance 1e-10 angstrom.")
-        _compare("Cu/Ni(111)", _copper(), (12,), (1, 2, 3), restart=False)
+        _compare(problem, budgets)

@@ -8,16 +8,22 @@ Pass your function to :doc:`fitting` with ``fit(run, starts, search=scan)``.
 For each start, ``fit`` calls ``scan(evaluate, parameters, start, tolerance)``.
 Call ``evaluate(point)`` once per trial. Supply all coordinates in parameter
 order, within bounds, including unchanged fixed values. Minimise the
-returned ``Result.total``, the dimensionless R. On reaching the tolerance,
-return the final extent in each parameter's unit. Each extent must be
-finite and non-negative, with zero for fixed parameters.
+returned ``Result.total``, the dimensionless R. Return a finite, non-negative
+extent in each parameter's unit, zero for fixed parameters. If any extent
+exceeds the tolerance, the start ends as ``early``. Its best point still
+counts, but the comparison of converged starts excludes it.
 
-Let exceptions propagate. Each attempt counts against one shared budget.
-A failed trial ends its start. On exhaustion or if all starts fail,
-``FitError`` carries ``best`` and ``ends``. Ctrl-C raises ``KeyboardInterrupt``
-with the same attributes. The best trial can come from an unfinished
-start. If no trial succeeded, ``best`` is ``None``. An optional dictionary
-on the function, ``scan.driver``, can record JSON settings and the seed.
+Let exceptions propagate. The first error or interrupt from ``evaluate``
+ends that start when the search returns or raises. Retries raise the same
+exception without another calculation. Each attempted trial counts against
+the shared budget. If the budget runs out or no start ends at ``tolerance``
+or ``fixed``, ``fit`` raises ``FitError`` with ``best`` and ``ends``. Ctrl-C raises
+``KeyboardInterrupt`` with the same attributes. Without a valid trial,
+``best`` is ``None``.
+
+The record names the method ``custom``. Put the search name, version, seed
+and settings in an optional JSON dictionary on the function, ``scan.driver``.
+The record keeps a copy under ``driver["metadata"]``.
 
 Scan one height and refine it
 -----------------------------
@@ -67,12 +73,25 @@ Hits at equal budgets
 The SciPy and cma adapters are worked examples in
 :file:`examples/search_methods.py`. Run ``python examples/search_methods.py``
 with SciPy 1.12 or later, cma and the CLEED library. The default took
-21.8 s in one run. Add ``--full`` for 540 calls (50.5 s including the
-smaller budgets) and ``--cleed`` for a calculated Cu/Ni beam using ``cleed_nsym``.
-These counts used NumPy 2.4.3, SciPy 1.17.1 and cma 4.6.0.
+18.0 s in one run. Add ``--full`` for 540 calls (50.9 s including the
+smaller budgets). These counts used NumPy 2.4.3, SciPy 1.17.1 and cma 4.6.0.
 
-Each seed gives all methods the same sequence of starts. Each invented
-fit restarts after convergence while calls remain. Cu/Ni uses one start.
+The table compares these settings. For each seed from 1 to 10, all methods
+share the first point, drawn uniformly from −0.3 to 0.3 Å on each axis.
+After convergence at 0.00001 Å, restarts draw uniformly from the full
+bounds of ±0.4 Å. Each method uses as many starts as its budget allows.
+Each start costs one call. Both adapters measure offsets from it in
+units of each parameter's step (0.08 Å here).
+
+* The simplex uses the starting R and adds two vertices, one step along
+  each axis towards the more distant bound.
+* Differential evolution draws ten points by Latin hypercube sampling
+  over the bounds (five per coordinate). The start replaces the first
+  point and keeps its known R.
+* CMA-ES uses a Gaussian centred at the start with initial standard
+  deviation one step. The first population of six includes the start
+  with its known R and five bounded samples.
+
 A hit requires both Pendry R ≤ 0.01 and distance ≤ 0.02 Å from the known
 answer at the lowest R.
 
@@ -80,18 +99,17 @@ answer at the lowest R.
 Problem             Calls  Simplex  Differential evolution  CMA-ES
 ==================  =====  =======  ======================  ======
 Narrow valley          60     9/10                    1/10    1/10
-Narrow valley         180    10/10                   10/10    7/10
+Narrow valley         180    10/10                   10/10    8/10
 Narrow valley         540    10/10                   10/10   10/10
 Several minima         60     1/10                    0/10    0/10
-Several minima        180     3/10                    2/10    2/10
-Several minima        540     7/10                    4/10    2/10
-Cu/Ni(111)             12      2/3                     0/3     0/3
+Several minima        180     3/10                    2/10    1/10
+Several minima        540     7/10                    4/10    3/10
 ==================  =====  =======  ======================  ======
 
 With ten seeds on two invented problems, differences of a few hits can
-arise by chance and cannot rank methods for real surfaces.
+arise by chance and cannot rank the algorithms in general.
 At 540 calls with several minima, the
 `two-sided Fisher exact test <https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.fisher_exact.html#notes>`_
 gives :math:`p=1553/4199` (0.36985) for 7 against 4 and
-:math:`p=293/4199` (0.06978) for 7 against 2. These are descriptive
+:math:`p=8263/46189` (0.17890) for 7 against 3. These are descriptive
 comparisons because the test ignores the pairing by seed.

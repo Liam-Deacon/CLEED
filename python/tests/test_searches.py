@@ -52,7 +52,7 @@ def test_callable():
     with pytest.warns(cleed.CleedWarning, match="within one step"):
         result = fit(_objective([], 2), [[0.05]], tolerance=0.3, search=scan)
     assert result.values == (0.12,) and result.calls == 2
-    assert result.driver == dict(method="scan", starts=[(0.05,)], tolerance=0.3)
+    assert result.driver == dict(method="custom", starts=[(0.05,)], tolerance=0.3, metadata={})
 
 
 def test_driver():
@@ -63,12 +63,12 @@ def test_driver():
         evaluate(start)
         return [0]
 
-    repeat.driver = dict(method="paired", version="1", seed=4, settings={"steps": [1]})
+    repeat.driver = dict(method="simplex", starts=[], tolerance=9, seed=4, settings={"steps": [1]})
     with warnings.catch_warnings():
         warnings.simplefilter("error", cleed.CleedWarning)
         result = fit(_objective([], 2), [[0]], search=repeat)
-    assert result.to_record()["driver"] == dict(method="paired", version="1", seed=4, settings={"steps": [1]},
-                                                starts=[[0]], tolerance=1e-5)
+    metadata = dict(method="simplex", starts=[], tolerance=9, seed=4, settings={"steps": [1]})
+    assert result.to_record()["driver"] == dict(method="custom", metadata=metadata, starts=[[0]], tolerance=1e-5)
 
 
 def test_shared_budget():
@@ -105,15 +105,73 @@ def test_interrupted():
     assert first.values == error.value.best.values == (0.12,) and second.calls == 0
 
 
+def _retry(caught):
+    def search(evaluate, parameters, start, tolerance):
+        evaluate(start)
+        for _ in range(2):
+            try:
+                evaluate([0.1])
+            except (Exception, KeyboardInterrupt) as error:
+                caught.append(error)
+        return [0]
+
+    return search
+
+
+def test_caught_failure():
+    """A library cannot retry a failed trial or hide it by returning a zero extent."""
+    seen, caught = [], []
+    failure = ValueError("solver stopped")
+    run = _objective(seen, 6, failure=failure)
+    with pytest.warns(cleed.CleedWarning, match="solver stopped"):
+        result = fit(run, [[0.12], [0.2]], search=_retry(caught))
+    assert caught == [failure, failure] and seen == [(0.12,), (0.1,), (0.2,), (0.1,), (0.1,)]
+    assert [end.reason for end in result.ends] == ["ValueError: solver stopped", "tolerance"]
+    assert result.values == (0.12,) and result.calls == 5
+
+
+@pytest.mark.parametrize("reason", ["budget", "interrupted"])
+def test_caught_stop(reason):
+    """Keep the partial fit and skip later starts after a caught budget stop or Ctrl-C."""
+    caught = []
+    interrupt = reason == "interrupted"
+    run = _objective([], 4 if interrupt else 1, failure=KeyboardInterrupt() if interrupt else None)
+    with pytest.raises(KeyboardInterrupt if interrupt else FitError) as error:
+        fit(run, [[0.12], [0.2]], search=_retry(caught))
+    assert len(caught) == 2 and caught[0] is caught[1]
+    if interrupt:
+        assert error.value is caught[0]
+    assert error.value.best.values == (0.12,)
+    assert [(e.calls, e.reason) for e in error.value.ends] == [(2 if interrupt else 1, reason), (0, reason)]
+
+
+def test_early_return():
+    """An early stop can supply the best R but cannot count as a converged start."""
+    def once(evaluate, parameters, start, tolerance):
+        evaluate(start)
+        return [0.03 if start[0] == 0.12 else tolerance, 0]
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", cleed.CleedWarning)
+        result = fit(_objective([], 2, (HEIGHT, FIXED)), [[0.12, 0.1], [0, 0.1]], tolerance=0.01, search=once)
+    assert [e.reason for e in result.ends] == ["early", "tolerance"]
+    assert result.values == (0.12, 0.1)
+    with pytest.raises(FitError) as error:
+        fit(_objective([], 1, (HEIGHT, FIXED)), [[0.12, 0.1]], search=once)
+    assert error.value.ends[0].reason == "early" and error.value.best.values == result.values
+
+
 def test_fixed_and_bounds():
     """Reject out-of-range and changed fixed heights before invoking the solver."""
     def single(evaluate, parameters, start, tolerance):
         evaluate(start)
-        return [0, 0]
+        return [0] * len(parameters)
 
     seen = []
     with pytest.warns(cleed.CleedWarning, match="invalid value"):
         result = fit(_objective(seen, 3, (HEIGHT, FIXED)), [[0.5, 0.1], [0.2, 0], [0.2, 0.1]], search=single)
+    fixed = fit(_objective([], 1, (FIXED,)), [[0.1]], search=single)
+    assert fixed.ends[0].reason == "fixed"
     assert seen == [(0.2, 0.1)] and result.calls == 3
     assert [end.values for end in result.ends] == [None, None, (0.2, 0.1)]
 
@@ -145,7 +203,7 @@ def test_manual_example():
     example = {}
     exec(dedent("\n".join(code)), example)
     coarse, best = example["coarse"], example["best"]
-    assert coarse.driver["method"] == "scan" and best.driver["method"] == "simplex"
+    assert coarse.driver["method"] == "custom" and best.driver["method"] == "simplex"
     assert best.driver["starts"] == [coarse.values] and best.total < coarse.total
     assert abs(best.values[0] - 0.12) < 0.002 and best.calls <= example["run"].budget
 
@@ -173,5 +231,26 @@ def test_example_search(name, package):
     best = error.value.best
     assert len(seen) == run.calls == best.calls == 13 and seen[0] == (0.0, 0.1)
     assert all(-0.4 <= x <= 0.4 and y == 0.1 for x, y in seen)
-    assert best.driver["method"] == name and best.driver["seed"] == 0
-    assert best.driver["package"] == package and best.driver["version"] == sys.modules[package].__version__
+    metadata = best.driver["metadata"]
+    assert metadata["method"] == name and metadata["seed"] == 0
+    assert metadata["package"] == package and metadata["version"] == sys.modules[package].__version__
+
+
+def test_cma_initial_score(monkeypatch):
+    """Pass the known R to the first CMA population, charging the starting height only once."""
+    cma = pytest.importorskip("cma", reason="CMA-ES example needs cma")
+    tell = cma.CMAEvolutionStrategy.tell
+    first, seen = [], []
+
+    def record(strategy, population, scores):
+        if not first:
+            first.append((population[0][0], scores[0], len(seen), len(population)))
+        return tell(strategy, population, scores)
+
+    monkeypatch.setattr(cma.CMAEvolutionStrategy, "tell", record)
+    search = runpy.run_path(str(EXAMPLE))["cma_es"](seed=1)
+    with pytest.raises(FitError, match="budget"):
+        fit(_objective(seen, 8), [[0.12]], search=search)
+    coordinate, score, calls, size = first[0]
+    assert coordinate == 0 and score == 0 and calls == size
+    assert seen.count((0.12,)) == 1
