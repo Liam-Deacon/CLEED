@@ -140,6 +140,8 @@ CLEED adds the shift to theoretical energies. The default scan runs
 from −10 to 10 eV by 0.5 eV. The step also sets the maximum spacing of
 comparison points. Keep the potential, grid and processing the same
 when comparing fits. Never combine totals from different factors.
+In a control file a colon ends the path of a data file. On Windows use
+a relative path, without a drive such as ``C:``.
 
 The first successful trial fixes the theoretical grid and usable samples
 of each compared beam or sum. Later energy values may differ by up to

@@ -499,14 +499,17 @@ def test_trial_data():
 
 @pytest.mark.parametrize("factor", ["rp", "rs"])
 def test_control_sum(tmp_path, factor):
-    """Every component of a sum must exist. Data can be outside the control folder."""
+    """Every component of a sum must exist. Data can be outside the control folder.
+
+    The path is relative, because a colon ends it and a Windows drive has one.
+    """
     observed = peaks([0])
     data = tmp_path / "observed.dat"
     np.savetxt(data, np.c_[observed.energy, observed.intensity[:, 0]])
     folder = tmp_path / "controls"
     folder.mkdir()
     control = folder / "test.ctr"
-    control.write_text(f"ef={data}:ti=(1,0)+(0,1):wt=1.\n")
+    control.write_text("ef=../observed.dat:ti=(1,0)+(0,1):wt=1.\n")
     answer = peaks([-0.1])
     answer.beams = [(1, 0)]
     run = Objective(cleed.InputFile(""), [], [], lambda _, values: answer, control,
