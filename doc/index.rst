@@ -34,6 +34,7 @@ Contents:
    algorithms/index
    api/index
    python_package
+   cleed_gui
    symmetry
    mixtures
    fitting

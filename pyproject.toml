@@ -9,7 +9,7 @@ description = "The CLEED programs for low energy electron diffraction, with a Py
 readme = "Readme.md"
 requires-python = ">=3.9"
 license = "GPL-3.0-or-later"
-license-files = ["LICENSE.txt", "COPYING", "AUTHORS.txt", "src/leed_nsym/MPIR.txt"]
+license-files = ["LICENSE.txt", "COPYING", "COPYING.LESSER", "QT-NOTICES.txt", "AUTHORS.txt", "src/leed_nsym/MPIR.txt"]
 authors = [{ name = "Liam Deacon" }]
 keywords = ["LEED", "diffraction", "surface", "crystallography"]
 classifiers = [
@@ -20,6 +20,7 @@ dependencies = ["numpy"]
 
 [project.optional-dependencies]
 slabs = ["ase"]
+ui = ["PySide6-Essentials>=6.12.1,<6.13"]
 test = ["pytest", "ase"]
 
 [project.urls]
@@ -28,6 +29,7 @@ Source = "https://github.com/Liam-Deacon/CLEED"
 
 # Commands in the terminal, see python/cleed/_commands.py
 [project.scripts]
+cleed-gui = "cleed.ui:main"
 caoi_leed = "cleed._commands:caoi_leed"
 caoi_rfac = "cleed._commands:caoi_rfac"
 cleed = "cleed._commands:cleed"
@@ -87,6 +89,8 @@ include = [
   "/CMakeLists.txt",
   "/CMakeModules/*.cmake",
   "/COPYING",
+  "/COPYING.LESSER",
+  "/QT-NOTICES.txt",
   "/ChangeLog.txt",
   "/LICENSE.txt",
   "/REVISION",
@@ -96,6 +100,11 @@ include = [
   "/man/",
   "/pyproject.toml",
   "/python/cleed/*.py",
+  "/python/cleed/ui/*.py",
+  "/python/cleed/ui/example/README.txt",
+  "/python/cleed/ui/example/demo.inp",
+  "/python/cleed/ui/example/demo.bul",
+  "/python/cleed/ui/example/demo.res",
   "/src/**/CMakeLists.txt",
   "/src/**/*.c",
   "/src/**/*.h",

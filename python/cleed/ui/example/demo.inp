@@ -1,0 +1,6 @@
+# Simulated surface. Invented for the CLEED window. GPL-3.0-or-later.
+a1: 2.50 0 0
+a2: 0 2.50 0
+m1: 1 0
+m2: 0 1
+po: Cu_BVH 1.25 1.25 1.90 dr1 0.05
