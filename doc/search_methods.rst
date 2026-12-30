@@ -2,7 +2,10 @@ Writing a search for a Python fit
 =================================
 
 Start with the simplex and try several starts. Neither example search
-found the target more often on the two invented problems below.
+found the target more often on the two invented problems below. Do not
+write your own search because a fit ends in different places. First check the
+model, the beams and the starts, because every search minimises the same R
+(its formula is in :doc:`fitting`).
 
 Pass your function to :doc:`fitting` with ``fit(run, starts, search=scan)``.
 For each start, ``fit`` calls ``scan(evaluate, parameters, start, tolerance)``.
@@ -15,8 +18,8 @@ counts, but the comparison of converged starts excludes it.
 
 Let exceptions propagate. The first error or interrupt from ``evaluate``
 ends that start when the search returns or raises. Retries raise the same
-exception without another calculation. Each attempted trial counts against
-the shared budget. If the budget runs out or no start ends at ``tolerance``
+exception. They calculate nothing, so they cost nothing. Every calculation
+counts against the shared budget, also one that fails. If the budget runs out or no start ends at ``tolerance``
 or ``fixed``, ``fit`` raises ``FitError`` with ``best`` and ``ends``. Ctrl-C raises
 ``KeyboardInterrupt`` with the same attributes. Without a valid trial,
 ``best`` is ``None``.

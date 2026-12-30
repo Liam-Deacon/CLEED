@@ -108,8 +108,9 @@ evaluation or fit. Check that the solver reads the structure if the
 initial vertices or the first points of different starts all give the
 same R. The interface cannot detect curves returned one trial late.
 
-For each parameter, compare the spread of the completed ends with the
-larger of ``tolerance`` and one tenth of the initial step. A larger
+For each parameter, compare the spread of the converged starts
+(``tolerance`` or ``fixed``) with the larger of ``tolerance`` and one
+tenth of the initial step. Starts which ended ``early`` do not count. A larger
 spread triggers a warning. This check ignores small differences in the
 last steps. It gives no error bar. Check also for a shift at the edge
 of the scan or a parameter within its last step of a bound. This step
