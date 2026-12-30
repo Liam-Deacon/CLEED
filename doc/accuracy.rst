@@ -214,7 +214,7 @@ The command also writes a JSON file and, if matplotlib is installed, this pictur
    curve is only a parabola to each of them. The grey line is the limit.
 
 **For a plot or a calculation**, use :file:`Ni111_Cu_errors.json` (schema ``cleed.errors/1``). It keeps the limit,
-curves and covariance of one run together at full precision. For example, read the limit and the R factors
+curves and covariance of one run together, without rounding for a table. For example, read the limit and the R factors
 at the calculated heights of copper, with the other atoms fixed.
 
 .. code-block:: python
@@ -237,18 +237,22 @@ is missing.
 
    * - Field
      - Meaning and units
-   * - ``r_factor.name``
-     - ``Pendry`` or ``rs``. R is dimensionless.
+   * - ``schema``, ``version``, ``unit``
+     - Format of the record, version of the Python package, and ``angstrom``, the unit of all lengths.
+   * - ``r_factor.name``, ``given``, ``minimum``
+     - ``Pendry`` or ``rs``, R of the structure in the input files, and the best R which was found. R is dimensionless.
    * - ``rr``, ``variance``, ``limit``
-     - Relative error of R, var(R) = ``minimum`` times ``rr``, and ``minimum`` plus var(R). All are dimensionless.
+     - Relative error of R, var(R) = ``minimum`` times ``rr``, and ``minimum`` plus var(R). All are dimensionless. They
+       come from the formula above. The picture and the printed table use the value of ``crfac``, which has six digits.
    * - ``shift``, ``energy_range``, ``vi``
-     - Shift of the theory, total energy range and imaginary part of the potential, all in eV.
+     - Shift of the theory, sum of the compared energy ranges of all beams, and imaginary part of the potential, all in eV.
    * - ``atom``, ``axis``, ``best``
      - First atom in the group (counting from zero), its axis and its best coordinate in Å. Symmetry can rotate
        the motion of other atoms in the group.
    * - ``fixed``, ``refitted``
-     - Positive distances in Å towards lower then higher values, with other coordinates fixed or fitted again.
-       A nonempty side ``limit`` makes the distance a lower bound.
+     - Two sides, towards lower then higher values, with the other coordinates fixed or fitted again. ``distance`` is
+       positive, in Å. If ``limit`` is not empty, it says why the search stopped there, and the distance is only a lower
+       bound.
    * - ``check``, ``curve``
      - ``check`` gives :math:`(R - R_\mathrm{min}) / \mathrm{var}(R)` at the two refitted ends, without units.
        Each curve pair gives the displacement from ``best`` in Å and R with all other coordinates fixed.
@@ -257,6 +261,8 @@ is missing.
    * - ``parameters``, ``others``
      - ``parameters`` gives error bars in ``spp`` order and parameter units. ``others`` gives the best values and
        error bars of dependent coordinates in Å.
+   * - ``calculations``
+     - Number of structures which were calculated.
    * - ``not_included``
      - Sources of uncertainty omitted from the error bars. Their physical effects can still enter the calculation.
 
@@ -264,7 +270,8 @@ The SHA-256 hashes in ``inputs`` describe the input, bulk, control and optional 
 start of the run, excluding measured curves, phase shifts and ``.bmin``. They cannot show that files stayed unchanged
 or that ``.pmin`` belongs to the current input.
 
-If the command fails, the previous JSON stays in place and other files may still be from the earlier run.
+If the command fails, the previous JSON stays in place, but the other files can be incomplete or from another run. Repeat
+the command before you use any of them.
 
 Which of the two is right?
 --------------------------

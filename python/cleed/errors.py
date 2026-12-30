@@ -19,6 +19,7 @@ import json
 import math
 import os
 import re
+import shutil
 import sys
 import tempfile
 import warnings
@@ -621,7 +622,7 @@ def _read_input(path: Path) -> tuple[InputFile, str]:
     """Parse and hash the same bytes, with the encoding and line endings of InputFile.read."""
     data = path.read_bytes()
     text = data.decode("latin-1").replace("\r\n", "\n").replace("\r", "\n")
-    return InputFile(text.rstrip("\n")), hashlib.sha256(data).hexdigest()
+    return InputFile(text), hashlib.sha256(data).hexdigest()
 
 
 def _with_best_positions(surface: InputFile, bulk: InputFile, project: Path) -> tuple[Path, str | None]:
@@ -768,10 +769,14 @@ def main(arguments: Sequence[str]) -> int:
     _print(result)
     output = options.output or f"{project}_errors"
     target = Path(f"{output}.json")
-    # A plain file next to the result keeps the usual permissions, unlike a file made by tempfile.
+    # A new file next to the result ("x" refuses an existing name or link). Unlike a file of tempfile it gets the usual
+    # permissions, or those of the record which it replaces.
     temporary = Path(f"{output}.json.{os.getpid()}.part")
+    stream = open(temporary, "x", encoding="utf-8", newline="\n")
     try:
-        with open(temporary, "w", encoding="utf-8", newline="\n") as stream:
+        with stream:
+            if target.exists():
+                shutil.copymode(target, temporary)
             json.dump(result.to_record(inputs), stream, allow_nan=False)
             stream.write("\n")
         files = _save(result, output)

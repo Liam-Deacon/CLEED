@@ -419,8 +419,24 @@ def test_record_replacement(record_command, monkeypatch, capsys):
     assert "cannot replace result" in capsys.readouterr().err and target.read_bytes() == b"{}\n"
     assert main(args) == 0 and json.loads(target.read_bytes())["schema"] == "cleed.errors/1"
     assert set(target.parent.iterdir()) == expected
-    # Others can read the record exactly as they can read the table.
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows has no such permissions")
+def test_record_permissions(record_command):
+    args, target, _ = record_command
+    assert main(args) == 0  # as readable as the table for others
     assert target.stat().st_mode == target.with_suffix(".csv").stat().st_mode
+    target.chmod(0o600)  # a private record stays private
+    assert main(args) == 0 and target.stat().st_mode & 0o777 == 0o600
+
+
+def test_record_refuses_a_foreign_part_file(record_command, capsys):
+    args, target, _ = record_command
+    target.write_bytes(b"{}\n")
+    part = target.with_name(f"{target.name}.{os.getpid()}.part")
+    part.symlink_to(target)
+    assert main(args) == 1 and "part" in capsys.readouterr().err
+    assert part.is_symlink() and target.read_bytes() == b"{}\n"
 
 
 def with_parameters(surface, *lines):
