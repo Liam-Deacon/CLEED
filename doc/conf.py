@@ -15,6 +15,7 @@
 import json
 import os
 import shutil
+import subprocess
 import sys
 
 # If extensions (or modules to document with autodoc) are in another directory,
@@ -77,8 +78,13 @@ for _name in ('Ni111_Cu.inp', 'Ni111_Cu.bul', 'Ni111_Cu.ctr', 'nicu_11.smo2', 'n
               'nicu_02.fsm', 'nicu_20.fsm', 'Cu_BVH.phs', 'Ni_BVH.phs'):
     with open(os.path.join(_phase if _name.endswith('.phs') else _model, _name), encoding='utf-8') as _file:
         _input[_name] = _file.read()
+try:
+    _commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=_here, text=True,
+                                      stderr=subprocess.DEVNULL).strip()
+except (OSError, subprocess.CalledProcessError):
+    _commit = None
 with open(os.path.join(_try, 'input.json'), 'w', encoding='utf-8') as _file:
-    json.dump(_input, _file)
+    json.dump({'input': _input, 'page_commit': _commit}, _file)
 
 # The Python package is documented without its dependencies
 autodoc_mock_imports = ['numpy']
