@@ -17,6 +17,7 @@ CLEED
       #include <cleed/leed.h>, or add this folder to the options of the compiler. cleed_core.h stays in include.
     * 2026-12-28: new commands of the Python package: "cleed converge" tests if lm and ep are good enough, and "cleed errors"
       gives the error bars of the fitted coordinates.
+    * 2026-12-30: cleed errors also writes one JSON file with the R limit, curves, covariance and input hashes of a run.
     * 2026-12-28: crfac does not count the energy range of a curve with wt=0. RR and error bars were too small with such
       curves, and with several angles of incidence the total R factor was wrong. A negative weight is an error.
     * 2026-12-28: the documentation has a page "Try it here", which calculates curves and R factors in the browser.
@@ -53,6 +54,5 @@ CLEED
       Group.in_plane). cleed.domains adds the intensities of rotated or mirrored domains. Tested with invented curves.
     * 2026-12-23 and 2026-12-24: corrections which change intensities and R factors. See
       https://liam-deacon.github.io/CLEED/corrections.html for the input which is concerned.
-    * 2026-12-30: cleed errors also writes one JSON file with the R limit, curves, covariance and input hashes of a run.
     * 2026-12-30: cleed.fitting.fit (Python package) takes another search method with search=. The default is unchanged.
       examples/search_methods.py shows two of them. Neither found the answer more often than the default in the trials.
