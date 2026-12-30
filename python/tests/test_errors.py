@@ -1,7 +1,10 @@
 """Error bars: known answers for simple functions, and a made-up experiment with the real programs."""
 
 import csv
+import hashlib
+import json
 import math
+import os
 import re
 from pathlib import Path
 
@@ -24,6 +27,7 @@ class Function:
     """An R factor which is a formula. V_0i = 4 eV and dE = 1600 eV, so var(R) = 0.2 * 0.141421 = 0.0282843."""
 
     parameters, others = (), ()
+    kind, chosen = "rp", ()
 
     def __init__(self, formula, n, low=-9.0, high=9.0):
         self.formula, self.low, self.high, self.known = formula, low, high, {}
@@ -52,6 +56,63 @@ def distances(sides):
 
 VAR = 0.2 * 0.1414213562
 ONE = math.sqrt(VAR / 50)  # error bar for R = 0.2 + 50 x^2: 0.02378 angstrom
+
+
+def test_complete_error_record():
+    """The nearly singular covariance would lose its last digit in the CSV file."""
+    given = cleed.RFactor(0.26, 0.125, 0.0, 2048.0)
+    minimum = cleed.RFactor(0.25, 0.125, -0.5, 2048.0)
+    fixed = (errors.Side(0.0123456789), errors.Side(0.02))
+    refitted = (errors.Side(0.5, "zr"), errors.Side(1.0))
+    bar = cleed.ErrorBar("height", 2.1, fixed, refitted, (math.nan, 1.01), curve=[(-0.02, 0.3), (0.0, 0.25)],
+                         atom=3, axis="z")
+    other = cleed.ErrorBar("offset", 0.1, fixed, atom=3, axis="y")
+    covariance = np.array([[1, 0.99996], [0.99996, 1]])
+    result = cleed.ErrorBars(given, minimum, 4.0, [bar, other], covariance, calculations=31)
+    record = result.to_record()
+    assert json.loads(json.dumps(record, allow_nan=False)) == record
+    assert set(record) == {"schema", "version", "unit", "r_factor", "coordinates", "covariance",
+                           "others", "parameters", "calculations", "inputs", "not_included"}
+    assert (record["schema"], record["version"], record["unit"]) == ("cleed.errors/1", cleed.__version__, "angstrom")
+    assert record["r_factor"] == {"name": "Pendry", "minimum": 0.25, "variance": 0.03125, "limit": 0.28125,
+                                  "rr": 0.125, "shift": -0.5, "energy_range": 2048.0, "vi": 4.0, "given": 0.26}
+    first, second = record["coordinates"]
+    assert first == {
+        "name": "height", "atom": 3, "axis": "z", "best": 2.1, "problem": "", "check": [None, 1.01],
+        "fixed": [{"distance": 0.0123456789, "limit": ""}, {"distance": 0.02, "limit": ""}],
+        "refitted": [{"distance": 0.5, "limit": "zr"}, {"distance": 1.0, "limit": ""}],
+        "curve": [[-0.02, 0.3], [0.0, 0.25]],
+    }
+    assert second["axis"] == "y" and record["covariance"] == [[1, 0.99996], [0.99996, 1]]
+    assert record["calculations"] == 31 and record["others"] == record["parameters"] == []
+    assert record["inputs"] == {"input": None, "positions": None, "bulk": None, "control": None}
+    assert record["not_included"] == ["phase shifts", "vibrations", "optical potential", "angle of incidence",
+                                      "atoms missing in the model"]
+    result.kind = "rs"
+    assert result.to_record()["r_factor"]["name"] == "rs"
+
+
+def test_unknown_errors_in_record():
+    result = calculate(lambda p: 0.2 + 50 * (abs(p[0]) - 0.01) ** 2, 1)
+    result.others = [("height", 3.0, -math.inf)]
+    result.parameters = [math.nan, math.inf]
+    record = json.loads(json.dumps(result.to_record(), allow_nan=False))
+    bar, = record["coordinates"]
+    assert bar["problem"] == result.coordinates[0].problem != "" and bar["curve"]
+    assert bar["fixed"] == bar["refitted"] == [{"distance": None, "limit": ""}] * 2
+    assert bar["check"] == [None, None] and record["covariance"] == [[None]]
+    assert record["others"] == [{"name": "height", "best": 3.0, "error": None}]
+    assert record["parameters"] == [None, None]
+
+
+def test_record_numpy_scalars():
+    result = calculate(lambda p: 0.2 + 50 * p[0] ** 2, 1)
+    result.coordinates[0].atom = np.int64(2)
+    result.calculations = np.uint32(31)
+    result.parameters = [np.bool_(False)]
+    record = json.loads(json.dumps(result.to_record(), allow_nan=False))
+    assert record["coordinates"][0]["atom"] == 2 and record["calculations"] == 31
+    assert record["parameters"][0] is False
 
 
 def test_formula_of_pendry_by_hand():
@@ -257,6 +318,7 @@ def test_command_with_a_made_up_experiment(project, capsys):
     folder, truth = project
     assert main(["errors", str(folder / "x.inp")]) == 1  # these are the positions before the search
     assert re.search(r"not a minimum.*\n.*angstrom for z of atom 0", capsys.readouterr().err)
+    assert not (folder / "x_errors.json").exists()
 
     cleed.search(folder / "x.inp", options=["-d", "0.03"])
     before = {path.name: path.read_bytes() for path in folder.iterdir()}
@@ -280,6 +342,101 @@ def test_command_with_a_made_up_experiment(project, capsys):
     text = (folder / "x_errors_curves.csv").read_text("utf-8").splitlines()
     points = [float(line.rsplit(",", 3)[1]) for line in text[1:] if "atom 0" in line]
     assert points == sorted(points) and points[0] < 0 < points[-1]
+    assert output.rstrip().endswith("x_errors.json")
+    record = json.loads((folder / "x_errors.json").read_text("utf-8"))
+    json.dumps(record, allow_nan=False)
+    assert record["inputs"] == {role: hashlib.sha256(before[file]).hexdigest() for role, file in
+                                [("input", "x.inp"), ("positions", "x.pmin"), ("bulk", "x.bul"), ("control", "x.ctr")]}
+    assert [(bar["atom"], bar["axis"]) for bar in record["coordinates"]] == [(0, "z"), (1, "z"), (2, "z")]
+    r = record["r_factor"]
+    assert r["vi"] == 4.5 and r["variance"] == pytest.approx(allowed, abs=1e-4)
+    assert r["variance"] == errors.variance(r["minimum"], 4.5, r["energy_range"])
+    assert r["rr"] == math.sqrt(8 * 4.5 / r["energy_range"])
+    assert r["variance"] == r["minimum"] * r["rr"] and r["limit"] == r["minimum"] + r["variance"]
+
+
+@pytest.fixture
+def record_command(tmp_path, monkeypatch):
+    """Exercise the command with a known result and no external programs."""
+    for suffix, text in [("inp", "po: Cu 0 0 1"), ("bul", "vi: 4"), ("pmin", "po: Cu 0 0 2"), ("ctr", "control")]:
+        (tmp_path / f"x.{suffix}").write_bytes(f"c: x.{suffix}\r\n{text}\r# Å\r\n".encode("latin-1"))
+    result = calculate(lambda p: 0.2 + 50 * p[0] ** 2, 1)
+
+    def run(surface, bulk, control, **kwargs):
+        assert surface.atoms[0].z == 2 and bulk["vi"] == "4"
+        assert control == tmp_path / "x.ctr"
+        return result
+
+    def save(result, output):
+        Path(f"{output}.csv").write_bytes(b"new")
+        return [f"{output}.csv"]
+
+    monkeypatch.setattr(errors, "error_bars", run)
+    monkeypatch.setattr(errors, "_save", save)
+    return ["errors", str(tmp_path / "x.inp")], tmp_path / "x_errors.json", result
+
+
+def test_record_hashes_parsed_bytes(record_command, tmp_path, monkeypatch):
+    args, target, _ = record_command
+    digests = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in tmp_path.iterdir()}
+    init = cleed.InputFile.__init__
+
+    def edit_after_parsing(self, text):
+        init(self, text)
+        (tmp_path / self["c"]).write_bytes(b"changed")
+
+    monkeypatch.setattr(cleed.InputFile, "__init__", edit_after_parsing)
+    assert main(args) == 0
+    assert json.loads(target.read_bytes())["inputs"] == {
+        "input": digests["x.inp"], "bulk": digests["x.bul"], "positions": digests["x.pmin"], "control": digests["x.ctr"]}
+
+
+def test_record_encoding_failure_preserves_previous_files(record_command, monkeypatch):
+    args, target, result = record_command
+    table = target.with_suffix(".csv")
+    target.write_bytes(b"{}\n")
+    table.write_bytes(b"old")
+    monkeypatch.setattr(result, "to_record", lambda inputs: {"invalid": math.nan})
+    assert main(args) == 1
+    assert target.read_bytes() == b"{}\n" and table.read_bytes() == b"old"
+
+
+def test_record_replacement(record_command, monkeypatch, capsys):
+    args, target, _ = record_command
+    target.write_bytes(b"{}\n")
+    expected = set(target.parent.iterdir()) | {target.with_suffix(".csv")}
+
+    def fail(source, destination):
+        assert Path(destination) == target and Path(source).parent == target.parent
+        data = Path(source).read_bytes()
+        assert data == (json.dumps(json.loads(data)) + "\n").encode("utf-8")
+        assert target.read_bytes() == b"{}\n"
+        raise OSError("cannot replace result")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "replace", fail)
+        assert main(args) == 1
+    assert "cannot replace result" in capsys.readouterr().err and target.read_bytes() == b"{}\n"
+    assert main(args) == 0 and json.loads(target.read_bytes())["schema"] == "cleed.errors/1"
+    assert set(target.parent.iterdir()) == expected
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows has no such permissions")
+def test_record_permissions(record_command):
+    args, target, _ = record_command
+    assert main(args) == 0  # as readable as the table for others
+    assert target.stat().st_mode == target.with_suffix(".csv").stat().st_mode
+    target.chmod(0o600)  # a private record stays private
+    assert main(args) == 0 and target.stat().st_mode & 0o777 == 0o600
+
+
+def test_record_refuses_a_foreign_part_file(record_command, capsys):
+    args, target, _ = record_command
+    target.write_bytes(b"{}\n")
+    part = target.with_name(f"{target.name}.{os.getpid()}.part")
+    part.symlink_to(target)
+    assert main(args) == 1 and "part" in capsys.readouterr().err
+    assert part.is_symlink() and target.read_bytes() == b"{}\n"
 
 
 def with_parameters(surface, *lines):
@@ -303,6 +460,23 @@ def test_the_factor_of_a_parameter_does_not_change_the_error_in_angstrom(project
     # atom 1 moves half as far as atom 0, so its error bar is half of it
     assert [name for name, _, _ in both.others] == ["z of atom 1 (Ni_BVH)"]
     assert both.others[0][2] == pytest.approx(both.of([1]) / 2, rel=1e-3)
+    record = both.to_record()
+    assert record["parameters"] == both.parameters and record["parameters"][0] == pytest.approx(both.of([0.5]))
+    name, best, error = both.others[0]
+    assert record["others"] == [{"name": name, "best": best, "error": error}]
+
+
+def test_record_with_explicit_files_and_no_pmin(project):
+    folder, truth = project
+    surface = cleed.InputFile.read(folder / "x.inp")
+    surface.move(0, z=truth[0] + 0.04)
+    with_parameters(surface, "spn: 1", "spp: 0 z 1").write(folder / "other.inp")
+    assert main(["errors", str(folder / "other.inp"), "-b", str(folder / "x.bul"),
+                 "-c", str(folder / "x.ctr"), "-o", str(folder / "bars")]) == 0
+    record = json.loads((folder / "bars.json").read_text("utf-8"))
+    assert record["inputs"]["positions"] is None
+    for key, file in (("input", "other.inp"), ("bulk", "x.bul"), ("control", "x.ctr")):
+        assert record["inputs"][key] == hashlib.sha256((folder / file).read_bytes()).hexdigest()
 
 
 @pytest.mark.parametrize("lines, message", [

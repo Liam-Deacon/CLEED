@@ -14,14 +14,18 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
+import json
 import math
+import os
 import re
+import shutil
 import sys
 import tempfile
 import warnings
 from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -68,6 +72,8 @@ class ErrorBar:
     """(R - R_min) / var(R) at both ends of ``refitted``, calculated with all others fitted again. It should be 1."""
     problem: str = ""  #: why there is no error bar. Then ``fixed`` and ``refitted`` are ``nan``
     curve: list[tuple[float, float]] = field(default_factory=list)  #: displacements and R factors, others fixed
+    atom: int | None = None  #: first atom of the group, counted from 0
+    axis: str | None = None  #: x, y or z
 
 
 @dataclass
@@ -84,11 +90,44 @@ class ErrorBars:
     parameters: list[float] = field(default_factory=list)
     """Error bars of the parameters of ``spp``. They are no lengths"""
     calculations: int = 0  #: number of calculated structures
+    kind: str = "rp"  #: R factor of the search
 
     @property
     def variance(self) -> float:
-        """Pendry's var(R)."""
+        """Pendry's var(R) for the printed table, using the relative error reported by crfac."""
         return self.r_factor.value * self.r_factor.rr
+
+    def to_record(self, inputs: dict[str, str | None] | None = None) -> dict:
+        """Return a JSON record in angstrom, angstrom squared and eV. Pass input files' SHA-256 digests by role."""
+        from . import __version__
+
+        def clean(value):
+            if isinstance(value, dict):
+                return {key: clean(item) for key, item in value.items()}
+            if isinstance(value, (list, tuple)):
+                return [clean(item) for item in value]
+            if isinstance(value, (np.integer, np.bool_)):
+                return value.item()
+            if isinstance(value, (float, np.floating)):
+                return float(value) if math.isfinite(value) else None
+            return value
+
+        r = self.r_factor
+        minimum, vi, span = float(r.value), float(self.vi), float(r.range)
+        allowed = variance(minimum, vi, span)  # the search uses the full precision of the formula
+        rr = variance(1.0, vi, span)
+        return clean({
+            "schema": "cleed.errors/1", "version": __version__, "unit": "angstrom",
+            "r_factor": {"name": "Pendry" if self.kind == "rp" else self.kind, "minimum": minimum,
+                         "variance": allowed, "limit": minimum + allowed, "rr": rr,
+                         "shift": r.shift, "energy_range": span, "vi": vi, "given": self.given.value},
+            "coordinates": [asdict(bar) for bar in self.coordinates], "covariance": self.covariance.tolist(),
+            "others": [{"name": name, "best": best, "error": error} for name, best, error in self.others],
+            "parameters": self.parameters, "calculations": self.calculations,
+            "inputs": {key: (inputs or {}).get(key) for key in ("input", "positions", "bulk", "control")},
+            "not_included": ["phase shifts", "vibrations", "optical potential", "angle of incidence",
+                             "atoms missing in the model"],
+        })
 
     def of(self, factors: Sequence[float]) -> float:
         """Error bar of a sum of the coordinates, for example ``of([1, -1])`` for the distance of two layers.
@@ -348,6 +387,9 @@ def _error_bars(function: _Surface, vi: float, largest: float, processes: int, r
                      for name, value, factors in function.others]
     result.parameters = [result.of(factors) for factors in function.parameters]
     result.calculations = len(function.known)
+    result.kind = function.kind
+    for bar, (atoms, axis) in zip(result.coordinates, function.chosen):
+        bar.atom, bar.axis = atoms[0], "xyz"[axis]
     return result
 
 
@@ -495,6 +537,7 @@ class _Surface:
 
         by_hand = "spn" in surface and int(surface["spn"].split()[0]) > 0
         chosen, others = _coordinates(self.moves, symmetric=not by_hand)
+        self.chosen = chosen
         self.names = [self._name(*coordinate) for coordinate in chosen]
         self.start = np.array([self.positions[atoms[0], axis] for atoms, axis in chosen])
         # the coordinates are matrix @ parameters. From here on only the coordinates are used
@@ -575,12 +618,20 @@ class _Surface:
         return ""
 
 
-def _with_best_positions(surface: InputFile, bulk: InputFile, project: Path) -> str:
-    """Take the result of a search, if there is one beside the input file. Returns the name of the file."""
+def _read_input(path: Path) -> tuple[InputFile, str]:
+    """Parse and hash the same bytes, with the encoding and line endings of InputFile.read."""
+    data = path.read_bytes()
+    text = data.decode("latin-1").replace("\r\n", "\n").replace("\r", "\n")
+    return InputFile(text), hashlib.sha256(data).hexdigest()
+
+
+def _with_best_positions(surface: InputFile, bulk: InputFile, project: Path) -> tuple[Path, str | None]:
+    """Apply the best positions if present. Return the structure path and the digest of the .pmin file, if used."""
     best, angles = project.with_suffix(".pmin"), project.with_suffix(".bmin")
     if not best.exists():
-        return project.with_suffix(".inp").name
-    atoms = InputFile.read(best).atoms
+        return project.with_suffix(".inp"), None
+    positions, digest = _read_input(best)
+    atoms = positions.atoms
     if [atom.name for atom in atoms] != [atom.name for atom in surface.atoms]:
         raise ValueError(f"{best} has other atoms than the input file. Is it from another search?")
     for index, atom in enumerate(atoms):
@@ -589,7 +640,7 @@ def _with_best_positions(surface: InputFile, bulk: InputFile, project: Path) -> 
         others = [line for line in surface.lines if not re.match(r"[ \t]*i[tp]:", line, re.I)]
         found = InputFile.read(angles)
         surface.lines = others + [f"{key}: {found[key]}" for key in ("it", "ip") if key in found and key in bulk]
-    return best.name
+    return best, digest
 
 
 def _print(result: ErrorBars) -> None:
@@ -699,18 +750,40 @@ def main(arguments: Sequence[str]) -> int:
     parser.add_argument("-o", "--output", help="start of the names of the new files, default: <input>_errors")
     options = parser.parse_args(arguments)
     project = options.input.with_suffix("")
-    surface, bulk = InputFile.read(options.input), InputFile.read(options.bulk or project.with_suffix(".bul"))
-    print(f"Structure: {_with_best_positions(surface, bulk, project)}", flush=True)
+    inputs = {}
+    surface, inputs["input"] = _read_input(options.input)
+    bulk, inputs["bulk"] = _read_input(options.bulk or project.with_suffix(".bul"))
+    structure, inputs["positions"] = _with_best_positions(surface, bulk, project)
+    print(f"Structure: {structure.name}", flush=True)
+    control = options.control or project.with_suffix(".ctr")
+    inputs["control"] = hashlib.sha256(control.read_bytes()).hexdigest()
     if "vi" in bulk and abs(float(bulk["vi"].split()[0]) - options.potential) > 0.01:
         print(f"V_0i is {options.potential:g} eV here (-v), but vi in the bulk file is {bulk['vi'].split()[0]}. Take the value "
               "of the R factor in your fit", file=sys.stderr)
     if "sa" in surface and surface["sa"].split()[:1] != ["0"]:
         print("The angles of incidence stay fixed (sa: 1 in the input file)", file=sys.stderr)
-    result = error_bars(surface, bulk, options.control or project.with_suffix(".ctr"), vi=options.potential,
+    result = error_bars(surface, bulk, control, vi=options.potential,
                         largest=options.range, processes=options.processes,
                         report=lambda text: print(text, file=sys.stderr, flush=True))
     print()
     _print(result)
-    files = _save(result, options.output or f"{project}_errors")
+    output = options.output or f"{project}_errors"
+    target = Path(f"{output}.json")
+    # A new file next to the result ("x" refuses an existing name or link). Unlike a file of tempfile it gets the usual
+    # permissions, or those of the record which it replaces.
+    temporary = Path(f"{output}.json.{os.getpid()}.part")
+    stream = open(temporary, "x", encoding="utf-8", newline="\n")
+    try:
+        with stream:
+            if target.exists():
+                shutil.copymode(target, temporary)
+            json.dump(result.to_record(inputs), stream, allow_nan=False)
+            stream.write("\n")
+        files = _save(result, output)
+        os.replace(temporary, target)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
+    files.append(f"{output}.json")
     print(f"{result.calculations} structures were calculated. New files:\n{', '.join(files)}")
     return 0

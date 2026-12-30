@@ -199,12 +199,12 @@ search, the command finds the places where R reaches this limit:
    Not included: errors of phase shifts, vibrations, V_0i, angle of incidence, and of
    the model, for example missing atoms.
    125 structures were calculated. New files:
-   Ni111_Cu_errors.csv, Ni111_Cu_errors_curves.csv, Ni111_Cu_errors.png
+   Ni111_Cu_errors.csv, Ni111_Cu_errors_curves.csv, Ni111_Cu_errors.png, Ni111_Cu_errors.json
 
 The command starts with the heights in the file :file:`Ni111_Cu.pmin`, which ``csearch`` has written. A search stops near
 the minimum, not exactly in it. Here the command found a slightly better place, 0.003 Å away, and all numbers belong to
-this one. Three new files contain the table
-with the covariance matrix, the calculated points, and this picture (only if matplotlib is installed):
+this one. The two CSV files contain the table with the covariance matrix and the calculated points.
+The command also writes a JSON file and, if matplotlib is installed, this picture.
 
 .. figure:: _static/figures/error_bars_nicu.png
    :alt: R factor for the three heights, with the limit
@@ -212,6 +212,67 @@ with the covariance matrix, the calculated points, and this picture (only if mat
 
    Blue: R if only this height changes. Red: R if the two others are fitted again. The crosses are calculated, the red
    curve is only a parabola to each of them. The grey line is the limit.
+
+**For a plot or a calculation**, use :file:`Ni111_Cu_errors.json` (schema ``cleed.errors/1``). It keeps the limit,
+curves and covariance of one run together, without rounding for a table. For example, read the limit and the R factors
+at the calculated heights of copper, with the other atoms fixed.
+
+.. code-block:: python
+
+   import json
+
+   with open("Ni111_Cu_errors.json", encoding="utf-8") as file:
+       result = json.load(file)
+   copper = result["coordinates"][0]
+   print(result["r_factor"]["limit"])
+   for displacement, r in copper["curve"]:
+       print(copper["best"] + displacement, r)
+
+``ErrorBars.to_record()`` gives the same fields in Python. A missing value is ``null``. Read ``problem`` if an error bar
+is missing.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Field
+     - Meaning and units
+   * - ``schema``, ``version``, ``unit``
+     - Format of the record, version of the Python package, and ``angstrom``, the unit of all lengths.
+   * - ``r_factor.name``, ``given``, ``minimum``
+     - ``Pendry`` or ``rs``, R of the structure in the input files, and R of the minimum to which the error bars belong.
+       Another calculated point can be lower by up to 0.5 % of var(R). R is dimensionless.
+   * - ``rr``, ``variance``, ``limit``
+     - Relative error of R, var(R) = ``minimum`` times ``rr``, and ``minimum`` plus var(R). All are dimensionless. They
+       come from the formula above. The picture and the printed table use the value of ``crfac``, which has six digits.
+   * - ``shift``, ``energy_range``, ``vi``
+     - Shift of the theory, sum of the compared energy ranges of all beams, and imaginary part of the potential, all in eV.
+   * - ``atom``, ``axis``, ``best``
+     - First atom in the group (counting from zero), its axis and its best coordinate in Å. Symmetry can rotate
+       the motion of other atoms in the group.
+   * - ``fixed``, ``refitted``
+     - Two sides, towards lower then higher values, with the other coordinates fixed or fitted again. ``distance`` is
+       positive, in Å. If ``limit`` is not empty, it says why the search stopped there, and the distance is only a lower
+       bound.
+   * - ``check``, ``curve``
+     - ``check`` gives :math:`(R - R_\mathrm{min}) / \mathrm{var}(R)` at the two refitted ends, without units.
+       Each curve pair gives the displacement from ``best`` in Å and R with all other coordinates fixed.
+   * - ``covariance``
+     - Matrix from the quadratic approximation in Å². Both dimensions follow the order of ``coordinates``.
+   * - ``parameters``, ``others``
+     - ``parameters`` gives error bars in ``spp`` order and parameter units. ``others`` gives the best values and
+       error bars of dependent coordinates in Å.
+   * - ``calculations``
+     - Number of structures which were calculated.
+   * - ``not_included``
+     - Sources of uncertainty omitted from the error bars. Their physical effects can still enter the calculation.
+
+The SHA-256 hashes in ``inputs`` describe the input, bulk, control and optional positions file (``.pmin``) at the
+start of the run, excluding measured curves, phase shifts and ``.bmin``. They cannot show that files stayed unchanged
+or that ``.pmin`` belongs to the current input.
+
+If the command fails, the previous JSON stays in place, but the other files can be incomplete or from another run. Repeat
+the command before you use any of them.
 
 Which of the two is right?
 --------------------------
