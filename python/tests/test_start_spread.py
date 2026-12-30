@@ -45,15 +45,18 @@ def _save(path, record):
 
 
 def _table(text):
-    header = "Atom Axis Largest difference (Å) Start At a bound"
-    lines = [" ".join(line.split()) for line in text.splitlines()]
+    header = "Atom Axis Largest difference (Å) Start"
+    lines = [" ".join(line.split()) for line in text.splitlines() if "at its limit" not in line]
     return lines[lines.index(header) + 1:] if header in lines else lines[-1:]
 
 
+def _path():
+    return os.pathsep.join([str(Path(errors.__file__).parents[1]), os.environ.get("PYTHONPATH", "")])
+
+
 def _cli(folder, *args):
-    path = os.pathsep.join([str(Path(errors.__file__).parents[1]), os.environ.get("PYTHONPATH", "")])
     return subprocess.run([sys.executable, "-X", "utf8", str(SCRIPT), *args], cwd=folder, capture_output=True,
-                          encoding="utf-8", env={**os.environ, "PYTHONPATH": path})
+                          encoding="utf-8", env={**os.environ, "PYTHONPATH": _path()})
 
 
 def test_one_rise(tmp_path, capsys, monkeypatch):
@@ -75,7 +78,7 @@ def test_one_rise(tmp_path, capsys, monkeypatch):
     assert "Best #2 R=0.1, limit=0.12" in text
     assert "inside #3 R=0.119" in text and "inside #4 R=0.12" in text
     assert "outside #5 R=0.121" in text
-    assert _table(text) == ["0 X x 0.04 #3 start", "1 X x 0.02 #3 start",
+    assert _table(text) == ["0 X x 0.04 #3", "1 X x 0.02 #3",
                             "The difference is below 0.02 Å in 4 of 6 coordinates."]
 
 
@@ -92,10 +95,15 @@ def test_guide(tmp_path, monkeypatch):
     assert (prompt, python, Path(os.path.expandvars(program))) == ("$", "python", SCRIPT)
     result = _cli(tmp_path, *args)
     assert result.returncode == 0, result.stderr
-    number = r"0\.\d+( +#2)"
-    found = re.search(r"0 X +x +(0\.\d+) +#2", result.stdout)
-    assert float(found[1]) > 0.1
-    assert re.sub(number, r"N\1", result.stdout).split() == re.sub(number, r"N\1", output).split()
+    # Both starts are equally good, so another computer can call the other one the best, with other digits in x.
+    assert float(re.search(r"0 X +x +(0\.\d+) ", result.stdout)[1]) > 0.1
+    numbers = r"#[12]|(?<= )0\.\d+(?= +#)"
+    assert re.sub(numbers, "N", result.stdout).split() == re.sub(numbers, "N", output).split()
+    mirror = page.split(".. code-block:: python\n\n")[2]
+    result = subprocess.run([sys.executable, "-X", "utf8", "-c", dedent(mirror)], cwd=tmp_path, capture_output=True,
+                            encoding="utf-8", env={**os.environ, "PYTHONPATH": _path()})
+    assert result.returncode == 0, result.stderr
+    assert "Supplied alignment" in result.stdout
 
 
 def test_cli(tmp_path):
@@ -132,9 +140,9 @@ def test_translation_and_identity(tmp_path, capsys):
     path = _save(tmp_path / "a", r)
     operations = [(IDENTITY, [1, 0], [0, 1])]
     spread(path, 800)
-    assert _table(capsys.readouterr().out)[0] == "0 X x 1 #2 neither"
+    assert _table(capsys.readouterr().out)[0] == "0 X x 1 #2"
     spread(path, 800, operations)
-    assert _table(capsys.readouterr().out)[0] == "0 X x 0.04 #3 start"
+    assert _table(capsys.readouterr().out)[0] == "0 X x 0.04 #3"
     r["ends"].pop()
     r["driver"]["starts"].pop()
     spread(_save(path, r), 800, operations)
@@ -142,53 +150,46 @@ def test_translation_and_identity(tmp_path, capsys):
     assert "Supplied alignment" in text
     assert _table(text) == ["The difference is below 0.02 Å in 6 of 6 coordinates."]
     atoms = InputFile(r["surface"]).atoms
-    _, (image, _) = example["_images"](r, [-1], atoms, operations)
+    _, image = example["_images"](r, [-1], atoms, operations)
     np.testing.assert_allclose(image, [[0, 0, 0], [1, 0, 0]], atol=1e-9, rtol=0)
 
 
 def test_one_operation_per_structure(tmp_path, capsys):
-    """Map like atoms and carry the bound with a rotation of displacement in Å."""
+    """Map like atoms and rotate a displacement in Å."""
     r = _record(_end(-0.96), _end(0.04, 0.11))
     r["surface"] = "po: X 0 0 0\npo: X 0 1 0\n"
     r["parameters"][0]["value"] = -0.96
     r["groups"][0].update(relative=True, terms=[[0, "x", 1.04], [1, "y", -1]])
     path = _save(tmp_path / "fit", r)
     spread(path, 800, [([[0, -1], [1, 0]], [0, 0], [1, 0])])
-    assert _table(capsys.readouterr().out) == ["1 X y 0.04 #2 start",
+    assert _table(capsys.readouterr().out) == ["1 X y 0.04 #2",
                                               "The difference is below 0.02 Å in 5 of 6 coordinates."]
     r["groups"][0]["terms"] = [[0, "x", 1]]
     spread(_save(path, r), 800, [(IDENTITY, [-1, 0], [0, 1])])
-    assert _table(capsys.readouterr().out)[0] == "0 X x 1 #2 start"  # tie goes to identity
+    assert _table(capsys.readouterr().out)[0] == "0 X x 1 #2"  # tie goes to identity
 
 
-def test_quarter_turn(tmp_path, capsys):
-    """A tiny cosine cannot carry an x bound into the rotated x coordinate in Å."""
-    r = _record(_end(), _end(0.04, 0.119))
-    r["surface"] = "po: X 0 0 0"
-    r["groups"][0]["terms"] = [[0, "x", 1]]
+def test_limits(tmp_path, capsys):
+    """Name each parameter in Å which is exactly at a limit, for the best end and the ends inside, never a fixed one."""
+    r = _record(_end(0.04), _end(), _end(-2, 0.119), _end(-2, 0.5))
+    r["parameters"].append(dict(r["parameters"][0], name="dy", bounds=[0, 0], fixed=True))
     r["groups"].append(dict(parameter="dy", terms=[[0, "y", 1]]))
-    r["parameters"].append(dict(r["parameters"][0], name="dy", bounds=[-1, 1]))
-    r["values"].append(0)
     for start, end in zip(r["driver"]["starts"], r["ends"]):
         start.append(0)
-        end["values"].append(end["values"][0])
-    c = np.cos(np.pi / 2)
-    m = np.array([[c, -1.], [1., c]])
-    spread(_save(tmp_path / "rotation", r), 800, [(m, [0, -0.04], [0])])
-    assert _table(capsys.readouterr().out)[0] == "0 X x 0.04 #2 neither"
-    assert m[0, 0] == c
+        end["values"].append(0)
+    path = _save(tmp_path / "fit", r)
+    turned = [([[0, -1], [1, 0]], [0, 0], [0, 1])]
+    for operations in ((), turned):
+        spread(path, 800, operations)
+        lines = [line for line in capsys.readouterr().out.splitlines() if "limit " in line and line[0] == "#"]
+        assert lines == ["#1: dx is at its limit 0.04 angstrom", "#3: dx is at its limit -2 angstrom"]
 
 
-@pytest.mark.parametrize("c", [9e-11, -9e-11, 1e-10, -1e-10])
-def test_rotation_threshold(c):
-    """Apply the same strict cutoff to projected distances in Å and the bound flags."""
-    r = _record(_end(0.04))
-    atoms = InputFile(r["surface"]).atoms
-    m = [[c, -1], [1, c]]
-    _, (image, flags) = example["_images"](r, [0.04], atoms, [(m, [0, 0], [0, 1])])
-    keep = abs(c) >= 1e-10
-    assert image[0, 0] == (c * 0.04 if keep else 0)
-    assert flags[0].tolist() == [keep, True, False]
+def test_smallest_r_is_the_best(tmp_path, capsys):
+    """Tiny differences of R count too. R = 0 allows no rise."""
+    spread(_save(tmp_path / "fit", _record(_end(0.04, 4e-10), _end(0, 0.0), _end(-1, 4.2e-10))), 800)
+    text = capsys.readouterr().out
+    assert "Best #2 R=0, limit=0 " in text and "outside #1" in text and "outside #3" in text
 
 
 @pytest.mark.parametrize("matrix,shift,order", [
@@ -237,12 +238,12 @@ def test_separate_fits(tmp_path):
 
 
 def test_control_snapshot(tmp_path, capsys):
-    """Use the best start's exact bound even when the other end is inside it by 0.02 Å."""
+    """A fit against a control file is read too. The difference is 0.02 Å."""
     r = _record(_end(0.04), _end(0.02))
     r["reference"] = dict(control="ef=sample ti=(1,0)", files={"sample": "50 2\\n450 3\\n850 1\\n"})
     r["crfac_sha256"] = r.pop("core_sha256")
     spread(_save(tmp_path / "control", r), 800)
-    assert _table(capsys.readouterr().out)[0] == "0 X x 0.02 #2 best"
+    assert _table(capsys.readouterr().out)[0] == "0 X x 0.02 #2"
 
 
 def test_small_changes(tmp_path, capsys):
@@ -251,7 +252,7 @@ def test_small_changes(tmp_path, capsys):
     entry["surface"] = "po: Cu 0 0 0\npo: O 1 0 0\n"
     path = _save(tmp_path / "end.json", entry)
     spread(path, 800)
-    assert _table(capsys.readouterr().out) == ["0 Cu x 0.02 #2 neither",
+    assert _table(capsys.readouterr().out) == ["0 Cu x 0.02 #2",
                                               "The difference is below 0.02 Å in 5 of 6 coordinates."]
     entry["ends"][1]["values"] = [-0.100001]
     spread(str(_save(path, entry)), 800)
@@ -270,7 +271,7 @@ def test_solver_setting(tmp_path, capsys):
         end["values"].append(300)
     path = _save(tmp_path / "fit", r)
     spread(path, 800)
-    assert _table(capsys.readouterr().out)[0] == "0 X x 0.04 #2 start"
+    assert _table(capsys.readouterr().out)[0] == "0 X x 0.04 #2"
     r["ends"][1]["values"][1] = 301
     with pytest.raises(ValueError, match="temperature"):
         spread(_save(path, r), 800)
@@ -354,4 +355,4 @@ def test_separate_coordinates(tmp_path, capsys):
     path = _save(tmp_path / "fit", r)
     spread(path, 800)
     table = _table(capsys.readouterr().out)
-    assert "0 X x 0.041 #2 start" in table and "0 X z 0.08 #3 neither" in table
+    assert "0 X x 0.041 #2" in table and "0 X z 0.08 #3" in table

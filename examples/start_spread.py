@@ -13,7 +13,6 @@ def _check(ok, message):
 
 def _images(r, values, atoms, operations):
     xyz = np.array([[a.x, a.y, a.z] for a in atoms])
-    bound = np.zeros_like(xyz, dtype=bool)
     moves = {p["name"]: (fitting.Parameter(**p), v) for p, v in zip(r["parameters"], values)}
     _check(len(moves) == len(r["parameters"]) == len(values), "check parameters and values")
     for p, value in moves.values():
@@ -24,21 +23,17 @@ def _images(r, values, atoms, operations):
         p, value = moves[group["parameter"]]
         _check(p.unit == "angstrom", f"use angstrom for {p.name}")
         for i, axis, weight in group["terms"]:
-            j = ("x", "y", "z").index(axis)
-            xyz[i, j] += weight * (value - p.value)
-            bound[i, j] |= bool(weight and value in p.bounds)
-    yield np.asarray_chkfinite(xyz), bound
+            xyz[i, ("x", "y", "z").index(axis)] += weight * (value - p.value)
+    yield np.asarray_chkfinite(xyz)
     for matrix, shift, order in operations:
         m, t = np.array(matrix, float), np.asarray(shift, float)
         _check(m.shape == (2, 2) and np.allclose(m.T @ m, np.eye(2), atol=1e-10, rtol=0), "need orthogonal xy matrix")
-        m[abs(m) < 1e-10] = 0
         _check(t.shape == (2,) and np.isfinite(t).all(), "need finite xy shift")
         _check(all(type(i) is int for i in order) and sorted(order) == list(range(len(atoms))), "invalid order")
         _check([atoms[i].name for i in order] == [a.name for a in atoms], "order must permute like atoms")
-        image, flags = xyz[list(order)], bound[list(order)]
+        image = xyz[list(order)]
         image[:, :2] = image[:, :2] @ m.T + t
-        flags[:, :2] = flags[:, :2] @ (m.T != 0)
-        yield image, flags
+        yield image
 
 def spread(file, span, operations=()):
     """Compare positions in Å. Give the summed beam overlap in eV."""
@@ -57,27 +52,28 @@ def spread(file, span, operations=()):
     print("Solver", r["solver"], "|", "Supplied alignment" if operations else "No alignment", end=" | ")
     if len(rows) < 2:
         return print("insufficient")
-    # An equal R goes to the earlier start, also when the last digits differ on another computer.
-    (score, name, images), *others = sorted(rows, key=lambda row: (round(row[0], 9), row[1]))
-    best, base = images[0]
+    (score, name, images), *others = sorted(rows)  # the earlier start if two R are equal
+    best = images[0]
     limit = score + errors.variance(score, r["vi"], span)
     print(f"Best #{name} R={score:.4g}, limit={limit:.4g} (vi={r['vi']:g} eV, span={span:g} eV)")
     inside = []
     for total, start, choices in others:
         print("inside" if total <= limit else "outside", f"#{start} R={total:.4g}")
         if total <= limit:
-            xyz, flags = min(choices, key=lambda row: np.sum((row[0] - best) ** 2))
-            inside.append((abs(xyz - best), start, flags))
+            inside.append((abs(min(choices, key=lambda xyz: np.sum((xyz - best) ** 2)) - best), start))
     if not inside:
         return print("insufficient inside the limit")
     large = np.maximum.reduce([row[0] for row in inside]).round(13) >= 0.02
     if large.any():
-        print("Atom        Axis   Largest difference (Å)   Start    At a bound")
+        print("Atom        Axis   Largest difference (Å)   Start")
     for i, j in zip(*large.nonzero()):
-        diff, start, flags = max(inside, key=lambda row: row[0][i, j])
-        at = " and ".join(label for label, hit in (("best", base[i, j]), ("start", flags[i, j])) if hit)
-        print(f"{i} {atoms[i].name:<9} {'xyz'[j]}      {diff[i, j]:<24.3g} #{start:<7} {at or 'neither'}")
+        diff, start = max(inside, key=lambda row: row[0][i, j])
+        print(f"{i} {atoms[i].name:<9} {'xyz'[j]}      {diff[i, j]:<24.3g} #{start}")
     print(f"The difference is below 0.02 Å in {best.size - large.sum()} of {best.size} coordinates.")
+    for start in sorted([name, *(row[1] for row in inside)]):
+        for p, value in zip(r["parameters"], r["ends"][start - 1]["values"]):
+            if not p["fixed"] and value in p["bounds"]:
+                print(f"#{start}: {p['name']} is at its limit {value:g} {p['unit']}")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Compare fitted coordinates across starts.")
