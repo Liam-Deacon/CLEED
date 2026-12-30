@@ -228,12 +228,43 @@ at the calculated heights of copper, with the other atoms fixed.
    for displacement, r in copper["curve"]:
        print(copper["best"] + displacement, r)
 
-Lengths are in Å, energies in eV. The rows and columns of ``covariance`` (Å²) follow ``coordinates``. Atom numbers
-start at zero. Each pair of sides gives the lower side first. A side with a ``limit`` gives only a lower bound on
-the distance. Never treat ``null`` as zero. Read ``problem`` if there is no error bar.
+``ErrorBars.to_record()`` gives the same fields in Python. A missing value is ``null``. Read ``problem`` if an error bar
+is missing.
 
-``ErrorBars.to_record()`` gives the same data in Python. The command supplies ``inputs`` with the SHA-256 hashes
-of the input, bulk and control files and of the positions (``.pmin``) if used. Missing hashes are ``null``.
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Field
+     - Meaning and units
+   * - ``r_factor.name``
+     - ``Pendry`` or ``rs``. R is dimensionless.
+   * - ``rr``, ``variance``, ``limit``
+     - Relative error of R, var(R) = ``minimum`` times ``rr``, and ``minimum`` plus var(R). All are dimensionless.
+   * - ``shift``, ``energy_range``, ``vi``
+     - Shift of the theory, total energy range and imaginary part of the potential, all in eV.
+   * - ``atom``, ``axis``, ``best``
+     - First atom in the group (counting from zero), its axis and its best coordinate in Å. Symmetry can rotate
+       the motion of other atoms in the group.
+   * - ``fixed``, ``refitted``
+     - Positive distances in Å towards lower then higher values, with other coordinates fixed or fitted again.
+       A nonempty side ``limit`` makes the distance a lower bound.
+   * - ``check``, ``curve``
+     - ``check`` gives :math:`(R - R_\mathrm{min}) / \mathrm{var}(R)` at the two refitted ends, without units.
+       Each curve pair gives the displacement from ``best`` in Å and R with all other coordinates fixed.
+   * - ``covariance``
+     - Matrix from the quadratic approximation in Å². Both dimensions follow the order of ``coordinates``.
+   * - ``parameters``, ``others``
+     - ``parameters`` gives error bars in ``spp`` order and parameter units. ``others`` gives the best values and
+       error bars of dependent coordinates in Å.
+   * - ``not_included``
+     - Sources of uncertainty omitted from the error bars. Their physical effects can still enter the calculation.
+
+The SHA-256 hashes in ``inputs`` describe the input, bulk, control and optional positions file (``.pmin``) at the
+start of the run, excluding measured curves, phase shifts and ``.bmin``. They cannot show that files stayed unchanged
+or that ``.pmin`` belongs to the current input.
+
+If the command fails, the previous JSON stays in place and other files may still be from the earlier run.
 
 Which of the two is right?
 --------------------------

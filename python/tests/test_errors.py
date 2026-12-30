@@ -4,6 +4,7 @@ import csv
 import hashlib
 import json
 import math
+import os
 import re
 from pathlib import Path
 
@@ -102,6 +103,16 @@ def test_unknown_errors_in_record():
     assert bar["check"] == [None, None] and record["covariance"] == [[None]]
     assert record["others"] == [{"name": "height", "best": 3.0, "error": None}]
     assert record["parameters"] == [None, None]
+
+
+def test_record_numpy_scalars():
+    result = calculate(lambda p: 0.2 + 50 * p[0] ** 2, 1)
+    result.coordinates[0].atom = np.int64(2)
+    result.calculations = np.uint32(31)
+    result.parameters = [np.bool_(False)]
+    record = json.loads(json.dumps(result.to_record(), allow_nan=False))
+    assert record["coordinates"][0]["atom"] == 2 and record["calculations"] == 31
+    assert record["parameters"][0] is False
 
 
 def test_formula_of_pendry_by_hand():
@@ -337,7 +348,79 @@ def test_command_with_a_made_up_experiment(project, capsys):
     assert record["inputs"] == {role: hashlib.sha256(before[file]).hexdigest() for role, file in
                                 [("input", "x.inp"), ("positions", "x.pmin"), ("bulk", "x.bul"), ("control", "x.ctr")]}
     assert [(bar["atom"], bar["axis"]) for bar in record["coordinates"]] == [(0, "z"), (1, "z"), (2, "z")]
-    assert record["r_factor"]["vi"] == 4.5 and record["r_factor"]["variance"] == pytest.approx(allowed, abs=1e-4)
+    r = record["r_factor"]
+    assert r["vi"] == 4.5 and r["variance"] == pytest.approx(allowed, abs=1e-4)
+    assert r["variance"] == errors.variance(r["minimum"], 4.5, r["energy_range"])
+    assert r["rr"] == math.sqrt(8 * 4.5 / r["energy_range"])
+    assert r["variance"] == r["minimum"] * r["rr"] and r["limit"] == r["minimum"] + r["variance"]
+
+
+@pytest.fixture
+def record_command(tmp_path, monkeypatch):
+    """Exercise the command with a known result and no external programs."""
+    for suffix, text in [("inp", "po: Cu 0 0 1"), ("bul", "vi: 4"), ("pmin", "po: Cu 0 0 2"), ("ctr", "control")]:
+        (tmp_path / f"x.{suffix}").write_bytes(f"c: x.{suffix}\r\n{text}\r# Å\r\n".encode("latin-1"))
+    result = calculate(lambda p: 0.2 + 50 * p[0] ** 2, 1)
+
+    def run(surface, bulk, control, **kwargs):
+        assert surface.atoms[0].z == 2 and bulk["vi"] == "4"
+        assert control == tmp_path / "x.ctr"
+        return result
+
+    def save(result, output):
+        Path(f"{output}.csv").write_bytes(b"new")
+        return [f"{output}.csv"]
+
+    monkeypatch.setattr(errors, "error_bars", run)
+    monkeypatch.setattr(errors, "_save", save)
+    return ["errors", str(tmp_path / "x.inp")], tmp_path / "x_errors.json", result
+
+
+def test_record_hashes_parsed_bytes(record_command, tmp_path, monkeypatch):
+    args, target, _ = record_command
+    digests = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in tmp_path.iterdir()}
+    init = cleed.InputFile.__init__
+
+    def edit_after_parsing(self, text):
+        init(self, text)
+        (tmp_path / self["c"]).write_bytes(b"changed")
+
+    monkeypatch.setattr(cleed.InputFile, "__init__", edit_after_parsing)
+    assert main(args) == 0
+    assert json.loads(target.read_bytes())["inputs"] == {
+        "input": digests["x.inp"], "bulk": digests["x.bul"], "positions": digests["x.pmin"], "control": digests["x.ctr"]}
+
+
+def test_record_encoding_failure_preserves_previous_files(record_command, monkeypatch):
+    args, target, result = record_command
+    table = target.with_suffix(".csv")
+    target.write_bytes(b"{}\n")
+    table.write_bytes(b"old")
+    monkeypatch.setattr(result, "to_record", lambda inputs: {"invalid": math.nan})
+    assert main(args) == 1
+    assert target.read_bytes() == b"{}\n" and table.read_bytes() == b"old"
+
+
+def test_record_replacement(record_command, monkeypatch, capsys):
+    args, target, _ = record_command
+    target.write_bytes(b"{}\n")
+    expected = set(target.parent.iterdir()) | {target.with_suffix(".csv")}
+
+    def fail(source, destination):
+        assert Path(destination) == target and Path(source).parent == target.parent
+        data = Path(source).read_bytes()
+        assert data == (json.dumps(json.loads(data)) + "\n").encode("utf-8")
+        assert target.read_bytes() == b"{}\n"
+        raise OSError("cannot replace result")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "replace", fail)
+        assert main(args) == 1
+    assert "cannot replace result" in capsys.readouterr().err and target.read_bytes() == b"{}\n"
+    assert main(args) == 0 and json.loads(target.read_bytes())["schema"] == "cleed.errors/1"
+    assert set(target.parent.iterdir()) == expected
+    # Others can read the record exactly as they can read the table.
+    assert target.stat().st_mode == target.with_suffix(".csv").stat().st_mode
 
 
 def with_parameters(surface, *lines):
