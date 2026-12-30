@@ -83,7 +83,8 @@ with fixed bulk and phase shifts.
 Reading the ends of a search
 ============================
 
-Each start runs one bounded simplex. It stops when all vertices differ
+By default each start runs one bounded simplex. See :doc:`search_methods`
+for another search. The simplex stops when all vertices differ
 from the best by at most ``tolerance`` in each parameter (default
 0.00001 in its own unit). Try several starts. Even a small final simplex
 can be far from the minimum.
@@ -113,7 +114,8 @@ spread triggers a warning. This check ignores small differences in the
 last steps. It gives no error bar. Check also for a shift at the edge
 of the scan or a parameter within its last step of a bound. This step
 is the final simplex extent from the best point along that coordinate,
-or the last change between valid trials if interrupted.
+the extent returned by a custom search, or the last change between valid
+trials if interrupted.
 
 Which factor when?
 ==================

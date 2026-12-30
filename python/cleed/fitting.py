@@ -309,8 +309,14 @@ def _simplex(evaluate, parameters, start: Sequence[float], tolerance: float) -> 
                 vertices[1:] = [trial((points[0] + point) / 2) for point in points[1:]]
 
 
-def fit(objective: Objective, starts: Sequence[Sequence[float]], *, tolerance: float = 1e-5) -> Result:
-    """Minimise R over separate simplex starts. Tolerance is the final spread in parameter units.
+def fit(objective: Objective, starts: Sequence[Sequence[float]], *, tolerance: float = 1e-5, search=None) -> Result:
+    """Minimise R from separate starts. Tolerance is the final spread in parameter units.
+
+    The default is a bounded simplex. Alternatively, supply a function
+    search(evaluate, parameters, start, tolerance). Call evaluate(point) for each trial
+    and minimise its Result.total. Let exceptions propagate. Return one finite,
+    non-negative final extent per parameter in its unit, including zero for fixed values.
+    An optional search.driver dictionary supplies JSON metadata for the record.
 
     A failed evaluation ends that start. FitError carries the partial result on exhaustion or
     when no start finished. Each end records the best valid point, including interrupted starts.
@@ -318,7 +324,15 @@ def fit(objective: Objective, starts: Sequence[Sequence[float]], *, tolerance: f
     starts = [tuple(map(float, start)) for start in starts]
     if not starts or not 0 < tolerance < math.inf:
         raise ValueError("give at least one start and a positive tolerance")
-    driver = dict(method="simplex", starts=starts, tolerance=tolerance)
+    if search is None:
+        driver = dict(method="simplex", starts=starts, tolerance=tolerance)
+    else:
+        if not callable(search):
+            raise TypeError("search must be callable")
+        # Snapshot settings before the first trial, including any nested lists.
+        metadata = json.loads(json.dumps(getattr(search, "driver", {}), allow_nan=False))
+        driver = dict(metadata, starts=starts, tolerance=tolerance)
+        driver.setdefault("method", getattr(search, "__name__", type(search).__name__))
     parameters = objective.parameters
     size = 1 + sum(not p.fixed for p in parameters)
     ends, first_scores, notices = [], [], {}
@@ -341,7 +355,17 @@ def fit(objective: Objective, starts: Sequence[Sequence[float]], *, tolerance: f
         previous, steps = None, np.zeros(len(parameters))
         reason = "tolerance" if size > 1 else "fixed"
         try:
-            steps = _simplex(evaluate, parameters, start, tolerance)
+            if search is None:
+                steps = _simplex(evaluate, parameters, start, tolerance)
+            else:
+                extent = np.asarray(search(evaluate, parameters, start, tolerance), dtype=float)
+                if local is None:
+                    raise ValueError("a search must evaluate at least one point")
+                if extent.shape != steps.shape or not np.all(np.isfinite(extent) & (extent >= 0)):
+                    raise ValueError("return a finite non-negative extent for each parameter")
+                if any(p.fixed and width != 0 for p, width in zip(parameters, extent)):
+                    raise ValueError("a fixed parameter must have zero extent")
+                steps = extent
         except (_Budget, KeyboardInterrupt) as stop:
             reason = "interrupted" if isinstance(stop, KeyboardInterrupt) else "budget"
             failure = stop if reason == "interrupted" else FitError(str(stop))
@@ -351,7 +375,7 @@ def fit(objective: Objective, starts: Sequence[Sequence[float]], *, tolerance: f
         calls = objective.calls - before
         if initial:
             first_scores.append(initial[0])
-        if size > 1 and len(initial) == size and len(set(initial)) == 1:
+        if search is None and size > 1 and len(initial) == size and len(set(initial)) == 1:
             notices["all initial simplex points have the same R. Does the solver read the structure?"] = CleedWarning
         if local is None:
             ends.append(End(None, None, calls, reason))

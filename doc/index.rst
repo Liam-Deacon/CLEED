@@ -37,6 +37,7 @@ Contents:
    symmetry
    mixtures
    fitting
+   search_methods
    library
    webassembly
    file_formats
