@@ -13,7 +13,7 @@ export default [
   { files: ["**/*.js"], languageOptions: { sourceType: "script", globals: names("WebAssembly console module process setTimeout") } },
   { files: ["doc/**/*.js"], languageOptions: { globals: names("document window") } },
   { files: ["doc/_static/try_it/try_it.js"],
-    languageOptions: { globals: names("Blob ResizeObserver TextDecoder TextEncoder URL clearTimeout fetch location navigator performance") } },
+    languageOptions: { globals: names("Blob ResizeObserver TextEncoder URL clearTimeout fetch location navigator performance") } },
   { files: ["doc/_static/try_it/worker.js"],
     languageOptions: { globals: names("self importScripts calculate runProgram createProgram") } },
   { files: ["examples/webassembly/{pool,worker}.js"],

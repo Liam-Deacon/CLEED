@@ -105,7 +105,7 @@
     return new Blob([...parts, ...list, end], { type: "application/zip" });
   }
 
-  /* Version and commit of a result file. cleed_nsym and crfac are compiled together, from the same commit. */
+  /* Version and commit of a result file. build_web_programs.sh compiles cleed_nsym and crfac together, from one commit. */
   function origin(result) {
     const [, name, version] = /^#vn (\S+) \(([^ )]+)/m.exec(result);
     const [, commit, more] = /^#rv ([0-9a-f]{12})(\S*)/m.exec(result) || [null, "", ""];          // unknown without git
@@ -137,11 +137,10 @@
   /* Capture the files and scan history before waiting for any checksum. */
   async function archive(item, scans, assets, beam) {
     const { version, commit: short } = origin(item.result), { page_commit } = assets;
-    // crfac does not print its version. Look for it and the revision in the file.
-    const providers = assets.providers.map(({ text, ...provider }) =>
-      ({ ...provider, version: text.includes(version) && text.includes(short) ? version : null, licence: GPL }));
-    const known = providers.every((provider) => provider.version) && page_commit?.slice(0, 12) === short;
-    const commit = known ? page_commit : null;
+    // The result names the version and commit of cleed_nsym. crfac does not write its own into its files.
+    const providers = assets.providers.map((provider) =>
+      ({ ...provider, version: provider.name === "cleed_nsym" ? version : null, licence: GPL }));
+    const commit = page_commit?.slice(0, 12) === short ? page_commit : null;
     const data = { "README.txt": readme(item), ...item.files, "browser.res": item.result, ...item.curves };
     const csv = ["site,height_angstrom,r_factor,shift_eV,state"];
     const history = Object.entries(scans).map(([site, items]) => {
@@ -176,7 +175,8 @@
       result: { beam, r_factor: { name: "Rp", value: item.r, shift: item.shift, energy_range: item.range } },
       scan: history.length ? { heights: HEIGHTS, runs: history } : null, ...item.time,
       warnings: [...item.warnings, "Measured curves, licence: " + UNKNOWN,
-        ...(!commit ? ["The full program revision is unknown."] : [])],
+        "crfac does not report its version, only its checksum is known.",
+        ...(!commit ? ["The full commit of cleed_nsym is unknown."] : [])],
     };
     return zip({ ...data, "receipt.json": JSON.stringify(receipt, null, 2) + "\n" });
   }
@@ -611,8 +611,7 @@
       const file = name + ".wasm", bytes = await (await get(file)).arrayBuffer();
       const sha256 = await digest(bytes).catch(() => null);
       signal.throwIfAborted();
-      const text = new TextDecoder("latin1").decode(bytes);
-      return { module: await WebAssembly.compile(bytes), provider: { name, file, sha256, text } };
+      return { module: await WebAssembly.compile(bytes), provider: { name, file, sha256 } };
     };
     const names = ["worker.js", "calculate.js", "cleed_nsym.js", "crfac.js"];
     const [build, leed, crfac, ...scripts] = await Promise.all([

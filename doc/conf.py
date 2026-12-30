@@ -69,8 +69,9 @@ shutil.rmtree(os.path.dirname(_try), ignore_errors=True)
 os.makedirs(_try)
 for _name in ('calculate.js', 'pool.js'):
     shutil.copy(os.path.join(_here, '..', 'examples', 'webassembly', _name), _try)
-if os.path.isdir(os.path.join(_here, 'web_programs')):
-    shutil.copytree(os.path.join(_here, 'web_programs'), _try, dirs_exist_ok=True)
+for _name in ('cleed_nsym.js', 'cleed_nsym.wasm', 'crfac.js', 'crfac.wasm'):
+    if os.path.exists(os.path.join(_here, 'web_programs', _name)):
+        shutil.copy(os.path.join(_here, 'web_programs', _name), _try)
 _input = {}
 _model = os.path.join(_here, '..', 'examples', 'models', 'nicu')
 _phase = os.path.join(_here, '..', 'data', 'phase')
@@ -78,13 +79,17 @@ for _name in ('Ni111_Cu.inp', 'Ni111_Cu.bul', 'Ni111_Cu.ctr', 'nicu_11.smo2', 'n
               'nicu_02.fsm', 'nicu_20.fsm', 'Cu_BVH.phs', 'Ni_BVH.phs'):
     with open(os.path.join(_phase if _name.endswith('.phs') else _model, _name), encoding='utf-8') as _file:
         _input[_name] = _file.read()
+
+def _git(*words):
+    return subprocess.check_output(['git', *words], cwd=_here, text=True, stderr=subprocess.DEVNULL).strip()
+
+_commit = None              # unknown for an archive without git and for a page with changes which are not in the commit
 try:
-    _commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=_here, text=True,
-                                      stderr=subprocess.DEVNULL).strip()
-    if subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--', '.', '../examples', '../data/phase'], cwd=_here).returncode:
-        _commit = None                              # the page has changes which are not in this commit
+    if os.path.exists(os.path.join(_here, '..', '.git')) and not _git('status', '--porcelain', '.', '../examples', '../data/phase'):
+        _commit = _git('rev-parse', 'HEAD')
 except (OSError, subprocess.CalledProcessError):
     _commit = None
+
 with open(os.path.join(_try, 'input.json'), 'w', encoding='utf-8') as _file:
     json.dump({'input': _input, 'page_commit': _commit}, _file)
 

@@ -138,13 +138,15 @@ def native(directory, archive, assets):
     version = (ROOT / "VERSION").read_text().strip().split("-")[0]
     revision = commit[:12] + " " + date
     receipt = json.loads(contents(archive, "receipt.json"))
-    assert receipt["commit"] == receipt["page_commit"] == commit and receipt["version"] == version
+    assert receipt["commit"] == receipt["page_commit"] == commit and receipt["version"] == version, \
+        "build the page and both programs from this commit, without changes"
     leed, crfac = find(directory, "cleed_nsym"), find(directory, "crfac")
     info = subprocess.check_output([crfac, "--version"], text=True)
     assert info.startswith(f"crfac - version {version} ") and "Revision: " + revision in info.splitlines(), info[:100]
     for provider in receipt["providers"]:
         data = (assets / provider["file"]).read_bytes()
-        assert provider["version"] == version and sha256(data).hexdigest() == provider["sha256"]
+        assert provider["version"] == (version if provider["name"] == "cleed_nsym" else None)
+        assert sha256(data).hexdigest() == provider["sha256"], provider["file"]
         assert revision.encode() in data and version.encode() in data, provider["file"]
     print("  replay", commit, version, "inputs", json.dumps(receipt["inputs"], sort_keys=True))
     print("  browser", receipt["providers"], "native", [sha256(Path(path).read_bytes()).hexdigest() for path in (leed, crfac)])
