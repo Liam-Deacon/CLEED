@@ -40,7 +40,7 @@ def test_environment():
     python, pip, packages = environment["dependencies"]
     assert pip == "pip" and python.startswith("python=")
     version = Version(python.removeprefix("python="))
-    assert len(version.release) == 3
+    assert len(version.release) == 2  # An exact version replaces all of Jupyter in the image and fails.
     assert version in SpecifierSet(project["requires-python"])
     assert version >= Version("3.13")  # PYTHON_CPU_COUNT in start
     pins = {}
