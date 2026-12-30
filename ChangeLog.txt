@@ -15,6 +15,8 @@ CLEED
       Cu_BVH, Ni_BVH and Null, and not those beside the programs in PATH.
     * 2026-12-28: the header files of the programs are installed in include/cleed, not in include. Write
       #include <cleed/leed.h>, or add this folder to the options of the compiler. cleed_core.h stays in include.
+    * 2026-12-30: new command "cleed restart" (Python package): says whether saved vertices of a simplex search still belong
+      to the input files.
     * 2026-12-28: new commands of the Python package: "cleed converge" tests if lm and ep are good enough, and "cleed errors"
       gives the error bars of the fitted coordinates.
     * 2026-12-28: crfac does not count the energy range of a curve with wt=0. RR and error bars were too small with such
