@@ -4,13 +4,16 @@ import json
 import math
 import re
 import textwrap
+from contextlib import nullcontext
 from copy import deepcopy
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import pytest
 
 import cleed
+from cleed import heldout
 from cleed import Curves, InputFile, core
 from cleed.fitting import Objective, Parameter, fit
 from cleed.heldout import rank, score, split, training
@@ -32,7 +35,7 @@ def manual(data, vi=4, test=BEAMS[2:]):
 
 
 def trial(data, theory, plan, grid=GRID):
-    run = Objective(InputFile(""), [], [], lambda _, values: theory, training(data, plan),
+    run = Objective(InputFile(""), [], [], lambda _, values: training(theory, plan), training(data, plan),
                     solver="peaks/1", inputs={}, budget=1, vi=plan["vi"], shift=grid)
     return run([])
 
@@ -131,12 +134,15 @@ def test_held_out_shift_and_table():
     report = score(data, theory, plan, result)
     test = report["held_out"]
     assert test["shift_ev"] == report["training"]["shift_ev"] == 2
-    assert test["range_ev"] == pytest.approx(155, abs=1e-8, rel=0)
-    assert test["points"] == 314
+    assert test["range_ev"] == pytest.approx(135, abs=1e-8, rel=0)
+    assert test["points"] == 274
     assert [row["beam"] for row in test["beams"]] == [[2, 0], [1.5, 0]]
-    assert [row["points"] for row in test["beams"]] == [162, 152]
-    assert test["beams"][1]["intervals_ev"] == [[45, 80], [100, 140]]
-    pairs = [((data.energy, data[b]), (theory.energy, theory[b])) for b in BEAMS[2:]]
+    assert [row["points"] for row in test["beams"]] == [142, 132]
+    assert test["beams"][1]["intervals_ev"] == [[48, 80], [100, 133]]
+    pairs = []
+    for beam, start in zip(BEAMS[2:], (43, 48)):
+        use = (data.energy >= start) & (data.energy <= 133)
+        pairs.append(((data.energy[use], data[beam][use]), (theory.energy, theory[beam])))
     fixed = (2, 2, 0.5)
     expected = core.r_factor(pairs, shift=fixed)
     assert test["r"] == pytest.approx(expected.value, abs=1e-12)
@@ -212,15 +218,15 @@ def test_reject_incomparable_records():
     different = [
         prediction(peaks(), test=BEAMS[:2]),
         prediction(peaks(), vi=3),
-        prediction(peaks(), grid=(-1, 1, 0.5)),
+        # Extra theory coverage keeps both windows identical despite different shift bounds.
+        prediction(peaks(energy=np.arange(35., 145.5, 0.5)), grid=(-1, 1, 0.5)),
         prediction(peaks(), grid=(0, 0, 1)),
         prediction(peaks(), data=peaks((1, 0, 0, 0))),
         prediction(peaks(), data=peaks((0, 0, 1, 0))),
     ]
-    for column in (0, 2):
-        delayed = peaks()
-        delayed.intensity[:10, column] = 0
-        different.append(prediction(delayed))
+    delayed = peaks()
+    delayed.intensity[:10, 2] = 0
+    different.append(prediction(delayed))
     for other in different:
         with pytest.raises(ValueError, match="different"):
             rank({"A": base, "B": round_trip(other)}, limit=0.1)
@@ -265,6 +271,8 @@ def test_json_and_broken_records():
     report = score(reference, theory, plan, result)
     restored = round_trip(report)
     assert report == restored
+    with pytest.raises(ValueError, match="score again"):
+        rank({"old": dict(restored, schema="cleed.heldout/1")}, limit=0.1)
     assert rank({"A": restored}, limit=0.1) == round_trip(rank({"A": report}, limit=0.1))
     plan["training"].clear()
     assert report["split"]["training"]
@@ -293,7 +301,7 @@ def test_check_fit_and_missing_beams():
     with pytest.raises(ValueError, match="missing beam"):
         score(data, training(theory, plan), plan, result)
     theory.intensity[:, 2] = 0
-    with pytest.warns(cleed.CleedWarning, match="not used"), pytest.raises(cleed.CleedError):
+    with pytest.raises(ValueError, match="20 eV total excluding gaps, got 0 eV"):
         score(data, theory, plan, result)
 
 
@@ -323,3 +331,178 @@ def test_page():
     source = textwrap.dedent(example[1])
     source = "\n" * example.string.count("\n", 0, example.start(1)) + source
     exec(compile(source, str(page), "exec"), {})  # nosec B102: the example on our own page
+
+
+def test_training_limit_before_pendry():
+    poor = prediction(peaks((12, 12, 0, 0)))
+    good = prediction(peaks((0, 0, 0.5, 0.5)))
+    outside = prediction(peaks((0, 0, 1, 1)))
+    miss = prediction(peaks((0, 0, 12, 12)))
+    assert poor["training"]["r"] > 0.1 and poor["held_out"]["r"] == 0
+    empty = rank({"poor": poor}, limit=0.1)
+    assert empty["outcome"] == "none" and empty["pendry_limit"] is None
+    choices = dict(poor=poor, good=good, outside=outside, miss=miss)
+    result = rank(choices, limit=0.1)
+    assert result["inside"] == ["good"]
+    assert result["pendry_limit"] == pytest.approx(good["held_out"]["r"] * 1.4, abs=1e-12)
+    reasons = {row["name"]: row["reason"] for row in result["ranking"]}
+    assert "training" in reasons["poor"] and "held-out" in reasons["miss"]
+    assert "Pendry" in reasons["outside"] and not reasons["good"]
+    separate = rank(choices, limit=0.1, training_limit=poor["training"]["r"])
+    assert separate["inside"] == ["poor"]
+    near = prediction(peaks((1, 1, 0, 0)))
+    assert rank({"near": near}, limit=0.1, training_limit=0)["outcome"] == "none"
+    with pytest.raises(ValueError, match="limit"):
+        rank(choices, limit=0.1, training_limit=float("nan"))
+    print("two limits", result)
+
+
+def test_review_grid_and_opening():
+    energy = np.arange(40., 141.)
+    data = peaks(energy=energy)
+    grid = (-5, 5, 0.5)
+    full = {str(j): prediction(peaks([j] * 4, energy), grid=grid, data=data) for j in (0, 2)}
+    assert rank(full, limit=0.1)["range_ev"] == 180
+    for report in full.values():
+        assert all(row["intervals_ev"] == [[45, 135]] and row["points"] == 181 for row in report["held_out"]["beams"])
+    records = {}
+    for offset in (0, 2, 5):
+        theory = peaks([offset] * 4, energy)
+        theory.intensity[:20, 3] = 0
+        with pytest.warns(cleed.CleedWarning, match="edge") if offset == 5 else nullcontext():
+            report = prediction(theory, grid=grid, data=data)
+        assert report["training"]["shift_ev"] == report["held_out"]["shift_ev"] == -offset
+        assert report["training"]["range_ev"] == 2 * (100 - offset)
+        rows = sorted(report["held_out"]["beams"], key=lambda b: b["beam"])
+        assert [row["intervals_ev"] for row in rows] == [[[65, 135]], [[45, 135]]]
+        assert [row["points"] for row in rows] == [141, 181]
+        pairs = [((energy[start:96], data[b][start:96]), (energy, theory[b])) for start, b in zip((5, 25), BEAMS[2:])]
+        direct = core.r_factor(pairs, shift=(-offset, -offset, 0.5))
+        assert report["held_out"]["r"] == pytest.approx(direct.value, abs=1e-12)
+        records[str(offset)] = report
+    assert rank(records, limit=0.1)["range_ev"] == 160
+    print("fixed windows", [(r["training"]["shift_ev"], r["held_out"]["range_ev"]) for r in records.values()])
+
+
+def test_window_mismatch_and_short_window():
+    grid = (-5, 5, 0.5)
+    full = prediction(peaks(), grid=grid)
+    delayed = peaks()
+    delayed.intensity[:40, 2] = 0
+    with pytest.raises(ValueError, match="different") as problem:
+        rank({"full": full, "delayed": prediction(delayed, grid=grid)}, limit=0.1)
+    message = str(problem.value)
+    assert all(word in message for word in ("beam", "2.0", "45.0", "65.0", "135.0", "calculate", "40", "140"))
+    print("window diagnostic", message)
+    delayed.intensity[:141, 2] = 0
+    with pytest.raises(ValueError, match="20 eV.*19.5 eV"):
+        prediction(delayed, grid=grid)
+
+
+def test_only_held_out_windows_must_match():
+    delayed = peaks()
+    delayed.intensity[:10, 0] = 0
+    assert rank({"a": prediction(peaks()), "b": prediction(delayed)}, limit=0.1)["range_ev"] == 200
+
+
+def test_gap_and_last_sampled_shift():
+    # Grid from -2 to 2.4 by 1 eV stops at 2. No comparison across the theory gap.
+    theory = peaks(energy=ENERGY[(ENERGY <= 80) | (ENERGY >= 100)])
+    report = prediction(theory, grid=(-2, 2.4, 1))
+    for row in report["held_out"]["beams"]:
+        assert row["intervals_ev"] == [[42, 78], [102, 138]]
+        assert row["points"] == 74
+
+    # Trimming must not turn the last unmeasured zero into a measured endpoint.
+    data = peaks()
+    data.intensity[:11, 2:] = 0
+    trimmed = prediction(peaks(), data=data, grid=(-5, 5, 0.5))
+    assert all(row["intervals_ev"] == [[45.5, 135]] for row in trimmed["held_out"]["beams"])
+
+    # A coarse grid can step across a gap. Both sampled shifts cover 80 to 90 eV.
+    sparse = peaks(energy=ENERGY[(ENERGY <= 80) | (ENERGY >= 90)])
+    with pytest.warns(cleed.CleedWarning, match="edge"):
+        rows = prediction(sparse, grid=(-10, 10, 20))["held_out"]["beams"]
+    assert all(row["intervals_ev"] == [[50, 70], [80, 90], [100, 130]] for row in rows)
+
+    decimal = peaks(energy=ENERGY[(ENERGY <= 68) | (ENERGY >= 80)])
+    rows = prediction(decimal, grid=(-0.2, 12, 0.1))["held_out"]["beams"]
+    assert all(row["intervals_ev"] == [[52, 67.5], [92, 139.5]] for row in rows)
+    with pytest.raises(ValueError, match="sparse"):
+        prediction(sparse, data=peaks(energy=ENERGY[::20]), grid=(-2, 2, 1))
+
+
+def test_training_skips_invalid_predictions():
+    data = peaks()
+    plan = manual(data)
+    expected = trial(data, peaks(), plan).to_record()
+    for bad in (np.nan, -1):
+        theory = peaks()
+        theory.intensity[:, 2] = bad
+        result = trial(data, theory, plan)
+        assert result.to_record() == expected
+        with pytest.raises(ValueError, match="intensities"):
+            score(data, theory, plan, result)
+    theory.intensity[:, 0] = np.nan
+    with pytest.raises(ValueError, match="intensities"):
+        training(theory, plan)
+
+
+def test_supported_fit_schema():
+    data = peaks()
+    plan = manual(data)
+    record = round_trip(trial(data, data, plan).to_record())
+    for schema in ("cleed.fit/999", None):
+        record["schema"] = schema
+        with pytest.raises(ValueError, match="cleed.fit/2"):
+            score(data, data, plan, record)
+    with pytest.raises(ValueError, match="cleed.fit/2"):
+        score(data, data, plan, {})
+
+
+def test_saved_intervals():
+    # Even when the lengths still add to 100 eV, these intervals are invalid.
+    for intervals in ([[0, 1000], [1000, 100]], [[40, 100], [80, 120]], [[90, 140], [40, 90]],
+                      [[40, 140], [140, 140]], [[40, math.inf]], [[math.nan, 140]]):
+        bad = prediction(peaks())
+        bad["training"]["beams"][0]["intervals_ev"] = intervals
+        with pytest.raises(ValueError, match="interval"):
+            rank({"bad": bad}, limit=0.1)
+
+
+def test_saved_digest():
+    record = prediction(peaks())
+    for digest in ("invented", "a" * 63, "0" * 64 + "\n", "z" * 64):
+        record["reference_sha256"] = digest
+        with pytest.raises(ValueError, match="digest"):
+            rank({"bad": record}, limit=0.1)
+    record["reference_sha256"] = "Ab10" * 16
+    assert rank({"valid": record}, limit=0.1)["inside"] == ["valid"]
+
+
+def test_replay_uses_lists():
+    data = peaks()
+    plan = round_trip(split(data, groups=GROUPS, seed=17))
+    result = trial(data, data, plan)
+    with patch.object(heldout, "_draw", side_effect=AssertionError("redrew a saved split")):
+        assert training(data, plan).beams == list(map(tuple, plan["training"]))
+        a = score(data, data, plan, result)
+        b = deepcopy(a)
+        b["split"]["seed"] = 123
+        assert rank({"A": a, "B": b}, limit=0.1)["inside"] == ["A", "B"]
+        plan["held_out"] = plan["training"]
+        with pytest.raises(ValueError, match="split"):
+            training(data, plan)
+
+
+def test_range_message():
+    with pytest.raises(ValueError, match="20 eV total excluding gaps"):
+        manual(peaks(energy=np.r_[40:50:0.5, 90:100:0.5]))
+
+
+def test_single_rr():
+    a = prediction(peaks((0, 0, 0.5, 0.5)))
+    with patch.object(heldout, "variance", wraps=heldout.variance) as variance:
+        result = rank({"A": a}, limit=0.1)
+        variance.assert_called_once()
+    assert result["pendry_limit"] == a["held_out"]["r"] * (1 + result["rr"])

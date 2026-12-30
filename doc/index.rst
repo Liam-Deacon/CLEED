@@ -37,6 +37,7 @@ Contents:
    symmetry
    mixtures
    fitting
+   held_out_beams
    library
    webassembly
    file_formats

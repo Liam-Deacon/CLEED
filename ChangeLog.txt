@@ -48,3 +48,5 @@ CLEED
       It uses Pendry's R by default and also offers the smooth factor of Imre et al.
     * 2026-12-23 and 2026-12-24: corrections which change intensities and R factors. See
       https://liam-deacon.github.io/CLEED/corrections.html for the input which is concerned.
+    * 2026-12-30: cleed.heldout (Python package) keeps groups of equal beams out of a fit, scores them at the fitted
+      energy shift, and ranks several structures. The answer can be that none is good enough.
