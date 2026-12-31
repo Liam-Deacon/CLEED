@@ -389,8 +389,11 @@ raise SystemExit(main())
 
 def test_status_is_read(window):
     """A screen reader gets the message itself, not only the name of the line."""
-    name = QAccessible.queryAccessibleInterface(window.state).text(QAccessible.Text.Name)
-    assert name and name == window.state.text()
+    line = QAccessible.queryAccessibleInterface(window.state)
+    first = line.text(QAccessible.Text.Name)
+    assert first and first == window.state.text()
+    window._load(Path("missing.bul"))
+    assert first != line.text(QAccessible.Text.Name) == window.state.text()
 
 
 @pytest.mark.parametrize("screen,size", [((1280, 672), (1050, 632)), ((2560, 1400), (1050, 760))])
@@ -399,7 +402,10 @@ def test_window_fits_screen(app, monkeypatch, screen, size):
     area = QRect(0, 0, *screen)
     monkeypatch.setattr(Window, "screen", lambda _: SimpleNamespace(availableGeometry=lambda: area))
     view = Window()
+    view.show()
+    QTest.qWait(100)  # the layout can make a shown window larger than asked for
     assert (view.width(), view.height()) == size
+    view.close()
     view.deleteLater()
 
 
@@ -453,3 +459,40 @@ def test_window_without_screen(app, monkeypatch):
     view = Window()
     assert (view.width(), view.height()) == (1050, 760)
     view.deleteLater()
+
+
+def messages_of_child(window, monkeypatch, tmp_path, phase, output):
+    """Run a program which writes these bytes, with CLEED_PHASE set to phase. Return the messages."""
+    monkeypatch.setenv("CLEED_PHASE", phase)
+    for suffix in (".inp", ".bul"):
+        shutil.copyfile(EXAMPLE.with_suffix(suffix), tmp_path / f"a{suffix}")
+    window._load(tmp_path / "a.inp", tmp_path / "a.bul")
+    child(monkeypatch, sys.executable, "-c", f"import sys; sys.stdout.buffer.write({output!r})")
+    run(window)
+    return window.log.toPlainText()
+
+
+def test_folder_name_in_both_encodings(window, monkeypatch, tmp_path):
+    """Hide the folder written as UTF-8 and with a Windows code page, but not a longer name."""
+    phase = str(tmp_path / "phase é")
+    utf8 = [f'utf-8 "{phase}{os.sep}Ni.phs"', f"at the end {phase}", f"longer {phase}-old", f"longer {phase}.bak"]
+    output = "\n".join(utf8).encode("utf-8") + f"\ncode page {phase}/Cu.phs\nlast {phase}".encode("latin-1")
+    log = messages_of_child(window, monkeypatch, tmp_path, phase, output)
+    assert f'utf-8 "CLEED_PHASE{os.sep}Ni.phs"' in log and "code page CLEED_PHASE/Cu.phs" in log
+    assert "at the end CLEED_PHASE\n" in log
+    assert "last CLEED_PHASE\nCalculation failed" in log and log.count("CLEED_PHASE") == 4 and "-old" in log and ".bak" in log
+
+
+def test_top_folder_is_not_replaced(window, monkeypatch, tmp_path):
+    """Every path contains the top folder, so the messages stay as they are."""
+    top = os.path.abspath(os.sep)
+    line = f"error {top} and {top}tmp{os.sep}file"
+    log = messages_of_child(window, monkeypatch, tmp_path, top, line.encode())
+    assert line in log and "CLEED_PHASE" not in log
+
+
+def test_folder_name_not_utf8(window, monkeypatch, tmp_path):
+    """Qt would give the program another name, so say what to do and start nothing."""
+    log = messages_of_child(window, monkeypatch, tmp_path, str(tmp_path / "bad-\udcff"), b"started")
+    assert "cannot be written as UTF-8" in log and "started" not in log
+    assert "failed" in window.state.text() and window.run.isEnabled()

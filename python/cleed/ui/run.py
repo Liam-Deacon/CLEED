@@ -29,6 +29,12 @@ class Calculation(QThread):
             self.messages += f"\nCalculation failed. {error}"
 
     def _execute(self, command, *, cwd, env):
+        phase = env.get("CLEED_PHASE", "")
+        try:
+            phase.encode()
+        except UnicodeEncodeError:  # Qt would give the program another name
+            raise CleedError("The name of the phase shift folder cannot be written as UTF-8. Rename the folder, "
+                             "or set CLEED_PHASE to a copy of it with another name.") from None
         process = QProcess()
         environment = QProcessEnvironment()
         for key, value in env.items():
@@ -66,10 +72,10 @@ class Calculation(QThread):
                 self.progress.emit(f"Calculating intensities at {energy} eV…")
         tail = self.messages.partition("\n")[2] if len(self.messages) == 8192 else self.messages
         self.messages = "\n".join([*notices, "", "Solver output (last lines)", tail])
-        if phase := env.get("CLEED_PHASE"):
-            # Outside Windows, the bytes of a path with letters such as é were read as latin-1 above.
-            shown = phase if os.name == "nt" else os.fsencode(phase).decode("latin-1")
-            self.messages = self.messages.replace(shown, "CLEED_PHASE")
+        if phase and os.path.dirname(phase) != phase:  # every path contains the top folder
+            # Read as latin-1 above, é is itself (Windows code page) or the two characters of its UTF-8 bytes.
+            names = "|".join(map(re.escape, (phase, phase.encode().decode("latin-1"))))
+            self.messages = re.sub(rf"""(?:{names})(?=$|[\s/\\"':,;)\]])""", "CLEED_PHASE", self.messages)
         if process.exitStatus() != QProcess.ExitStatus.NormalExit or process.exitCode():
             raise CleedError(f"cleed_nsym stopped with status {process.exitCode()}")
         # The window presents the original messages instead of emitting Python warnings.

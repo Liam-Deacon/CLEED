@@ -8,14 +8,20 @@ on:
     paths:
       - .github/workflows/window.yaml
       - CMakeLists.txt
+      - CMakeModules/**
+      - data/phase/**
       - pyproject.toml
+      - src/**
       - python/cleed/**
       - python/tests/ui/**
   pull_request:
     paths:
       - .github/workflows/window.yaml
       - CMakeLists.txt
+      - CMakeModules/**
+      - data/phase/**
       - pyproject.toml
+      - src/**
       - python/cleed/**
       - python/tests/ui/**
   workflow_dispatch:
@@ -66,25 +72,22 @@ jobs:
         run: python -m pip install ".[ui,test]"
 
       # From an empty folder with python -I, so the source folder is not imported. The names have a space and é.
-      - name: Test without a screen
-        env:
-          QT_QPA_PLATFORM: offscreen
+      # Without a screen on all systems, and with the xcb plugin on Linux. A skipped test is a failure here.
+      - name: Test the window
         run: |
           mkdir -p "$RUNNER_TEMP/empty é"
           cd "$RUNNER_TEMP/empty é"
           python -I -c "import PySide6.QtWidgets, cleed; print(PySide6.__version__, ascii(cleed.__file__)); assert 'site-packages' in cleed.__file__"
-          python -I -m pytest -p no:cacheprovider -rs --basetemp="tests é" --junitxml=window.xml "$GITHUB_WORKSPACE/python/tests/ui"
-          # a skipped test is a failure here
-          python -I -c "import sys, xml.etree.ElementTree as E; s = E.parse('window.xml').find('.//testsuite'); n, k = int(s.get('tests')), int(s.get('skipped')); print(n, 'tests,', k, 'skipped'); sys.exit(n == 0 or k > 0)"
-
-      - name: Test with the xcb plugin (Linux)
-        if: runner.os == 'Linux'
-        env:
-          QT_QPA_PLATFORM: xcb
-        run: |
-          cd "$RUNNER_TEMP/empty é"
-          xvfb-run -a -s "-screen 0 1280x1024x24" \
-            python -I -m pytest -p no:cacheprovider -rs --basetemp="xcb é" "$GITHUB_WORKSPACE/python/tests/ui"
+          check() { # Qt platform, then a command which gives it a screen
+            local platform=$1
+            shift
+            QT_QPA_PLATFORM=$platform "$@" python -I -m pytest -p no:cacheprovider -rs --basetemp="$platform é" --junitxml="$platform.xml" "$GITHUB_WORKSPACE/python/tests/ui"
+            python -I -c "import sys, xml.etree.ElementTree as E; s = E.parse(sys.argv[1]).find('.//testsuite'); n, k = int(s.get('tests')), int(s.get('skipped')); print(n, 'tests,', k, 'skipped'); sys.exit(n == 0 or k > 0)" "$platform.xml"
+          }
+          check offscreen
+          if [ "$RUNNER_OS" = Linux ]; then
+            check xcb xvfb-run -a -s "-screen 0 1280x1024x24"
+          fi
 
       # The installed command with the plugin of the system (xcb in xvfb, cocoa, windows)
       - name: Start cleed-gui
