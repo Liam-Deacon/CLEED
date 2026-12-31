@@ -22,6 +22,9 @@ The short answer for a published structure:
   not a rule.
 - With :ref:`cleed_sym`, some kinds of input gave the intensities of a wrong structure, see the table.
 
+This page does not say that a published structure is wrong. That can only be known after a new calculation with the
+same input.
+
 Am I concerned?
 ===============
 
@@ -185,7 +188,8 @@ Vibrations with ``dr1`` and ``dr3``
    * - Size
      - 14 % for ``Ni111_2x2O`` (70 to 300 eV, up to 60 % for one beam). ``Ni111_Cu``: 11 % for 60 to 120 eV, 21 % up to
        498 eV. Three models which were also calculated with TensErLEED differed by 24 to 37 %, and by less than 0.06 %
-       after the correction. In a scan of ``dr3`` for Cu on Ni(111), the smallest R factor was at 0.033 Å before and
+       after the correction. This is the case with vibrations. The complete comparison, also without them, is in
+       :ref:`corrections_limits`. In a scan of ``dr3`` for Cu on Ni(111), the smallest R factor was at 0.033 Å before and
        is at 0.043 Å now. The height of Cu changed by 0.001 Å.
    * - Since
      - 19 September 2000, from a note in the source, and in the version of 2014. The same notes say that the
@@ -757,7 +761,8 @@ Zeros and gaps in measured curves
        them. Rp of a curve
        with only zeros was 1. Now it is not used, with a warning. A single zero at an end is still compared, because it can be
        a real minimum. **Zeros which are real:** if a background was subtracted and negative values were set to 0, a weak beam
-       can end with several zeros which were measured. They are left out now. Write a very small number instead of 0 if you
+       can end with several zeros which were measured. They are left out now. To leave out zeros and gaps is a convention of
+       CLEED. It was not compared with another program. Write a very small number instead of 0 if you
        want to compare them, see :ref:`crfac_range`.
 
 .. _correction_r1r2:
@@ -1522,6 +1527,8 @@ Known faults which are not corrected
 ====================================
 
 - Powell's method can stop too early in a narrow valley, see :ref:`algorithm-powell`.
+
+.. _corrections_limits:
 
 Limits of this page
 ===================
