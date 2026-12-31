@@ -16,7 +16,10 @@
 # with this program; if not, write to the Free Software Foundation, Inc.,
 # 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
-FIND_PACKAGE(PythonLibs)
+IF (BUILD_SET_ENV)
+    FIND_PACKAGE(PythonInterp)     # the version in the name of the DLL of Python
+    FIND_PACKAGE(PythonLibs)
+ENDIF()
 IF (PYTHONLIBS_FOUND AND BUILD_SET_ENV)
 
     INCLUDE_DIRECTORIES(${PYTHON_INCLUDE_DIRS} ${PYTHON_INCLUDE_DIR})

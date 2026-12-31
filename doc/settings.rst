@@ -212,8 +212,8 @@ These options belong to the command ``cmake -S . -B build``, for example ``-DWIT
      - ``ON``
      - Build and install this documentation.
    * - ``WITH_PHASESHIFTS``
-     - ``ON``
-     - Download and install the Python package :ref:`phaseshifts <phsh>`. Needs Python, Cython and F2PY.
+     - ``OFF``
+     - No longer used: CLEED does not build the Python package :ref:`phaseshifts <phsh>`. ``ON`` stops with a message. A build folder of an older version has ``ON`` stored, so configure it once with ``OFF``.
    * - ``WITH_QT``
      - ``OFF``
      - Build the :ref:`graphical programs <graphical_programs>`. Needs Qt.

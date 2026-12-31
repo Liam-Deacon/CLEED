@@ -102,6 +102,9 @@ Look for the features which you have used.
    * - Phase shift files whose values jump by about π, in ``data/phase`` :file:`Pt_nrel.phs` and :file:`S_TiS2.phs`
      - at energies near a jump
      - :ref:`correction_jumps`
+   * - Phase shift files made with a program ``phsh`` which was built together with CLEED
+     - with relativity, its default
+     - :ref:`correction_phsh`
    * - Several angles of incidence (``sa: 2`` or more)
      - some options, or if a calculation failed
      - :ref:`correction_angles`
@@ -522,6 +525,37 @@ Phase shifts which jump by π
        shift falls around it.
        Otherwise a rise can be a resonance: then the values do not change, and there is a warning. See
        :ref:`phase_shift_file`. Files without a jump give the same numbers as before.
+
+.. _correction_phsh:
+
+Phase shifts from the program ``phsh`` which CLEED built
+--------------------------------------------------------
+
+.. list-table::
+   :widths: 18 82
+
+   * - Programs
+     - ``phsh``, which CMake could build and install together with CLEED, from a download of phaseshifts 0.1.3-dev
+   * - Input
+     - Phase shift files made with this program with relativity, which is its default
+   * - Effect
+     - phaseshifts 0.1.2-dev to 0.1.9 give wrong phases with relativity, so the intensities calculated from them are
+       wrong too.
+   * - Size
+     - Not measured here
+   * - Since
+     - 2014 (15 September) to 31 December 2026
+   * - In your files
+     - A program ``phsh`` in the ``bin`` folder of your CLEED installation, or in ``src`` of the build folder. The date of
+       the file says when it was built. CMake built it only without ``-DWITH_PHASESHIFTS=OFF``, and only if it found a
+       Fortran compiler, F2PY, Cython and the Python libraries.
+   * - What to do
+     - Delete ``phsh``, the library ``libphsh`` and the build folder. Install phaseshifts 1.0.1 or newer (see :ref:`phsh`),
+       make the phase shift files again, calculate the intensities again and repeat the search. Do the same for phase
+       shifts from a phaseshifts 0.1.9 or older which you installed yourself.
+   * - Corrected
+     - 31 December 2026. CLEED no longer downloads or builds phaseshifts. A build folder of an older version stops with
+       a message: configure it once with ``-DWITH_PHASESHIFTS=OFF``.
 
 .. _correction_beams:
 

@@ -115,7 +115,6 @@ SET(SOURCE_BRANCH "Development")
 SET(LICENSE "")
 
 # Project options
-OPTION(WITH_PHASESHIFTS "Set to ON to download and integrate PhaseShifts Python package" ON)
 OPTION(BUILD_SHARED_LIBS "Set to OFF to build static libraries" ON)
 OPTION(USE_OPENMP "Set to OFF to have single threaded executables" ON)
 OPTION(WITH_QT "Set to ON to build Qt app frontends" OFF)
@@ -131,6 +130,12 @@ ENDIF ()
 OPTION(BUILD_PATT "Build patt (drawings of LEED patterns)" ON)
 SET(CLEED_DATA_DIR "." CACHE STRING "Folder for examples, phase shifts and set_env.sh, share/cleed in packages for /usr")
 OPTION(BUILD_SET_ENV "Build set_env embedded-Python executable (legacy)" OFF)
+
+# CLEED does not build phaseshifts. Scripts of others may still set this: OFF does nothing, ON stops.
+IF (WITH_PHASESHIFTS)
+    MESSAGE(FATAL_ERROR "CLEED no longer builds phaseshifts, so set WITH_PHASESHIFTS to OFF and install the "
+        "program phsh with \"pip install phaseshifts\". The guide is at https://phaseshifts.readthedocs.io.")
+ENDIF()
 
 # Windows/MSVC doesn't have a separate libm; many subdirectories link against
 # "m" for historical *nix builds, so make it a no-op CMake target on Windows.
@@ -244,14 +249,6 @@ FIND_PACKAGE(Java)
 IF (Java_FOUND)
     INCLUDE (UseJava)
 ENDIF()
-
-# find Python libraries & commands
-FIND_PACKAGE(PythonInterp)
-FIND_PACKAGE(PythonLibs)
-FIND_PROGRAM(PYTHON_PIP_EXECUTABLE pip)
-FIND_PROGRAM(PYTHON_EASY_INSTALL easy_install)
-FIND_PROGRAM(CYTHON NAMES cython cython.py)
-FIND_PROGRAM(F2PY_EXECUTABLE NAMES f2py f2py.py)
 
 # enable resource compiler (Windows only)
 IF (WIN32)
@@ -485,24 +482,6 @@ ENDIF()
 SET(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${CLEED_USER_C_FLAGS}")
 SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${CLEED_USER_CXX_FLAGS}")
 
-# FFLAGS depend on the compiler
-if (Fortran_COMPILER_NAME MATCHES "gfortran*")  # gfortran
-  set (CMAKE_Fortran_FLAGS_RELEASE "-funroll-all-loops -fno-f2c -O2")
-  set (CMAKE_Fortran_FLAGS_DEBUG   "-fno-f2c -O0 -g")
-elseif (Fortran_COMPILER_NAME MATCHES "ifort.*")  # ifort (untested)
-  set (CMAKE_Fortran_FLAGS_RELEASE "-f77rtl -O3")
-  set (CMAKE_Fortran_FLAGS_DEBUG   "-f77rtl -O0 -g")
-elseif (Fortran_COMPILER_NAME MATCHES "g77")  # g77
-  # set (CMAKE_Fortran_FLAGS_RELEASE "-funroll-all-loops -fno-f2c -O3 -m32")
-  # set (CMAKE_Fortran_FLAGS_DEBUG   "-fno-f2c -O0 -g -m32")
-else (Fortran_COMPILER_NAME MATCHES "gfortran*")
-  message ("CMAKE_Fortran_COMPILER full path: " ${CMAKE_Fortran_COMPILER})
-  message ("Fortran compiler: " ${Fortran_COMPILER_NAME})
-  message ("No optimized Fortran compiler flags are known, we just try -O2...")
-  set (CMAKE_Fortran_FLAGS_RELEASE "-O2")
-  set (CMAKE_Fortran_FLAGS_DEBUG   "-O0 -g")
-endif (Fortran_COMPILER_NAME MATCHES "gfortran*")
-
 # BLAS library for products and inverses of large matrices
 IF (WITH_BLAS)
     IF (DEFINED BLA_SIZEOF_INTEGER AND NOT BLA_SIZEOF_INTEGER EQUAL 4)
@@ -618,7 +597,6 @@ MESSAGE( STATUS "CMAKE_SYSTEM = ${CMAKE_SYSTEM}" )
 MESSAGE( STATUS "CMAKE_SYSTEM_PROCESSOR = ${CMAKE_SYSTEM_PROCESSOR}" )
 MESSAGE( STATUS "CMAKE_C_COMPILER = ${CMAKE_CXX_COMPILER}" )
 MESSAGE( STATUS "CMAKE_CXX_COMPILER = ${CMAKE_CXX_COMPILER}" )
-MESSAGE( STATUS "CMAKE_Fortran_COMPILER = ${CMAKE_Fortran_COMPILER}" )
 MESSAGE( STATUS "Java_JAVAC_EXECUTABLE = ${Java_JAVAC_EXECUTABLE}" )
 MESSAGE( STATUS "CMAKE_AR =  ${CMAKE_AR}" )
 MESSAGE( STATUS "CMAKE_RANLIB =  ${CMAKE_RANLIB}" )
@@ -636,26 +614,9 @@ MESSAGE( STATUS "CMAKE_C_COMPILER_VERSION = ${CMAKE_C_COMPILER_VERSION}" )
 MESSAGE( STATUS "CMAKE_CXX_COMPILER_VERSION = ${CMAKE_CXX_COMPILER_VERSION}" )
 MESSAGE( STATUS "COMPILE_DEFINITIONS = ${DEFINES}" )
 MESSAGE( STATUS "INSTALL_DOC = ${INSTALL_DOC}" )
-MESSAGE( STATUS "WITH_PHASESHIFTS = ${WITH_PHASESHIFTS}" )
 MESSAGE( STATUS "WITH_QT = ${WITH_QT}")
 MESSAGE( STATUS "WITH_BLAS = ${WITH_BLAS}" )
 MESSAGE( STATUS "USE_OPENMP = ${USE_OPENMP}" )
-IF (PYTHONLIBS_FOUND)
-    MESSAGE( STATUS "PYTHON_INCLUDE_DIRS = ${PYTHON_INCLUDE_DIRS}")
-    MESSAGE( STATUS "PYTHON_INCLUDE_PATH = ${PYTHON_INCLUDE_PATH}")
-    MESSAGE( STATUS "PYTHON_LIBRARIES = ${PYTHON_LIBRARIES}")
-    MESSAGE( STATUS "PYTHONLIBS_VERSION_STRING = ${PYTHONLIBS_VERSION_STRING}")
-ENDIF (PYTHONLIBS_FOUND)
-IF (CYTHON_EXECUTABLE)
-    MESSAGE( STATUS "CYTHON_EXECUTABLE = ${CYTHON_EXECUTABLE}")
-ENDIF (CYTHON_EXECUTABLE)
-IF (WITH_PHASESHIFTS)
-    MESSAGE (STATUS "PYTHON_PIP_EXECUTABLE = ${PYTHON_PIP_EXECUTABLE}" )
-ENDIF (WITH_PHASESHIFTS)
-IF (F2PY_EXECUTABLE)
-    MESSAGE (STATUS "F2PY_EXECUTABLE = ${F2PY_EXECUTABLE}")
-ENDIF (F2PY_EXECUTABLE)
-
 IF (WITH_QT)
     MESSAGE (STATUS "QT_QMAKE_EXECUTABLE = ${QT_QMAKE_EXECUTABLE}")
     IF(CMAKE_BUILD_TYPE STREQUAL "Debug" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
@@ -716,15 +677,6 @@ ENDIF ()
 IF (BUILD_TESTING AND EXISTS "${PROJECT_SOURCE_DIR}/tests") # not in the source archive of the Python package
     ADD_SUBDIRECTORY(tests)
 ENDIF()
-
-IF (USE_PHASESHIFTS STREQUAL "ON")
-    IF (NOT PYTHON_PIP_EXECUTABLE STREQUAL "PYTHON_PIP-NOTFOUND")
-        ADD_CUSTOM_COMMAND (TARGET ${PROJECT_NAME} POST_BUILD
-            COMMAND pip install phaseshifts
-            COMMENT "Install Python phaseshift package using pip"
-        )
-    ENDIF (NOT PYTHON_PIP STREQUAL "PYTHON_PIP-NOTFOUND")
-ENDIF (USE_PHASESHIFTS STREQUAL "ON")
 
 # install documents
 IF (INSTALL_DOC)

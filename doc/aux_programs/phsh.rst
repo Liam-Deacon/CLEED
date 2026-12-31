@@ -7,6 +7,9 @@ phsh
 generate the :file:`*.phs` files necessary for calculating the LEED-IV 
 curves using :ref:`cleed`.
 
+CLEED does not contain or build this package. Install it with ``pip install phaseshifts``. The guide is at
+https://phaseshifts.readthedocs.io. Use version 1.0.1 or newer, see :ref:`correction_phsh`.
+
 The :code:`phsh.py` script is placed into the system :envvar:`PATH` during installation of the 
 phaseshifts package. It can then be used from the command line, e.g. :code:`phsh.py --help` 
 will produce a list of command line options::
