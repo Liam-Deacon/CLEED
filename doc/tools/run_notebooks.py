@@ -55,6 +55,12 @@ def results(cell):
     return printed(cell), [d for d in data if d and "application/vnd.jupyter.widget-view+json" not in d]
 
 
+def warnings(notebook):
+    """Messages for all text on the error stream."""
+    outputs = (output for cell in notebook["cells"] for output in cell.get("outputs", []))
+    return [f"warning: {output['text']}" for output in outputs if output.get("name") == "stderr"]
+
+
 def repeated(first, second):
     """Messages for all cells which give another result in a second run on the same computer."""
     return [
@@ -103,12 +109,12 @@ def main(check):
         sys.exit(f"no notebooks in {FOLDER}")
     for path in paths:
         saved, notebook = nbformat.read(path, as_version=4), run(path)
-        outputs = [output for cell in notebook.cells for output in cell.get("outputs", [])]
-        messages = [f"warning: {output['text']}" for output in outputs if output.get("name") == "stderr"]
+        messages = warnings(notebook)
         if check:
             messages += differences(saved, notebook)
             if path.name in REPEAT:
-                messages += repeated(notebook, run(path))
+                second = run(path)
+                messages += warnings(second) + repeated(notebook, second)
         else:
             clean(notebook)
             nbformat.write(notebook, path)

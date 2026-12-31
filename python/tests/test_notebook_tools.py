@@ -58,14 +58,15 @@ def test_check_reports_a_second_run_which_differs(tmp_path, monkeypatch):
     nbformat = pytest.importorskip("nbformat")
     module = tool()
 
-    def made(value):
+    def made(value, stream="stdout"):
         output = nbformat.v4.new_output("display_data", data={"image/png": value})
         return nbformat.v4.new_notebook(cells=[nbformat.v4.new_code_cell(outputs=[
-            nbformat.v4.new_output("stream", text="1\n"), output])])
+            nbformat.v4.new_output("stream", text="1\n"),
+            nbformat.v4.new_output("stream", name=stream, text=""), output])])
 
     nbformat.write(made("saved"), tmp_path / module.REPEAT[0])
     monkeypatch.setattr(module, "FOLDER", tmp_path)
-    for second, problem in (("first", False), ("second", True)):
-        runs = iter([made("first"), made(second)])
+    for second, problem in ((made("first"), False), (made("second"), True), (made("first", "stderr"), True)):
+        runs = iter([made("first"), second])
         monkeypatch.setattr(module, "run", lambda path, runs=runs: next(runs))
         assert module.main(check=True) == problem
