@@ -112,6 +112,58 @@ static int test_phase_rows(void)
     return 0;
 }
 
+/* text, and then n times the character c */
+static void put(FILE *f, const char *text, size_t n, int c)
+{
+    fputs(text, f);
+    while (n-- > 0) fputc(c, f);
+}
+
+/* Lines of any length, also with Windows line ends and without a newline at the end of the file. A zero byte ends the
+   text of its line, as before: the rest of the line is not read. */
+static int test_long_phase_lines(void)
+{
+    static const char *path = "cleed_test_long.phs";
+    static char cwd[] = "CLEED_PHASE=.";
+    real dr[4] = {0.0, 0.0, 0.0, 0.0};
+    size_t n;
+
+    CLEED_TEST_ASSERT(putenv(cwd) == 0);
+    /* every length around the old limit of 255 and the first sizes of a growing buffer, then longer ones */
+    for (n = 0; n <= 100000; n = (n < 800) ? n + 1 : n * 3) {
+        char name[STRSZ] = "cleed_test_long";
+        leed_phs_t *phs = NULL;
+        FILE *f = fopen(path, "wb");
+
+        CLEED_TEST_ASSERT(f != NULL);
+        put(f, "#", n, '#');
+        put(f, "\r\n2 1 eV", n, ' ');
+        put(f, "\r\n27.2113962", n, ' ');
+        put(f, "\r\n0.25", n, ' ');
+        put(f, "-0.5\r\n", n, ' ');
+        put(f, "\r\n54.4227924", 1, '\0');
+        put(f, " not read", n, '9');
+        put(f, "\n0.75 ", n, ' ');
+        put(f, "1.5", 1, '\0');
+        put(f, "", n, '9');          /* and no newline */
+        CLEED_TEST_ASSERT(fclose(f) == 0);
+
+        leed_update_phase(0);
+        CLEED_TEST_ASSERT(leed_leed_inp_phase_nd(name, dr, T_DIAG, &phs) == 0);
+        CLEED_TEST_ASSERT(phs->neng == 2 && phs->lmax == 1);
+        CLEED_TEST_ASSERT_NEAR(phs->eng_min * HART, 27.2113962, 1e-9);
+        CLEED_TEST_ASSERT_NEAR(phs->eng_max * HART, 54.4227924, 1e-9);
+        CLEED_TEST_ASSERT(phs->pshift[0] == 0.25 && phs->pshift[1] == -0.5);
+        CLEED_TEST_ASSERT(phs->pshift[2] == 0.75 && phs->pshift[3] == 1.5);
+        free(phs->input_file);
+        free(phs->energy);
+        free(phs->pshift);
+        free(phs);
+    }
+    cleed_test_remove_file(path);
+    return 0;
+}
+
 /* 1 Rydberg = 0.5 Hartree; blank lines are skipped, an empty row ends the table */
 static int test_rydberg(void)
 {
@@ -327,6 +379,7 @@ int main(int argc, char *argv[])
     if (test_comments() != 0) return 1;
     if (test_short_phase_line() != 0) return 1;
     if (test_phase_rows() != 0) return 1;
+    if (test_long_phase_lines() != 0) return 1;
     if (test_rydberg() != 0) return 1;
     if (test_one_energy() != 0) return 1;
     if (test_first_energy() != 0) return 1;

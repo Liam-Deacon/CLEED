@@ -102,6 +102,9 @@ Look for the features which you have used.
    * - Phase shift files whose values jump by about π, in ``data/phase`` :file:`Pt_nrel.phs` and :file:`S_TiS2.phs`
      - at energies near a jump
      - :ref:`correction_jumps`
+   * - Phase shift files with a line of more than 254 characters, for example with many digits
+     - always, can be large
+     - :ref:`correction_long_lines`
    * - Phase shift files made with a program ``phsh`` which was built together with CLEED
      - with relativity, its default
      - :ref:`correction_phsh`
@@ -523,6 +526,39 @@ Phase shifts which jump by π
        shift falls around it.
        Otherwise a rise can be a resonance: then the values do not change, and there is a warning. See
        :ref:`phase_shift_file`. Files without a jump give the same numbers as before.
+
+.. _correction_long_lines:
+
+Long lines in phase shift files
+-------------------------------
+
+.. list-table::
+   :widths: 18 82
+
+   * - Programs
+     - ``cleed_sym``, ``cleed_nsym``
+   * - Input
+     - A phase shift file with a line of more than 254 characters, for example 13 phase shifts with many digits. The files
+       in ``data/phase`` have no such line.
+   * - Effect
+     - The programs read the rest of the line as the next line of the file. So they took numbers of one line as energy or
+       as phase shifts of another one, or they cut a number.
+   * - Size
+     - A table for nickel with 24 energies and l = 0 to 12, written once with 8 and once with 17 digits (lines of 145 and
+       301 characters), ``cleed_nsym -b bulk -i overlayer -o result`` with ``lm: 12``, 74 to 150 eV: intensities differed
+       by up to 99 % of the maximum of the beam. The program warned "200 phase shifts missing" and ended without an error.
+       There can be no warning at all. With the same table, only the last line longer, and its last value cut from
+       0.00000106 to 0, three energies changed by up to 0.002 % of the maximum of the beam, without a message.
+   * - Since
+     - Version of 2014
+   * - In your files
+     - Look for long lines, for example with ``awk 'length > 254' *.phs``. In old output look for the warning "phase shifts
+       missing in file". No warning does not show that a file with long lines was read correctly.
+   * - What to do
+     - If a file has such a line, calculate the intensities again with the corrected programs. Repeat the search.
+   * - Corrected
+     - 31 December 2026, pull request `#NNN`_. A line may have any length. Files with shorter lines give the same numbers
+       as before.
 
 .. _correction_phsh:
 
@@ -1572,3 +1608,4 @@ If you find a wrong result, please open an issue: https://github.com/Liam-Deacon
 .. _#127: https://github.com/Liam-Deacon/CLEED/pull/127
 .. _#130: https://github.com/Liam-Deacon/CLEED/pull/130
 .. _#133: https://github.com/Liam-Deacon/CLEED/pull/133
+.. _#NNN: https://github.com/Liam-Deacon/CLEED/pull/NNN

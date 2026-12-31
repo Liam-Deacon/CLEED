@@ -953,6 +953,11 @@ foreach(program cleed_sym cleed_nsym)
             -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_atom_lines.cmake
     )
     add_test(
+        NAME leed.long_lines_${program}
+        COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:${program}>
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_long_lines.cmake
+    )
+    add_test(
         NAME leed.keywords_${program}
         COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:${program}> -DPHASE=${PROJECT_SOURCE_DIR}/data/phase
             -DMODELS=${PROJECT_SOURCE_DIR}/examples/models

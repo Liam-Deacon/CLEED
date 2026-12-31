@@ -208,6 +208,27 @@ static int new_set(leed_phs_t **p_phs_shifts)
  return(i_phase - 1);
 } /* end of function new_set */
 
+/* Read a line of any length, with its newline if it has one, into *line, which grows. NULL at the end of the file or
+   after a read error. */
+static char *read_line(char **line, size_t *size, FILE *stream)
+{
+size_t n = 0;
+int c = 0;
+
+ while( (c != '\n') && ((c = getc(stream)) != EOF) )
+ {
+   if(n + 2 > *size)                                 /* this character and the final zero */
+   {
+     *size = 2 * *size + STRSZ;
+     *line = (char *)leed_need(realloc(*line, *size));
+   }
+   (*line)[n ++] = (char)c;
+ }
+ if( (n == 0) || ferror(stream) ) return(NULL);
+ (*line)[n] = '\0';
+ return(*line);
+} /* end of function read_line */
+
 /*======================================================================*/
 
 /**
@@ -263,7 +284,8 @@ int leed_leed_inp_phase_nd( char * phaseinp, real * dr, int t_type,
 FILE *inp_stream;
 
 char filename[STRSZ];
-char linebuffer[STRSZ];
+char *linebuffer = NULL;      /* the present line of the file */
+size_t size = 0;
 char eng_type[STRSZ];
 char *line;
 
@@ -375,7 +397,7 @@ real eng_scale;
 ********************************************************************/
 
 /* read comment lines */
- while( ((line = fgets(linebuffer, STRSZ, inp_stream)) != NULL) &&
+ while( ((line = read_line(&linebuffer, &size, inp_stream)) != NULL) &&
         (*line == '#') );
 
  *eng_type = '\0';            /* units are optional */
@@ -451,7 +473,7 @@ real eng_scale;
  for( i_eng = 0; i_eng < neng; i_eng ++)
  {
    do                                                  /* skip blank lines */
-     str = fgets(linebuffer, STRSZ, inp_stream);
+     str = read_line(&linebuffer, &size, inp_stream);
    while( (str != NULL) && (linebuffer[strspn(linebuffer, " \t\r\n")] == '\0') );
    if(str == NULL) break;
 
@@ -467,7 +489,7 @@ real eng_scale;
    }
    phs_shifts->energy[i_eng] *= eng_scale;
 
-   if( fgets(linebuffer, STRSZ, inp_stream) == NULL) break;
+   if( read_line(&linebuffer, &size, inp_stream) == NULL) break;
    i = leed_read_phase_row(linebuffer, nl, phs_shifts->pshift + i_eng*nl);
    if(i == nl) break;                            /* no phase shifts at all */
    n_missing += i;
@@ -478,6 +500,7 @@ real eng_scale;
  
  phs_shifts->neng = i_eng;
  fclose(inp_stream);
+ free(linebuffer);
 
  if(i_eng == 0)
  {

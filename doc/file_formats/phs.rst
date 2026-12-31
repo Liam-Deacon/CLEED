@@ -58,6 +58,9 @@ Format
      - It is a jump or a resonance, with a warning, see below.
    * - The file has more *l* than ``lm`` in the bulk file
      - Only the phase shifts up to ``lm`` are used, with a warning.
+   * - A long line
+     - A line may have any length, comments too. Programs until 31 December 2026 cut it after 255 characters, see
+       :ref:`correction_long_lines`.
    * - Values are missing in a line
      - They are set to 0, with a warning.
    * - A line without numbers, or the end of the file, before the last energy
