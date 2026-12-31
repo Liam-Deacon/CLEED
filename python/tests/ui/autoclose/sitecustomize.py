@@ -1,8 +1,6 @@
-"""For .github/workflows/window.yaml: let the real command cleed-gui close its window by itself.
-
-With this folder in PYTHONPATH, Python imports this file at its start. The window closes after 3 seconds.
-The exit status is 3 if the window was not on the screen with the example. No option for users is needed.
-"""
+"""Let the real command cleed-gui close its window by itself, for .github/workflows/window.yaml."""
+# With this folder in PYTHONPATH, Python imports this file at its start. The window closes after 3 seconds.
+# The exit status is 3 if the window was not on the screen with the example. No option for users is needed.
 
 from cleed.ui.window import Window
 from PySide6.QtCore import QTimer

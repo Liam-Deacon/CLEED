@@ -391,9 +391,11 @@ def test_status_is_read(window):
     """A screen reader gets the message itself, not only the name of the line."""
     line = QAccessible.queryAccessibleInterface(window.state)
     first = line.text(QAccessible.Text.Name)
-    assert first and first == window.state.text()
+    assert first
+    assert first == window.state.text()
     window._load(Path("missing.bul"))
-    assert first != line.text(QAccessible.Text.Name) == window.state.text()
+    assert window.state.text() != first
+    assert line.text(QAccessible.Text.Name) == window.state.text()
 
 
 @pytest.mark.parametrize("screen,size", [((1280, 672), (1050, 632)), ((2560, 1400), (1050, 760))])
@@ -449,7 +451,8 @@ def test_folder_with_accent(window, tmp_path, monkeypatch):
     run(window)
     log = window.log.toPlainText()
     assert window.result is not None, log
-    assert 'in file "CLEED_PHASE' in log and "phase é" not in log.partition("Solver output")[2]
+    assert 'in file "CLEED_PHASE' in log
+    assert "phase é" not in log.partition("Solver output")[2]
     assert "Ã" not in log
 
 
@@ -479,10 +482,11 @@ def test_folder_name_in_both_encodings(window, monkeypatch, tmp_path):
             f"stop {phase}.", f"other /backup{phase}"]
     output = "\n".join(utf8).encode("utf-8") + f"\ncode page {phase}/Cu.phs\nlast {phase}".encode("cp1252")
     log = messages_of_child(window, monkeypatch, tmp_path, phase, output)
-    assert f'utf-8 "CLEED_PHASE{os.sep}Ni.phs"' in log and "code page CLEED_PHASE/Cu.phs" in log
-    assert "at the end CLEED_PHASE\n" in log
-    assert "last CLEED_PHASE\nCalculation failed" in log and log.count("CLEED_PHASE") == 5
-    assert "stop CLEED_PHASE.\n" in log and "-old" in log and ".bak" in log and "/backupCLEED" not in log
+    for text in (f'utf-8 "CLEED_PHASE{os.sep}Ni.phs"', "code page CLEED_PHASE/Cu.phs", "at the end CLEED_PHASE\n",
+                 "last CLEED_PHASE\nCalculation failed", "stop CLEED_PHASE.\n", "-old", ".bak"):
+        assert text in log
+    assert log.count("CLEED_PHASE") == 5
+    assert "/backupCLEED" not in log
 
 
 def test_top_folder_is_not_replaced(window, monkeypatch, tmp_path):
@@ -490,11 +494,14 @@ def test_top_folder_is_not_replaced(window, monkeypatch, tmp_path):
     top = os.path.abspath(os.sep)
     line = f"error {top} and {top}tmp{os.sep}file"
     log = messages_of_child(window, monkeypatch, tmp_path, top, line.encode())
-    assert line in log and "CLEED_PHASE" not in log
+    assert line in log
+    assert "CLEED_PHASE" not in log
 
 
 def test_folder_name_not_utf8(window, monkeypatch, tmp_path):
     """Qt would give the program another name, so say what to do and start nothing."""
     log = messages_of_child(window, monkeypatch, tmp_path, str(tmp_path / "bad-\udcff"), b"started")
-    assert "cannot be written as UTF-8" in log and "started" not in log
-    assert "failed" in window.state.text() and window.run.isEnabled()
+    assert "cannot be written as UTF-8" in log
+    assert "started" not in log
+    assert "failed" in window.state.text()
+    assert window.run.isEnabled()
