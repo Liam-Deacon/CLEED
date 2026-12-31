@@ -32,9 +32,8 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-A good run says `100% tests passed`. Without `-DWITH_PHASESHIFTS=OFF`, CMake can download an old package while it
-configures. `ctest --test-dir` needs CMake 3.20. Run the tests of the changed part while you work, and all tests before
-a pull request.
+A good run says `100% tests passed`. `ctest --test-dir` needs CMake 3.20. Run the tests of the changed part while you
+work, and all tests before a pull request.
 
 **CMake changes tracked files.** It makes `ftsmooth.h`, `latt.h`, `leed_ver.h`, `leed_ver_sym.h`, `patt.h`, `rfac_ver.h`
 and `search_ver.h` in `src/include` and `src/mkiv/mkiv_ver.h` new, with the present version. Do not commit a change which

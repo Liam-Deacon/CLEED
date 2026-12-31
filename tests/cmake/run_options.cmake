@@ -17,34 +17,72 @@ foreach(name examples/library examples/models/nicu tests)
 endforeach()
 unset(ENV{CMAKE_INSTALL_PREFIX})       # a new default in CMake 3.29 and later
 
-# Two packages which are only as complete as needed here: the GNU Scientific Library, and
-# phaseshifts, which needs a compiler for Fortran
+# A package which is only as complete as needed here: the GNU Scientific Library
 set(options BUILD_SHARED_LIBS INSTALL_DOC PACK_SOURCE USE_OPENMP WITH_GSL WITH_QT)
 set(gsl "${DIR}/fake/lib")
 file(WRITE "${gsl}/libgsl.a" "")
 file(WRITE "${gsl}/libgslcblas.a" "")
 set(arguments "-DGSL_LIBRARY=${gsl}/libgsl.a" "-DGSL_CBLAS_LIBRARY=${gsl}/libgslcblas.a")
-find_program(fortran NAMES gfortran)
-if(fortran)
-    list(APPEND options WITH_PHASESHIFTS)
-    list(APPEND arguments "-DCMAKE_Fortran_COMPILER=${fortran}" "-DCYTHON=${CMAKE_COMMAND}" "-DF2PY_EXECUTABLE=${CMAKE_COMMAND}"
-        "-DPYTHON_LIBRARY=${DIR}/fake/libpython.a" "-DPYTHON_INCLUDE_DIR=${DIR}/fake")
-    set(package phaseshifts-0.1.3-dev)
-    file(WRITE "${DIR}/fake/${package}/phaseshifts/cython/phsh.cpp" "")
-    file(WRITE "${DIR}/fake/${package}/phaseshifts/lib/libphsh.f" "      END\n")
-    file(MAKE_DIRECTORY "${DIR}/build")
-    execute_process(COMMAND ${CMAKE_COMMAND} -E tar cf "${DIR}/build/${package}.zip" --format=zip ${package}
-        WORKING_DIRECTORY "${DIR}/fake")
-else()
-    message(STATUS "WITH_PHASESHIFTS is not tested, there is no gfortran")
-    list(APPEND arguments -DWITH_PHASESHIFTS=OFF)
-endif()
 
 list(APPEND arguments -S "${DIR}/source" -B "${DIR}/build" -G "${GENERATOR}" "-DCMAKE_C_COMPILER=${CC}"
     "-DCMAKE_CXX_COMPILER=${CXX}" -DBUILD_MKIV=OFF -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release)
 if(MAKE)
     list(APPEND arguments "-DCMAKE_MAKE_PROGRAM=${MAKE}")
 endif()
+
+# CLEED does not build phaseshifts: no configure downloads or installs it. Scripts of others pass
+# WITH_PHASESHIFTS, so OFF must be silent and ON must stop. Older versions downloaded the package
+# if they found these programs and libraries, which are false here.
+foreach(proxy http_proxy https_proxy HTTPS_PROXY all_proxy ALL_PROXY)
+    set(ENV{${proxy}} "http://no-network.invalid:9")       # so that a download of a broken CLEED fails
+endforeach()
+unset(ENV{no_proxy})
+unset(ENV{NO_PROXY})
+set(tools "-DCYTHON=${CMAKE_COMMAND}" "-DF2PY_EXECUTABLE=${CMAKE_COMMAND}" "-DPYTHON_PIP_EXECUTABLE=${CMAKE_COMMAND}"
+    "-DPYTHON_LIBRARY=${DIR}/fake/libpython.a" "-DPYTHON_INCLUDE_DIR=${DIR}/fake")
+find_program(fortran NAMES gfortran)
+if(fortran)
+    list(APPEND tools "-DCMAKE_Fortran_COMPILER=${fortran}")
+endif()
+
+# phaseshifts(<folder> <exit code> <output> <arguments>...): configure in another build folder
+function(phaseshifts folder result output)
+    list(TRANSFORM arguments REPLACE "/build$" "/${folder}" OUTPUT_VARIABLE own)
+    execute_process(COMMAND ${CMAKE_COMMAND} ${own} ${tools} ${ARGN}
+        RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
+    string(REGEX REPLACE "[ \n]+" " " text "${out} ${err}")   # CMake breaks long messages
+    set(${result} "${code}" PARENT_SCOPE)
+    set(${output} "${text}" PARENT_SCOPE)
+endfunction()
+
+# USE_PHASESHIFTS was a second switch, which ran pip after the build
+foreach(more -DUSE_PHASESHIFTS=OFF -DUSE_PHASESHIFTS=ON)
+    phaseshifts(plain${more} code text ${more} --trace-expand "--trace-redirect=${DIR}/trace.txt")
+    file(STRINGS "${DIR}/trace.txt" found REGEX "[(]DOWNLOAD |pip install")
+    if(found)
+        message(FATAL_ERROR "a configure (${more}) downloads or installs: ${found}")
+    endif()
+    if(NOT code EQUAL 0)
+        message(FATAL_ERROR "a plain configure (${more}): '${code}' ${text}")
+    endif()
+    file(READ "${DIR}/plain${more}/src/cmake_install.cmake" installed)
+    if(installed MATCHES "/(lib)?phsh([.][a-z]+)?\"")
+        message(FATAL_ERROR "a plain configure (${more}) installs phsh")
+    endif()
+endforeach()
+
+foreach(value ON 1 YES TRUE)
+    phaseshifts(on${value} code text -DWITH_PHASESHIFTS=${value})
+    if(code EQUAL 0 OR NOT text MATCHES "CLEED no longer builds phaseshifts.*pip install phaseshifts.*https://phaseshifts[.]readthedocs[.]io")
+        message(FATAL_ERROR "WITH_PHASESHIFTS=${value} must stop and say why: '${code}' ${text}")
+    endif()
+endforeach()
+foreach(value OFF 0 NO FALSE)
+    phaseshifts(off${value} code text -DWITH_PHASESHIFTS=${value})
+    if(NOT code EQUAL 0 OR text MATCHES "not used by the project:.*WITH_PHASESHIFTS")
+        message(FATAL_ERROR "WITH_PHASESHIFTS=${value} must be silent: '${code}' ${text}")
+    endif()
+endforeach()
 
 # configure(<result> <more arguments> <value>...): the first value is for the first option, and
 # so on, and then the first value again. The result is everything which depends on the options:
@@ -96,7 +134,7 @@ set(no_qt "")
 foreach(version 4 5 6)
     list(APPEND no_qt -DCMAKE_DISABLE_FIND_PACKAGE_Qt${version}=ON)
 endforeach()
-configure(static "${no_qt}" OFF ON ON ON ON ON ON)
+configure(static "${no_qt}" OFF ON ON ON ON ON)
 if(static MATCHES "WITH_QT = ON\n" OR static MATCHES "CPACK_COMPONENTS_ALL [^\n]*gui")
     message(FATAL_ERROR "the package has graphical programs without Qt")
 endif()
@@ -114,9 +152,6 @@ expect_same(false "${off}" "${text}")
 # ON and OFF must be different
 set(patterns "CPACK_COMPONENTS_ALL [^\n]*documentation" "CPACK_COMPONENTS_ALL [^\n]*source" "_USE_GSL")
 set(libraries cleed_core ftsmooth leed rfac search)
-if(fortran)
-    list(APPEND libraries phsh)
-endif()
 foreach(name IN LISTS libraries)
     set(pattern "/(${name}[.]dll|lib${name}[.](so|dylib))")
     list(APPEND patterns "${pattern}")
