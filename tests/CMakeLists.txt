@@ -533,6 +533,31 @@ else()
     target_link_libraries(test_leed_inputs PRIVATE leed m)
 endif()
 add_test(NAME leed.inputs COMMAND test_leed_inputs)
+add_test(NAME leed.last_phase_value
+    COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:test_leed_inputs> -DMODE=oracle
+        -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_phase_regression.cmake)
+foreach(mode comment-newline comment-over-newline row-newline row-eof row-over-newline row-over-eof comment-crlf comment-over-crlf row-crlf row-over-crlf)
+    add_test(NAME leed.phase_limit_${mode}
+        COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:test_leed_inputs> -DMODE=limit-${mode}
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_phase_regression.cmake)
+    set_tests_properties(leed.phase_limit_${mode} PROPERTIES RESOURCE_LOCK phase_line_limit_file)
+endforeach()
+foreach(mode nul ctrl-z)
+    add_test(NAME leed.phase_control_${mode}
+        COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:test_leed_inputs> -DMODE=control-${mode}
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_phase_regression.cmake)
+    set_tests_properties(leed.phase_control_${mode} PROPERTIES RESOURCE_LOCK phase_control_file)
+endforeach()
+if(UNIX AND NOT EMSCRIPTEN)
+    add_executable(test_phase_read_failure test_phase_read_failure.c)
+    target_include_directories(test_phase_read_failure PRIVATE ${CLEED_TEST_INCLUDE_DIRS})
+    target_link_libraries(test_phase_read_failure PRIVATE leed m)
+    foreach(mode header energy row)
+        add_test(NAME leed.read_error_${mode}
+            COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:test_phase_read_failure> -DMODE=${mode}
+                -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_phase_regression.cmake)
+    endforeach()
+endif()
 # files with the matrix of an atom which contain only comments, too few numbers, or m > l
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/only_comments.dat" "# 1 2.\n# text\n")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/short_line.dat" "1 2.\n1 -1 1 1 0 0 0.5 -0.25\n1 -1 1 0 0 0\n")

@@ -62,5 +62,7 @@ CLEED
       https://liam-deacon.github.io/CLEED/corrections.html for the input which is concerned.
     * 2026-12-30: cleed.fitting.fit (Python package) takes another search method with search=. The default is unchanged.
       examples/search_methods.py shows two of them. Neither found the answer more often than the default in the trials.
-    * 2026-12-31: a line of a phase shift file may have any length. Before, cleed_sym and cleed_nsym cut lines after 255
-      characters and could calculate wrong intensities, see doc/corrections.rst.
+    * 2026-12-31: phase shift lines up to 1,048,576 bytes are read in full, including the newline. Before,
+      cleed_sym and cleed_nsym read at most 255 bytes at a time and could calculate wrong intensities, see
+      doc/corrections.rst. CRLF counts as two bytes. Longer lines, NUL or Ctrl-Z bytes encountered while reading,
+      and read errors now stop the calculation and name the file.

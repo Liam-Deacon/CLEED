@@ -208,23 +208,43 @@ static int new_set(leed_phs_t **p_phs_shifts)
  return(i_phase - 1);
 } /* end of function new_set */
 
-/* Read a line of any length, with its newline if it has one, into *line, which grows. NULL at the end of the file or
-   after a read error. */
-static char *read_line(char **line, size_t *size, FILE *stream)
+/* A line includes its newline, if present. 1 MiB allows 32768 fields of 32
+   bytes, far beyond bundled tables (maximum lmax 16), without unbounded input. */
+#define PHASE_LINE_MAX (1024u * 1024u)
+
+/* Read a bounded line into *line, which grows. NULL only at EOF. */
+static char *read_line(char **line, size_t *size, FILE *stream, const char *filename)
 {
 size_t n = 0;
 int c = 0;
 
  while( (c != '\n') && ((c = getc(stream)) != EOF) )
  {
+   if(c == 0 || c == 0x1a)
+   {
+     fprintf(stderr, " *** error (leed_leed_inp_phase): invalid byte 0x%02x in file \"%s\"\n", c, filename);
+     exit(1);
+   }
+   if(n == PHASE_LINE_MAX)
+   {
+     fprintf(stderr, " *** error (leed_leed_inp_phase): line too long in file \"%s\" (limit %u bytes including newline)\n",
+             filename, PHASE_LINE_MAX);
+     exit(1);
+   }
    if(n + 2 > *size)                                 /* this character and the final zero */
    {
-     *size = 2 * *size + STRSZ;
+     size_t next = 2 * *size + STRSZ;
+     *size = (next > PHASE_LINE_MAX + 1u) ? PHASE_LINE_MAX + 1u : next;
      *line = (char *)leed_need(realloc(*line, *size));
    }
    (*line)[n ++] = (char)c;
  }
- if( (n == 0) || ferror(stream) ) return(NULL);
+ if(ferror(stream))
+ {
+   fprintf(stderr, " *** error (leed_leed_inp_phase): read error in file \"%s\"\n", filename);
+   exit(1);
+ }
+ if(n == 0) return(NULL);
  (*line)[n] = '\0';
  return(*line);
 } /* end of function read_line */
@@ -377,7 +397,7 @@ real eng_scale;
   Copy the full filename into phs_shifts->input_file.
 */
 
- if( (inp_stream = fopen(filename, "r")) == NULL)
+ if( (inp_stream = fopen(filename, "rb")) == NULL)
  {
 #ifdef ERROR
    fprintf(STDERR,
@@ -397,7 +417,7 @@ real eng_scale;
 ********************************************************************/
 
 /* read comment lines */
- while( ((line = read_line(&linebuffer, &size, inp_stream)) != NULL) &&
+ while( ((line = read_line(&linebuffer, &size, inp_stream, filename)) != NULL) &&
         (*line == '#') );
 
  *eng_type = '\0';            /* units are optional */
@@ -473,7 +493,7 @@ real eng_scale;
  for( i_eng = 0; i_eng < neng; i_eng ++)
  {
    do                                                  /* skip blank lines */
-     str = read_line(&linebuffer, &size, inp_stream);
+     str = read_line(&linebuffer, &size, inp_stream, filename);
    while( (str != NULL) && (linebuffer[strspn(linebuffer, " \t\r\n")] == '\0') );
    if(str == NULL) break;
 
@@ -489,7 +509,7 @@ real eng_scale;
    }
    phs_shifts->energy[i_eng] *= eng_scale;
 
-   if( read_line(&linebuffer, &size, inp_stream) == NULL) break;
+   if( read_line(&linebuffer, &size, inp_stream, filename) == NULL) break;
    i = leed_read_phase_row(linebuffer, nl, phs_shifts->pshift + i_eng*nl);
    if(i == nl) break;                            /* no phase shifts at all */
    n_missing += i;
