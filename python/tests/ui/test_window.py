@@ -3,9 +3,11 @@
 import csv
 import os
 import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import cleed
 import numpy as np
@@ -14,14 +16,14 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from cleed.ui.window import EXAMPLE, Calculation, Window, q  # noqa: E402
-from PySide6.QtCore import Qt  # noqa: E402
-from PySide6.QtGui import QColor, QImage, QPalette  # noqa: E402
+from PySide6.QtCore import QRect, Qt  # noqa: E402
+from PySide6.QtGui import QAccessible, QColor, QImage, QPalette  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 
 
 def wait(until):
-    """Process events for at most 15 seconds."""
-    limit = time.monotonic() + 15
+    """Process events for at most 60 seconds. A first start can be slow, for example with a virus scanner."""
+    limit = time.monotonic() + 60
     while not until():
         assert time.monotonic() < limit, "window did not respond"
         QTest.qWait(10)
@@ -100,7 +102,8 @@ def test_picture(window, tmp_path, monkeypatch):
 @pytest.mark.parametrize("kind", ["csv", "png"])
 def test_confirm_replace(window, tmp_path, monkeypatch, kind):
     """Reject a replacement and then accept one."""
-    path = tmp_path / f"<img src=x>.{kind}"
+    markup = "&lt;b&gt;" if os.name == "nt" else "<img src=x>"  # Windows has no < or > in file names
+    path = tmp_path / f"{markup}.{kind}"
     path.write_bytes(b"previous")
     for answer in [q.QMessageBox.StandardButton.No, q.QMessageBox.StandardButton.Yes]:
         def ask(box, choice=answer):
@@ -263,7 +266,7 @@ if {ignore}:
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
 Path("surface.res").write_text("#bi 0 0 0\\n50 0.1\\n51 0.2\\n")
 Path({str(pid_file)!r}).write_text(str(os.getpid()))
-time.sleep(30)
+time.sleep(120)  # longer than wait() allows
 """
     execute = Calculation._execute
     child(monkeypatch, sys.executable, "-c", script)
@@ -323,7 +326,7 @@ def test_stop_after_previous_run(window, monkeypatch):
     child(monkeypatch, sys.executable, "-c", "open('surface.res','w').write('#bi 0 0 0\\n50 0.1\\n51 0.2\\n')")
     window.run.click()
     # The worker has finished but the window has not handled its queued signal.
-    assert window.job.wait(5000)
+    assert window.job.wait(60000)
     window.cancel.click()
     wait(lambda: window.job is None)
     assert window.result is previous and window.beam.currentIndex() == 2
@@ -367,8 +370,6 @@ def test_override_for_simulation(window, tmp_path, monkeypatch):
 
 def test_launcher(app):
     """Start the real entry function in a fresh process and close via the event loop."""
-    import subprocess
-
     script = """
 from cleed.ui import main
 from cleed.ui.window import Window
@@ -381,6 +382,74 @@ def display(self):
 Window.show = display
 raise SystemExit(main())
 """
-    result = subprocess.run([sys.executable, "-c", script], timeout=20, capture_output=True, text=True, check=False)
+    result = subprocess.run([sys.executable, "-c", script], timeout=60, capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == "61"
+
+
+def test_status_is_read(window):
+    """A screen reader gets the message itself, not only the name of the line."""
+    name = QAccessible.queryAccessibleInterface(window.state).text(QAccessible.Text.Name)
+    assert name and name == window.state.text()
+
+
+@pytest.mark.parametrize("screen,size", [((1280, 672), (1050, 632)), ((2560, 1400), (1050, 760))])
+def test_window_fits_screen(app, monkeypatch, screen, size):
+    """Leave room for the title bar, for example at 150 % on a screen of 1920 x 1080 pixels."""
+    area = QRect(0, 0, *screen)
+    monkeypatch.setattr(Window, "screen", lambda _: SimpleNamespace(availableGeometry=lambda: area))
+    view = Window()
+    assert (view.width(), view.height()) == size
+    view.deleteLater()
+
+
+@pytest.mark.parametrize("display,status", [(None, 2), ("DISPLAY", 99), ("WAYLAND_DISPLAY", 99),
+                                            ("WAYLAND_SOCKET", 99), ("QT_QPA_PLATFORM", 99)])
+def test_no_display(display, status):
+    """Say what is missing on Linux instead of the abort of Qt. Status 99 stands for an opened window."""
+    script = """
+import sys
+from PySide6 import QtWidgets
+from cleed.ui import main
+def opened(*_):
+    raise SystemExit(99)
+QtWidgets.QApplication = opened
+sys.platform = "linux"
+raise SystemExit(main())
+"""
+    env = {key: value for key, value in os.environ.items()
+           if key not in ("DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "QT_QPA_PLATFORM")}
+    if display:
+        env[display] = "offscreen"
+    result = subprocess.run([sys.executable, "-c", script], env=env, timeout=60, capture_output=True, text=True,
+                            check=False)
+    assert result.returncode == status, result.stderr
+    assert ("needs a display" in result.stderr) == (status == 2)
+
+
+def test_folder_with_accent(window, tmp_path, monkeypatch):
+    """Show and hide the phase shift folder by its name, also with letters such as é."""
+    program = cleed.find_program("cleed_nsym")
+    packaged = cleed.programs.environment_for("cleed_nsym", program, cleed.find_program)["CLEED_PHASE"]
+    phase = tmp_path / "phase é"
+    phase.mkdir()
+    for name in ("Cu_BVH.phs", "Ni_BVH.phs"):
+        shutil.copyfile(Path(packaged) / name, phase / name)
+    monkeypatch.setenv("CLEED_PHASE", str(phase))
+    surface, bulk = tmp_path / "a.inp", tmp_path / "a.bul"
+    shutil.copyfile(EXAMPLE, surface)
+    shutil.copyfile(EXAMPLE.with_suffix(".bul"), bulk)
+    window._load(surface, bulk)
+    run(window)
+    log = window.log.toPlainText()
+    assert window.result is not None, log
+    assert 'in file "CLEED_PHASE' in log and "phase é" not in log.partition("Solver output")[2]
+    assert "Ã" not in log
+
+
+def test_window_without_screen(app, monkeypatch):
+    """Qt can report no screen, for example in a macOS session without access to the desktop."""
+    monkeypatch.setattr(Window, "screen", lambda _: None)
+    view = Window()
+    assert (view.width(), view.height()) == (1050, 760)
+    view.deleteLater()

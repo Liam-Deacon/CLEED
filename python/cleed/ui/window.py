@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import PySide6
 from PySide6 import QtWidgets as q
-from PySide6.QtCore import QIODevice, QSaveFile, Qt, qVersion
+from PySide6.QtCore import QIODevice, QSaveFile, QSize, Qt, qVersion
 
 from .. import CleedError, Curves, InputFile, find_program
 from .._fit_curves import checked
@@ -73,7 +73,10 @@ class Window(q.QWidget):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("CLEED   ·   Surface and diffraction")
-        self.resize(1050, 760)
+        size, screen = QSize(1050, 760), self.screen()
+        if screen:  # leave room for the title bar, which is outside of the window
+            size = size.boundedTo(screen.availableGeometry().size() - QSize(0, 40))
+        self.resize(size)
         self.job = None
         self.closing = False
         layout = q.QVBoxLayout(self)
@@ -120,7 +123,7 @@ class Window(q.QWidget):
         tables.addWidget(self.samples)
         self.state = q.QLabel()
         self.state.setTextFormat(Qt.TextFormat.PlainText)
-        self.state.setAccessibleName("Calculation status")
+        self.state.setAccessibleDescription("Calculation status")  # the name is the message
         layout.addWidget(self.state)
         self.log = q.QPlainTextEdit(readOnly=True, tabChangesFocus=True)
         self.log.setAccessibleName("Files and solver messages")

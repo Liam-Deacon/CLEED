@@ -1,0 +1,99 @@
+# The optional window "cleed-gui" (extra "ui" with PySide6) as an installed package on three systems. The other
+# workflows have no PySide6, so they skip its tests. This one fails instead. It publishes nothing.
+name: Window
+
+on:
+  push:
+    branches: [ "master" ]
+    paths:
+      - .github/workflows/window.yaml
+      - CMakeLists.txt
+      - pyproject.toml
+      - python/cleed/**
+      - python/tests/ui/**
+  pull_request:
+    paths:
+      - .github/workflows/window.yaml
+      - CMakeLists.txt
+      - pyproject.toml
+      - python/cleed/**
+      - python/tests/ui/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: # a new push to a pull request stops the older run
+  group: window-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  window:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12" # as the tests of cmake-build.yaml
+
+      # What Qt in the PySide6 packages loads from the system: the first line for all plugins, then the xcb plugin
+      - name: System libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            libegl1 libgl1 libfontconfig1 libdbus-1-3 libxkbcommon0 \
+            libx11-xcb1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
+            libxcb-render-util0 libxcb-shape0 libxcb-shm0 libxcb-sync1 libxcb-util1 libxcb-xfixes0 libxcb-xkb1 \
+            xvfb xauth
+
+      # The programs are built by pip, without libtiff, GSL or vcpkg (see [tool.scikit-build] in pyproject.toml)
+      - name: Install the package
+        run: python -m pip install ".[ui,test]"
+
+      # From an empty folder with python -I, so the source folder is not imported. The names have a space and é.
+      - name: Test without a screen
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          mkdir -p "$RUNNER_TEMP/empty é"
+          cd "$RUNNER_TEMP/empty é"
+          python -I -c "import PySide6.QtWidgets, cleed; print(PySide6.__version__, ascii(cleed.__file__)); assert 'site-packages' in cleed.__file__"
+          python -I -m pytest -p no:cacheprovider -rs --basetemp="tests é" --junitxml=window.xml "$GITHUB_WORKSPACE/python/tests/ui"
+          # a skipped test is a failure here
+          python -I -c "import sys, xml.etree.ElementTree as E; s = E.parse('window.xml').find('.//testsuite'); n, k = int(s.get('tests')), int(s.get('skipped')); print(n, 'tests,', k, 'skipped'); sys.exit(n == 0 or k > 0)"
+
+      - name: Test with the xcb plugin (Linux)
+        if: runner.os == 'Linux'
+        env:
+          QT_QPA_PLATFORM: xcb
+        run: |
+          cd "$RUNNER_TEMP/empty é"
+          xvfb-run -a -s "-screen 0 1280x1024x24" \
+            python -I -m pytest -p no:cacheprovider -rs --basetemp="xcb é" "$GITHUB_WORKSPACE/python/tests/ui"
+
+      # The installed command with the plugin of the system (xcb in xvfb, cocoa, windows)
+      - name: Start cleed-gui
+        timeout-minutes: 3
+        run: |
+          cd "$RUNNER_TEMP/empty é"
+          export PYTHONPATH="$GITHUB_WORKSPACE/python/tests/ui/autoclose"
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a -s "-screen 0 1280x1024x24" cleed-gui
+          else
+            cleed-gui
+          fi

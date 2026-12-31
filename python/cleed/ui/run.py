@@ -1,5 +1,6 @@
 """One calculation per worker. Only its direct child can be stopped."""
 
+import os
 import re
 
 from PySide6.QtCore import QProcess, QProcessEnvironment, QThread, Signal
@@ -65,8 +66,10 @@ class Calculation(QThread):
                 self.progress.emit(f"Calculating intensities at {energy} eV…")
         tail = self.messages.partition("\n")[2] if len(self.messages) == 8192 else self.messages
         self.messages = "\n".join([*notices, "", "Solver output (last lines)", tail])
-        if env.get("CLEED_PHASE"):
-            self.messages = self.messages.replace(env["CLEED_PHASE"], "CLEED_PHASE")
+        if phase := env.get("CLEED_PHASE"):
+            # Outside Windows, the bytes of a path with letters such as é were read as latin-1 above.
+            shown = phase if os.name == "nt" else os.fsencode(phase).decode("latin-1")
+            self.messages = self.messages.replace(shown, "CLEED_PHASE")
         if process.exitStatus() != QProcess.ExitStatus.NormalExit or process.exitCode():
             raise CleedError(f"cleed_nsym stopped with status {process.exitCode()}")
         # The window presents the original messages instead of emitting Python warnings.

@@ -25,6 +25,9 @@ The optional extra installs Qt for Python. The usual Python package still
 works without Qt, including on Python 3.9. **Licences** shows where to find
 the licence texts for the window and the libraries it uses.
 
+GitHub tests each change of the window on Linux, macOS and Windows with
+Python 3.12. On Linux the window needs a desktop session.
+
 Try two copper heights
 ======================
 
