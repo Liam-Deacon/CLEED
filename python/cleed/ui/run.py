@@ -73,9 +73,11 @@ class Calculation(QThread):
         tail = self.messages.partition("\n")[2] if len(self.messages) == 8192 else self.messages
         self.messages = "\n".join([*notices, "", "Solver output (last lines)", tail])
         if phase and os.path.dirname(phase) != phase:  # every path contains the top folder
-            # Read as latin-1 above, é is itself (Windows code page) or the two characters of its UTF-8 bytes.
-            names = "|".join(map(re.escape, (phase, phase.encode().decode("latin-1"))))
-            self.messages = re.sub(rf"""(?:{names})(?=$|[\s/\\"':,;)\]])""", "CLEED_PHASE", self.messages)
+            # The bytes were read as latin-1 above. The program writes them as UTF-8 or in a Windows code page.
+            texts = {phase, *(phase.encode(code, "replace").decode("latin-1") for code in ("utf-8", "cp1252"))}
+            names = "|".join(map(re.escape, texts))
+            # Only the folder itself: not the end of a longer path, not the start of a longer name.
+            self.messages = re.sub(rf"""(?<![\w.-])(?:{names})(?=$|[\s/\\"':,;)\]]|\.(?:\s|$))""", "CLEED_PHASE", self.messages)
         if process.exitStatus() != QProcess.ExitStatus.NormalExit or process.exitCode():
             raise CleedError(f"cleed_nsym stopped with status {process.exitCode()}")
         # The window presents the original messages instead of emitting Python warnings.

@@ -13,6 +13,7 @@ on:
       - pyproject.toml
       - src/**
       - python/cleed/**
+      - python/tests/conftest.py
       - python/tests/ui/**
   pull_request:
     paths:
@@ -23,6 +24,7 @@ on:
       - pyproject.toml
       - src/**
       - python/cleed/**
+      - python/tests/conftest.py
       - python/tests/ui/**
   workflow_dispatch:
 

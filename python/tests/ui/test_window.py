@@ -474,13 +474,15 @@ def messages_of_child(window, monkeypatch, tmp_path, phase, output):
 
 def test_folder_name_in_both_encodings(window, monkeypatch, tmp_path):
     """Hide the folder written as UTF-8 and with a Windows code page, but not a longer name."""
-    phase = str(tmp_path / "phase é")
-    utf8 = [f'utf-8 "{phase}{os.sep}Ni.phs"', f"at the end {phase}", f"longer {phase}-old", f"longer {phase}.bak"]
-    output = "\n".join(utf8).encode("utf-8") + f"\ncode page {phase}/Cu.phs\nlast {phase}".encode("latin-1")
+    phase = str(tmp_path / "phase é€")
+    utf8 = [f'utf-8 "{phase}{os.sep}Ni.phs"', f"at the end {phase}", f"longer {phase}-old", f"longer {phase}.bak",
+            f"stop {phase}.", f"other /backup{phase}"]
+    output = "\n".join(utf8).encode("utf-8") + f"\ncode page {phase}/Cu.phs\nlast {phase}".encode("cp1252")
     log = messages_of_child(window, monkeypatch, tmp_path, phase, output)
     assert f'utf-8 "CLEED_PHASE{os.sep}Ni.phs"' in log and "code page CLEED_PHASE/Cu.phs" in log
     assert "at the end CLEED_PHASE\n" in log
-    assert "last CLEED_PHASE\nCalculation failed" in log and log.count("CLEED_PHASE") == 4 and "-old" in log and ".bak" in log
+    assert "last CLEED_PHASE\nCalculation failed" in log and log.count("CLEED_PHASE") == 5
+    assert "stop CLEED_PHASE.\n" in log and "-old" in log and ".bak" in log and "/backupCLEED" not in log
 
 
 def test_top_folder_is_not_replaced(window, monkeypatch, tmp_path):
