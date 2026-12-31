@@ -25,6 +25,11 @@ The optional extra installs Qt for Python. The usual Python package still
 works without Qt, including on Python 3.9. **Licences** shows where to find
 the licence texts for the window and the libraries it uses.
 
+GitHub tests each change of the window on Linux, macOS and Windows with
+Python 3.12. On Linux the window needs a desktop session.
+The window needs about 800 × 650 pixels of free screen, counted after the
+scaling of the system, so 1920 × 1080 at 150 % is large enough.
+
 Try two copper heights
 ======================
 

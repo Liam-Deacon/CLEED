@@ -1,5 +1,6 @@
 """One calculation per worker. Only its direct child can be stopped."""
 
+import os
 import re
 
 from PySide6.QtCore import QProcess, QProcessEnvironment, QThread, Signal
@@ -28,6 +29,12 @@ class Calculation(QThread):
             self.messages += f"\nCalculation failed. {error}"
 
     def _execute(self, command, *, cwd, env):
+        phase = env.get("CLEED_PHASE", "")
+        try:
+            phase.encode()
+        except UnicodeEncodeError:  # Qt would give the program another name
+            raise CleedError("The name of the phase shift folder cannot be written as UTF-8. Rename the folder, "
+                             "or set CLEED_PHASE to a copy of it with another name.") from None
         process = QProcess()
         environment = QProcessEnvironment()
         for key, value in env.items():
@@ -65,8 +72,12 @@ class Calculation(QThread):
                 self.progress.emit(f"Calculating intensities at {energy} eV…")
         tail = self.messages.partition("\n")[2] if len(self.messages) == 8192 else self.messages
         self.messages = "\n".join([*notices, "", "Solver output (last lines)", tail])
-        if env.get("CLEED_PHASE"):
-            self.messages = self.messages.replace(env["CLEED_PHASE"], "CLEED_PHASE")
+        if phase and os.path.dirname(phase) != phase:  # every path contains the top folder
+            # The bytes were read as latin-1 above. The program writes them as UTF-8 or in a Windows code page.
+            texts = {phase, *(phase.encode(code, "replace").decode("latin-1") for code in ("utf-8", "cp1252"))}
+            names = "|".join(map(re.escape, texts))
+            # Only the folder itself: not the end of a longer path, not the start of a longer name.
+            self.messages = re.sub(rf"""(?<![\w.-])(?:{names})(?=$|[\s/\\"':,;)\]]|\.(?:\s|$))""", "CLEED_PHASE", self.messages)
         if process.exitStatus() != QProcess.ExitStatus.NormalExit or process.exitCode():
             raise CleedError(f"cleed_nsym stopped with status {process.exitCode()}")
         # The window presents the original messages instead of emitting Python warnings.
