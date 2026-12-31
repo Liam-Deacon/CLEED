@@ -1,7 +1,8 @@
 """Run the notebooks in examples/notebooks.
 
     python3 doc/tools/run_notebooks.py            run them and save the new output
-    python3 doc/tools/run_notebooks.py --check    compare the printed text with the saved one
+    python3 doc/tools/run_notebooks.py --check    compare the printed text with the saved one,
+                                                  and run the quick notebooks twice
 
 The programs of CLEED must be installed (or CLEED_BIN set), and the packages cleed,
 matplotlib, nbclient, ipykernel and ipywidgets.
@@ -11,12 +12,11 @@ import re
 import sys
 from pathlib import Path
 
-import nbformat
-from nbclient import NotebookClient
-
 FOLDER = Path(__file__).resolve().parents[2] / "examples" / "notebooks"
 NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
 VARIES = "varies"  # tag of cells with searches which can end somewhere else on another computer
+# --check runs these quick ones a second time, about 1 minute more. To repeat all would double the time.
+REPEAT = ("2_how_accurate.ipynb", "4_from_atom_to_curve.ipynb")
 
 
 def printed(cell):
@@ -49,6 +49,27 @@ def differences(before, after):
     ]
 
 
+def results(cell):
+    """The printed text of a cell and the data of its figures and values, without widgets."""
+    data = (output.get("data", {}) for output in cell.get("outputs", []))
+    return printed(cell), [d for d in data if d and "application/vnd.jupyter.widget-view+json" not in d]
+
+
+def warnings(notebook):
+    """Messages for all text on the error stream."""
+    outputs = (output for cell in notebook["cells"] for output in cell.get("outputs", []))
+    return [f"warning: {output['text']}" for output in outputs if output.get("name") == "stderr"]
+
+
+def repeated(first, second):
+    """Messages for all cells which give another result in a second run on the same computer."""
+    return [
+        f"cell {number}: a second run gives another result, first:\n{printed(a)}\nsecond:\n{printed(b)}"
+        for number, (a, b) in enumerate(zip(first["cells"], second["cells"]))
+        if results(a) != results(b)
+    ]
+
+
 def clean(notebook):
     """Remove what changes with each run, and widgets, which need Python behind the page.
 
@@ -68,19 +89,32 @@ def clean(notebook):
             cell.outputs = outputs
 
 
+def run(path):
+    """Run one notebook with a fresh kernel. Returns the notebook with its new output."""
+    import nbformat
+    from nbclient import NotebookClient
+
+    notebook = nbformat.read(path, as_version=4)
+    folder = {"metadata": {"path": str(FOLDER)}}
+    NotebookClient(notebook, timeout=1800, kernel_name="python3", resources=folder).execute()
+    return notebook
+
+
 def main(check):
+    import nbformat
+
     problems = 0
     paths = sorted(FOLDER.glob("*.ipynb"))
     if not paths:
         sys.exit(f"no notebooks in {FOLDER}")
     for path in paths:
-        saved, notebook = (nbformat.read(path, as_version=4) for _ in range(2))
-        folder = {"metadata": {"path": str(FOLDER)}}
-        NotebookClient(notebook, timeout=1800, kernel_name="python3", resources=folder).execute()
-        outputs = [output for cell in notebook.cells for output in cell.get("outputs", [])]
-        messages = [f"warning: {output['text']}" for output in outputs if output.get("name") == "stderr"]
+        saved, notebook = nbformat.read(path, as_version=4), run(path)
+        messages = warnings(notebook)
         if check:
             messages += differences(saved, notebook)
+            if path.name in REPEAT:
+                second = run(path)
+                messages += warnings(second) + repeated(notebook, second)
         else:
             clean(notebook)
             nbformat.write(notebook, path)
