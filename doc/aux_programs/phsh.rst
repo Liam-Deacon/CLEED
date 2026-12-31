@@ -3,16 +3,25 @@
 phsh
 ====
 
-:code:`phsh.py` is a Python based program used to quickly and easily 
+:code:`phsh` is a Python based program used to quickly and easily
 generate the :file:`*.phs` files necessary for calculating the LEED-IV 
 curves using :ref:`cleed`.
 
-CLEED does not contain or build this package. Install it with ``pip install phaseshifts``. The guide is at
-https://phaseshifts.readthedocs.io. Use version 1.0.1 or newer, see :ref:`correction_phsh`.
+CLEED does not contain or build this package. With Python 3.9 or newer, install version 1.0.1 or newer and check
+the executable and its version::
 
-The :code:`phsh.py` script is placed into the system :envvar:`PATH` during installation of the 
-phaseshifts package. It can then be used from the command line, e.g. :code:`phsh.py --help` 
-will produce a list of command line options::
+    python --version
+    python -m pip install "phaseshifts>=1.0.1"
+    python -c "import shutil; print(shutil.which('phsh'))"
+    phsh --version
+
+Make sure ``phsh`` is the executable from the Python environment where you installed the package. If your shell still
+finds an older command, check its path and refresh the shell's command cache. See :ref:`correction_phsh` and the
+`phaseshifts guide <https://phaseshifts.readthedocs.io>`_.
+
+For the Barbieri and Van Hove backend, install a Fortran compiler and run ``phaseshifts fetch-bvh`` once. It shows
+the authors' terms and asks before fetching, correcting, compiling and testing the programs. Follow the phaseshifts
+guide for this setup and for other backends. Run ``phsh --help`` for the available options.
 
 .. _phsh_syntax:
 
@@ -20,7 +29,7 @@ Syntax
 ------
 ::
   
-    phsh.py [-h] -b <bulk_file> -i <slab_file> [-t <temp_dir>] [-l <lmax>]
+    phsh [-h] -b <bulk_file> -s <slab_file> [-t <temp_dir>] [-l <lmax>]
             [-f <format>] [-S <subdir>] [-v] [-V]
 
   
@@ -39,7 +48,7 @@ Options
 :code:`--bulk <bulk_file>`
   Path to MTZ bulk or CLEED :file:`*.bul` input file.
   
-:code:`-i <slab_file>`
+:code:`-s <slab_file>`
 
 :code:`--slab <slab_file>`
   Path to MTZ slab or CLEED :file:`*.inp` input file.
@@ -68,7 +77,7 @@ Options
 :code:`-S <subdir>`
 
 :code:`--store <subdir>`
-  Keep intermediate files in subdir when done.
+  Directory for phase shift output in formats other than CLEED. Intermediate files use ``--tmpdir``.
   
 :code:`-v`
 
@@ -84,26 +93,9 @@ Options
   
 CLEED compatibility
 -------------------
-It is possible to use this script to generate phase shift files iteratively 
-during a geometry search for the CLEED package. In this manner phase shifts 
-will be generated at the beginning of each cycle of the search.
-
-For this to work, the environment variable :envvar:`CSEARCH_LEED` must point to the 
-:code:`phsh.py` script, which will invoke the LEED program in :envvar:`PHASESHIFTS_LEED`
-after execution. When operating in this mode, the following assumptions are made:
-
- 1. :code:`-b <bulk_file>` option not needed and the filename is assumed by 
-    changing the file extension of `<slab_file>` to '*.bul*'
- 2. `-f CLEED` format is implied.
- 3. The generated phase shifts are stored in the directory set by the `CLEED_PHASE` 
-    environment variable.
- 4. :code:`<lmax>` is equal to 10, unless additional parameter syntax is given in the CLEED 
-    :file:`\*.inp` file.
-
-.. note::
-  If the :envvar:`PHASESHIFTS_LEED` environment variable is not found, but 
-  :envvar:`CLEED_PHASE` is, however, found then the program will place the 
-  generated files in this directory unless a specific `-S <subdir>` is provided.
+Generate the phase shift files before running a geometry search. Do not point :envvar:`CSEARCH_LEED` directly at
+``phsh``: CLEED passes a search parameter file with ``-i``, which phaseshifts version 1 treats as structured input.
+An adapter for generating phase shifts during a search has not been validated here.
   
 .. _phsh_notes:
   

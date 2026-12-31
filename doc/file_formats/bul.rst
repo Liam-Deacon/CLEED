@@ -444,11 +444,14 @@ Do not fit them to your curves together with the atoms. They come from the same 
 
       3   -12.03   -0.09  -83.94   16.48      nicu
 
-- `phaseshifts <https://phaseshifts.readthedocs.io>`_ from version 1.0 starts EEASiSSS of 2021 (``phsh.py --backend
-  eeasisss``, after ``phaseshifts fetch-eeasisss``) and writes the same first line. In Python the numbers are
-  ``result.v0_params``. This version gives a potential which is several eV weaker at small energies than that of 2006. We only
+- `phaseshifts <https://phaseshifts.readthedocs.io>`_ from version 1.0 starts EEASiSSS of 2021 with ``phsh --backend
+  eeasisss --backend-mode native --backend-params inputX``, after setup with ``phaseshifts fetch-eeasisss``. It writes
+  the numbers in the first line of ``PHASESHIFTS`` in ViPErLEED format. In Python they are ``result.v0_params``.
+  The default ``auto`` mode can instead select the 2006 version through ViPErLEED. The 2021 version gives a potential
+  which is several eV weaker at small energies than that of 2006. We only
   compared the numbers of 2006 with measured curves.
-- The programs of Barbieri and Van Hove, the usual way of ``phaseshifts``, do not give them. Phase shifts of these
+- The programs of Barbieri and Van Hove, the usual way of ``phaseshifts`` version 1, do not give them. For their setup,
+  see :ref:`phsh`. Phase shifts of these
   programs can still be used together with four numbers from EEASiSSS. This was done for all results on this page.
 
 .. list-table:: Numbers which were calculated so far
