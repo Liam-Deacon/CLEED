@@ -37,8 +37,9 @@ configures. `ctest --test-dir` needs CMake 3.20. Run the tests of the changed pa
 a pull request.
 
 **CMake changes tracked files.** It makes `ftsmooth.h`, `latt.h`, `leed_ver.h`, `leed_ver_sym.h`, `patt.h`, `rfac_ver.h`
-and `search_ver.h` in `src/include` and `src/mkiv/mkiv_ver.h` new, with the present version. Do not commit these changes.
-Restore the files by name with `git restore`, and not the whole folder, where your own work can be.
+and `search_ver.h` in `src/include` and `src/mkiv/mkiv_ver.h` new, with the present version. Do not commit a change which
+only CMake made. Look at it with `git diff`, then restore that file by name with `git restore`. If you changed one of these
+headers or its template yourself, undo only the lines of the version, because `git restore` removes your work too.
 
 ## Rules which always apply
 
@@ -87,12 +88,12 @@ git fetch origin
 git worktree add -b <type>/<short-name> ../cleed-wt/<short-name> origin/master
 ```
 
-Commit with the identity which the owner of the repository expects. Check `git config user.email` before the first push,
-and `gh auth status` before you use `gh`. Subjects follow Conventional Commits, for example
+Commit with the identity which the owner of the repository expects. Check `git config user.name` and `user.email` before
+the first commit, because each commit keeps them, and `gh auth status` before you use `gh`. Subjects follow Conventional Commits, for example
 `fix(latt): refuse a line without numbers`. The text says what changed, why, how it was tested, and what is still open.
 Do not commit output of a build. If `git status` shows a new file of a build, add it to `.gitignore`.
 
-Before the pull request:
+Before each push, and so before the pull request:
 
 ```bash
 python3 -m pre_commit run --all-files

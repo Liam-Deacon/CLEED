@@ -21,17 +21,20 @@ code. [tests/AGENTS.md](../tests/AGENTS.md) says which tests belong to which fol
 
 ## Results
 
-On one computer with one compiler, a change which is not meant to alter results must give the same numbers as before.
-Calculate an example with the programs from before and after your change, then compare them without any tolerance:
+On one computer with one compiler, a change which is not meant to alter results must print the same numbers as before.
+Build the commit from which you started in a second worktree, with the same options, and make `old.res` there. Never take a
+result file which you found. Then compare without any tolerance:
 
 ```bash
+# in the worktree of the start commit with "-o old.res", here with "-o new.res"
 CLEED_PHASE=data/phase build/src/leed_nsym/cleed_nsym -i examples/models/nicu/Ni111_Cu.inp \
   -b examples/models/nicu/Ni111_Cu.bul -o new.res > /dev/null
 python3 tools/compare_results.py old.res new.res --limit 0
 ```
 
-`0.0e+00` means equal. Without `--limit`, the tool allows the rounding of different systems. Its first lines say where
-this limit comes from. Do not make it larger. Use an example which reaches your code: `nicu` is small, with three atoms
+`0.0e+00` means that all printed numbers of this example are equal, with their seven digits. Without
+`--limit`, the tool allows the rounding of different systems. Its first lines say where this limit comes from. Do not make
+it larger. Use an example which reaches your code: `nicu` is small, with three atoms
 in its `.inp` file, and `examples/models/nio` has nine. Compare `cleed_sym` too if the file is shared.
 
 A Release build uses `-ffast-math`. The compiler may then remove tests for NaN and infinity. `search/CMakeLists.txt`

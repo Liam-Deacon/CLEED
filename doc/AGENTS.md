@@ -19,7 +19,9 @@ into `docs/`, which is another folder. The rules in the [main AGENTS.md](../AGEN
   needs an entry in `doc/corrections.rst`.
 - Tests read some pages. After a change of `start_here.rst`, `library.rst` or `doc/manual`, run
   `ctest --test-dir build -R '^doc\.'`. For pages about the Python package see [python/AGENTS.md](../python/AGENTS.md).
-- Notebooks keep their output in the file. `python3 doc/tools/run_notebooks.py --check` compares it with a new run.
+- Notebooks keep their output in the file. This compares it with a new run of your build, as GitHub does. It needs
+  `matplotlib nbclient ipykernel ipywidgets`:
+  `CLEED_BIN="$PWD/build/src" CLEED_PHASE="$PWD/data/phase" PYTHONPATH=python python3 doc/tools/run_notebooks.py --check`
 - The three drawings `ni111_*.svg` come from a script, see
   [skills/structure-figures/SKILL.md](../skills/structure-figures/SKILL.md).
 
