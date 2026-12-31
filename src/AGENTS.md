@@ -22,8 +22,8 @@ code. [tests/AGENTS.md](../tests/AGENTS.md) says which tests belong to which fol
 ## Results
 
 On one computer with one compiler, a change which is not meant to alter results must print the same numbers as before.
-Build the commit from which you started in a second worktree, with the same options, and make `old.res` there. Never take a
-result file which you found. Then compare without any tolerance:
+Build the commit from which you started in a second worktree, with the same options, make `old.res` there and copy it to
+the main folder of this one. Never take a result file which you found. Then compare without any tolerance:
 
 ```bash
 # in the worktree of the start commit with "-o old.res", here with "-o new.res"
