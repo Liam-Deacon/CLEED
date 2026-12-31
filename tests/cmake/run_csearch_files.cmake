@@ -30,6 +30,15 @@ start()
 file(REMOVE "${dir}/stub.bul")
 csearch("open[^\n]*stub[.]bul")
 
+# A wrong number stops csearch, in both files. The reader of the angles has no check of its own.
+foreach(name stub.bul stub.inp)
+    foreach(line "it: x" "ip: x")
+        start()
+        file(APPEND "${dir}/${name}" "\n${line}\n")
+        csearch("a number is missing or not complete[^\n]*: ${line}")
+    endforeach()
+endforeach()
+
 foreach(name stub.log stub.par stub.bsr)
     start()
     file(MAKE_DIRECTORY "${dir}/${name}")               # a file with this name cannot be written
