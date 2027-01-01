@@ -102,10 +102,10 @@ maximum angular momentum quantum number :math:`l_{max}`.  For each type of atoms
 there must be a separate file in the directory 'phase/' called <atom>.phs. The directory 
 is passed to the LEED program through the environment variable :envvar:`CLEED_PHASE`. 
 The Python `phaseshifts <https://pypi.python.org/pypi/phaseshifts>`_ provides a simple 
-script (:file:`phsh.py`) to generate the necessary phase shifts from the CLEED :file:`*.inp` and :file:`*.bul` 
-files (see the phaseshifts documentation for further information): ::
+program (:file:`phsh`) to generate the necessary phase shifts from the CLEED :file:`*.inp` and :file:`*.bul`
+files. For installation and the Barbieri and Van Hove backend setup, see :ref:`phsh`::
 
-    phsh.py -i *.inp -b *.bul
+    phsh --backend bvh -s slab.inp -b bulk.bul
 
 Before starting any program 3 environment variables have to be set:
 

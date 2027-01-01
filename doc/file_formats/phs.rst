@@ -61,8 +61,8 @@ Format
    * - A long line
      - A line may have at most 1,048,576 physical bytes, including its newline if present. CRLF counts as two bytes.
        This limit applies to comments too.
-       Longer lines stop the program with the file name. Programs until 31 December 2026 read at most 255 bytes at a
-       time, see :ref:`correction_long_lines`.
+       Longer lines stop the program with the file name. Versions without the correction of pull request #154 read at
+       most 255 bytes at a time, see :ref:`correction_long_lines`.
    * - Values are missing in a line
      - They are set to 0, with a warning.
    * - A line without numbers, or the end of the file, before the last energy

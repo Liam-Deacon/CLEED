@@ -1,68 +1,235 @@
+The newest version is first. Numbers like (#93) are pull requests at https://github.com/Liam-Deacon/CLEED/pull/93.
+The page :ref:`Corrections <corrections>` has the input, the size and the advice for each correction.
 
-CMake
-    * 2014-05-24: added initial support for OpenCL
-    
-CLEED
-    * 2026-12-30: optional window "cleed-gui" for structures and calculated curves, with CSV and PNG export (cleed[ui]).
-    * 2014-05-24: replaced floating point '==' & '!=' comparisons as they are unsafe.
-    * 2014-05-27: added preliminary Cython compilation support.
-    * 2026-12-24: result files name the commit of the source (line #rv).
-    * 2026-12-25: new search method "scan" in csearch.
-    * 2026-12-28: new command "cleed symmetry" (Python package): plane group of a surface, lines for cleed_sym and csearch,
-      atoms which nearly have the symmetry, sums of equal beams for the control file, and a check of these sums.
-    * 2026-12-27: the Python package brings the programs with it, as commands in the terminal. It uses them before those
-      in PATH. "pip install ." now needs a C compiler. Without CLEED_PHASE it uses its own phase shifts, which are only
-      Cu_BVH, Ni_BVH and Null, and not those beside the programs in PATH.
-    * 2026-12-28: the header files of the programs are installed in include/cleed, not in include. Write
-      #include <cleed/leed.h>, or add this folder to the options of the compiler. cleed_core.h stays in include.
-    * 2026-12-30: new command "cleed restart" (Python package): says whether saved vertices of a simplex search still belong
-      to the input files.
-    * 2026-12-28: new commands of the Python package: "cleed converge" tests if lm and ep are good enough, and "cleed errors"
-      gives the error bars of the fitted coordinates.
-    * 2026-12-30: new example "start_spread" and a page: which coordinates still differ between the starts of a fit which
-      end with nearly the same R factor.
-    * 2026-12-30: cleed errors also writes one JSON file with the R limit, curves, covariance and input hashes of a run.
-    * 2026-12-28: crfac does not count the energy range of a curve with wt=0. RR and error bars were too small with such
-      curves, and with several angles of incidence the total R factor was wrong. A negative weight is an error.
-    * 2026-12-28: the documentation has a page "Try it here", which calculates curves and R factors in the browser.
-    * 2026-12-28: mixed sites for alloys and vacancies, with any number of elements, for example
-      "po: Cu_BVH*0.3+Ni_BVH*0.7 0. 0. 6.09 dr1 0.055/0.043".
-    * 2026-12-28: csearch gives anisotropic vibrations (nd3) to the LEED program. Before, these atoms did not vibrate in a
-      search. An unknown word behind the position of an atom is an error.
-    * 2026-12-28: crfac does not decompress measured curves (*.Z) with " $ ` or two backslashes in their name. The shell
-      changes such a name, or takes it for a command. Rename the file or decompress it.
-    * 2026-12-28: crfac refuses result files with two lists of beams (#bn) or with a beam twice. csearch ends with an error
-      if its log file is not complete, for example on a full disk.
-    * 2026-12-28: the real part of the potential can change with the energy: "vr: rundgren c0 c1 c2 c3" in the bulk file.
-      Results with one number for vr do not change. Older versions stop at this line, or use 0 eV without an error (those
-      before 24th December 2026).
-    * 2026-12-28: a second number behind the one of "vr:" is an error, for example "vr: -8.0 0.5". Before, it was ignored.
-      A word can still follow, for example "eV". Two lines with "vr:" in the bulk file give a warning, and the last one is
-      used as before. "vr:" in the file of -i does not change the printed summary any more if there is a bulk file (-b).
-    * 2026-12-28: "python3 -m cleed mix" fits the fractions of several structures which are side by side on the surface.
-    * 2026-12-29: crfac and the library compare only energies where both curves have values: two or more zeros at an end of a
-      measured curve and gaps do not count. R1 and R2 have the definitions of the literature.
-    * 2026-12-29: phase shifts which jump by pi between two energies are interpolated correctly, with a warning.
-    * 2026-12-29: a search for the angle of incidence goes on if a measured beam disappears. Each missing beam adds 10 to the
-      R factor, and a part of 10 if it is missing in a part of the measured points (new option -l of crfac). ftsmooth -m s:
-      the last average is symmetric.
-    * 2026-12-29: csearch --repeat <n> starts a simplex search again at its result, until two in a row change nothing. A single
-      search can stop too early in a flat valley.
-    * 2026-12-30: cleed.heldout (Python package) keeps groups of equal beams out of a fit, scores them at the fitted
-      energy shift, and ranks several structures. The answer can be that none is good enough.
-    * 2026-12-29: five surfaces with measured curves in examples/measured, and a script which compares them with CLEED.
-    * 2026-12-30: for Ni(111)-O, published.inp assumed 1.913 angstrom from the Ni atom without O to layer 2.
-      Using 1.95 angstrom from the article abstract in raised.inp lowers R from 0.293 to 0.216 without changing the search.
-    * 2026-12-30: crfac reports the line of an unreadable energy. sr_amoeba handles invalid arguments safely.
-    * 2026-12-29: experimental Python module cleed.fitting for fitting atomic positions and solver parameters.
-      It uses Pendry's R by default and also offers the smooth factor of Imre et al.
-    * 2026-12-30: cleed.fitting can fit vibrations (dr1) and move symmetry partners in the plane (Group.directions,
-      Group.in_plane). cleed.domains adds the intensities of rotated or mirrored domains. Tested with invented curves.
-    * 2026-12-23 and 2026-12-24: corrections which change intensities and R factors. See
-      https://liam-deacon.github.io/CLEED/corrections.html for the input which is concerned.
-    * 2026-12-30: cleed.fitting.fit (Python package) takes another search method with search=. The default is unchanged.
-      examples/search_methods.py shows two of them. Neither found the answer more often than the default in the trials.
-    * 2026-12-31: phase shift lines up to 1,048,576 bytes are read in full, including the newline. Before,
-      cleed_sym and cleed_nsym read at most 255 bytes at a time and could calculate wrong intensities, see
-      doc/corrections.rst. CRLF counts as two bytes. Longer lines, NUL or Ctrl-Z bytes encountered while reading,
-      and read errors now stop the calculation and name the file.
+**CLEED 0.2.0 is not released.** This repository has no released version yet. A draft of 0.1.0 was never published.
+Everything below is in the source code only. CLEED itself is older: Georg Held started it in 1995, see ``AUTHORS.txt``
+for all authors. This repository began in 2014 with those programs.
+
+Who should calculate again?
+
+.. list-table::
+   :header-rows: 1
+   :widths: 46 30 24
+
+   * - You have a result from
+     - Calculate again?
+     - Read
+   * - Any version before 2026-12-23: R factors of ``crfac`` or ``csearch``
+     - **Yes**, nearly all have changed. Do not compare old and new values
+     - :ref:`correction_rfactor`
+   * - Before 2026-12-24: ``dr1`` or ``dr3`` above 0
+     - **Yes.** Fitted vibrations were too small
+     - :ref:`correction_displacements`
+   * - Before 2026-12-24: layers 0.79 to 1.5 Å apart, ``nd3``, or ``it:`` different from 0 with ``cleed_sym``
+     - **Yes**
+     - :ref:`correction_close_layers`, :ref:`correction_nd3`, :ref:`correction_oblique`
+   * - Before 2026-12-24: ``cleed_sym`` with ``a3:`` which has a sideways part, with mirror planes, or with several bulk
+       layers of which one lies across the border of the cell
+     - **Yes**, if your input has the form of the entry
+     - :ref:`correction_stacking`, :ref:`correction_mirror`, :ref:`correction_border`
+   * - Before 2026-12-24: a superstructure, oblique lattice vectors, or ``it:`` different from 0, with either LEED program
+     - **Yes** for some cells: beams were missing or wrong
+     - :ref:`correction_beams`
+   * - Before 2026-12-25: keywords in capital letters, tabs, or a search with ``csearch``
+     - Look for your lines and options
+     - :ref:`correction_keywords`, :ref:`correction_search`, :ref:`correction_search_input`
+   * - Before 2026-12-28: a curve with ``wt=0``, or ``nd3`` in a search
+     - **Yes** for the error bars, and for some fits
+     - :ref:`correction_lists`, :ref:`correction_search_input`
+   * - Relativistic phase shifts from phaseshifts 0.1.2-dev to 0.1.9, from the program ``phsh`` which CLEED built, or
+       installed by yourself
+     - **Yes.** Make the phase shifts again, then the intensities and the search
+     - :ref:`correction_phsh`
+   * - Before 2026-12-29: R1, R2, zeros or gaps in curves, or phase shifts which jump by π
+     - **Yes**
+     - :ref:`correction_r1r2`, :ref:`correction_zeros`, :ref:`correction_jumps`
+   * - A version without the correction of #154: a phase shift file with a line of more than 254 bytes
+     - **Yes** with the corrected programs, then repeat the search
+     - :ref:`correction_long_lines`
+   * - A version without the correction of #154: a read error may have occurred while a phase shift file was read
+     - **Yes**, after a check of the file and the storage. Repeat the search
+     - :ref:`correction_phase_read_error`
+   * - Before 2026-12-24: only intensities without vibrations or with ``dmt``, and no line of the full table fits
+     - Only if weak beams matter, the changes were small
+     - :ref:`correction_small`
+   * - You do not know with which version
+     - The result file can show it
+     - :ref:`file_versions`
+
+This table is short. :ref:`The full table <corrections>` has more cases. Look there before you decide not to calculate again.
+
+0.2.0, not released
+===================
+
+Wrong results corrected
+-----------------------
+
+* Phase shift lines up to 1,048,576 bytes are read in full, including the newline. Before, ``cleed_sym`` and
+  ``cleed_nsym`` read at most 255 bytes at a time and could calculate wrong intensities. CRLF counts as two bytes.
+  Longer lines, NUL or Ctrl-Z bytes encountered while reading, and read errors now stop the calculation and name the file.
+  (#154) :ref:`correction_long_lines`, :ref:`correction_phase_read_error`
+* The build with plain settings no longer downloads phaseshifts 0.1.3-dev, whose relativistic phases are wrong. (#152)
+* Two or more zeros in a row at an end of a measured curve, and wide gaps, do not count. This is a convention of CLEED.
+  R1 and R2 have the definitions of the literature. Clear jumps of phase shifts by π are interpolated correctly, unclear
+  ones give a warning: use smaller energy steps there. A search of the angle goes on if a measured beam disappears: each
+  missing beam adds 10 to R, a part of 10 if it is missing in a part of the points (option ``-l`` of ``crfac``). The last
+  average of ``ftsmooth -m s`` is symmetric. (#133) :ref:`correction_zeros`, :ref:`correction_r1r2`,
+  :ref:`correction_jumps`, :ref:`correction_lost_beams`, :ref:`correction_tools`
+* ``csearch`` gives ``nd3`` to the LEED program. Before, these atoms did not vibrate in a search. (#130)
+  :ref:`correction_search_input`
+* A curve with ``wt=0`` does not count for RR and the energy range. RR and error bars were too small, and with several
+  angles of incidence the total R factor was wrong. (#127) :ref:`correction_lists`
+* Result files which were joined or changed by hand are read correctly or refused. ``matdiff`` and ``leed_inp_mat_lm``
+  of the library are corrected. (#125) :ref:`correction_lists`, :ref:`correction_library`
+* Faults from a second review: ``crfac -w`` does not write over a curve, equal energies are averaged, and the distance
+  penalty of ``csearch`` is complete. (#116) :ref:`correction_search`, :ref:`correction_crfac_options`
+* ``csearch -s sa`` (simulated annealing) can find a minimum, in 9 of 20 test searches. The old method nearly never
+  did. (#115)
+  :ref:`correction_search`
+* The LEED programs read keywords in capital letters and behind tabs, and warn about lines which they do not use. (#113)
+  :ref:`correction_keywords`
+* Options and input lines of ``csearch``, ``crfac`` and the LEED programs which had no effect or a wrong one, for
+  example ``sr:``, ``rft:``, ``rfr:``, ``zr:`` and ``-v``. (#112) :ref:`correction_search_input`,
+  :ref:`correction_crfac_options`
+* An unknown line ``le:`` in the bulk file does not replace the exponent of the imaginary potential. (#110)
+  :ref:`correction_small`
+* Close layers of one input file, less than 1.5 Å apart, are one composite layer, with all partial waves. An overlayer
+  close to the bulk, and a bulk without a distance above 1.5 Å, still need other input files. (#108)
+  :ref:`correction_close_layers`, :ref:`correction_partial_waves`
+* ``mkiv`` and ``latt``: masks, background, spot areas and lattice planes. Wrong input is refused. (#107)
+  :ref:`correction_tools`
+* The C functions ``matcol``, ``matrow``, ``matscal`` and ``leed_ld_potstep``. The programs of CLEED did not use them in
+  the wrong way. (#106) :ref:`correction_messages`
+* Powell's method does not miss a minimum near the start. (#104) :ref:`correction_search`
+* ``caoi_leed`` and ``caoi_rfac`` stop if a program or a calculation failed. Before, they printed an R factor. (#103)
+  :ref:`correction_angles`
+* Turned rectangular cells keep the names (h,k) of their beams. (#102) :ref:`correction_names`
+* Incomplete or unreadable input stops the programs: lists of beams in ``ti=``, ``ep:`` of 1 or more, missing numbers.
+  The best structure of a search counts the penalty. (#101) :ref:`correction_numbers`, :ref:`correction_lists`,
+  :ref:`correction_search`
+* A nearly singular matrix is not replaced by a small pivot. (#96) :ref:`correction_small`
+* Thermal vibrations, mirror planes, lists of beams, lattice sums and ``debye``. Vibrations given with ``dr1`` or
+  ``dr3`` were counted twice. (#93) :ref:`correction_displacements`, :ref:`correction_mirror`,
+  :ref:`correction_beams`, :ref:`correction_oblique`, :ref:`correction_nd3`
+* ``cleed_nsym`` does not use the lattice sum of a nearly equal energy, and energies below about 1 eV have enough space.
+  (#90) :ref:`correction_small`
+* Smoothing and the common energy range of ``crfac``. (#89) :ref:`correction_rfactor`
+* ``cleed_sym`` checks the symmetry of the structure and uses saved bulk matrices only where they fit. (#88)
+  :ref:`correction_mirror`
+* Crashes and wrong results in the LEED programs and tools: the sideways part of ``a3``, lattice sums, phase shifts in
+  Rydberg, exponents in phase shift files, ``ftsmooth``. (#87) :ref:`correction_stacking`, :ref:`correction_border`,
+  :ref:`correction_rydberg`, :ref:`correction_numbers`, :ref:`correction_tools`
+* An R factor of a curve which is 0 or nearly constant is not ``inf``. (#84) :ref:`correction_lists`
+* ``result.surface`` of the Python package has the angles of the result. (#68) :ref:`correction_search`
+* ``patt-gui`` draws the domains of large cells and the right signs of labels. (#63) :ref:`correction_tools`
+
+New
+---
+
+* Python package: ``cleed restart`` says whether saved vertices of a simplex search still belong to the input files.
+  It starts no calculation. (#146)
+* Optional window ``cleed-gui`` for structures and calculated curves, with CSV and PNG export (extra ``cleed[ui]``).
+  (#144)
+* ``cleed.fitting.fit`` takes your own search method with ``search=``. The default is unchanged.
+  ``examples/search_methods.py`` shows two. In its trials neither found the answer more often than the default. (#143)
+* ``cleed.heldout`` keeps groups of equal beams out of a fit, scores them at the fitted energy shift and ranks
+  structures. The answer can be that none is good enough. (#142)
+* ``cleed errors`` also writes one JSON file with the R limit, curves, covariance and input hashes of a run. (#141)
+* ``cleed.fitting`` can fit vibrations (``dr1``) and move symmetry partners in the plane (``Group.directions``,
+  ``Group.in_plane``). ``cleed.domains`` adds rotated or mirrored domains. Tested with invented curves. (#140)
+* Experimental Python module ``cleed.fitting`` for atomic positions and solver parameters. It uses Pendry's R, and also
+  offers the smooth factor of Imre et al. (#136)
+* ``csearch --repeat <n>`` starts a simplex search again at its result, at most ``n`` times, until two in a row change
+  no parameter by more than 0.005 and R by no more than 5e-4. A single search can stop too early in a flat valley. (#134)
+* The real part of the potential can change with the energy: ``vr: rundgren c0 c1 c2 c3`` in the bulk file. Results
+  with one number for ``vr`` do not change. Older versions stop at this line, or use 0 eV without an error (those before
+  2026-12-24). (#132)
+* ``cleed errors`` gives error bars of the fitted coordinates, ``cleed converge`` tests if ``lm`` and ``ep`` are good
+  enough. (#131)
+* Mixed sites for alloys and vacancies, for example ``po: Cu_BVH*0.3+Ni_BVH*0.7 0. 0. 6.09 dr1 0.055/0.043``. (#130)
+* ``cleed symmetry``: plane group of a surface, lines for ``cleed_sym`` and ``csearch``, nearly symmetric atoms, sums
+  of equal beams and a check of them. ``python3 -m cleed mix`` fits the fractions of structures which are side by side
+  on the surface. (#129)
+* Option ``-p k/n`` calculates a part of the energies. A web page can use several processor cores. (#120)
+* Search method ``scan`` of ``csearch``: a rough scan, then simplex searches from the best places. (#118)
+* ``patt`` works again and draws LEED patterns as PostScript or SVG. (#109)
+* CLEED builds for WebAssembly. (#99)
+* Optional BLAS library (CMake option ``WITH_BLAS``), also used inside the matrix inverse. (#92, #117)
+* Matrix products and inversion work along the rows, in blocks, with the same bits in the results. (#91)
+* Several energies in parallel with ``CLEED_THREADS``. (#90)
+* The R factor as a library for C, C++ and Python. (#84)
+* Python package to run CLEED from scripts and notebooks. (#61)
+* Python package: slabs of ASE, VASP and CIF files to CLEED and back. (#52)
+
+Changed
+-------
+
+* The programs of the search are written anew where they looked like a book: line search and simplex corners, with their
+  sources. No result of the line search changed in the test. (#119, #122)
+* An unreadable energy in a curve is reported with its line number. ``sr_amoeba`` handles invalid arguments safely.
+  (#137)
+* Header files of the programs are in ``include/cleed``: write ``#include <cleed/leed.h>``, or add this folder to the
+  compiler. ``cleed_core.h`` stays in ``include``. (#126)
+* A second number behind ``vr:`` is an error, for example ``vr: -8.0 0.5``. A word can follow, for example ``eV``.
+  Two ``vr:`` lines in the bulk file give a warning, and the last one is used. ``vr:`` in the file of ``-i`` does not
+  change the printed summary if there is a bulk file (``-b``). (#132)
+* An unknown word behind the position of an atom is an error. A negative weight is an error. (#130, #127)
+* ``crfac`` does not decompress measured curves (\*.Z) with ``" $ ``` or two backslashes in their name. It refuses
+  result files with two lists of beams (#bn) or a beam twice. ``csearch`` ends with an error if its log file is not
+  complete, for example on a full disk. (#125)
+
+Removed
+-------
+
+* The LU decomposition from "Numerical Recipes" and unused copies of old files, for reasons of licence. (#96)
+* The old method of ``csearch -s sa``. (#115)
+
+Build and packages
+------------------
+
+* ``cleed-gui`` is tested on Linux, macOS and Windows, and hides the folder of the phase shifts in more cases. (#150)
+* ``pip install .`` brings the programs, as commands in the terminal. They are used before those in ``PATH``. It needs a
+  C compiler. Without ``CLEED_PHASE`` it uses its own phase shifts, only Cu_BVH, Ni_BVH and Null. (#124)
+* Packages for Homebrew, Conan, vcpkg, CMake, pkg-config and Linux, and one release workflow. Nothing is published.
+  (#126)
+* Result files name the commit of the source (line ``#rv``). (#111)
+* The environment scripts, build options and packages work. (#110)
+* The installation works on Linux and macOS. (#97)
+* Release builds are optimised, and your compiler flags are kept. (#94)
+
+Documentation
+-------------
+
+* A page on which coordinates still differ between the starts of a fit, with the example ``start_spread``. (#147)
+* "Try it here" can stop a calculation, shows a table and gives a download with a receipt. (#145)
+* For Ni(111)-O, ``published.inp`` assumed 1.913 Å from the Ni atom without O to layer 2. ``raised.inp`` uses 1.95 Å
+  from the abstract of the article and lowers R from 0.293 to 0.216 without a change of the search. (#139)
+* Each notebook says what it needs. (#149)
+* The notebooks run in a browser with Binder. (#138)
+* Five surfaces compared with measured curves, with a script, in ``examples/measured``. It is no independent proof of
+  the structures. (#135)
+* A page "Try it here" calculates curves and R factors in the browser, and a page explains the method. (#128)
+* A page to choose a LEED program, and corrected references. (#123)
+* Times with BLAS and several threads. (#121)
+* The chapters of the manual are compared with the PDF and the programs. One atom of Table 8.1 on the web page was
+  wrong. (#114) :ref:`correction_lists`
+* The page of corrections. (#111)
+* Every function of the LEED calculation is described. (#105)
+* A reference of all settings. (#98)
+* The search methods are compared with measured numbers. (#68)
+* A tutorial for newcomers, an interactive figure and notebooks. (#62)
+
+
+2014 and before
+===============
+
+These lines are copied as they were.
+
+::
+
+    CMake
+        * 2014-05-24: added initial support for OpenCL
+
+    CLEED
+        * 2014-05-24: replaced floating point '==' & '!=' comparisons as they are unsafe.
+        * 2014-05-27: added preliminary Cython compilation support.

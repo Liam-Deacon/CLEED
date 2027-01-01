@@ -107,7 +107,7 @@ The description of the pull request follows
 [.github/pull_request_template.md](.github/pull_request_template.md): the problem, the solution, whether a result can
 change, the tests with commands and systems, links to issues and permalinks to the code, and what is left to do. Give a
 text of several lines to `gh` with `--body-file`, because the shell can damage it in `--body`. A change which users
-notice gets a line with its date in `ChangeLog.txt`.
+notice gets a line with the number of its pull request in `ChangeLog.txt`, under the version which is not released yet.
 
 An issue needs the system and versions, the steps, the expected and the real result, and the messages. Split large work
 into pull requests: tests which hold the present behaviour, then the change, then packages.
