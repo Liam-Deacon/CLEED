@@ -134,7 +134,8 @@ OPTION(BUILD_SET_ENV "Build set_env embedded-Python executable (legacy)" OFF)
 # CLEED does not build phaseshifts. Scripts of others may still set this: OFF does nothing, ON stops.
 IF (WITH_PHASESHIFTS)
     MESSAGE(FATAL_ERROR "CLEED no longer builds phaseshifts, so set WITH_PHASESHIFTS to OFF and install the "
-        "program phsh with \"pip install phaseshifts\". The guide is at https://phaseshifts.readthedocs.io.")
+        "program phsh using Python 3.9 or newer: python -m pip install \"phaseshifts>=1.0.1\". "
+        "Check phsh --version and see https://phaseshifts.readthedocs.io for setup.")
 ENDIF()
 
 # Windows/MSVC doesn't have a separate libm; many subdirectories link against

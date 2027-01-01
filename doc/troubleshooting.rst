@@ -12,7 +12,7 @@ Missing phase shift files
 Symptoms: errors about missing ``*.phs`` or no phase shift directory.
 
 - Ensure ``CLEED_PHASE`` points to a directory containing element ``.phs`` files.
-- Regenerate phase shifts with ``phsh.py`` and verify output names.
+- Regenerate phase shifts with ``phsh`` and verify output names. See :ref:`phsh` for setup.
 
 Input file prefix mismatch
 ==========================

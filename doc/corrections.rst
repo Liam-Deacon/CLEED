@@ -22,6 +22,9 @@ The short answer for a published structure:
   not a rule.
 - With :ref:`cleed_sym`, some kinds of input gave the intensities of a wrong structure, see the table.
 
+This page does not say that a published structure is wrong. That can only be known after a new calculation with the
+same input.
+
 Am I concerned?
 ===============
 
@@ -180,11 +183,13 @@ Vibrations with ``dr1`` and ``dr3``
      - ``dr1`` or ``dr3`` behind an atom, with a value above 0. Not ``dmt``: a second fault cancelled this one there.
    * - Effect
      - The mean square displacement was counted twice, so the beams were damped too strongly, more so at high
-       energies. An old calculation with ``dr1`` is one with :math:`\sqrt{2}` times this value.
+       energies. For the vibrations alone, an old calculation with ``dr1`` is one with :math:`\sqrt{2}` times this value.
+       The small changes of the same pull request come on top.
    * - Size
      - 14 % for ``Ni111_2x2O`` (70 to 300 eV, up to 60 % for one beam). ``Ni111_Cu``: 11 % for 60 to 120 eV, 21 % up to
        498 eV. Three models which were also calculated with TensErLEED differed by 24 to 37 %, and by less than 0.06 %
-       after the correction. In a scan of ``dr3`` for Cu on Ni(111), the smallest R factor was at 0.033 Å before and
+       after the correction. This is the case with vibrations. The complete comparison, also without them, is in
+       :ref:`corrections_limits`. In a scan of ``dr3`` for Cu on Ni(111), the smallest R factor was at 0.033 Å before and
        is at 0.043 Å now. The height of Cu changed by 0.001 Å.
    * - Since
      - 19 September 2000, from a note in the source, and in the version of 2014. The same notes say that the
@@ -517,7 +522,8 @@ Phase shifts which jump by π
      - Look for a phase shift which changes its sign from about -1.5 to 1.5, or back. The corrected programs print a warning
        if there is a jump.
    * - What to do
-     - If there is a jump in the range of your energies, calculate the intensities again. Repeat the search.
+     - If there is a jump in the range of your energies, calculate the intensities again. Repeat the search. If there is a
+       warning about a rise, calculate the phase shifts with smaller energy steps there.
    * - Corrected
      - 29 December 2026, pull request `#133`_. A fall of more than 3π/4 is a jump, and a rise of more than 3π/4 if the phase
        shift falls around it.
@@ -755,7 +761,8 @@ Zeros and gaps in measured curves
        them. Rp of a curve
        with only zeros was 1. Now it is not used, with a warning. A single zero at an end is still compared, because it can be
        a real minimum. **Zeros which are real:** if a background was subtracted and negative values were set to 0, a weak beam
-       can end with several zeros which were measured. They are left out now. Write a very small number instead of 0 if you
+       can end with several zeros which were measured. They are left out now. To leave out zeros and gaps is a convention of
+       CLEED. It was not compared with another program. Write a very small number instead of 0 if you
        want to compare them, see :ref:`crfac_range`.
 
 .. _correction_r1r2:
@@ -1003,6 +1010,11 @@ come in addition:
      - A minimum closer to the start than one step was missed, and the last structure was not always the best one. The
        first step was always 1 Å, whatever ``-d`` said. Search again.
      - 17 December 2025 (`#31`_) to 24 December 2026, `#104`_. The method of 2014 was another one.
+   * - Another LEED program in ``CSEARCH_LEED``
+     - If this program ended without an error and without new curves, the new structure got the R factor of the one before.
+       The programs ``cleed_nsym`` and ``cleed_sym`` end with an error in this case. Look into the :file:`.log` file for the
+       same R factor in lines with different parameters.
+     - 2014 to 25 December 2026, `#118`_
    * - ``-s sa`` (simulated annealing)
      - The search nearly never found a minimum. The simplex was only reflected and never became smaller, and the
        temperature started at 3.5, which is far too high for R factors below 1. In 19 of 20 searches with 150 structures
@@ -1303,10 +1315,6 @@ These ended with a message, a crash or an empty file. They are listed here to ex
      - A vertex file with many parameters could not be read, also if ``csearch`` had written it. A line could only have
        255 characters, which is enough for about 17 parameters.
      - `#118`_
-   * - ``csearch`` with another LEED program in ``CSEARCH_LEED``
-     - If this program ended without an error and without curves, the R factor belonged to the structure before. The
-       programs ``cleed_nsym`` and ``cleed_sym`` end with an error in this case.
-     - `#118`_
    * - C functions
      - ``matcol``, ``matrow``, ``matscal`` and ``leed_ld_potstep`` were wrong for some arguments. The programs do not
        use them in this way.
@@ -1520,15 +1528,19 @@ Known faults which are not corrected
 
 - Powell's method can stop too early in a narrow valley, see :ref:`algorithm-powell`.
 
+.. _corrections_limits:
+
 Limits of this page
 ===================
 
 - The faults were found by reviews and tests in December 2026. This is not a proof that no other fault is left.
-- Intensities were compared with TensErLEED for Cu(111), Ag(100) at oblique incidence and Ir(100)-2×1-O, and with a
-  small separate program for ten models with few atoms, with and without vibrations. They agree to 0.06 % and to
-  0.0005 %. Large unit cells and other elements were not compared with TensErLEED.
-- ``cleed_sym`` was compared with ``cleed_nsym`` for 14,000 random structures of all plane groups. The two programs
-  share most of their code.
+- Intensities were compared with TensErLEED for Cu(111), Ag(100) at oblique incidence and Ir(100)-2×1-O, at three
+  energies for each and with the same phase shifts. The RMS difference was at most 0.06 % with vibrations (one beam
+  1.04 %), and 0.41 % without them and with a larger ``ep`` (one beam 5.5 %). Large unit cells and other elements were not
+  compared with TensErLEED.
+- A small separate program for ten models with few atoms agrees to 0.0005 %, with and without vibrations.
+- ``cleed_sym`` was compared with ``cleed_nsym`` for 14,000 random structures of all plane groups. 13,826 agreed, and
+  ``cleed_sym`` refused 174. The two programs share most of their code.
 - The Pendry R factor was compared with a separate program for 452 pairs of curves. The formulas of R1 and R2 were
   compared with three later articles. The first articles (1977) and the source of Rb could not be read.
 - The sizes are measured for the examples which are named. Your structure can have larger or smaller changes.
