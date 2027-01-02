@@ -403,6 +403,15 @@ int main(int argc, char *argv[])
     exit(1);
   }  /* for i_arg */
 
+#ifdef __EMSCRIPTEN__
+  if (sr_candidate_phases)
+  {
+    fprintf(STDERR, "*** error (SEARCH): --candidate-phases is not available in the WebAssembly build, "
+            "which cannot start phsh. Use a native build\n");
+    exit(1);
+  }
+#endif
+
 /*********************************************************************
   Check arguments:
   - check existence of inp_file.

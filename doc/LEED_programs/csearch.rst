@@ -429,7 +429,7 @@ New phase shifts for each structure
 
 **Status: experimental.** It needs the Rust program ``phsh`` of the `phaseshifts
 <https://github.com/Liam-Deacon/phaseshifts>`_ project, which is not released. ``phsh.py`` of this project cannot be
-used here.
+used here. This option requires a native build of CLEED. WebAssembly builds refuse it before reading the input.
 
 Normally all trial structures use the same files of phase shifts. With ``--candidate-phases``, ``phsh`` calculates the
 phase shifts of each trial structure from its positions, and then starts the LEED program.
