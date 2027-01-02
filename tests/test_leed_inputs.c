@@ -112,6 +112,149 @@ static int test_phase_rows(void)
     return 0;
 }
 
+/* text, and then n times the character c */
+static void put(FILE *f, const char *text, size_t n, int c)
+{
+    fputs(text, f);
+    while (n-- > 0) fputc(c, f);
+}
+
+/* Long lines, also with Windows line ends and without a newline at the end of the file. */
+static int test_long_phase_lines(void)
+{
+    static const char *path = "cleed_test_long.phs";
+    static char cwd[] = "CLEED_PHASE=.";
+    real dr[4] = {0.0, 0.0, 0.0, 0.0};
+    size_t n;
+
+    CLEED_TEST_ASSERT(putenv(cwd) == 0);
+    /* every length around the old limit of 255 and the first sizes of a growing buffer, then longer ones */
+    for (n = 0; n <= 100000; n = (n < 800) ? n + 1 : n * 3) {
+        char name[STRSZ] = "cleed_test_long";
+        leed_phs_t *phs = NULL;
+        FILE *f = fopen(path, "wb");
+
+        CLEED_TEST_ASSERT(f != NULL);
+        put(f, "#", n, '#');
+        put(f, "\r\n2 1 eV", n, ' ');
+        put(f, "\r\n27.2113962", n, ' ');
+        put(f, "\r\n0.25", n, ' ');
+        put(f, "-0.5\r\n", n, ' ');
+        put(f, "\r\n54.4227924", n, ' ');
+        put(f, "\n0.75 ", n, ' ');
+        put(f, "1.5", n, ' ');       /* and no newline */
+        CLEED_TEST_ASSERT(fclose(f) == 0);
+
+        leed_update_phase(0);
+        CLEED_TEST_ASSERT(leed_leed_inp_phase_nd(name, dr, T_DIAG, &phs) == 0);
+        CLEED_TEST_ASSERT(phs->neng == 2 && phs->lmax == 1);
+        CLEED_TEST_ASSERT_NEAR(phs->eng_min * HART, 27.2113962, 1e-9);
+        CLEED_TEST_ASSERT_NEAR(phs->eng_max * HART, 54.4227924, 1e-9);
+        CLEED_TEST_ASSERT(phs->pshift[0] == 0.25 && phs->pshift[1] == -0.5);
+        CLEED_TEST_ASSERT(phs->pshift[2] == 0.75 && phs->pshift[3] == 1.5);
+        free(phs->input_file);
+        free(phs->energy);
+        free(phs->pshift);
+        free(phs);
+    }
+    cleed_test_remove_file(path);
+    return 0;
+}
+
+/* Count bytes including a newline. Exercise the boundary in a comment and a
+   final phase row, with and without a newline, and one byte over it. */
+static int test_phase_line_limit(const char *mode)
+{
+    const size_t limit = 1048576;
+    const int over = strstr(mode, "over") != NULL;
+    const int row = strstr(mode, "row") != NULL;
+    const int newline = strstr(mode, "newline") != NULL;
+    const int crlf = strstr(mode, "crlf") != NULL;
+    const size_t ending = crlf ? 2 : (newline ? 1 : 0);
+    static const char *path = "cleed_test_line_limit.phs";
+    static char cwd[] = "CLEED_PHASE=.";
+    char name[] = "cleed_test_line_limit";
+    real dr[4] = {0, 0, 0, 0};
+    leed_phs_t *phs = NULL;
+    FILE *f = fopen(path, "wb");
+    CLEED_TEST_ASSERT(f != NULL);
+    if (!row) {
+        put(f, "#", limit - 1 - ending + over, 'x');
+        /* A comment must end before the header. */
+        if (crlf) fputc('\r', f);
+        fputc('\n', f);
+    }
+    fputs("2 0\n1\n0.25\n2\n", f);
+    if (row) {
+        put(f, "0.5", limit - 3 - ending + over, ' ');
+        if (crlf) fputc('\r', f);
+        if (newline || crlf) fputc('\n', f);
+    } else fputs("0.5\n", f);
+    CLEED_TEST_ASSERT(fclose(f) == 0);
+    CLEED_TEST_ASSERT(putenv(cwd) == 0);
+    leed_update_phase(0);
+    CLEED_TEST_ASSERT(leed_leed_inp_phase_nd(name, dr, T_DIAG, &phs) == 0);
+    CLEED_TEST_ASSERT(phs->neng == 2 && phs->pshift[0] == 0.25 && phs->pshift[1] == 0.5);
+    free(phs->input_file);
+    free(phs->energy);
+    free(phs->pshift);
+    free(phs);
+    cleed_test_remove_file(path);
+    return 0;
+}
+
+/* A control byte after one complete energy must not silently shorten a table. */
+static int test_phase_control(const char *mode)
+{
+    static const char *path = "cleed_test_control.phs";
+    static char cwd[] = "CLEED_PHASE=.";
+    char name[] = "cleed_test_control";
+    real dr[4] = {0, 0, 0, 0};
+    leed_phs_t *phs = NULL;
+    FILE *f = fopen(path, "wb");
+    CLEED_TEST_ASSERT(f != NULL);
+    fputs("2 0\r\n1\r\n0.25\r\n", f);
+    fputc(strstr(mode, "nul") ? 0 : 26, f);
+    fputs("2\r\n0.5\r\n", f);
+    CLEED_TEST_ASSERT(fclose(f) == 0);
+    CLEED_TEST_ASSERT(putenv(cwd) == 0);
+    leed_update_phase(0);
+    return leed_leed_inp_phase_nd(name, dr, T_DIAG, &phs);
+}
+
+/* The old 255-byte read cut the final number to 0. without a warning.
+   Check both the parsed value and the scattering formula independently. */
+static int test_last_phase_value(void)
+{
+    static const char *path = "cleed_test_final_phase.phs";
+    static char cwd[] = "CLEED_PHASE=.";
+    char name[] = "cleed_test_final_phase";
+    real dr[4] = {0, 0, 0, 0};
+    leed_phs_t *phs = NULL;
+    mat *tl;
+    FILE *f = fopen(path, "wb");
+    CLEED_TEST_ASSERT(f != NULL);
+    /* A high byte in a comment is data, not EOF on signed-char systems. */
+    fputs("#", f);
+    fputc(0xff, f);
+    fputc('\n', f);
+    put(f, "2 0\n1\n0.375\n2\n", 253, ' ');
+    fputs("0.125\n", f);
+    CLEED_TEST_ASSERT(fclose(f) == 0);
+    CLEED_TEST_ASSERT(putenv(cwd) == 0);
+    leed_update_phase(0);
+    CLEED_TEST_ASSERT(leed_leed_inp_phase_nd(name, dr, T_DIAG, &phs) == 0);
+    CLEED_TEST_ASSERT(phs->neng == 2);
+    CLEED_TEST_ASSERT_NEAR(phs->pshift[1], 0.125, 1e-12);
+    tl = leed_par_mktl_nd(NULL, phs, 1, 1.5);
+    CLEED_TEST_ASSERT(tl != NULL);
+    /* The rounded constants in the scattering calculation account for 1e-7. */
+    CLEED_TEST_ASSERT_NEAR(tl[0]->rel[1], sin(0.25) * cos(0.25), 1e-7);
+    CLEED_TEST_ASSERT_NEAR(tl[0]->iel[1], sin(0.25) * sin(0.25), 1e-7);
+    cleed_test_remove_file(path);
+    return 0;
+}
+
 /* 1 Rydberg = 0.5 Hartree; blank lines are skipped, an empty row ends the table */
 static int test_rydberg(void)
 {
@@ -320,6 +463,9 @@ static int test_exponent(void)
 
 int main(int argc, char *argv[])
 {
+    if (argc > 1 && strncmp(argv[1], "--limit-", 8) == 0) return test_phase_line_limit(argv[1]);
+    if (argc > 1 && strncmp(argv[1], "--control-", 10) == 0) return test_phase_control(argv[1]);
+    if (argc > 1 && strcmp(argv[1], "--last-phase") == 0) return test_last_phase_value();
     if (argc > 1) return read_atom_matrix(argv[1]);
     if (test_atom_matrix() != 0) return 1;
     if (test_exponent() != 0) return 1;
@@ -327,6 +473,7 @@ int main(int argc, char *argv[])
     if (test_comments() != 0) return 1;
     if (test_short_phase_line() != 0) return 1;
     if (test_phase_rows() != 0) return 1;
+    if (test_long_phase_lines() != 0) return 1;
     if (test_rydberg() != 0) return 1;
     if (test_one_energy() != 0) return 1;
     if (test_first_energy() != 0) return 1;

@@ -427,9 +427,15 @@ geometry, except for the first two.
 New phase shifts for each structure
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-**Status: experimental.** It needs the Rust program ``phsh`` of the `phaseshifts
-<https://github.com/Liam-Deacon/phaseshifts>`_ project, which is not released. ``phsh.py`` of this project cannot be
-used here. This option requires a native build of CLEED. WebAssembly builds refuse it before reading the input.
+**Status: experimental.** It needs the native Rust program ``phsh`` of the `phaseshifts
+<https://github.com/Liam-Deacon/phaseshifts>`_ project, built from at least commit
+`6e2b014 <https://github.com/Liam-Deacon/phaseshifts/commit/6e2b01491de7c40e8bde267c1ffd338521fb9ad1>`_
+or a later release shown to contain this correction. No such release is available yet. The version check reads only
+the banner and does not prove the correction is present. The corrected ``phsh`` reserves exit code 6 for forbidden
+overlap and turns a LEED child process's exit code 6 into 4, which ends the search with an error.
+
+``phsh.py`` of this project cannot be used here. This option requires a native build of CLEED. WebAssembly builds
+refuse it before reading the input. Physical validation remains outstanding.
 
 Normally all trial structures use the same files of phase shifts. With ``--candidate-phases``, ``phsh`` calculates the
 phase shifts of each trial structure from its positions, and then starts the LEED program.

@@ -105,6 +105,12 @@ Look for the features which you have used.
    * - Phase shift files whose values jump by about π, in ``data/phase`` :file:`Pt_nrel.phs` and :file:`S_TiS2.phs`
      - at energies near a jump
      - :ref:`correction_jumps`
+   * - Phase shift files with a line of more than 254 bytes, for example with many digits
+     - results may change, and the effect can be large
+     - :ref:`correction_long_lines`
+   * - A read error while reading a phase shift file
+     - the program could use a shortened table
+     - :ref:`correction_phase_read_error`
    * - Phase shift files made with a program ``phsh`` which was built together with CLEED
      - with relativity, its default
      - :ref:`correction_phsh`
@@ -529,6 +535,75 @@ Phase shifts which jump by π
        shift falls around it.
        Otherwise a rise can be a resonance: then the values do not change, and there is a warning. See
        :ref:`phase_shift_file`. Files without a jump give the same numbers as before.
+
+.. _correction_long_lines:
+
+Long lines in phase shift files
+-------------------------------
+
+.. list-table::
+   :widths: 18 82
+
+   * - Programs
+     - ``cleed_sym``, ``cleed_nsym``
+   * - Input
+     - A phase shift file with a line of more than 254 bytes, for example 13 phase shifts with many digits. The files
+       in ``data/phase`` have no such line.
+   * - Effect
+     - The programs read at most 255 bytes at a time, including any newline. They could read the rest as another line, take
+       numbers of one line as energy or phase shifts of another one, or cut a number. A long line does not always change
+       the result.
+   * - Size
+     - A table for nickel with 24 energies and l = 0 to 12, written once with 8 and once with 17 digits (lines of 145 and
+       301 characters), ``cleed_nsym -b bulk -i overlayer -o result`` with ``lm: 12``, 74 to 150 eV: intensities differed
+       by up to 99 % of the maximum of the beam. The program warned "200 phase shifts missing" and ended without an error.
+       There can be no warning at all. With the same table, only the last line longer, and its last value cut from
+       0.00000106 to 0, three energies changed by up to 0.002 % of the maximum of the beam, without a message.
+   * - Since
+     - Version of 2014
+   * - In your files
+     - Check every phase shift file actually referenced by the calculation, including files in other folders or with other
+       names. For each file, run ``LC_ALL=C awk 'length > 254 {print FNR, length}' path/to/file`` to find lines longer
+       than 254 bytes. In old output look for the warning "phase shifts missing in file". A read can be wrong without
+       any warning.
+   * - What to do
+     - If a file has such a line, calculate the intensities again with the corrected programs. Repeat the search.
+   * - Corrected
+     - In versions with the correction of pull request `#154`_, lines up to 1,048,576 physical bytes including a newline
+       are read in full, with both bytes of CRLF counted. Longer lines and NUL or Ctrl-Z bytes encountered while reading
+       stop with an error naming the file. Valid shorter lines give the same numbers as before. Versions without this
+       correction have the fault.
+
+.. _correction_phase_read_error:
+
+Read errors in phase shift files
+--------------------------------
+
+.. list-table::
+   :widths: 18 82
+
+   * - Programs
+     - ``cleed_sym``, ``cleed_nsym``
+   * - Input
+     - A phase shift file which cannot be read completely because of an I/O error.
+   * - Effect
+     - The program could treat the error as the end of the file, use the complete energies read so far and extrapolate
+       beyond them. It could finish successfully with a warning about a shortened table instead of reporting the read error.
+   * - Size
+     - In a synthetic two-energy table with phase shifts 0.25 and 0.5 radians, an injected read error before the second
+       energy left only the first. At 2 Hartree, the imaginary part of the scattering term was 0.061208719 rather than
+       0.229848845, a difference of 0.168640126. The effect on calculated intensities depends on the input.
+   * - Since
+     - Version of 2014, whose reader also treated an I/O error as end of file.
+   * - In your files
+     - Check old output for a warning that the phase shift table ended early. Such a warning does not distinguish a read
+       error from an incomplete file.
+   * - What to do
+     - If a read error may have occurred, check the file and storage, then calculate the intensities again and repeat the
+       search. The corrected programs stop and name the file when a read error occurs.
+   * - Corrected
+     - In versions with the correction of pull request `#154`_, read errors stop the program with the file name. Versions
+       without this correction have the fault.
 
 .. _correction_phsh:
 
@@ -1597,3 +1672,4 @@ If you find a wrong result, please open an issue: https://github.com/Liam-Deacon
 .. _#127: https://github.com/Liam-Deacon/CLEED/pull/127
 .. _#130: https://github.com/Liam-Deacon/CLEED/pull/130
 .. _#133: https://github.com/Liam-Deacon/CLEED/pull/133
+.. _#154: https://github.com/Liam-Deacon/CLEED/pull/154

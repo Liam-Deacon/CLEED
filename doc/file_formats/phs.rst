@@ -58,10 +58,21 @@ Format
      - It is a jump or a resonance, with a warning, see below.
    * - The file has more *l* than ``lm`` in the bulk file
      - Only the phase shifts up to ``lm`` are used, with a warning.
+   * - A long line
+     - A line may have at most 1,048,576 physical bytes, including its newline if present. CRLF counts as two bytes.
+       This limit applies to comments too.
+       Longer lines stop the program with the file name. Versions without the correction of pull request #154 read at
+       most 255 bytes at a time, see :ref:`correction_long_lines`.
    * - Values are missing in a line
      - They are set to 0, with a warning.
    * - A line without numbers, or the end of the file, before the last energy
      - The table ends there, with a warning. It is an error if there is no energy at all.
+
+The line limit allows 32,768 fields of 32 bytes each. The bundled phase tables have at most 17 values per row,
+and their longest line is 113 bytes including its newline. The input header can represent larger tables, so the limit
+is a practical resource bound, not a guarantee that every representable table fits on one line.
+Files are read in binary mode on all systems. LF and CRLF line endings are accepted. A NUL or Ctrl-Z byte encountered
+while reading stops the program with the file name, instead of hiding the rest of a line or table.
 
 The number of energies and the values must fit: write one number for each *l*, separated by blanks. Numbers
 without a blank between them, such as ``0.1000-0.2000``, are also read.
