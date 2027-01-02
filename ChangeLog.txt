@@ -43,6 +43,12 @@ Who should calculate again?
    * - Before 2026-12-29: R1, R2, zeros or gaps in curves, or phase shifts which jump by π
      - **Yes**
      - :ref:`correction_r1r2`, :ref:`correction_zeros`, :ref:`correction_jumps`
+   * - A version without the correction of #154: a phase shift file with a line of more than 254 bytes
+     - **Yes** with the corrected programs, then repeat the search
+     - :ref:`correction_long_lines`
+   * - A version without the correction of #154: a read error may have occurred while a phase shift file was read
+     - **Yes**, after a check of the file and the storage. Repeat the search
+     - :ref:`correction_phase_read_error`
    * - Before 2026-12-24: only intensities without vibrations or with ``dmt``, and no line of the full table fits
      - Only if weak beams matter, the changes were small
      - :ref:`correction_small`
@@ -58,6 +64,10 @@ This table is short. :ref:`The full table <corrections>` has more cases. Look th
 Wrong results corrected
 -----------------------
 
+* Phase shift lines up to 1,048,576 bytes are read in full, including the newline. Before, ``cleed_sym`` and
+  ``cleed_nsym`` read at most 255 bytes at a time and could calculate wrong intensities. CRLF counts as two bytes.
+  Longer lines, NUL or Ctrl-Z bytes encountered while reading, and read errors now stop the calculation and name the file.
+  (#154) :ref:`correction_long_lines`, :ref:`correction_phase_read_error`
 * The build with plain settings no longer downloads phaseshifts 0.1.3-dev, whose relativistic phases are wrong. (#152)
 * Two or more zeros in a row at an end of a measured curve, and wide gaps, do not count. This is a convention of CLEED.
   R1 and R2 have the definitions of the literature. Clear jumps of phase shifts by π are interpolated correctly, unclear
