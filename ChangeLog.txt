@@ -126,6 +126,8 @@ Wrong results corrected
 New
 ---
 
+* 2027-01-02: experimental native-only ``csearch --candidate-phases`` regenerates phase shifts for each trial structure.
+  Distinguishes forbidden geometry from calculation failure, and refuses missing or incomplete results.
 * Python package: ``cleed restart`` says whether saved vertices of a simplex search still belong to the input files.
   It starts no calculation. (#146)
 * Optional window ``cleed-gui`` for structures and calculated curves, with CSV and PNG export (extra ``cleed[ui]``).

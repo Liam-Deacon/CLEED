@@ -34,3 +34,7 @@ int sr_scan_points = 0;
 real sr_scan_span = (real)0.0;
 int sr_log_incomplete = 0;
 int sr_vertex_incomplete = 0;
+int sr_candidate_phases = 0;
+int sr_evaluations = 0;
+int sr_forbidden_limits = 0;
+int sr_forbidden_overlap = 0;

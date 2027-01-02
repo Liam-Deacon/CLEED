@@ -123,7 +123,8 @@ int main(int argc, char **argv)
     const double target_z = 1.2;
     const double dz = z - target_z;
     /* A rough value is always better than an exact one: it must never become the result. */
-    const double rfac = (is_rough(res_path) ? 0.01 : 0.10) + (dz * dz);
+    const double rfac = (is_rough(res_path) ? 0.01 : 0.10) + (dz * dz) +
+                        (getenv("FAKE_RFAC_HIGH") != NULL ? 1000000.0 : 0.0);
     const double rr = 0.25;
     const double shift = 0.25;
 

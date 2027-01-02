@@ -178,6 +178,11 @@ Options
        calculates the vertices again first. Simulated annealing starts from the best vertex, with steps
        of ``-d``. The file must have the same number of parameters. With other methods the
        option is an error. The scan writes the file for its best simplex search, continue it with the simplex method.
+   * - ``--candidate-phases``
+     - no value
+     - off
+     - Experimental: each structure gets its own phase shifts from the program ``phsh``, which is not released.
+       See :ref:`csearch_candidate_phases`.
    * - ``--max-evals``
      - integer > 0
      - 2000, or no limit
@@ -416,6 +421,74 @@ Then::
 Geometries which violate ``zr:`` or ``rm:`` get an additional value ``rg`` which is
 added to the R factor. If it is greater than 1, there is no LEED calculation for this
 geometry, except for the first two.
+
+.. _csearch_candidate_phases:
+
+New phase shifts for each structure
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+**Status: experimental.** It needs the native Rust program ``phsh`` of the `phaseshifts
+<https://github.com/Liam-Deacon/phaseshifts>`_ project, built from at least commit
+`6e2b014 <https://github.com/Liam-Deacon/phaseshifts/commit/6e2b01491de7c40e8bde267c1ffd338521fb9ad1>`_
+or a later release shown to contain this correction. No such release is available yet. The version check reads only
+the banner and does not prove the correction is present. The corrected ``phsh`` reserves exit code 6 for forbidden
+overlap and turns a LEED child process's exit code 6 into 4, which ends the search with an error.
+
+``phsh.py`` of this project cannot be used here. This option requires a native build of CLEED. WebAssembly builds
+refuse it before reading the input. Physical validation remains outstanding.
+
+Normally all trial structures use the same files of phase shifts. With ``--candidate-phases``, ``phsh`` calculates the
+phase shifts of each trial structure from its positions, and then starts the LEED program.
+
+Recomputing phases follows the geometry of frozen atomic densities and can lower R without improving the true
+structure, because it neither relaxes bonding charge nor measures the error of the potential model.
+
+In our two invented cases the gain was small: 0.0003 in R where the structure changed R by 0.29, and at most 0.001 Å
+in the best height. The cheap alternative is: fit, make the tables again, fit again.
+
+**Setup.** ``phsh seal`` writes a plan from the files of the start structure and a file which names the element and
+the radius of each atom. See the documentation of ``phsh`` for this file. Then::
+
+    phsh seal --atoms atoms.json -b p.bul -i p.inp -o plan.json
+    export CSEARCH_LEED=/path/to/phsh
+    export CSEARCH_RFAC=crfac
+    export PHSH_PLAN=$PWD/plan.json
+    export PHASESHIFTS_LEED=cleed_nsym
+    csearch -i p.inp --candidate-phases
+
+Before the first calculation ``csearch`` starts ``"$CSEARCH_LEED" --version``. It stops with a message if the answer
+is not the line of the Rust program, or if ``PHSH_PLAN`` or ``PHASESHIFTS_LEED`` is not set. Without this check a
+search with fixed tables could look like one with new tables.
+
+**What it costs.** Each evaluation calculates all phase shifts again before the LEED calculation. A forbidden overlap
+is found by ``phsh``, so it starts ``phsh`` but no LEED calculation.
+
+**Forbidden structures.** A structure is forbidden if its penalty ``rg`` is above 1 (``limits``), or if ``phsh`` ends
+with the exit code 6, for example for atoms which overlap too much (``overlap``). No R factor is calculated, also not
+for the first two structures. The value which the search method gets is 1000000 + ``rg``. The score does not depend on the structures before. A genuine R factor above this score can make the optimiser
+prefer a forbidden step, but only calculated structures can update the files :file:`.pmin`, :file:`.rmin` and
+:file:`.bmin`. The start structure must be allowed.
+
+Any other exit code of ``phsh``, an empty or comment-only result, and an R factor program which finds no curves,
+end the search with an error. Best files are not evidence of a completed search unless the run reports completion.
+
+The log file has a line like this for a forbidden structure. It has no ``rf:``::
+
+    #  3 par: -0.400 forbidden: overlap rg:0.0000 rt:1000000.0000  dt: ...
+
+At the end it counts all evaluations and the forbidden ones::
+
+    => Evaluations: 19, forbidden by limits: 0, forbidden by overlap: 1
+
+Lists of values in the log file, such as the corners of the last simplex, can contain the value 1000000.
+
+**Limits.** These are refused with a message:
+
+- the methods ``scan``, ``pso`` and ``de``. The scan changes the bulk file, which ``phsh`` does not accept. The other
+  two do not begin with the start structure.
+- the option ``-v``,
+- the angle search (``sa: 1``),
+- ``cleed_sym`` as ``PHASESHIFTS_LEED``. Only ``cleed_nsym`` was tested.
 
 .. _csearch_environment:
 
