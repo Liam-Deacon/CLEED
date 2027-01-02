@@ -1523,6 +1523,19 @@ available here, so nothing was measured. The notes help to judge results from th
      - ``linpphasend.c``
      - Phase shifts in Rydberg. The new factor is wrong, see :ref:`correction_rydberg`.
 
+Experimental candidate phase shifts
+===================================
+
+The opt-in search with ``--candidate-phases`` recalculates phase shifts for each trial structure.
+An earlier unreleased experimental implementation mistook a finite R factor at or above 1000000
+for forbidden geometry, and could accept a result containing only comments. The synthetic regression
+uses an R factor of 1000000 and checks missing, comment-only and failed partial output. Besides violations of geometric limits, only an explicit
+overlap status counts as forbidden geometry; calculation failures stop the search. This correction
+concerns the unreleased experimental mode only. Repeat searches made with that earlier implementation.
+The magnitude of any change to fitted structures is unknown. The finite forbidden-geometry penalty may
+still rank below an exceptionally large valid objective. No measured structure has been validated with
+this experimental feature.
+
 Known faults which are not corrected
 ====================================
 

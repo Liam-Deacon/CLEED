@@ -25,10 +25,14 @@ LD/30.04.14  - removed dependence on 'cp' system call, now uses
 
 ***********************************************************************/
 #include <stdio.h>
+#include <ctype.h>
 #include "strings.h"
 #include <time.h>
 #include <math.h>
 #include <stdlib.h>
+#ifndef _WIN32
+#include <sys/wait.h>
+#endif
 
 #include "cleed_string.h"
 #include "search.h"
@@ -120,12 +124,73 @@ static real penalty(const real *par, int *no_theta)
  return(rgeo);
 }
 
+/* Exit code of the LEED program for a structure which it does not calculate, with --candidate-phases */
+#define LEED_FORBIDDEN 6
+
+/* system() gives the exit code itself on Windows, elsewhere a status which contains it. */
+static int is_exit_code(int status, int code)
+{
+#ifdef _WIN32
+ return(status == code);
+#else
+ return(WIFEXITED(status) && (WEXITSTATUS(status) == code));
+#endif
+}
+
+static void log_parameters(FILE *log_stream, const real *par);
+
+/***********************************************************************
+  A structure which is forbidden with --candidate-phases: no R factor, a line in the log file and a fixed high score. It does not depend on the structures before. The start structure must be allowed.
+***********************************************************************/
+static real forbidden(const char *log_file, const real *par, real rgeo, const char *reason)
+{
+ FILE *log_stream = open_log(log_file);
+ const time_t t_time = time(NULL);
+ const real score = SR_FORBIDDEN + rgeo;
+
+ fprintf(log_stream, "#%3d par:", sr_evaluations);
+ log_parameters(log_stream, par);
+ fprintf(log_stream, " forbidden: %s rg:%.4f rt:%.4f  dt: %s", reason, rgeo, score,
+         asctime(localtime(&t_time)));
+ sr_close_log(log_stream);
+
+ if (sr_evaluations == 1)
+ {
+   fprintf(STDERR, "*** error (sr_evalrf): the start structure is forbidden (%s). Change the positions, \"zr:\" or "
+           "\"rm:\"\n", reason);
+   exit(1);
+ }
+ if (strcmp(reason, "limits") == 0) sr_forbidden_limits ++;
+ else sr_forbidden_overlap ++;
+ return(score);
+}
+
 /***********************************************************************
   IV curves and R factor of the structure in par_file and *.bsr.
   The LEED program warns for each energy that a rough structure does not use
   all phase shifts. These lines go to the file *.out, not to the user.
 ***********************************************************************/
-static real calculate(const char *par_file, const char *log_file, int rough, real *shift, real *lost_beams)
+/* A successful candidate must produce at least one nonblank, noncomment line. The native phsh
+   also validates the completeness of its numerical result. */
+static int result_has_data(const char *path)
+{
+ FILE *stream = fopen(path, "r");
+ int c, at_start = 1, found = 0, bad;
+ if (stream == NULL) return 0;
+ while ((c = getc(stream)) != EOF)
+ {
+   if (c == '\n') { at_start = 1; continue; }
+   if (!at_start || isspace(c)) continue;
+   at_start = 0;
+   if (c != '#') found = 1;
+ }
+ bad = ferror(stream);
+ if (fclose(stream) != 0) bad = 1;
+ return(found && !bad);
+}
+
+static real calculate(const char *par_file, const char *log_file, int rough, real *shift, real *lost_beams,
+                      int *overlap)
 {
  char line_buffer[4096];
  FILE *io_stream, *log_stream;
@@ -133,12 +198,13 @@ static real calculate(const char *par_file, const char *log_file, int rough, rea
  real rfac = 0.;
  const char *lost;
  int iaux;
+ *overlap = 0;
 
 /* The curves of the structure before, which can be a rough one, must never count for this one. */
  (void)snprintf(line_buffer, sizeof(line_buffer), "%s.res", sr_project);
  io_stream = fopen(line_buffer, "w");
  if (io_stream == NULL) { OPEN_ERROR(line_buffer); exit(1); }
- fclose(io_stream);
+ if (fclose(io_stream) != 0 && sr_candidate_phases) { OPEN_ERROR(line_buffer); exit(1); }
 
 /* Added quotation for filepath safety. On Windows, wrap the whole command in cmd /S /C ""..."" so redirection is parsed correctly. */
 #ifdef _WIN32
@@ -165,13 +231,30 @@ static real calculate(const char *par_file, const char *log_file, int rough, rea
  fprintf(STDCTR,"(sr_evalrf): calculate IV curves:\n %s\n", line_buffer);
 #endif
 
- if (system (line_buffer))
+ const int status = system(line_buffer);
+ if (sr_candidate_phases && is_exit_code(status, LEED_FORBIDDEN))
+ {
+   *overlap = 1;
+   return(SR_FORBIDDEN);
+ }
+ if (status)
  {
    if (rough) fprintf(STDERR, "*** error (sr_evalrf): the LEED program has failed, its messages are in \"%s.out\"\n", sr_project);
    SYS_ERROR_TO_LOG(line_buffer);
  }
 
-/***********************************************************************
+ if (sr_candidate_phases)
+ {
+   char result_path[sizeof(line_buffer)];
+   const int length = snprintf(result_path, sizeof(result_path), "%s.res", sr_project);
+   if (length < 0 || (size_t)length >= sizeof(result_path) || !result_has_data(result_path))
+   {
+     fprintf(STDERR, "*** error (sr_evalrf): no data in \"%s\" after phsh\n", result_path);
+     SYS_ERROR_TO_LOG(line_buffer);
+   }
+ }
+
+ /***********************************************************************
   Calculate R factor
 ***********************************************************************/
 
@@ -306,6 +389,7 @@ FILE *log_stream;
   Set initial values
 ***********************************************************************/
  n_eval ++;
+ sr_evaluations = n_eval;
  (void)snprintf(log_file, sizeof(log_file), "%s.log", sr_project);
  (void)snprintf(par_file, sizeof(par_file), "%s.par", sr_project);
 
@@ -337,6 +421,9 @@ FILE *log_stream;
 
 /*
 */
+ /* With new phase shifts the score must not depend on the structures before, as rfac_max does. */
+ if (sr_candidate_phases && (rgeo > 1.)) return(forbidden(log_file, par, rgeo, "limits"));
+
  if( (rgeo > 1.) && ((n_calc > 1) || no_theta) )
  {
    if(n_calc == 0) sr_search->rgeo_min = rgeo;        /* no structure was calculated yet */
@@ -383,7 +470,13 @@ FILE *log_stream;
 
 #else
 
- rfac = calculate(par_file, log_file, 0, &shift, &lost_beams);
+ int overlap;
+ rfac = calculate(par_file, log_file, 0, &shift, &lost_beams, &overlap);
+ if (overlap)
+ {
+   n_calc --;        /* the number in *.pmin counts the lines with an R factor */
+   return(forbidden(log_file, par, rgeo, "overlap"));
+ }
 
 /***********************************************************************
   If this is the minimum of R factor + penalty copy *.res file to *.rmin.
@@ -503,7 +596,8 @@ real sr_evalrf_rough(const real *par)
    fprintf(STDERR, "*** error (sr_evalrf_rough): could not write \"%s\"\n", bulk_file);
    exit(1);
  }
- rfac = calculate(par_file, log_file, 1, &shift, &lost_beams);
+ int overlap;
+ rfac = calculate(par_file, log_file, 1, &shift, &lost_beams, &overlap);
 
  log_stream = fopen(log_file, "a");
  if (log_stream != NULL)

@@ -221,5 +221,7 @@ These lines are copied as they were.
         * 2014-05-24: added initial support for OpenCL
 
     CLEED
+    * 2027-01-02: experimental csearch --candidate-phases recalculates phase shifts for each trial structure.
+      Distinguishes forbidden geometry from calculation failure, and refuses missing or incomplete results.
         * 2014-05-24: replaced floating point '==' & '!=' comparisons as they are unsafe.
         * 2014-05-27: added preliminary Cython compilation support.

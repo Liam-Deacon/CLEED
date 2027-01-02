@@ -104,6 +104,20 @@ extern int sr_simplex_repeats;
 extern int sr_scan_points;
 extern real sr_scan_span;
 
+/**
+ * @brief Score of a forbidden structure with --candidate-phases, without unit. The penalty of the geometry is added.
+ *
+ * This is a high score, not a status. A valid R factor may exceed it, so the optimiser can prefer a forbidden
+ * step in that range, but only calculated structures can update the best files. The penalty is still resolved
+ * to about 1e-10, and this score is below the 1e30 which the methods use for "not calculated".
+ */
+#define SR_FORBIDDEN 1.e6
+
+/** @brief 1 with the option --candidate-phases. */
+extern int sr_candidate_phases;
+/** @brief With --candidate-phases: number of evaluations, and of those which were forbidden. */
+extern int sr_evaluations, sr_forbidden_limits, sr_forbidden_overlap;
+
 /** @brief 1 if a part of the log file, or of the last vertex file, was not written. Then csearch ends with an error. */
 extern int sr_log_incomplete, sr_vertex_incomplete;
 

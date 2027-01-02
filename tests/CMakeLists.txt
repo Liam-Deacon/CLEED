@@ -345,6 +345,17 @@ add_test(NAME csearch.files COMMAND ${CMAKE_COMMAND}
     -DLIMIT=$<AND:$<BOOL:${UNIX}>,$<NOT:$<BOOL:${EMSCRIPTEN}>>>
     -DSTUB=${PROJECT_SOURCE_DIR}/tests/fixtures/csearch_stub -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_csearch_files.cmake)
 
+add_executable(fake_phsh fakes/fake_phsh.c)
+add_test(NAME csearch.candidate_phases COMMAND ${CMAKE_COMMAND}
+    -DPROGRAM=$<TARGET_FILE:csearch> -DPHSH=$<TARGET_FILE:fake_phsh> -DLEED=$<TARGET_FILE:fake_csearch_leed>
+    -DRFAC=$<TARGET_FILE:fake_csearch_rfac> -DSTUB=${PROJECT_SOURCE_DIR}/tests/fixtures/csearch_stub
+    -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_csearch_candidate.cmake)
+
+add_test(NAME csearch.candidate_phases_phsh COMMAND ${CMAKE_COMMAND}
+    -DPROGRAM=$<TARGET_FILE:csearch> -DLEED=$<TARGET_FILE:cleed_nsym> -DRFAC=$<TARGET_FILE:crfac>
+    -P ${PROJECT_SOURCE_DIR}/tests/cmake/run_csearch_phsh.cmake)
+set_tests_properties(csearch.candidate_phases_phsh PROPERTIES SKIP_REGULAR_EXPRESSION "SKIPPED")
+
 add_executable(program_without_output fakes/program_without_output.c)
 add_test(
     NAME leed.angles_of_incidence

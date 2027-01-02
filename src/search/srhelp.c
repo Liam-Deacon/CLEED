@@ -22,6 +22,9 @@ void search_usage(FILE *output) {
     fprintf(output, "\n");
     fprintf(output, "Options:\n");
     fprintf(output, "  -d <delta>            : initial displacement\n");
+    fprintf(output, "  --candidate-phases    : experimental: new phase shifts for each structure. CSEARCH_LEED\n"
+                    "                         is the Rust program phsh (not released). Only the methods\n"
+                    "                         simplex, powell and annealing.\n");
     fprintf(output, "  -h --help             : print help and exit\n");
 	fprintf(output, "  -i <inp_file>         : surface parameter input file <name>.inp. The files\n"
                     "                         <name>.bul and <name>.ctr in the current folder\n"

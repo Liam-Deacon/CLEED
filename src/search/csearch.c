@@ -108,6 +108,54 @@ static real sr_parse_required_positive_real(int argc, char *argv[], int *i_arg,
   return sr_parse_positive_real(value, invalid_msg);
 }
 
+/* --candidate-phases: stop with a message before the first evaluation unless CSEARCH_LEED is the Rust program phsh and
+   its variables are set. A search with the fixed tables of another program looks like one with new tables. */
+static void sr_check_candidate_programs(void)
+{
+  static const char *const names[] = { "CSEARCH_LEED", "PHSH_PLAN", "PHASESHIFTS_LEED" };
+  char command[4096], line[256] = "";
+
+  for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++)
+  {
+    const char *value = getenv(names[i]);
+    if (value != NULL && value[0] != '\0') continue;
+    fprintf(STDERR, "*** error (SEARCH): with --candidate-phases set CSEARCH_LEED to the Rust program phsh, PHSH_PLAN "
+            "to the plan of \"phsh seal\" and PHASESHIFTS_LEED to the LEED program: set %s\n", names[i]);
+    exit(1);
+  }
+
+  /* only cleed_nsym was tested */
+  const char *leed = getenv("PHASESHIFTS_LEED");
+  for (const char *c = leed; *c != '\0'; c++) if (*c == '/' || *c == '\\') leed = c + 1;
+  if (strncmp(leed, "cleed_sym", strlen("cleed_sym")) == 0)
+  {
+    fprintf(STDERR, "*** error (SEARCH): --candidate-phases cannot be used with cleed_sym (PHASESHIFTS_LEED), "
+            "use cleed_nsym\n");
+    exit(1);
+  }
+
+#ifdef _WIN32
+  (void)snprintf(command, sizeof(command), "cmd /S /C \"\"%s\" --version\"", getenv("CSEARCH_LEED"));
+  FILE *stream = _popen(command, "r");
+#else
+  (void)snprintf(command, sizeof(command), "\"%s\" --version", getenv("CSEARCH_LEED"));
+  FILE *stream = popen(command, "r");
+#endif
+  if (stream != NULL && fgets(line, (int)sizeof(line), stream) == NULL) line[0] = '\0';
+#ifdef _WIN32
+  const int failed = (stream == NULL) || (_pclose(stream) != 0);
+#else
+  const int failed = (stream == NULL) || (pclose(stream) != 0);
+#endif
+
+  if (failed || strncmp(line, "phsh ", 5) != 0 || strstr(line, "(Rust program)") == NULL)
+  {
+    fprintf(STDERR, "*** error (SEARCH): \"%s\" (CSEARCH_LEED) is not the Rust program phsh, which --candidate-phases "
+            "needs. \"--version\" must print a line \"phsh ... (Rust program) ...\"\n", getenv("CSEARCH_LEED"));
+    exit(1);
+  }
+}
+
 int main(int argc, char *argv[])
 {
 
@@ -330,6 +378,11 @@ int main(int argc, char *argv[])
       continue;
     }
 
+    if (strcmp(argv[i_arg], "--candidate-phases") == 0) {
+      sr_candidate_phases = 1;
+      continue;
+    }
+
     /* help */
     if ((strcmp(argv[i_arg], "-h") == 0) ||
         (strcmp(argv[i_arg], "--help") == 0)) {
@@ -384,6 +437,20 @@ int main(int argc, char *argv[])
     exit(1);
   }
 
+  /* the scan changes the bulk file, which phsh does not accept, and pso and de do not begin with the start */
+  if (sr_candidate_phases && optimizer != NULL && optimizer->type != SR_SIMPLEX && optimizer->type != SR_POWELL &&
+      optimizer->type != SR_SIM_ANNEALING)
+  {
+    fprintf(STDERR, "*** error (SEARCH): with --candidate-phases only the methods simplex, powell and annealing can be "
+            "used, not \"%s\"\n", optimizer->name);
+    exit(1);
+  }
+  if (sr_candidate_phases && strcmp(bak_file, "---") != 0)
+  {
+    fprintf(STDERR, "*** error (SEARCH): --candidate-phases cannot be used with -v\n");
+    exit(1);
+  }
+
 /***********************************************************************
   Read input and assign external variables.
   Build name of log file.
@@ -394,6 +461,18 @@ int main(int argc, char *argv[])
   sr_rdinp(inp_file);
 
   fprintf(STDCTR,"(SEARCH): sr_project  = %s\n", sr_project);
+
+  if (sr_candidate_phases)
+  {
+    if (sr_search->sr_angle)     /* the angles change the bulk file, which phsh does not accept */
+    {
+      fprintf(STDERR, "*** error (SEARCH): --candidate-phases cannot be used with the angle search (\"sa:\")\n");
+      exit(1);
+    }
+    fprintf(STDERR, "*** warning (SEARCH): best files (.pmin, .rmin, .bmin) may be from an earlier search "
+                    "or an incomplete run unless this search reports a completed result\n");
+    sr_check_candidate_programs();
+  }
 
   /* build log file */
   (void)snprintf(log_file, sizeof(log_file), "%s.log", sr_project);
@@ -459,6 +538,7 @@ int main(int argc, char *argv[])
   if (log_stream == NULL) { OPEN_ERROR(log_file); }
   fprintf(log_stream, "=> Optimizer: %s\n", optimizer ? optimizer->name : "simplex");
   sr_optimizer_log_config(log_stream, &opt_cfg);
+  if (sr_candidate_phases) fprintf(log_stream, "=> New phase shifts for each structure (--candidate-phases)\n");
   sr_close_log(log_stream);
 
 /***********************************************************************
@@ -530,6 +610,11 @@ int main(int argc, char *argv[])
     fprintf(STDWAR, "* warning (SEARCH): at least one measured beam of \"%s.ctr\" does not exist at all its energies in the best "
             "structure. This adds %.4f to the R factor, 10 for a beam without any intensities. Check the angle, or remove the "
             "beam\n", sr_project, sr_search->lost_min);
+  }
+  if (sr_candidate_phases)
+  {
+    fprintf(log_stream, "\n=> Evaluations: %d, forbidden by limits: %d, forbidden by overlap: %d\n",
+            sr_evaluations, sr_forbidden_limits, sr_forbidden_overlap);
   }
   fprintf(log_stream, "\n=> Result, the best structure inside the limits: R factor + penalty = %.4f, "
           "files %s.pmin, %s.bmin and %s.rmin\n", sr_search->rtot_min, sr_project, sr_project, sr_project);
